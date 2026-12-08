@@ -78,7 +78,7 @@ from docx.document import Document as DocxDocument
 from docx.enum.section import WD_SECTION
 from docx.shared import RGBColor
 from docxcompose.composer import Composer  # type: ignore
-from docxtpl import DocxTemplate  # type: ignore
+from docform import DocxTemplate  # type: ignore
 from html4docx import HtmlToDocx  # type: ignore
 
 # import regex as re # not yet supported in python 3.13 - used for unicode word boundaries for RTL languages

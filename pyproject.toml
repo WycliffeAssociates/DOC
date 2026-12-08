@@ -13,7 +13,7 @@ dependencies = [
   "aiofiles",
   "celery",
   "celery-types",
-  "docxtpl",
+  "docform",
   "fastapi[all]",
   "filelock",
   "flower",

@@ -4,7 +4,7 @@ cachetools
 celery
 celery-types
 docxcompose3
-docxtpl
+docform
 fastapi[all]
 filelock
 flower

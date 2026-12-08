@@ -68,7 +68,7 @@ dnspython==2.8.0
     # via email-validator
 docxcompose3==1.4.5
     # via -r backend/requirements.in
-docxtpl==0.20.2
+docform==1.1.0
     # via -r backend/requirements.in
 email-validator==2.3.0
     # via

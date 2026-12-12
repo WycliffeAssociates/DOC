@@ -702,10 +702,70 @@ def tw_entries_in_docx(doc: Docx, html: str) -> list[str]:
     return problems
 
 
-CHECKS = {"title_page": title_page, "no_blank_page": no_blank_page, "headers": headers, "chapter_field": chapter_field, "links": links}
+# XML 1.0 `Char`: #x9 | #xA | #xD | [#x20-#xD7FF] | [#xE000-#xFFFD] | [#x10000-#x10FFFF]. Word refuses a part with any other character ("an illegal XML character" at a line and column).
+ILLEGAL_XML_CHAR = re.compile("[^\x09\x0a\x0d\x20-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]")
+XML_PART_SUFFIXES = (".xml", ".rels")
+
+
+def illegal_xml_chars(parts: dict[str, bytes], limit: int = 20) -> list[str]:
+    """Every XML part of a docx (`*.xml`, `*.rels`) read as XML 1.0 text: a part that is not UTF-8, does not parse, or holds a character outside XML 1.0's `Char` set is a problem,
+    said with the part, the code point (and its Unicode name or category), the line and column Word reports, and the text around it. A lone surrogate cannot be in UTF-8 at all,
+    so it shows as a part that is not UTF-8. Empty means every part of the file is well formed text for Word."""
+    problems: list[str] = []
+    for name in sorted(parts):
+        if not name.endswith(XML_PART_SUFFIXES):
+            continue
+        raw = parts[name]
+        try:
+            text = raw.decode("utf-8")
+        except UnicodeDecodeError as e:
+            problems.append(f"{name}: not UTF-8 at byte {e.start}: {e.reason}")
+            continue
+        found = 0
+        for m in ILLEGAL_XML_CHAR.finditer(text):
+            found += 1
+            if found > limit:
+                break
+            line = text.count("\n", 0, m.start()) + 1
+            col = m.start() - (text.rfind("\n", 0, m.start()) + 1) + 1
+            ch = m.group()
+            label = unicodedata.name(ch, "") or unicodedata.category(ch)
+            problems.append(f"{name}: U+{ord(ch):04X} ({label}) at line {line}, column {col}: ...{text[max(0, m.start() - 60):m.start()]!r} <here> {text[m.end():m.end() + 40]!r}...")
+        if found:
+            continue
+        try:
+            ET.fromstring(raw)
+        except ET.ParseError as e:
+            problems.append(f"{name}: does not parse as XML: {e}")
+    return problems
+
+
+def illegal_xml_char_set(parts: dict[str, bytes]) -> set[str]:
+    """The distinct characters (of the UTF-8 parts) that XML 1.0 does not allow."""
+    found: set[str] = set()
+    for name, raw in parts.items():
+        if name.endswith(XML_PART_SUFFIXES):
+            found.update(ILLEGAL_XML_CHAR.findall(raw.decode("utf-8", errors="replace")))
+    return found
+
+
+def xml_chars(doc: Docx) -> list[str]:
+    return illegal_xml_chars(doc.parts)
+
+
+CHECKS = {"title_page": title_page, "no_blank_page": no_blank_page, "headers": headers, "chapter_field": chapter_field, "links": links, "xml_chars": xml_chars}
+
+
+def read_parts(path: Path) -> dict[str, bytes]:
+    with zipfile.ZipFile(path) as z:
+        return {n: z.read(n) for n in z.namelist()}
 
 
 def run_all(path: Path) -> dict[str, list[str]]:
+    """The XML check reads the raw parts first: a file Word cannot open (a character XML 1.0 does not allow) also fails the XML parser the other checks use, so it is reported alone, with where."""
+    bad = illegal_xml_chars(read_parts(path))
+    if bad:
+        return {"xml_chars": bad}
     doc = Docx.open(path)
     return {name: fn(doc) for name, fn in CHECKS.items()}
 
@@ -713,6 +773,10 @@ def run_all(path: Path) -> dict[str, list[str]]:
 def main(argv: list[str]) -> int:
     path = Path(argv[0])
     results = run_all(path)
+    if "xml_chars" in results and len(results) == 1 and results["xml_chars"]:
+        for pr in results["xml_chars"]:
+            print("FAIL xml_chars:", pr)
+        return 1
     doc = Docx.open(path)
     summary = {"checks": results, "links": link_counts(doc), "sections": len(doc.sections())}
     if "--json" in argv:

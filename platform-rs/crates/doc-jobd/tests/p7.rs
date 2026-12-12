@@ -88,10 +88,11 @@ async fn pdf_direct_path_writes_the_docx_look_html_and_runs_prince_itself() {
     let key = last["result"].as_str().unwrap().to_string();
     let pdf = std::fs::read(rig.out().join(format!("{key}.pdf"))).unwrap();
     assert!(pdf.starts_with(b"%PDF-") && pdf.ends_with(b"prince\n"), "Prince made the PDF");
-    // the PDF's footer carries the "Generated on" line of the clock (2031-06-01 00:00:00 UTC), in the box at the right edge, 10 pt; the page number box stays
+    // the PDF's footer carries the "Generated on" line of the clock (2031-06-01 00:00:00 UTC), in the box at the right edge, 8 pt (the product's size, `DOC_GENERATED_LINE_SMALL`; the boxes are 2.2 in), and so is the page number
     let html_for_line = std::fs::read_to_string(bin.join("prince-input.html")).unwrap();
-    assert!(html_for_line.contains(r#"@bottom-right { content: "Generated on 2031-06-01 00:00:00"; width: 2.45in; text-align: right;"#), "the PDF look has the line: {}", html_for_line.lines().filter(|l| l.contains("@bottom")).collect::<Vec<_>>().join("\n"));
+    assert!(html_for_line.contains(r#"@bottom-right { content: "Generated on 2031-06-01 00:00:00"; width: 2.2in; text-align: right;"#), "the PDF look has the line: {}", html_for_line.lines().filter(|l| l.contains("@bottom")).collect::<Vec<_>>().join("\n"));
     assert!(html_for_line.contains(r#"@bottom-center { content: "Page " counter(page) " of " counter(pages);"#), "and the page number");
+    assert!(html_for_line.lines().any(|l| l.contains("@bottom-right") && l.contains("font-size: 8pt")) && html_for_line.lines().any(|l| l.contains("@bottom-center { content: \"Page \"") && l.contains("font-size: 8pt")), "both footer phrases are 8 pt");
     assert!(!bin.join("weasyprint-input.html").exists(), "WeasyPrint was not asked");
     let html = std::fs::read_to_string(bin.join("prince-input.html")).unwrap();
     assert!(html.contains("<div class=\"front\">") && html.contains("@page front") && html.contains("string-set: resource content()"), "the docx's look: {}", &html[..html.len().min(300)]);
@@ -165,6 +166,7 @@ async fn a_generated_docx_carries_the_year_of_the_clock() {
         // the footer of the pages: a tab, "Page n of N", a tab, "Generated on <the clock's time>" (ISO, 24 hour, UTC)
         let footer = String::from_utf8(parts.iter().find(|p| p.0 == "word/footer2.xml").unwrap().1.clone()).unwrap();
         assert!(footer.contains(&format!("Generated on {year}-06-01 00:00:00</w:t>")) && footer.matches("<w:tab/>").count() == 2 && footer.contains("PAGE") && footer.contains("NUMPAGES"), "{footer}");
+        assert!(!footer.contains(r#"w:val="20""#) && footer.contains(r#"<w:sz w:val="16"/>"#), "the line and the page text are 8 pt in the Word file: {footer}");
         let cover = String::from_utf8(parts.iter().find(|p| p.0 == "word/footer1.xml").unwrap().1.clone()).unwrap();
         assert!(!cover.contains("Generated on"), "the title page has the logo only");
         let core = String::from_utf8(parts.iter().find(|p| p.0 == "docProps/core.xml").unwrap().1.clone()).unwrap();

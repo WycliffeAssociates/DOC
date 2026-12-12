@@ -184,7 +184,8 @@ async fn dump_parts_keeps_the_writers_inputs_beside_the_docx() {
     let job: Value = serde_json::from_slice(&std::fs::read(rig.out().join(format!("{key}.docx-job.json"))).unwrap()).unwrap();
     let mut names: Vec<&str> = job.as_object().unwrap().keys().map(String::as_str).collect();
     names.sort_unstable();
-    assert_eq!(names, ["book_name", "generated_on", "parts", "title1", "title2", "year"]);
+    assert_eq!(names, ["book_name", "generated_on", "generated_pt", "parts", "title1", "title2", "year"]);
+    assert_eq!(job["generated_pt"], 8, "the size of the line and the page text, for the Python twin");
     assert_eq!(job["year"], 2031);
     assert_eq!(job["generated_on"], "Generated on 2031-06-01 00:00:00", "the footer's line as printed, for the Python twin");
     assert_eq!(job["parts"], serde_json::from_slice::<Value>(&std::fs::read(rig.out().join(format!("{key}.parts.json"))).unwrap()).unwrap(), "the same parts the other dump holds");

@@ -10,6 +10,8 @@ cd platform-rs
 docker compose up --build        # first build: about 10 to 20 minutes (Rust, fonts, Prince, DOC's UI); later builds use the layer cache
 ```
 
+The page footer's "System version" shows the commit the images were built from when you build with `scripts/local-compose.sh` (same arguments as `docker compose`: `scripts/local-compose.sh build`, `scripts/local-compose.sh up --build`; `-dirty` is added when a tracked file has uncommitted changes). A plain `docker compose build` shows the placeholder `rs-build`; the one-line equivalent is `PUBLIC_DOC_VERSION=$(git rev-parse --short=8 HEAD) docker compose build`.
+
 Open **http://localhost:8001** (DOC's own UI, unchanged). The services answer on DOC's own ports: UI `:8001`, API `:5005`, generated files `:8089`.
 
 Things to try, in this order:

@@ -152,7 +152,9 @@ jobs:
         working-directory: platform-rs
         run: |
           for f in ci/*.sh scripts/*.sh; do bash -n "$f"; done
-          shellcheck --severity=warning ci/*.sh
+          shellcheck --severity=warning ci/*.sh scripts/local-compose.sh
+          # the local build wrapper that bakes the commit into the footer, against a stand-in docker, in throwaway git repositories (no Docker needed)
+          bash ci/check_local_compose.sh
       - name: mypy --strict, no typing.Any
         working-directory: platform-rs
         run: |

@@ -10,3 +10,7 @@
 |                                      |                 |                      | Note: Each table row can switch between comma                      |
 |                                      |                 |                      | delimited list of bolded phrases or fully specified,               |
 |                                      |                 |                      | but all references in a row need to be all one or the other type.  |
+
+The words to bold (Col4) may also be written one term to a paragraph (the platform, flag =bold_terms_per_line=, on by default): each line is one term as written, so a
+term may hold a comma (=God, and Father=), and a longer term is tried before a shorter one that starts it (=Father in heaven= before =Father=). A cell is read that way
+when it has two or more non-blank lines, no line ends with a comma and no line has more than one comma; any other cell is a comma list, as above.

@@ -285,7 +285,7 @@ and Python's text is reachable only in the CI comparison image (`DOC_PASSAGES_MO
 | App | Default (nothing set) | Still off |
 |---|---|---|
 | Passages | `middle_chapters`, `headings_apart`, `tight_word_markup`, `tight_notes`, `numeric_verse_sort`, `bridge_text_under_each_member`, and since 2026-12-12 `verse_label_as_written`, `segments_together`, `bridge_printed_once`, `cross_chapter_number`, `missing_verse_note`, `notes_own_line`, and `note_language_in_context` | nothing |
-| STET | `accumulate_verses`, `spaced_flat_text`, `headings_apart`, `tight_word_markup`, `tight_notes`, `lenient_verse_grammar`, `bridge_aware_lookup`, `bullet_styles`, and since 2026-12-10 `badge_counts_references`, `heading_separator`, `localize_any_tail`, `skip_suspect_rows` (K2), and since 2026-12-12 `verse_numbers_shown`, `verse_label_as_written`, `segments_together`, `bridge_printed_once`, `missing_verse_note`, `note_language_in_context` | nothing |
+| STET | `accumulate_verses`, `spaced_flat_text`, `headings_apart`, `tight_word_markup`, `tight_notes`, `lenient_verse_grammar`, `bridge_aware_lookup`, `bullet_styles`, and since 2026-12-10 `badge_counts_references`, `heading_separator`, `localize_any_tail`, `skip_suspect_rows` (K2), and since 2026-12-12 `verse_numbers_shown`, `verse_label_as_written`, `segments_together`, `bridge_printed_once`, `missing_verse_note`, `note_language_in_context`, and `bold_terms_per_line` | nothing |
 
 The STET job reads each language's book list in the fixed mode: one repository or book code that cannot be used is a finding (`repo_*`, `unknown_book_code`, ...) and the
 language still gets its list, instead of an empty list and the source language's book names in every reference.
@@ -312,6 +312,27 @@ The four flags the compat inventory called layout-only are on in the product def
 | `heading_separator` | S21 | the words of a heading are joined with a comma and a space, with Strong's numbers or without: `love, loved`, `love, loved (G25)` |
 
 Findings text stays English by design and is written where the finding is made (there is no central findings catalogue for STET, so no catalogue entry and no translation drafts were added). The comparison with Python's text allows exactly these differences, each named and counted in `ci/text_allowances.py`: `stet-badge-counts-references` (a reference cell that differs only by its badge), `stet-note-marker-book-name` (a reference cell with Python's passage and badge whose book name differs, in a row whose reference has a marker, a range or a list), `stet-heading-words` (a heading that differs only by commas and white space) and `stet-empty-row-skipped` (the empty heading and header-only table Python makes of an empty row, absent from the Rust document). `python/tests/test_text_allowances.py` pins each one and shows that an unrelated difference still fails.
+
+## STET: the words to bold, one term to a line (`bold_terms_per_line`, captain, 2026-12-12)
+
+The fourth column of a STET word list may hold, instead of a comma list, **one term to a paragraph**, as the Divine Familial Terms file is written (`Father`, `Father in heaven`, `God the Father`, `God, and Father`, ...). A comma list cannot hold `God, and Father`, and as built (Python: the paragraphs are joined, then `split(",")`) such a cell is two garbled phrases that no verse contains, so nothing is bolded (0 of 325 passages for that file). Flag `bold_terms_per_line` (the 19th STET flag): **on** in the product default, **off** in `as_built`, which keeps Python's reading byte for byte.
+
+**The rule** (`doc_wordread::terms_per_line`, the one place that decides). A cell is read one term to a line when it has **two or more non-blank lines**, **no line ends with a comma** and **no line has more than one comma**. Then each non-blank line, trimmed, is one term as written (a comma inside it included), blank lines are spacers, and the terms are ordered **longest first** (a stable sort by length in characters; terms of equal length keep the file's order). Every other cell is read as before, comma list and all:
+
+| Cell | Read as |
+|---|---|
+| one paragraph, `a, b, c` (with or without trailing empty paragraphs) | comma list, as before |
+| a list wrapped over lines that end with a comma (`adorarle, adoraron,` / `adoración,`) | comma list, as before (a line that ends with a comma keeps today's meaning) |
+| a word on a line and then a list (`kubatiza` / `wakibatizwa, atawabatiza, kubatizwa`) | comma list, as before (a line with two or more commas is a list, not a phrase) |
+| `Father` / `Father in heaven` / `God, and Father` | three terms, `Father in heaven`, `God, and Father`, `Father` |
+
+A cell of **one** line cannot be told from a comma list, so `God, and Father` alone is still two terms: write at least one other term on its own line, or put the phrase on its own line among the others.
+
+**Why longest first.** The writer builds the alternation of the terms in list order and the first alternative that matches at a position wins (Python's `\b(k1|k2|...)\b`), so `Father` before `Father in heaven` bolds only `Father`. In the Divine Familial Terms file the short word comes first, so in the file's order `Son of God` (41 times), `Son of the living God` and `Son of the Most High God` would be bold only as `Son`, and `Father in heaven` as `Father`. The longest-first order is applied **only to a cell read one term to a line**: a general longest-first rule in the writer would change 16 of the 559 bold lists of the bundled files (a shorter term before a longer one that starts with it, e.g. `vontade` before `vontade de Deus`), which must stay byte-identical.
+
+**No bundled file reads differently** (`crates/doc-stet/tests/bold_terms_per_line.rs::the_13_bundled_files_have_the_terms_they_always_had`: 13 files, 1,324 rows, 559 bold lists, the same term lists with the flag on and off, and no cell of them is one term to a line). The same holds for the two crafted files of the L-C comparison, so **no input of the comparison with Python has a cell the flag reads differently**, and the product default needs no named text allowance there; a comparison input with such a cell would show Python's unbolded text and fail honestly (the allowance would then be named `stet-bold-terms-per-line`).
+
+**Cache key.** The flag is part of `Compat::differences_from_as_built`, so the `_c<8 hex>` part of every STET key in the product default changes once (the first request of each language pair after the deploy is made again, then cached). `as_built` keys are Python's and do not change. No new key suffix.
 
 ## Bible footnotes and cross references (task `doc-rs-footnotes-build`, captain, 2026-12-08)
 

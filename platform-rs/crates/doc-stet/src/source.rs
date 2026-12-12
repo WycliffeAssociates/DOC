@@ -129,7 +129,7 @@ pub fn read_source(table: &SourceTable, ctx: &RefContext, compat: &Compat) -> Re
                     }
                 }
             }
-            match row.column4() {
+            match row.column4_with(compat.bold_terms_per_line) {
                 Column4::Absent => counts.absent += 1,
                 Column4::BoldList { phrases } => {
                     counts.bold_list += 1;

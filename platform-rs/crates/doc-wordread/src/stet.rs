@@ -95,10 +95,41 @@ impl Row {
         Column4::BoldList { phrases: text.split(',').map(|k| k.trim().to_string()).collect() }
     }
 
+    /// [`Row::column4`], and with `per_line` (the STET flag `bold_terms_per_line`) a bold list written one term to a paragraph is read as written: see [`terms_per_line`].
+    /// With `per_line` off this is exactly [`Row::column4`] (the Python parser's `text.split(",")`).
+    pub fn column4_with(&self, per_line: bool) -> Column4 {
+        match self.column4() {
+            Column4::BoldList { phrases } if per_line => match self.cells.get(3).and_then(|t| terms_per_line(t)) {
+                Some(terms) => Column4::BoldList { phrases: terms },
+                None => Column4::BoldList { phrases },
+            },
+            other => other,
+        }
+    }
+
     /// True when the third cell is ignored for this row (the fourth is marked up).
     pub fn column3_ignored(&self) -> bool {
         self.cells.get(3).is_some_and(|t| t.trim().starts_with("<r>"))
     }
+}
+
+/// The bold terms of a fourth cell written **one term to a paragraph** (the cell text is its paragraphs joined by a newline), or `None` when the cell is not written that way and
+/// the comma reading ([`Row::column4`]) applies. A cell is one-term-per-line when it has **two or more non-blank lines**, **no line ends with a comma**, and **no line has more than
+/// one comma**; then each non-blank line, trimmed, is one term as written, a comma inside it included (`God, and Father`), blank lines are spacers, and the terms are ordered
+/// **longest first** (a stable sort by length in characters, the file's order among equals) because the writer's first matching alternative wins at a position, so
+/// `Father in heaven` has to be tried before its own first word `Father`.
+///
+/// What stays as it was, so that the bundled word lists read exactly as before: a cell of one non-blank line (a comma list in one paragraph, with or without a trailing empty
+/// paragraph); a list wrapped over lines that end with a comma (`adorarle, adoraron,` / `adoración,`); a line with two or more commas is a comma list, not a phrase (`kubatiza` over
+/// `wakibatizwa, atawabatiza, kubatizwa`, as the Swahili list has it).
+pub fn terms_per_line(text: &str) -> Option<Vec<String>> {
+    let lines: Vec<&str> = text.split('\n').map(str::trim).filter(|l| !l.is_empty()).collect();
+    if lines.len() < 2 || lines.iter().any(|l| l.ends_with(',') || l.matches(',').count() > 1) {
+        return None;
+    }
+    let mut terms: Vec<String> = lines.iter().map(|l| (*l).to_string()).collect();
+    terms.sort_by_key(|t| std::cmp::Reverse(t.chars().count()));
+    Some(terms)
 }
 
 struct Ctx<'a> {

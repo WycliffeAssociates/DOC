@@ -657,6 +657,19 @@ mod tests {
         assert_eq!(h(&["x"]).split("no match"), vec![("no match".to_string(), false)]);
     }
 
+    /// The Divine Familial Terms cell (one term to a paragraph, the short word first, a term with a comma): read one term to a line the terms are tried longest first, so the longer term is bold
+    /// whole where the file's own order would bold only its first word.
+    #[test]
+    fn a_cell_with_one_term_to_a_line_bolds_the_longest_term_at_a_position() {
+        let cell = "Father \nFather in heaven\nGod the Father \nGod and Father\nGod, and Father\nGod our Father\nheavenly Father\n";
+        let terms = doc_wordread::terms_per_line(cell).unwrap();
+        let bold = |terms: &[String], text: &str| -> Vec<String> { Highlighter::new(terms).unwrap().split(text).into_iter().filter(|(_, b)| *b).map(|(t, _)| t).collect() };
+        let text = "Our Father in heaven, hallowed be your name. God, and Father of all, the God the Father who sent his Son; our heavenly Father knows.";
+        assert_eq!(bold(&terms, text), vec!["Father in heaven", "God, and Father", "God the Father", "heavenly Father"]);
+        let file_order: Vec<String> = cell.split('\n').map(|l| l.trim().to_string()).filter(|l| !l.is_empty()).collect();
+        assert_eq!(bold(&file_order, text)[0], "Father", "in the file's order the short word wins");
+    }
+
     #[test]
     fn a_combining_mark_is_not_a_word_character_to_python_so_the_boundary_is_python_s() {
         // Python's \w is str.isalnum() or "_": a Gujarati vowel sign (Mc) ends the "word", so the keyword may match in front of one

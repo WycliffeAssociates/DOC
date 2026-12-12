@@ -64,7 +64,15 @@ pub struct Built {
 
 /// The docx as a zip archive (deflate), and what the writer noticed.
 pub fn build_docx(job: &Job) -> Result<(Vec<u8>, Built), DocxError> {
-    let built = body::build(job)?;
-    let bytes = package::zip_files(&built.files)?;
+    let mut built = body::build(job)?;
+    let (bytes, left_out) = package::zip_files_checked(&built.files)?;
+    built.warnings.extend(left_out.iter().map(|(part, chars)| left_out_warning(part, chars)));
     Ok((bytes, built))
+}
+
+/// The warning for a part the package writer had to take characters out of: XML 1.0 does not allow them, Word would refuse the file. The text was cleaned at its source (and a finding
+/// names the file) before it got here, so this is only said when a text reached the writer by another route.
+fn left_out_warning(part: &str, chars: &std::collections::BTreeMap<char, usize>) -> String {
+    let list: Vec<String> = chars.iter().map(|(c, n)| format!("U+{:04X} x{n}", *c as u32)).collect();
+    format!("{part}: {} character(s) that XML 1.0 does not allow were left out so that Word can open the file ({})", chars.values().sum::<usize>(), list.join(", "))
 }

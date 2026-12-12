@@ -490,6 +490,8 @@ export const FINDING_MESSAGES: Record<string, FindingMessage> = {
   ),
   // the source's `\h` is all capitals and `\toc1`/`\toc2` has the same word in capital case: that spelling is the book's name (info; DOC changes no letter)
   book_name_from_toc: M('source', 'common_finding_book_name_toc_title', 'common_finding_book_name_toc_explain'),
+  // a character a Word file cannot hold (a control character, U+FFFE, U+FFFF) was left out of a source file's text; the finding names the file and the character (info: nothing else of the text changed)
+  xml_character_removed: M('source', 'common_finding_other_title', 'common_finding_other_explain'),
   usfm_chapter_empty: M('source', 'common_finding_other_title', 'common_finding_other_explain'),
   secondary_chapter_missing: M('source', 'common_finding_other_title', 'common_finding_other_explain')
 }

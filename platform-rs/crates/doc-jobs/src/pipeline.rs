@@ -12,7 +12,7 @@ use doc_app::App;
 use doc_l10n::{key_suffix, Group, LabelSet, Labeler, SourceNoteWords};
 use doc_lookup::booklist;
 use doc_lookup::locator::{self, RepoRef};
-use doc_lookup::pytext::remove_xml_incompatible_chars;
+use doc_lookup::pytext::{remove_xml_incompatible_chars, remove_xml_incompatible_chars_counted};
 use doc_lookup::reader::{RepoReader, Workspace};
 use doc_md::links::{ReaderCompat, Req};
 use doc_md::readers::{self, Dto, ReaderSettings};
@@ -426,6 +426,14 @@ pub fn empty_verse_languages(resources: &[doc_request::request::ResourceRequest]
     out
 }
 
+/// Remember a source file the text of which had characters taken out (once per repository and file: a repository that serves two requests is read for both).
+fn note_cleaned(list: &mut Vec<crate::xml_chars::CleanedFile>, lang: &str, resource: &str, repo: &str, file: &str, removed: std::collections::BTreeMap<char, usize>) {
+    if removed.is_empty() || list.iter().any(|c| c.repo == repo && c.file == file) {
+        return;
+    }
+    list.push(crate::xml_chars::CleanedFile { lang: lang.to_string(), resource: resource.to_string(), repo: repo.to_string(), file: file.to_string(), removed });
+}
+
 struct Provisioned {
     readers: HashMap<String, Arc<dyn RepoReader>>,
     roots: HashMap<String, PathBuf>,
@@ -454,6 +462,8 @@ pub fn parse(p: &Prepared, infos: &[RepoInfo], readers_by_segment: &HashMap<Stri
     let mut seen: HashSet<String> = HashSet::new();
     let mut findings: Vec<Value> = Vec::new();
     let mut usfm_names: Vec<(String, String, String)> = Vec::new();
+    // the source files with a character a Word file cannot hold (taken out of the text as it is read, once per file): the finding `xml_character_removed` names each
+    let mut cleaned_files: Vec<crate::xml_chars::CleanedFile> = Vec::new();
     let mut empty_usfm = 0usize;
     let mut source_notes_shown = 0usize;
     let ws = Workspace::new(readers_by_segment.iter().map(|(k, v)| (k.clone(), v.clone())).collect());
@@ -485,20 +495,29 @@ pub fn parse(p: &Prepared, infos: &[RepoInfo], readers_by_segment: &HashMap<Stri
                 components: Vec::new(),
                 language: doc_lookup::catalog::Language { english_name: repo.lang_name.clone(), ietf_code: req.lang_code.clone(), national_name: repo.localized_lang_name.clone(), direction: repo.direction.clone() },
             };
+            let mut source_file = String::new();
             let source = match find_usfm(&ws, reader.as_ref(), &repo.segment, book)? {
                 UsfmFound::None => {
                     findings.push(json!({"code": "usfm_not_found", "severity": "warning", "lang": req.lang_code, "book": book, "repo": repo.url, "message": doc_l10n::fmt("finding_usfm_not_found_doc", &[("repo", repo.url.to_string().as_str().into()), ("book", book.to_string().as_str().into())])}));
                     empty_usfm += 1;
                     String::new()
                 }
-                UsfmFound::Single(path) => match ws.read(&path) {
-                    Ok(Some(s)) => s,
-                    Ok(None) => return Err(JobError::transient("repo_unavailable", format!("{path} vanished from {}", repo.url))),
-                    Err(e) => return Err(JobError::permanent("usfm_unreadable", format!("{path}: {e}"))),
-                },
-                UsfmFound::Writer(files) => doc_canon::stitch::stitch_writer_book(&files, book, ""),
+                UsfmFound::Single(path) => {
+                    // the path in the repository (the workspace path starts with the repository's directory)
+                    source_file = path.strip_prefix(&format!("{}/", repo.segment)).unwrap_or(&path).to_string();
+                    match ws.read(&path) {
+                        Ok(Some(s)) => s,
+                        Ok(None) => return Err(JobError::transient("repo_unavailable", format!("{path} vanished from {}", repo.url))),
+                        Err(e) => return Err(JobError::permanent("usfm_unreadable", format!("{path}: {e}"))),
+                    }
+                }
+                UsfmFound::Writer(files) => {
+                    source_file = format!("{book} (stitched from {} chunk files)", files.len());
+                    doc_canon::stitch::stitch_writer_book(&files, book, "")
+                }
             };
-            let source = remove_xml_incompatible_chars(&source);
+            let (source, removed) = remove_xml_incompatible_chars_counted(&source);
+            note_cleaned(&mut cleaned_files, &req.lang_code, &req.resource_type, &repo.url, &source_file, removed);
             // DOC does not repair USFM (captain, 2026-12-08): the text is parsed as the source has it, and what is wrong with it is reported below as findings.
             // The `\cl` lines come out unless the request asks for chapter labels (Python's `ensure_no_chapter_labels`: a label, not a defect).
             let source = if p.valid.options.use_chapter_labels { source } else { doc_canon::chapter_labels::remove_chapter_labels(&source) };
@@ -574,7 +593,12 @@ pub fn parse(p: &Prepared, infos: &[RepoInfo], readers_by_segment: &HashMap<Stri
                 let wanted_books = books_of.get(repo.segment.as_str()).map(Vec::as_slice).unwrap_or(&[]);
                 for f in files.iter().filter(|f| is_text(f)) {
                     if wanted_books.iter().any(|b| wanted_text(f, b)) {
-                        texts.insert(f.clone(), reader.read_text(f).ok().flatten());
+                        let text = reader.read_text(f).ok().flatten().map(|t| {
+                            let (clean, removed) = remove_xml_incompatible_chars_counted(&t);
+                            note_cleaned(&mut cleaned_files, &req.lang_code, &req.resource_type, &repo.url, f, removed);
+                            clean
+                        });
+                        texts.insert(f.clone(), text);
                     }
                 }
                 tree.add_dir(&repo.segment, &TreeData { files, texts });
@@ -612,6 +636,7 @@ pub fn parse(p: &Prepared, infos: &[RepoInfo], readers_by_segment: &HashMap<Stri
     };
     let rb = readers::read_books(&dtos, &reqs, &tree, &settings).map_err(|e| JobError::permanent("resource_unreadable", format!("{e:?}")))?;
     findings.extend(english_book_name_findings(&rb.english_refs));
+    findings.extend(crate::xml_chars::findings(&cleaned_files));
     // a language other than English whose book name is the English one because nothing names it: one warning per language and book (captain, 2026-12-08)
     findings.extend(name_fallback_findings(&name_fell_back));
     findings.extend(rb.xref_dead.iter().map(|f| serde_json::to_value(f).unwrap_or(Value::Null)));

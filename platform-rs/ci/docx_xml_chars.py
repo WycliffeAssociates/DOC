@@ -23,13 +23,23 @@ sys.path.insert(0, str(HERE))
 import docx_check  # noqa: E402
 import docx_real  # noqa: E402
 
-DEFAULT_CASES = "hi+ru:luk,hi+ru:mat,ru:luk,hi:luk,en:luk,es-419:luk"
+DEFAULT_CASES = "hi+ru:luk,hi+ru:luk:blo,hi+ru:mat,ru:luk,hi:luk,en:luk,es-419:luk"
 
 
-def request_body(types_by_lang: dict[str, list[str]], book: str) -> dict[str, docx_real.JsonValue]:
+def request_body(types_by_lang: dict[str, list[str]], book: str, strategy: str = "lbo") -> dict[str, docx_real.JsonValue]:
     requests: list[docx_real.JsonValue] = [{"lang_code": lang, "resource_type": t, "book_code": book} for lang, types in types_by_lang.items() for t in types]
-    return {"email_address": None, "assembly_strategy_kind": "lbo", "assembly_layout_kind": "1c", "generate_pdf": False, "generate_epub": False, "generate_docx": True,
+    return {"email_address": None, "assembly_strategy_kind": strategy, "assembly_layout_kind": "1c", "generate_pdf": False, "generate_epub": False, "generate_docx": True,
             "resource_requests": requests, "tw_mode": "include_used"}
+
+
+def removal_findings(files: str, key: str) -> list[dict[str, docx_real.JsonValue]]:
+    """The findings of the document that say a character was left out of a source file (`xml_character_removed`)."""
+    try:
+        raw = json.loads(docx_real.http(f"{files}/{key}.findings.json", timeout=60))
+    except (OSError, ValueError):
+        return []
+    items = raw if isinstance(raw, list) else raw.get("findings", []) if isinstance(raw, dict) else []
+    return [f for f in items if isinstance(f, dict) and f.get("code") == "xml_character_removed"]
 
 
 def sources_of(job_path: Path, chars: set[str]) -> list[str]:
@@ -57,16 +67,17 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--api", default="http://localhost:5005")
     ap.add_argument("--files", default="http://localhost:8089")
     ap.add_argument("--out", type=Path, required=True)
-    ap.add_argument("--cases", default=DEFAULT_CASES, help="LANG[+LANG]:BOOK, comma separated")
+    ap.add_argument("--cases", default=DEFAULT_CASES, help="LANG[+LANG]:BOOK[:STRATEGY] (lbo, blo), comma separated")
     a = ap.parse_args(argv)
     out: Path = a.out
     out.mkdir(parents=True, exist_ok=True)
     lines = ["| case | resources | Word file | XML characters |", "|---|---|---|---|"]
     failures = checked = 0
     for case in [c for c in a.cases.split(",") if c]:
-        langs_s, book = case.split(":")
+        langs_s, book, *rest = case.split(":")
+        strategy = rest[0] if rest else "lbo"
         langs = langs_s.split("+")
-        stem = f"{'-'.join(langs)}-{book}"
+        stem = f"{'-'.join(langs)}-{book}" + (f"-{strategy}" if rest else "")
         try:
             types_by_lang = {lang: docx_real.resource_types(a.api, lang, book) for lang in langs}
             types_by_lang = {k: v for k, v in types_by_lang.items() if v}
@@ -74,12 +85,16 @@ def main(argv: list[str]) -> int:
                 lines.append(f"| {case} | none offered | not built | SKIPPED (nothing offered for any language) |")
                 print(lines[-1], flush=True)
                 continue
-            key = docx_real.request_docx(a.api, a.files, request_body(types_by_lang, book), ("docx",), out, stem)
+            key = docx_real.request_docx(a.api, a.files, request_body(types_by_lang, book, strategy), ("docx",), out, stem)
             job_path = out / f"{stem}.docx-job.json"
             try:
                 job_path.write_bytes(docx_real.http(f"{a.files}/{key}.docx-job.json", timeout=300))
             except OSError as e:
                 print(f"  (no docx job kept for {stem}: {e})", flush=True)
+            told = removal_findings(a.files, key)
+            (out / f"{stem}.findings-xml-chars.json").write_text(json.dumps(told, ensure_ascii=False, indent=1), encoding="utf-8")
+            for f in told:
+                print(f"    finding xml_character_removed: {str(f.get('message', ''))[:400]}", flush=True)
         except (SystemExit, OSError, urllib.error.URLError, ValueError) as e:
             failures += 1
             checked += 1

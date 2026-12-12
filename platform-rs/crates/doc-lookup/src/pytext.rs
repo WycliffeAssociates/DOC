@@ -23,11 +23,30 @@ pub fn normalize_spaces(text: &str) -> String {
 /// `remove_xml_incompatible_chars`: drop C0 controls other than tab, LF, CR, and U+FFFE/U+FFFF
 /// (lone surrogates cannot occur in a Rust string).
 pub fn remove_xml_incompatible_chars(text: &str) -> String {
-    text.chars()
+    text.chars().filter(|&c| !is_xml_incompatible(c)).collect()
+}
+
+/// A character XML 1.0 does not allow (and so Word refuses): the C0 controls other than tab, line feed and carriage return, and U+FFFE and U+FFFF (a Rust `char` is never a surrogate).
+/// The complement of XML 1.0's `Char` set: #x9 | #xA | #xD | [#x20-#xD7FF] | [#xE000-#xFFFD] | [#x10000-#x10FFFF].
+pub fn is_xml_incompatible(c: char) -> bool {
+    matches!(c as u32, 0..=8 | 0xb | 0xc | 0xe..=0x1f | 0xfffe | 0xffff)
+}
+
+/// [`remove_xml_incompatible_chars`] and what it removed: each character with how many times it was in the text (in order of code point). The text is the same text when nothing
+/// was removed.
+pub fn remove_xml_incompatible_chars_counted(text: &str) -> (String, std::collections::BTreeMap<char, usize>) {
+    let mut removed: std::collections::BTreeMap<char, usize> = std::collections::BTreeMap::new();
+    let kept: String = text
+        .chars()
         .filter(|&c| {
-            !matches!(c as u32, 0..=8 | 0xb | 0xc | 0xe..=0x1f | 0xfffe | 0xffff)
+            let drop = is_xml_incompatible(c);
+            if drop {
+                *removed.entry(c).or_default() += 1;
+            }
+            !drop
         })
-        .collect()
+        .collect();
+    (kept, removed)
 }
 
 /// The titlecase mapping of one character as Python's `str.capitalize()` applies to the first

@@ -680,7 +680,7 @@ fn every_finding_code_of_the_platform_has_a_group_and_a_message_in_the_page_tabl
     codes.extend(finding_code_variants("crates/doc-contract/src/finding.rs"));
     codes.extend(finding_code_variants("crates/doc-model/src/model.rs"));
     // (the numbering findings of STET and Passages, `scheme_undetermined`, `schemes_differ` and `scheme_dissent`, are written by the job crate: both handlers call it)
-    for file in ["crates/doc-jobs/src/pipeline.rs", "crates/doc-jobs/src/scheme_findings.rs", "crates/doc-l10n/src/labeler.rs"] {
+    for file in ["crates/doc-jobs/src/pipeline.rs", "crates/doc-jobs/src/scheme_findings.rs", "crates/doc-jobs/src/xml_chars.rs", "crates/doc-l10n/src/labeler.rs"] {
         let src = fs::read_to_string(root().join(file)).unwrap();
         let mut rest = src.as_str();
         while let Some(at) = rest.find("\"code\": \"") {

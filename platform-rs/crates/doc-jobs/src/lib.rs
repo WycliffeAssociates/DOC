@@ -16,6 +16,7 @@ pub mod model;
 pub mod output;
 pub mod pipeline;
 pub mod source_notes;
+pub mod xml_chars;
 pub mod redis_store;
 pub mod retry;
 pub mod runner;

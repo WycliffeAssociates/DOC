@@ -76,6 +76,8 @@ def words_link_targets(a: argparse.Namespace, out: Path, record: Callable[[str, 
         job_path.write_bytes(docx_real.http(f"{a.files}/{key}.docx-job.json", timeout=300))
     except OSError as e:
         print(f"  (no docx job kept for {stem}: {e})", flush=True)
+    # a Word file with a character XML 1.0 does not allow cannot be opened by Word, and fails the parser `Docx.open` uses: say so first, with where
+    record(lang, what, "xml_chars", docx_check.illegal_xml_chars(docx_check.read_parts(out / f"{stem}.docx")))
     doc = docx_check.Docx.open(out / f"{stem}.docx")
     docx_real.request_docx(a.api, a.files, {**request, "generate_docx": False}, ("html",), out, f"{stem}-web", path="/documents")
     html = (out / f"{stem}-web.html").read_text(encoding="utf-8", errors="replace")

@@ -62,7 +62,8 @@ def build(path: Path) -> tuple[bytes, list[str]]:
     job = json.loads(path.read_text(encoding="utf-8"))
     parts: list[dict[str, object]] = job["parts"]
     generated_on = job.get("generated_on")  # the footer's "Generated on ..." line as printed (a fixture may carry one)
-    data, warnings = gen_docx.build(parts, job["book"], job["title1"], job["title2"], int(job["year"]), generated_on if isinstance(generated_on, str) else None)
+    generated_pt = job.get("generated_pt")  # its size and the page text's in points (a fixture may carry one; absent: 10 and 12 pt)
+    data, warnings = gen_docx.build(parts, job["book"], job["title1"], job["title2"], int(job["year"]), generated_on if isinstance(generated_on, str) else None, generated_pt if isinstance(generated_pt, int) else None)
     return fixed_zip(data), sorted(set(warnings))
 
 

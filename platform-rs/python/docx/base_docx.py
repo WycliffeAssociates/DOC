@@ -173,7 +173,7 @@ GENERATED_HALF_POINTS = 20  # the "Generated on" run of the footer: 10 pt, as in
 
 def build_base(
     profile: Profile, title1: str, title2: str, title3: str, book: str, resource_titles: Sequence[str], year: int, resource_books: Sequence[str] | None = None,
-    generated_on: str | None = None, chapter_slot: bool = True,
+    generated_on: str | None = None, chapter_slot: bool = True, generated_pt: int | None = None,
 ) -> bytes:
     """`chapter_slot`: whether the running headers carry the chapter field (see `running_header`); the caller passes False for a document with no chapter paragraph.
 
@@ -181,17 +181,26 @@ def build_base(
 
     `generated_on`: the footer's "Generated on ..." line, the whole text as printed (the caller formats the time). With it the page footer paragraph is **a tab, "Page n of N",
     a tab, the line at 10 pt**: the `Footer` style's centre stop keeps "Page n of N" on the centre line, its right stop puts the line at the right margin (the paragraph is
-    then not `jc=center`, which would shift the stops). None: the footer is centred "Page n of N" as before."""
+    then not `jc=center`, which would shift the stops). None: the footer is centred "Page n of N" as before.
+
+    `generated_pt`: the size in points of the line **and of "Page n of N"** (the Rust product writes 8; None: 10 pt line and the style's 12 pt page text, `as_built`)."""
     running = running_header(book, "", chapter_slot)
+    if generated_pt is None:
+        word_rpr, counter_rpr = "", "<w:b/><w:bCs/>"
+    else:
+        half = generated_pt * 2
+        size_rpr = f'<w:sz w:val="{half}"/><w:szCs w:val="{half}"/>'
+        word_rpr, counter_rpr = f"<w:rPr>{size_rpr}</w:rPr>", f"<w:b/><w:bCs/>{size_rpr}"
     page_runs = (
-        '<w:r><w:t xml:space="preserve">Page </w:t></w:r>' + field("PAGE  \\* Arabic  \\* MERGEFORMAT", "1", "<w:b/><w:bCs/>")
-        + '<w:r><w:t xml:space="preserve"> of </w:t></w:r>' + field("NUMPAGES  \\* Arabic  \\* MERGEFORMAT", "1", "<w:b/><w:bCs/>")
+        f'<w:r>{word_rpr}<w:t xml:space="preserve">Page </w:t></w:r>' + field("PAGE  \\* Arabic  \\* MERGEFORMAT", "1", counter_rpr)
+        + f'<w:r>{word_rpr}<w:t xml:space="preserve"> of </w:t></w:r>' + field("NUMPAGES  \\* Arabic  \\* MERGEFORMAT", "1", counter_rpr)
     )
     if generated_on is None:
         page_x_of_y = para("Footer", extra_ppr='<w:jc w:val="center"/>', runs=anchored_logo("rIdI2") + page_runs)
     else:
         tab = "<w:r><w:tab/></w:r>"
-        size = f'<w:sz w:val="{GENERATED_HALF_POINTS}"/><w:szCs w:val="{GENERATED_HALF_POINTS}"/>'
+        half_points = GENERATED_HALF_POINTS if generated_pt is None else generated_pt * 2
+        size = f'<w:sz w:val="{half_points}"/><w:szCs w:val="{half_points}"/>'
         line = f'<w:r><w:rPr>{size}</w:rPr><w:t xml:space="preserve">{escape(generated_on)}</w:t></w:r>'
         page_x_of_y = para("Footer", extra_ppr="", runs=anchored_logo("rIdI2") + tab + page_runs + tab + line)
     parts = {

@@ -380,9 +380,15 @@ pub fn pdf_document_dir(body: &str, book: &str, title1: &str, title2: &str, year
 /// [`pdf_document_dir`] with the "Generated on" line of the footer (`generated`, the text as printed; [`crate::css::page_css_full`]). `None`: the document of `pdf_document_dir`, byte for byte.
 #[allow(clippy::too_many_arguments)]
 pub fn pdf_document_full(body: &str, book: &str, title1: &str, title2: &str, year: i32, footer: Option<&str>, generated: Option<&str>, lang: Option<&str>, rtl: bool) -> String {
+    pdf_document_sized(body, book, title1, title2, year, footer, generated, crate::css::GENERATED_PT, lang, rtl)
+}
+
+/// [`pdf_document_full`] with the size of the "Generated on" line given (`generated_pt`; [`crate::css::page_css_sized`]). With [`crate::css::GENERATED_PT`] it is `pdf_document_full`, byte for byte.
+#[allow(clippy::too_many_arguments)]
+pub fn pdf_document_sized(body: &str, book: &str, title1: &str, title2: &str, year: i32, footer: Option<&str>, generated: Option<&str>, generated_pt: u32, lang: Option<&str>, rtl: bool) -> String {
     let title = html_escape(py_strip(&format!("{title1} {title2}")));
     let page = match (footer, generated) {
-        (_, Some(g)) => crate::css::page_css_full(book, footer.unwrap_or(&crate::css::english_footer()), Some(g), rtl),
+        (_, Some(g)) => crate::css::page_css_sized(book, footer.unwrap_or(&crate::css::english_footer()), Some(g), generated_pt, rtl),
         (Some(f), None) => crate::css::page_css_dir(book, f, rtl),
         (None, None) if rtl => crate::css::page_css_dir(book, &crate::css::english_footer(), true),
         (None, None) => page_css(book),

@@ -386,9 +386,9 @@ def plan_sections_by_book(kinds: list[tuple[str, str]], books: list[str] | None 
     return labels, sbooks, ends
 
 
-def build(parts: list[dict[str, object]], book: str, title1: str, title2: str, year: int, generated_on: str | None = None) -> tuple[bytes, list[str]]:
+def build(parts: list[dict[str, object]], book: str, title1: str, title2: str, year: int, generated_on: str | None = None, generated_pt: int | None = None) -> tuple[bytes, list[str]]:
     """The package and its warnings. `year` is the copyright year of the license line: the year of the generation date, given by the caller.
-    `generated_on` is the footer's "Generated on ..." line as printed (None: no such line).
+    `generated_on` is the footer's "Generated on ..." line as printed (None: no such line). `generated_pt`: the size of that line and of "Page n of N" in points (None: 10 and 12 pt).
 
     `book` is the book of the document as a whole (the cover's running header). A part may carry `book_name`, the book's name in the language the part is
     made for: the running header of its page names that book (a part without one keeps the name of the part before it, the first the document's `book`)."""
@@ -424,7 +424,7 @@ def build(parts: list[dict[str, object]], book: str, title1: str, title2: str, y
         xml[last] = with_section_break(xml[last], base_docx.sect(LOOK, False, header_rid(label_books[i], labels[i], headers), "rIdF2", continuous=i > 0))
     final_sect = base_docx.sect(LOOK, False, header_rid(label_books[-1], labels[-1], headers), "rIdF2", continuous=len(labels) > 1)
 
-    base = base_docx.build_base(LOOK, title1, title2, "", book, [t for _, t in headers], year, [b for b, _ in headers], generated_on, p.has_chapter)
+    base = base_docx.build_base(LOOK, title1, title2, "", book, [t for _, t in headers], year, [b for b, _ in headers], generated_on, p.has_chapter, generated_pt)
     zin = zipfile.ZipFile(io.BytesIO(base))
     out = io.BytesIO()
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:

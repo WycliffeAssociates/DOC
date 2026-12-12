@@ -124,7 +124,8 @@ def look_html_lines(key: str) -> tuple[list[str], bool]:
     parts = raw.get("parts")
     body = "".join(str(p["content"]) for p in parts if isinstance(p, dict) and isinstance(p.get("content"), str)) if isinstance(parts, list) else ""
     generated_on = raw.get("generated_on")
-    want = pdf_look.pdf_document(body, str(raw.get("book_name", "")), str(raw.get("title1", "")), str(raw.get("title2", "")), int(str(raw["year"])), generated_on if isinstance(generated_on, str) and generated_on else None)
+    generated_pt = raw.get("generated_pt")  # the size of the line the Rust PDF was made with (10: as_built, 8: the product's)
+    want = pdf_look.pdf_document(body, str(raw.get("book_name", "")), str(raw.get("title1", "")), str(raw.get("title2", "")), int(str(raw["year"])), generated_on if isinstance(generated_on, str) and generated_on else None, generated_pt if isinstance(generated_pt, int) and generated_pt > 0 else pdf_look.GENERATED_PT)
     got = (OUT / "luke-look.html").read_text(encoding="utf-8")
 
     def norm(t: str) -> str:

@@ -13,6 +13,10 @@ use tokio::io::AsyncReadExt;
 
 use crate::model::JobError;
 
+fn is_zero(n: &u32) -> bool {
+    *n == 0
+}
+
 pub const DOCX_JOB_VERSION: u32 = 2;
 
 /// What the writer is given (and where it writes).
@@ -40,6 +44,9 @@ pub struct DocxJob {
     /// that has none (the writer then writes the footer it always wrote).
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub generated_on: String,
+    /// The size of that line in points ([`crate::pipeline::PipelineConfig::generated_pt`]): `0` (absent in the JSON) is the 10 pt it always had.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub generated_pt: u32,
     /// The language code of the words of the label paragraphs ([`crate::pipeline::label_lang_of`]): empty for English labels. The writer's `Job::label_lang`.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub label_lang: String,

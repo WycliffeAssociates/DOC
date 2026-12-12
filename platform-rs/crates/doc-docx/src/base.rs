@@ -202,7 +202,7 @@ pub fn build_base(look: &Look, title1: &str, title2: &str, title3: &str, book: &
 /// [`build_base`], byte for byte.
 #[allow(clippy::too_many_arguments)]
 pub fn build_base_in(look: &Look, title1: &str, title2: &str, title3: &str, book: &str, resource_titles: &[String], resource_books: &[String], year: i32, page_footer: Option<&str>, label: Option<&'static LabelLang>) -> Vec<(String, Vec<u8>)> {
-    build_base_full(look, title1, title2, title3, book, resource_titles, resource_books, year, page_footer, None, label, true)
+    build_base_full(look, title1, title2, title3, book, resource_titles, resource_books, year, page_footer, None, None, label, true)
 }
 
 /// The size of the "Generated on" run of the footer: 10 pt, as in the STET and Passages footers (the page number keeps the style's 12 pt).
@@ -221,26 +221,32 @@ fn sized_runs_in(text: &str, label: Option<&'static LabelLang>, half_points: u32
 /// has the Passages and STET footer's shape: **a tab, the page text, a tab, the line at 10 pt**. The `Footer` style's centre stop (half the usable width) and right stop (all of it)
 /// place them: "Page n of N" stays on the centre line where the proposed format has it (the paragraph is no longer `jc=center`: a centred line would shift the tab stops) and the line ends at the
 /// right margin. In a right-to-left document the paragraph is `w:bidi`, the stops are read from the right, so the logo (at the right) and the line (at the left) swap sides.
-/// The first section's footer (the title page: the logo only) is not changed. With `None` it is [`build_base_in`], byte for byte.
+/// The first section's footer (the title page: the logo only) is not changed. With `None` it is [`build_base_in`], byte for byte. `generated_half_points`: the size of the line **and of "Page n of N"**,
+/// `None` for the 10 pt line and the style's 12 pt page text it has always had ([`GENERATED_HALF_POINTS`]).
 /// `chapter_slot` is [`running_header_in`]'s: `true` writes the chapter field in every running header (what the other builders do), `false` leaves the slot empty.
 #[allow(clippy::too_many_arguments)]
-pub fn build_base_full(look: &Look, title1: &str, title2: &str, title3: &str, book: &str, resource_titles: &[String], resource_books: &[String], year: i32, page_footer: Option<&str>, generated_on: Option<&str>, label: Option<&'static LabelLang>, chapter_slot: bool) -> Vec<(String, Vec<u8>)> {
+pub fn build_base_full(look: &Look, title1: &str, title2: &str, title3: &str, book: &str, resource_titles: &[String], resource_books: &[String], year: i32, page_footer: Option<&str>, generated_on: Option<&str>, generated_half_points: Option<u32>, label: Option<&'static LabelLang>, chapter_slot: bool) -> Vec<(String, Vec<u8>)> {
     // "Page n of N" from the footer text (the catalog message, its counters marked): the words as script-aware runs, the counters as fields. The English text gives the
     // runs this writer has always written ("Page ", the field, " of ", the field).
     let footer_text = page_footer.map_or_else(doc_look::css::english_footer, str::to_string);
+    // with a size given ([`doc_look::css::GENERATED_SMALL_PT`]) "Page n of N" is written at that size too, so it stays on one line in a language with a long sentence and matches the "Generated on" line
+    let counter_rpr = generated_half_points.map_or_else(|| "<w:b/><w:bCs/>".to_string(), |hp| format!(r#"<w:b/><w:bCs/><w:sz w:val="{hp}"/><w:szCs w:val="{hp}"/>"#));
     let footer_runs: String = doc_look::css::footer_parts(&footer_text)
         .into_iter()
         .map(|part| match part {
-            doc_look::css::FooterPart::Text(t) => plain_runs_in(&t, label),
-            doc_look::css::FooterPart::Page => field(r"PAGE  \* Arabic  \* MERGEFORMAT", "1", "<w:b/><w:bCs/>"),
-            doc_look::css::FooterPart::Pages => field(r"NUMPAGES  \* Arabic  \* MERGEFORMAT", "1", "<w:b/><w:bCs/>"),
+            doc_look::css::FooterPart::Text(t) => match generated_half_points {
+                Some(hp) => sized_runs_in(&t, label, hp),
+                None => plain_runs_in(&t, label),
+            },
+            doc_look::css::FooterPart::Page => field(r"PAGE  \* Arabic  \* MERGEFORMAT", "1", &counter_rpr),
+            doc_look::css::FooterPart::Pages => field(r"NUMPAGES  \* Arabic  \* MERGEFORMAT", "1", &counter_rpr),
         })
         .collect();
     // the footer of a right-to-left label set is a right-to-left paragraph, so Word orders "Page n of N" (words and the two counters) from the right
     let footer_ppr = format!("{}{}", bidi_for(&footer_text, label), if generated_on.is_some() { "" } else { r#"<w:jc w:val="center"/>"# });
     let tab = "<w:r><w:tab/></w:r>";
     let footer_runs = match generated_on {
-        Some(line) => format!("{tab}{footer_runs}{tab}{}", sized_runs_in(line, label, GENERATED_HALF_POINTS)),
+        Some(line) => format!("{tab}{footer_runs}{tab}{}", sized_runs_in(line, label, generated_half_points.unwrap_or(GENERATED_HALF_POINTS))),
         None => footer_runs,
     };
     // a right-to-left document has its logo at the right end of the footer (the column's width in EMU, 635 per twip: the cover is A4, the rest the look's page)

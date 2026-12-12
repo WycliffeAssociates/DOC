@@ -7,7 +7,7 @@ use doc_docx::body::{bookmark_name, build};
 use doc_docx::Job;
 
 fn document(parts: &[&str], rtl: &[bool]) -> (String, Vec<String>) {
-    let job = Job { book: "Mark", title1: "One", title2: "Two", year: 2026, parts, books: &[], page_footer: None, generated_on: None, label_lang: None, rtl };
+    let job = Job { book: "Mark", title1: "One", title2: "Two", year: 2026, parts, books: &[], page_footer: None, generated_half_points: None, generated_on: None, label_lang: None, rtl };
     let built = build(&job).unwrap();
     let xml = String::from_utf8(built.files.iter().find(|(n, _)| n == "word/document.xml").unwrap().1.clone()).unwrap();
     (xml, built.warnings.clone())

@@ -85,6 +85,17 @@ pub struct PipelineConfig {
     /// and each chapter in which a reader sees a problem in the source gets a short note (docs/RUNBOOK.md, "Findings"). With it off no findings file is written, no chapter has a
     /// note, and the documents are byte for byte what they were before the setting existed. It is part of the cache key ([`prepare_with_findings`]).
     pub findings: bool,
+    /// `DOC_GENERATED_LINE_SMALL` (read once at start; **on by default**): the footer's "Generated on ..." line is written at [`doc_look::css::GENERATED_SMALL_PT`] (8 pt) in the Word file and the
+    /// PDF, so it stays clear of "Page n of N" in languages with a long sentence (Cebuano). Off (`as_built`, what DOC's twin in `python/` writes): 10 pt as before, byte for byte. It is
+    /// part of the cache key of a document whose footer is not English ([`generated_suffix`]); the dumped jobs carry the size so the comparison runs the Python twin at the same size.
+    pub generated_small: bool,
+}
+
+impl PipelineConfig {
+    /// The size of the footer line in points: `Some(8)` with [`PipelineConfig::generated_small`], `None` for the 10 pt of `as_built`.
+    pub fn generated_pt(&self) -> Option<u32> {
+        self.generated_small.then_some(doc_look::css::GENERATED_SMALL_PT)
+    }
 }
 
 /// A validated request, as the job stores it: the client's JSON, plus what validation derived.
@@ -149,12 +160,28 @@ pub fn findings_suffix(findings: bool, words: &SourceNoteWords) -> String {
     }
 }
 
+/// The cache-key suffix of the size of the footer's "Generated on" line (`DOC_GENERATED_LINE_SMALL`): `_g<pt>` (`_g8`) for a document whose footer is not English and whose line is
+/// the small one, so a Cebuano (or other) document made at 10 pt is never served for a request made at 8 pt: the identity changes once, when the line became smaller. Nothing for
+/// `as_built` (10 pt, the keys as they were) and nothing for an English footer, whose key stays DOC's own (the e2e suites compare keys with the Python stack's); an English document cached
+/// before the change is served for at most `ASSET_CACHING_PERIOD` (30 minutes) and then made again at the new size.
+pub fn generated_suffix(generated_pt: Option<u32>, sets: &BTreeMap<String, LabelSet>, valid: &doc_request::request::ValidRequest) -> String {
+    match (generated_pt, footer_of(sets, valid)) {
+        (Some(pt), Some(_)) => format!("_g{pt}"),
+        _ => String::new(),
+    }
+}
+
 /// [`prepare_with`] with the findings setting: the key carries [`findings_suffix`] at its end.
 pub fn prepare_with_findings(labeler: &Labeler, findings: bool, raw: &Value) -> Result<Prepared, Vec<doc_request::request::Violation>> {
+    prepare_with_settings(labeler, findings, None, raw)
+}
+
+/// [`prepare_with_findings`] with the size of the footer line (`generated_pt`, [`PipelineConfig::generated_pt`]): the key then also carries [`generated_suffix`], after the findings' one.
+pub fn prepare_with_settings(labeler: &Labeler, findings: bool, generated_pt: Option<u32>, raw: &Value) -> Result<Prepared, Vec<doc_request::request::Violation>> {
     let valid = doc_request::request::validate(raw)?;
     let sets = label_sets(labeler, &valid);
     let words = labeler.source_note_words(&note_language(&sets, &valid));
-    let key = format!("{}{}{}", doc_request::request::request_key(&valid), label_suffix(&sets, &valid), findings_suffix(findings, &words));
+    let key = format!("{}{}{}{}", doc_request::request::request_key(&valid), label_suffix(&sets, &valid), findings_suffix(findings, &words), generated_suffix(generated_pt, &sets, &valid));
     Ok(Prepared { key, raw: raw.clone(), valid, xref_links: true })
 }
 
@@ -1193,6 +1220,7 @@ impl<C: Catalog, A: Acquirer, S: JobStore> DocPipeline<C, A, S> {
                 year: self.cfg.clock.year(),
                 page_footer: footer_of(&labels, &p.valid).unwrap_or_default(),
                 generated_on: generated_on_of(&self.cfg.labeler, &labels, &p.valid, &self.cfg.clock).unwrap_or_default(),
+                generated_pt: self.cfg.generated_pt().unwrap_or(0),
                 label_lang: label_lang_of(&labels, &p.valid).unwrap_or_default(),
                 parts,
             };
@@ -1204,7 +1232,7 @@ impl<C: Catalog, A: Acquirer, S: JobStore> DocPipeline<C, A, S> {
                 let bytes = serde_json::to_vec_pretty(&job.parts).map_err(|e| JobError::permanent("parts_encode", e.to_string()))?;
                 write_atomic(&self.cfg.dirs.output.join(format!("{key}.parts.json")), &bytes).await?;
                 // CI: exactly the writer's inputs, for the Python reference generator (python/docx/gen_docx.py) to be run on and compared part by part
-                let dumped = json!({"book_name": job.book_name, "title1": job.title1, "title2": job.title2, "year": job.year, "generated_on": job.generated_on, "parts": job.parts});
+                let dumped = json!({"book_name": job.book_name, "title1": job.title1, "title2": job.title2, "year": job.year, "generated_on": job.generated_on, "generated_pt": job.generated_pt, "parts": job.parts});
                 write_atomic(&self.cfg.dirs.output.join(format!("{key}.docx-job.json")), &serde_json::to_vec(&dumped).map_err(|e| JobError::permanent("parts_encode", e.to_string()))?).await?;
             }
             // The findings first, then the document: when the document exists, its findings do. With the findings setting off there is no findings file.
@@ -1280,12 +1308,12 @@ impl<C: Catalog, A: Acquirer, S: JobStore> DocPipeline<C, A, S> {
         let src = match &look {
             Some(l) => {
                 let body = look_body(&l.parts, l.rtl);
-                let doc = doc_look::html::pdf_document_full(&body, &l.book, &l.title1, &l.title2, year, l.footer.as_deref(), l.generated_on.as_deref(), l.lang, l.rtl);
+                let doc = doc_look::html::pdf_document_sized(&body, &l.book, &l.title1, &l.title2, year, l.footer.as_deref(), l.generated_on.as_deref(), self.cfg.generated_pt().unwrap_or(doc_look::css::GENERATED_PT), l.lang, l.rtl);
                 let path = scratch.join("out.pdf.look.html");
                 tokio::fs::write(&path, doc.as_bytes()).await.map_err(|e| JobError::transient("scratch_io", format!("{}: {e}", path.display())))?;
                 if self.cfg.dump_parts {
                     // CI: the PDF's source and the parts it was made from, kept beside the PDF (the Python's pdf_look.py is run on the same parts and the two compared)
-                    let dumped = json!({"parts": l.parts, "book_name": l.book, "title1": l.title1, "title2": l.title2, "year": year, "generated_on": l.generated_on});
+                    let dumped = json!({"parts": l.parts, "book_name": l.book, "title1": l.title1, "title2": l.title2, "year": year, "generated_on": l.generated_on, "generated_pt": self.cfg.generated_pt().unwrap_or(doc_look::css::GENERATED_PT)});
                     write_atomic(&self.cfg.dirs.output.join(format!("{key}.look-parts.json")), &serde_json::to_vec(&dumped).map_err(|e| JobError::permanent("parts_encode", e.to_string()))?).await?;
                     write_atomic(&self.cfg.dirs.output.join(format!("{key}.look.html")), doc.as_bytes()).await?;
                 }

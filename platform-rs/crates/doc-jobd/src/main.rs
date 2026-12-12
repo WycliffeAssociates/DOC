@@ -249,6 +249,7 @@ async fn run<S: JobStore>(store: Arc<S>, store_kind: &'static str, cfg: JobdConf
         alive_within: cfg.beat_every * 3,
         started: Instant::now(),
         findings: cfg.pipeline.findings,
+        generated_pt: cfg.pipeline.generated_pt(),
     });
     if cfg.role.runs_api() {
         let shared = Arc::new(Shared { app: app.clone(), default_mode: config.app.default_mode });
@@ -457,7 +458,7 @@ fn main() -> std::process::ExitCode {
         };
         let app = Arc::new(App::new(catalog, GitAcquirer::new(config.git.clone()), Arc::new(KitchenCanon), config.app.clone()));
         let shared = Arc::new(Shared { app, default_mode: config.app.default_mode });
-        let api = Arc::new(JobsApi { store: Arc::new(MemStore::new()), in_flight_ttl: cfg.runner.in_flight_ttl, store_kind: "memory", limits: cfg.pipeline.limits.clone(), output_dir: cfg.pipeline.dirs.output.clone(), pdf_enabled: cfg.pipeline.pdf.is_some(), alive_within: Duration::from_secs(15), started: Instant::now(), findings: cfg.pipeline.findings });
+        let api = Arc::new(JobsApi { store: Arc::new(MemStore::new()), in_flight_ttl: cfg.runner.in_flight_ttl, store_kind: "memory", limits: cfg.pipeline.limits.clone(), output_dir: cfg.pipeline.dirs.output.clone(), pdf_enabled: cfg.pipeline.pdf.is_some(), alive_within: Duration::from_secs(15), started: Instant::now(), findings: cfg.pipeline.findings, generated_pt: cfg.pipeline.generated_pt() });
         let (_router, doc) = build_with(shared, &[], Some(routes(api)), Some(<doc_contract::jobs::JobsApiDoc as utoipa::OpenApi>::openapi()));
         return match doc.to_pretty_json() {
             Ok(j) => {

@@ -35,6 +35,9 @@ pub struct Job<'a> {
     /// The "Generated on ..." line of the footer, the whole text as printed (`doc_l10n::Labeler::generated_on`): after the page text, at the right margin (the left in a right-to-left
     /// document), 10 pt. `None`: no such line (the footer is the one it always was). The PDF in the docx's look is made from the same text.
     pub generated_on: Option<&'a str>,
+    /// The size of the "Generated on" line in half points. `None`: 10 pt (20), what the line has always had and what the Python twin writes (`as_built`). The product sets
+    /// `doc_look::css::GENERATED_SMALL_PT` so the line stays clear of "Page n of N" in languages whose sentence is long (Cebuano). Ignored when `generated_on` is `None`.
+    pub generated_half_points: Option<u32>,
     /// The language whose words the label paragraphs are in (the title page, the running header's resource name, the footer): the label set's language code
     /// (`arb`, `fa`, `ur`, `fr`...), any case. `None`: English, or the caller did not say: the writer then reads each run's script only, as it always did.
     /// Only a right-to-left label language changes the file (see [`script::label_language`]); every other value writes the bytes `None` writes.

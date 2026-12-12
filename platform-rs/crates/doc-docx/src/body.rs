@@ -615,7 +615,7 @@ pub fn build(job: &Job) -> Result<Built, DocxError> {
 
     let titles: Vec<String> = headers.iter().map(|(_, t)| t.clone()).collect();
     let books: Vec<String> = headers.iter().map(|(b, _)| b.clone()).collect();
-    let mut files = build_base_full(look, job.title1, job.title2, "", job.book, &titles, &books, job.year, job.page_footer, job.generated_on, label, p.has_chapter);
+    let mut files = build_base_full(look, job.title1, job.title2, "", job.book, &titles, &books, job.year, job.page_footer, job.generated_on, job.generated_half_points, label, p.has_chapter);
     // the faces of the titles and running headers (the body's are in `p.fonts`)
     let mut fonts = p.fonts.clone();
     fonts.extend(script::faces_of_in([job.title1, job.title2].into_iter().chain(titles.iter().map(String::as_str)).chain(books.iter().map(String::as_str)).chain([job.book]).chain(job.page_footer).chain(job.generated_on), label));

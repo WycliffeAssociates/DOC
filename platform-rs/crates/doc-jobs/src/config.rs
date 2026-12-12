@@ -324,6 +324,8 @@ impl JobdConfig {
             labeler: doc_l10n::Labeler::shipped(),
             // the findings setting (captain, 2026-12-08): on by default for the demo; `off` writes no findings file and no note in any document
             findings: e.flag("DOC_FINDINGS", true),
+            // the footer's "Generated on" line at 8 pt (captain, 2026-12-12); `DOC_GENERATED_LINE_SMALL=false`: the 10 pt of as_built (Python-compatible, byte for byte)
+            generated_small: e.flag("DOC_GENERATED_LINE_SMALL", true),
             clock: match e.get("DOC_JOBD_FIXED_CLOCK_UNIX").map(str::parse::<u64>) {
                 Some(Ok(secs)) => crate::clock::Clock::fixed(secs),
                 Some(Err(_)) => {

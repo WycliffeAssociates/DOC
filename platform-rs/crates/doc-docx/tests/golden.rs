@@ -109,7 +109,7 @@ fn check(name: &str) {
     let year = i32::try_from(job["year"].as_i64().expect("fixture year")).expect("year");
     // a fixture may carry the footer's "Generated on ..." line as printed (the Python generator is given the same text)
     let generated = job["generated_on"].as_str();
-    let (zip, built) = build_docx(&Job { book: &book, title1: &t1, title2: &t2, year, parts: &parts, books: &books, page_footer: None, generated_on: generated, label_lang: None, rtl: &[] }).expect("build");
+    let (zip, built) = build_docx(&Job { book: &book, title1: &t1, title2: &t2, year, parts: &parts, books: &books, page_footer: None, generated_half_points: job["generated_pt"].as_u64().map(|pt| u32::try_from(pt * 2).expect("size")), generated_on: generated, label_lang: None, rtl: &[] }).expect("build");
     let want = parts_of(&read(&format!("golden/{name}.docx")));
     let (got, script_markup) = without_script_fonts(parts_of(&zip));
     // both sides with adjacent plain runs joined (the writer splits a run at a script boundary: Latin letters beside Gujarati keep the default font)
@@ -184,7 +184,7 @@ fn each_languages_section_names_its_own_book_in_the_header() {
     let with_content: Vec<&Value> = job["parts"].as_array().expect("parts").iter().filter(|p| p["content"].is_string()).collect();
     let parts: Vec<&str> = with_content.iter().filter_map(|p| p["content"].as_str()).collect();
     let books: Vec<&str> = with_content.iter().map(|p| p["book_name"].as_str().unwrap_or("")).collect();
-    let (zip, built) = build_docx(&Job { book: "Lucas", title1: "One", title2: "Two", year: 2026, parts: &parts, books: &books, page_footer: None, generated_on: None, label_lang: None, rtl: &[] }).unwrap();
+    let (zip, built) = build_docx(&Job { book: "Lucas", title1: "One", title2: "Two", year: 2026, parts: &parts, books: &books, page_footer: None, generated_half_points: None, generated_on: None, label_lang: None, rtl: &[] }).unwrap();
     assert_eq!(built.header_parts, 4, "ULB and TN, in each of the two books");
     let all = parts_of(&zip);
     let left_text = |name: &str| {
@@ -210,7 +210,9 @@ fn many_dead_links_give_a_few_warnings() {
 #[test]
 fn the_footer_with_a_generated_on_line_is_pythons() {
     check("generated-footer");
-    check("generated-footer-verse")
+    check("generated-footer-verse");
+    // the product's size: the line and "Page n of N" at 8 pt (the fixture's `generated_pt`), the Python twin given the same size
+    check("generated-footer-small")
 }
 
 #[test]
@@ -231,7 +233,7 @@ fn character_references_are_pythons() {
 #[test]
 fn the_package_has_one_header_part_per_resource_title_and_a_cover() {
     let parts = [r#"<h1 class="resource-title">ULB</h1><p class="ulb-text">a</p>"#, r#"<h1 class="resource-title">TN</h1><p>b</p>"#, r#"<h1 class="resource-title">ULB</h1><p>c</p>"#];
-    let (zip, built) = build_docx(&Job { book: "Jude", title1: "One", title2: "", year: 2026, parts: &parts, books: &[], page_footer: None, generated_on: None, label_lang: None, rtl: &[] }).unwrap();
+    let (zip, built) = build_docx(&Job { book: "Jude", title1: "One", title2: "", year: 2026, parts: &parts, books: &[], page_footer: None, generated_half_points: None, generated_on: None, label_lang: None, rtl: &[] }).unwrap();
     assert_eq!(built.header_parts, 2, "two distinct titles");
     assert_eq!(built.sections, 3);
     let names: Vec<String> = parts_of(&zip).into_iter().map(|p| p.0).collect();
@@ -250,7 +252,7 @@ fn bookmark_names_are_the_pythons() {
 #[test]
 fn the_copyright_year_is_the_one_given_and_the_author_is_doc() {
     for year in [2026, 2027, 2099] {
-        let (zip, _) = build_docx(&Job { book: "Jude", title1: "One", title2: "Two", year, parts: &["<p>x</p>"], books: &[], page_footer: None, generated_on: None, label_lang: None, rtl: &[] }).unwrap();
+        let (zip, _) = build_docx(&Job { book: "Jude", title1: "One", title2: "Two", year, parts: &["<p>x</p>"], books: &[], page_footer: None, generated_half_points: None, generated_on: None, label_lang: None, rtl: &[] }).unwrap();
         let parts = parts_of(&zip);
         let get = |name: &str| String::from_utf8(parts.iter().find(|p| p.0 == name).unwrap().1.clone()).unwrap();
         assert!(get("word/document.xml").contains(&format!("©{year} Wycliffe Associates")));
@@ -265,7 +267,7 @@ fn the_copyright_year_is_the_one_given_and_the_author_is_doc() {
 #[test]
 fn text_of_a_script_the_latin_face_lacks_names_a_face_for_it() {
     let parts = [r#"<h1 class="resource-title">ULB</h1><p class="ulb-text">Luke ગુજરાતી text, العربية, 日本語. Plain text.</p>"#];
-    let (zip, _) = build_docx(&Job { book: "લૂક", title1: "ગુજરાતી", title2: "English", year: 2026, parts: &parts, books: &[], page_footer: None, generated_on: None, label_lang: None, rtl: &[] }).unwrap();
+    let (zip, _) = build_docx(&Job { book: "લૂક", title1: "ગુજરાતી", title2: "English", year: 2026, parts: &parts, books: &[], page_footer: None, generated_half_points: None, generated_on: None, label_lang: None, rtl: &[] }).unwrap();
     let all = parts_of(&zip);
     let xml = |name: &str| String::from_utf8(all.iter().find(|p| p.0 == name).unwrap_or_else(|| panic!("{name}")).1.clone()).unwrap();
     let body = xml("word/document.xml");
@@ -282,7 +284,7 @@ fn text_of_a_script_the_latin_face_lacks_names_a_face_for_it() {
     }
     assert!(xml("[Content_Types].xml").contains("/word/fontTable.xml") && xml("word/_rels/document.xml.rels").contains(r#"Id="rIdFT""#));
     // a Latin document has no font table and no script markup
-    let (zip, _) = build_docx(&Job { book: "Luke", title1: "One", title2: "", year: 2026, parts: &[r#"<p class="ulb-text">Привет, Ελληνικά, café</p>"#], books: &[], page_footer: None, generated_on: None, label_lang: None, rtl: &[] }).unwrap();
+    let (zip, _) = build_docx(&Job { book: "Luke", title1: "One", title2: "", year: 2026, parts: &[r#"<p class="ulb-text">Привет, Ελληνικά, café</p>"#], books: &[], page_footer: None, generated_half_points: None, generated_on: None, label_lang: None, rtl: &[] }).unwrap();
     let names: Vec<String> = parts_of(&zip).into_iter().map(|p| p.0).collect();
     assert!(!names.contains(&"word/fontTable.xml".to_string()));
 }
@@ -293,7 +295,7 @@ fn text_of_a_script_the_latin_face_lacks_names_a_face_for_it() {
 #[test]
 fn the_footer_has_the_words_and_order_of_the_documents_labels_and_the_pdf_matches() {
     let footer_of = |page_footer: Option<&str>| {
-        let (zip, _) = build_docx(&Job { book: "Jude", title1: "One", title2: "", year: 2026, parts: &["<p>x</p>"], books: &[], page_footer, generated_on: None, label_lang: None, rtl: &[] }).unwrap();
+        let (zip, _) = build_docx(&Job { book: "Jude", title1: "One", title2: "", year: 2026, parts: &["<p>x</p>"], books: &[], page_footer, generated_half_points: None, generated_on: None, label_lang: None, rtl: &[] }).unwrap();
         let parts = parts_of(&zip);
         String::from_utf8(parts.iter().find(|p| p.0 == "word/footer2.xml").unwrap().1.clone()).unwrap()
     };
@@ -320,7 +322,7 @@ fn the_footer_has_the_words_and_order_of_the_documents_labels_and_the_pdf_matche
 #[test]
 fn the_chapter_field_is_written_only_when_the_document_has_a_chapter_paragraph() {
     let headers = |parts: &[&str]| -> Vec<String> {
-        let (zip, _) = build_docx(&Job { book: "Mateo", title1: "t1", title2: "t2", year: 2026, parts, books: &[], page_footer: None, generated_on: None, label_lang: None, rtl: &[] }).expect("build");
+        let (zip, _) = build_docx(&Job { book: "Mateo", title1: "t1", title2: "t2", year: 2026, parts, books: &[], page_footer: None, generated_half_points: None, generated_on: None, label_lang: None, rtl: &[] }).expect("build");
         let found: Vec<String> = parts_of(&zip).into_iter().filter(|(n, _)| n.starts_with("word/header") && n.ends_with(".xml")).map(|(_, d)| String::from_utf8(d).expect("utf-8")).collect();
         found.into_iter().filter(|h| h.contains("<w:tab/>")).collect()
     };

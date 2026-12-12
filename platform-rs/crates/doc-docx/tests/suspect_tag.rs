@@ -8,7 +8,7 @@ use doc_docx::{build_docx, Job};
 use std::io::Read;
 
 fn build(parts: &[&str]) -> (String, Vec<String>) {
-    let job = Job { book: "Jude", title1: "One", title2: "Two", year: 2026, parts, books: &[], page_footer: None, generated_on: None, label_lang: None, rtl: &[] };
+    let job = Job { book: "Jude", title1: "One", title2: "Two", year: 2026, parts, books: &[], page_footer: None, generated_half_points: None, generated_on: None, label_lang: None, rtl: &[] };
     let (zip, built) = build_docx(&job).unwrap();
     let mut z = zip::ZipArchive::new(std::io::Cursor::new(zip)).unwrap();
     let mut xml = String::new();

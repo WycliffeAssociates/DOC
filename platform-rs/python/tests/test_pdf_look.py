@@ -96,3 +96,15 @@ def test_the_generated_on_line_is_in_the_footer_of_the_pdf_and_the_check_notices
     bare = tmp_path / "bare.pdf"
     weasy.HTML(string=without).write_pdf(str(bare))
     assert 'no "Generated on" line in the footer of the PDF' in pdfcheck.check(docx, bare).problems
+
+
+def test_the_small_size_makes_the_line_and_the_page_number_that_size_and_the_default_is_unchanged() -> None:
+    default = pdf_look.page_css("luk", GENERATED)
+    assert pdf_look.page_css("luk", GENERATED, pdf_look.GENERATED_PT) == default
+    assert "font-size: 12pt" in default.split("@bottom-center")[1].split("}")[0]
+    small = pdf_look.page_css("luk", GENERATED, 8)
+    assert "font-size: 8pt" in small.split("@bottom-center")[1].split("}")[0]
+    assert "font-size: 8pt" in small.split("@bottom-right")[1].split("}")[0]
+    assert "font-size: 12pt" in small.split("@top-center")[1].split("}")[0]
+    # with no line there is no change of size
+    assert pdf_look.page_css("luk", None, 8) == pdf_look.page_css("luk")

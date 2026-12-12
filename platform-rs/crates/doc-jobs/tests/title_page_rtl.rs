@@ -32,7 +32,7 @@ fn build(code: &str, name: &str, own: &str, book: &str) -> Built {
     let names = [(code.to_string(), "jud".to_string(), book.to_string())];
     let (line, _) = title_page_strings_with(&[dto], &names, &sets);
     let label = label_lang_of(&sets, &valid);
-    let job = doc_docx::Job { book: "Jude", title1: &line, title2: "", year: 2026, parts: &["<p>x</p>"], books: &[], page_footer: None, generated_on: None, label_lang: label.as_deref(), rtl: &[] };
+    let job = doc_docx::Job { book: "Jude", title1: &line, title2: "", year: 2026, parts: &["<p>x</p>"], books: &[], page_footer: None, generated_half_points: None, generated_on: None, label_lang: label.as_deref(), rtl: &[] };
     let files = doc_docx::body::build(&job).unwrap().files;
     let doc = String::from_utf8(files.iter().find(|(n, _)| n == "word/document.xml").unwrap().1.clone()).unwrap();
     let at = doc.find("<w:p>").unwrap();
@@ -85,7 +85,7 @@ fn a_line_that_starts_in_arabic_script_is_written_as_before_bidi_and_one_run() {
 fn a_urdu_line_in_a_document_with_english_labels_is_fenced_the_same_way() {
     // the second language of a request (or any language when the label language is not Urdu): its line is written with its own labels, whatever the first language's are
     let b = build("ur", "Urdu", "اردو", URDU_BOOK);
-    let job = doc_docx::Job { book: "Jude", title1: "English (English): Translation Notes for Jude", title2: &b.line, year: 2026, parts: &["<p>x</p>"], books: &[], page_footer: None, generated_on: None, label_lang: None, rtl: &[] };
+    let job = doc_docx::Job { book: "Jude", title1: "English (English): Translation Notes for Jude", title2: &b.line, year: 2026, parts: &["<p>x</p>"], books: &[], page_footer: None, generated_half_points: None, generated_on: None, label_lang: None, rtl: &[] };
     let files = doc_docx::body::build(&job).unwrap().files;
     let doc = String::from_utf8(files.iter().find(|(n, _)| n == "word/document.xml").unwrap().1.clone()).unwrap();
     assert_eq!(doc.matches(LRM).count(), 2, "{doc}");

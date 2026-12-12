@@ -31,17 +31,19 @@ def css_string(text: str) -> str:
 
 
 GENERATED_BOX_IN = 2.45  # width of the two bottom side boxes when the page carries the "Generated on" line (both equal: "Page n of N" stays centred)
+GENERATED_SMALL_BOX_IN = 2.2  # the side boxes at a size below GENERATED_PT (the product's 8 pt): the centre box is then 1.87 in, one line for the longest "Page n of N"
 GENERATED_PT = 10  # its size, as in the STET and Passages footers
 
 
-def page_css(book: str, generated_on: str | None = None) -> str:
+def page_css(book: str, generated_on: str | None = None, generated_pt: int = GENERATED_PT) -> str:
     """The margin boxes of the docx's header and footer. Header (`Header` style: Normal text, 12 pt): book, resource, chapter at the left, centre and right
     of the line 0.5 in from the page edge (`w:header`). The resource is the one in force where the page *starts* (`string(resource, start)`, the same rule
     as the docx's per-resource header parts), the chapter is the first chapter number on the page, else the last before it (Word's STYLEREF). The first body page has no earlier page
     to take the resource from, so the headings that open the body set nothing (`h1.title-lead`) and an empty span at the end of the front matter sets it (`span.resource-preset`,
     `lead_titles`): the last title of the run, as the docx's `plan_sections` labels it.
     Footer: the logo at the left and "Page n of N" centred, 0.5 in from the bottom edge (`w:footer`). With `generated_on` (the line as printed) the right box carries it, 10 pt,
-    aligned to the right edge: the Word footer's right tab stop; the two side boxes are then both 2.45 in wide so the page number stays on the centre line."""
+    aligned to the right edge: the Word footer's right tab stop; the two side boxes are then both 2.45 in wide so the page number stays on the centre line.
+    `generated_pt`: the size of that line; below 10 (the Rust product writes 8) "Page n of N" is that size too."""
     pg = LOOK.page
     top_pad = pg.header_in
     bottom_pad = pg.footer_in
@@ -51,12 +53,16 @@ def page_css(book: str, generated_on: str | None = None) -> str:
     box = "vertical-align: {va}; padding-{side}: {pad}in; font-family: '{font}'; font-size: {size}pt; color: #000;"
     head = box.format(va="top", side="top", pad=top_pad, font=LOOK.font, size=LOOK.size_pt)
     foot = box.format(va="bottom", side="bottom", pad=bottom_pad, font=LOOK.font, size=LOOK.size_pt)
+    centre = foot
     if generated_on is None:
         side_w, end_box = "1.3", '  @bottom-right { content: ""; width: 1.3in; }'
     else:
-        small = foot.replace(f"font-size: {LOOK.size_pt}pt;", f"font-size: {GENERATED_PT}pt;")
-        side_w = str(GENERATED_BOX_IN)
-        end_box = f"  @bottom-right {{ content: {css_string(generated_on)}; width: {GENERATED_BOX_IN}in; text-align: right; {small} }}"
+        small = foot.replace(f"font-size: {LOOK.size_pt}pt;", f"font-size: {generated_pt}pt;")
+        box_in = GENERATED_SMALL_BOX_IN if generated_pt < GENERATED_PT else GENERATED_BOX_IN
+        side_w = str(box_in)
+        if generated_pt < GENERATED_PT:
+            centre = foot.replace(f"font-size: {LOOK.size_pt}pt;", f"font-size: {generated_pt}pt;")
+        end_box = f"  @bottom-right {{ content: {css_string(generated_on)}; width: {box_in}in; text-align: right; {small} }}"
     return "\n".join(
         [
             f"body {{ string-set: book {css_string(book)}; }}",
@@ -70,7 +76,7 @@ def page_css(book: str, generated_on: str | None = None) -> str:
             f"  @top-center {{ content: string(resource, start); {head} }}",
             f"  @top-right {{ content: string(chapter, first); {head} }}",
             f'  @bottom-left {{ content: ""; width: {side_w}in; background: url("data:image/png;base64,{logo}") no-repeat 0 {logo_top:.1f}pt / 1.2in auto; }}',
-            f'  @bottom-center {{ content: "Page " counter(page) " of " counter(pages); {foot} }}',
+            f'  @bottom-center {{ content: "Page " counter(page) " of " counter(pages); {centre} }}',
             end_box,
             "}",
             # the front matter has no running header or footer text of its own (the docx's first section: an empty header, the logo footer)
@@ -172,10 +178,10 @@ def front_matter(title1: str, title2: str, year: int, preset: str | None = None)
     return "\n".join(out)
 
 
-def pdf_document(body: str, book: str, title1: str, title2: str, year: int, generated_on: str | None = None) -> str:
+def pdf_document(body: str, book: str, title1: str, title2: str, year: int, generated_on: str | None = None, generated_pt: int = GENERATED_PT) -> str:
     """The whole PDF source: front matter, then the parts. `body` is the core's own HTML (already escaped by the core)."""
     title = html.escape(f"{title1} {title2}".strip())
-    sheets = [style_css(LOOK), look_css(), page_css(book, generated_on)]
+    sheets = [style_css(LOOK), look_css(), page_css(book, generated_on, generated_pt)]
     if 'class="verse-notice"' in body:
         # the notice for a language with no verse text: the bridge note's quiet look in italic (a document without it has no such rule)
         sheets.append("p.verse-notice { font-style: italic; font-size: 9pt; color: #767676; }")

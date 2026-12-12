@@ -176,7 +176,7 @@ fn doc_reference(usfm: &str, rtl: bool, title: &str) -> Vec<u8> {
     }
     let refs: Vec<&str> = parts.iter().map(String::as_str).collect();
     let flags: Vec<bool> = parts.iter().map(|_| rtl).collect();
-    let job = doc_docx::Job { book: "John", title1: title, title2: "verse numbers", year: 2026, parts: &refs, books: &[], page_footer: None, generated_on: None, label_lang: None, rtl: if rtl { &flags } else { &[] } };
+    let job = doc_docx::Job { book: "John", title1: title, title2: "verse numbers", year: 2026, parts: &refs, books: &[], page_footer: None, generated_half_points: None, generated_on: None, label_lang: None, rtl: if rtl { &flags } else { &[] } };
     doc_docx::build_docx(&job).expect("doc docx").0
 }
 

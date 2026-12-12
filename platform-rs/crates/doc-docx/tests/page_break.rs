@@ -6,7 +6,7 @@ use doc_docx::{build_docx, Job};
 use std::io::{Cursor, Read};
 
 fn document_xml(parts: &[&str], rtl: &[bool]) -> String {
-    let (zip, _) = build_docx(&Job { book: "Jude", title1: "One", title2: "Two", year: 2026, parts, books: &[], page_footer: None, generated_on: None, label_lang: None, rtl }).unwrap();
+    let (zip, _) = build_docx(&Job { book: "Jude", title1: "One", title2: "Two", year: 2026, parts, books: &[], page_footer: None, generated_half_points: None, generated_on: None, label_lang: None, rtl }).unwrap();
     let mut a = zip::ZipArchive::new(Cursor::new(zip)).unwrap();
     let mut s = String::new();
     a.by_name("word/document.xml").unwrap().read_to_string(&mut s).unwrap();

@@ -88,7 +88,7 @@ fn build_with(types: &[&str], tw_mode: &str, with_filter: bool, usfm: Option<&st
     let list: Vec<&Value> = out.parts.as_array().unwrap().iter().filter(|p| p["content"].is_string()).collect();
     let contents: Vec<&str> = list.iter().map(|p| p["content"].as_str().unwrap()).collect();
     let rtl: Vec<bool> = list.iter().map(|p| p["is_rtl"].as_bool().unwrap_or(false)).collect();
-    let job = doc_docx::Job { book: "Jude", title1: "t1", title2: "t2", year: 2026, parts: &contents, books: &[], page_footer: None, generated_on: None, label_lang: None, rtl: &rtl };
+    let job = doc_docx::Job { book: "Jude", title1: "t1", title2: "t2", year: 2026, parts: &contents, books: &[], page_footer: None, generated_half_points: None, generated_on: None, label_lang: None, rtl: &rtl };
     let built = doc_docx::body::build(&job).expect("the docx is written");
     let xml = String::from_utf8(built.files.iter().find(|(n, _)| n == "word/document.xml").expect("the body part").1.clone()).unwrap();
     let pdf = doc_look::html::pdf_document_full(&look_body(&out.parts, false), "Jude", "t1", "t2", 2026, None, None, None, false);

@@ -315,7 +315,8 @@ pub fn read_stet(bytes: &[u8]) -> Result<Read<SourceTable>, ReadError> {
             }
             "p" => {
                 let text = paragraph_text(child, &mut 0);
-                if !text.trim().is_empty() {
+                // text that matters has a letter or a digit (Unicode alphanumeric, any script): a lone backtick, quotes, dashes, spacing or zero-width characters do not
+                if text.chars().any(char::is_alphanumeric) {
                     stray_text += 1;
                 }
             }

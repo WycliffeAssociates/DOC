@@ -138,6 +138,31 @@ fn an_empty_paragraph_after_the_table_is_not_a_finding() {
     assert!(!has(&r.findings, "body_text_outside_table"));
 }
 
+fn stray_after_table(paragraph: &str) -> bool {
+    has(&stet(&format!("{}{}", tbl(&[row3("a", "b", "c")]), paragraph)).findings, "body_text_outside_table")
+}
+
+#[test]
+fn a_paragraph_after_the_table_with_only_symbols_is_not_text_that_matters() {
+    // the real shape of the bundled stet_en.docx: one backtick after the table
+    assert!(!stray_after_table(&p("`")));
+    for symbols in [
+        "\u{2018}\u{2019}\u{201C}\u{201D}", "-- \u{2014} \u{2013}", "***", "___", "([{<>}])", "\u{00A0}\u{00A0}", "\u{200B}\u{200C}\u{200D}\u{FEFF}",
+        "\u{3002}\u{3001}\u{300C}\u{300D}", "\u{0964}\u{0965}", "\u{060C}\u{061B}\u{061F}", "\u{1362}\u{1363}\u{1364}", "\u{1F600}", "\u{2022} \u{00B7} \u{2026}", " \t ",
+    ] {
+        assert!(!stray_after_table(&p(symbols)), "{symbols:?} has no letters or digits");
+    }
+}
+
+#[test]
+fn a_paragraph_after_the_table_with_a_letter_or_a_digit_still_counts() {
+    for text in [
+        "word", "`word`", "7", "`7`", "\u{0968}", "\u{0665}", "\u{1369}", "\u{4E2D}\u{6587}", "\u{0928}\u{092E}\u{0938}\u{094D}\u{0924}\u{0947}", "\u{0627}\u{0644}\u{0639}\u{0631}\u{0628}\u{064A}\u{0629}", "\u{1230}\u{120B}\u{121D}", "e\u{0301}",
+    ] {
+        assert!(stray_after_table(&p(text)), "{text:?} has a letter or a digit");
+    }
+}
+
 #[test]
 fn an_unexpected_body_element_is_a_finding() {
     let r = stet(&format!("{}<w:altChunk/>", tbl(&[row3("a", "b", "c")])));

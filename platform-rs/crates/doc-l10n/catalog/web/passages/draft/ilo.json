@@ -1,9 +1,9 @@
 {
   "passages_add_nt_rg": "Agnayon kadagiti paset ti Giya dagiti Agrepaso (RG) ti panagsukimat iti BT",
-  "passages_add_ot_rg1": "Agnayon laeng kadagiti paset ti RG1 ti panagsukimat iti DT (Genesis agingga Deuteronomio)",
-  "passages_add_ot_rg2": "Agnayon laeng kadagiti paset ti RG2 ti panagsukimat iti DT (Josue agingga Ester)",
-  "passages_add_ot_rg3": "Agnayon laeng kadagiti paset ti RG3 ti panagsukimat iti DT (Job agingga Kanta ni Solomon)",
-  "passages_add_ot_rg4": "Agnayon laeng kadagiti paset ti RG4 ti panagsukimat iti DT (Isaias agingga Malakias)",
+  "passages_add_ot_rg1": "Agnayon laeng kadagiti paset ti RG1 ti panagsukimat iti DT ({from} agingga {to})",
+  "passages_add_ot_rg2": "Agnayon laeng kadagiti paset ti RG2 ti panagsukimat iti DT ({from} agingga {to})",
+  "passages_add_ot_rg3": "Agnayon laeng kadagiti paset ti RG3 ti panagsukimat iti DT ({from} agingga {to})",
+  "passages_add_ot_rg4": "Agnayon laeng kadagiti paset ti RG4 ti panagsukimat iti DT ({from} agingga {to})",
   "passages_add_ot_rg_all": "Agnayon kadagiti amin a paset ti Giya dagiti Agrepaso (RG) ti panagsukimat iti DT",
   "passages_add_passage": "Agnayon iti paset",
   "passages_add_passages": "Agnayon kadagiti paset",

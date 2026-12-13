@@ -1,11 +1,18 @@
 <script lang="ts">
-  import { t } from '$lib/l10n'
+  import { t, language } from '$lib/l10n'
   import { onMount } from 'svelte'
   import ProgressIndicator from '$kit/ProgressIndicator.svelte'
   import { getSurvey } from '$lib/api/api'
   import { env } from '$env/dynamic/public'
+  import { PUBLIC_BOOK_CODES_FROM_USFM_ONLY_URL } from '$env/static/public'
   import type { BibleReference } from '$lib/passages/models'
   import { parseBibleReferences, matches } from '$lib/passages/models'
+  import {
+    fetchBookNames,
+    isEnglish,
+    otSurveyRangeNames,
+    type BookNames
+  } from '$lib/passages/otSurveyNames'
   import { langCodesStore, langCountStore } from '$lib/passages/stores/LanguagesStore'
   import {
     passagesStore,
@@ -612,6 +619,39 @@
       lang0Rg4BibleReferences?.length > 0 &&
       lang1Rg4BibleReferences?.length > 0)
 
+  // The book names of the four "Add OT Survey" labels: the names the page's language has in the book list, English where it has none (never machine-drafted)
+  let uiBookNames: BookNames = []
+  let uiBookNamesFor = ''
+  async function loadUiBookNames(lang: string) {
+    uiBookNamesFor = lang
+    if (isEnglish(lang)) {
+      uiBookNames = []
+      return
+    }
+    try {
+      const names = await fetchBookNames(
+        lang,
+        env.PUBLIC_BACKEND_API_URL,
+        <string>PUBLIC_BOOK_CODES_FROM_USFM_ONLY_URL
+      )
+      if (uiBookNamesFor === lang) {
+        uiBookNames = names
+      }
+    } catch (error) {
+      // no list for this language: the labels show the English names
+      console.error('No book names for the page language:', error)
+      if (uiBookNamesFor === lang) {
+        uiBookNames = []
+      }
+    }
+  }
+  $: loadUiBookNames($language)
+  $: otNames = otSurveyRangeNames(uiBookNames, $language)
+  $: addLabelRg1 = $t('passages_add_ot_rg1', { from: otNames.rg1.from, to: otNames.rg1.to })
+  $: addLabelRg2 = $t('passages_add_ot_rg2', { from: otNames.rg2.from, to: otNames.rg2.to })
+  $: addLabelRg3 = $t('passages_add_ot_rg3', { from: otNames.rg3.from, to: otNames.rg3.to })
+  $: addLabelRg4 = $t('passages_add_ot_rg4', { from: otNames.rg4.from, to: otNames.rg4.to })
+
   $: labelStringRg1 = $t('passages_loading_ot_rg', { group: 'RG1' })
   $: labelStringRg2 = $t('passages_loading_ot_rg', { group: 'RG2' })
   $: labelStringRg3 = $t('passages_loading_ot_rg', { group: 'RG3' })
@@ -645,7 +685,7 @@
       for="add-ot-survey-passages-rg1-checkbox"
       class="ps-1 text-xl text-[#33445C] {isLoadingOTSurveyRG1 || otSurveyRG1SuccessMessage
         ? 'text-gray-400'
-        : ''}">{$t('passages_add_ot_rg1')}</label
+        : ''}">{addLabelRg1}</label
     >
     <div class="loader-container">
       {#if isLoadingOTSurveyRG1}
@@ -673,7 +713,7 @@
       for="add-ot-survey-passages-rg2-checkbox"
       class="ps-1 text-xl text-[#33445C] {isLoadingOTSurveyRG2 || otSurveyRG2SuccessMessage
         ? 'text-gray-400'
-        : ''}">{$t('passages_add_ot_rg2')}</label
+        : ''}">{addLabelRg2}</label
     >
     <div class="loader-container">
       {#if isLoadingOTSurveyRG2}
@@ -701,7 +741,7 @@
       for="add-ot-survey-passages-rg3-checkbox"
       class="ps-1 text-xl text-[#33445C] {isLoadingOTSurveyRG3 || otSurveyRG3SuccessMessage
         ? 'text-gray-400'
-        : ''}">{$t('passages_add_ot_rg3')}</label
+        : ''}">{addLabelRg3}</label
     >
     <div class="loader-container">
       {#if isLoadingOTSurveyRG3}
@@ -729,7 +769,7 @@
       for="add-ot-survey-passages-rg4-checkbox"
       class="ps-1 text-xl text-[#33445C] {isLoadingOTSurveyRG4 || otSurveyRG4SuccessMessage
         ? 'text-gray-400'
-        : ''}">{$t('passages_add_ot_rg4')}</label
+        : ''}">{addLabelRg4}</label
     >
     <div class="loader-container">
       {#if isLoadingOTSurveyRG4}

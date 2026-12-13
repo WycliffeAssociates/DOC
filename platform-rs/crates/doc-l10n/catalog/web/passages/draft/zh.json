@@ -1,9 +1,9 @@
 {
   "passages_add_nt_rg": "添加新约概览审阅者指南（RG）经文段落",
-  "passages_add_ot_rg1": "仅添加旧约概览RG1经文段落（创世记至申命记）",
-  "passages_add_ot_rg2": "仅添加旧约概览RG2经文段落（约书亚记至以斯帖记）",
-  "passages_add_ot_rg3": "仅添加旧约概览RG3经文段落（约伯记至雅歌）",
-  "passages_add_ot_rg4": "仅添加旧约概览RG4经文段落（以赛亚书至玛拉基书）",
+  "passages_add_ot_rg1": "仅添加旧约概览RG1经文段落（{from}至{to}）",
+  "passages_add_ot_rg2": "仅添加旧约概览RG2经文段落（{from}至{to}）",
+  "passages_add_ot_rg3": "仅添加旧约概览RG3经文段落（{from}至{to}）",
+  "passages_add_ot_rg4": "仅添加旧约概览RG4经文段落（{from}至{to}）",
   "passages_add_ot_rg_all": "添加全部旧约概览审阅者指南（RG）经文段落",
   "passages_add_passage": "添加经文段落",
   "passages_add_passages": "添加经文段落",

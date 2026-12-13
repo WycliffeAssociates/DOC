@@ -1,9 +1,9 @@
 {
   "passages_add_nt_rg": "የአዲስ ኪዳን ቅኝት የገምጋሚዎች መመሪያ (RG) ምንባቦችን ጨምር",
-  "passages_add_ot_rg1": "የብሉይ ኪዳን ቅኝት RG1 ምንባቦችን ብቻ ጨምር (ከዘፍጥረት እስከ ዘዳግም)",
-  "passages_add_ot_rg2": "የብሉይ ኪዳን ቅኝት RG2 ምንባቦችን ብቻ ጨምር (ከኢያሱ እስከ አስቴር)",
-  "passages_add_ot_rg3": "የብሉይ ኪዳን ቅኝት RG3 ምንባቦችን ብቻ ጨምር (ከኢዮብ እስከ መኃልየ መኃልይ)",
-  "passages_add_ot_rg4": "የብሉይ ኪዳን ቅኝት RG4 ምንባቦችን ብቻ ጨምር (ከኢሳይያስ እስከ ሚልክያስ)",
+  "passages_add_ot_rg1": "የብሉይ ኪዳን ቅኝት RG1 ምንባቦችን ብቻ ጨምር (ከ{from} እስከ {to})",
+  "passages_add_ot_rg2": "የብሉይ ኪዳን ቅኝት RG2 ምንባቦችን ብቻ ጨምር (ከ{from} እስከ {to})",
+  "passages_add_ot_rg3": "የብሉይ ኪዳን ቅኝት RG3 ምንባቦችን ብቻ ጨምር (ከ{from} እስከ {to})",
+  "passages_add_ot_rg4": "የብሉይ ኪዳን ቅኝት RG4 ምንባቦችን ብቻ ጨምር (ከ{from} እስከ {to})",
   "passages_add_ot_rg_all": "ሁሉንም የብሉይ ኪዳን ቅኝት የገምጋሚዎች መመሪያ (RG) ምንባቦችን ጨምር",
   "passages_add_passage": "ምንባብ ጨምር",
   "passages_add_passages": "ምንባቦችን ጨምር",

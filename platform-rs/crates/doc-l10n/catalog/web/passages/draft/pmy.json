@@ -1,9 +1,9 @@
 {
   "passages_add_nt_rg": "Tambah bagian Panduan Peninjau (RG) survei Perjanjian Baru",
-  "passages_add_ot_rg1": "Tambah bagian RG1 survei Perjanjian Lama saja (Kejadian sampai Ulangan)",
-  "passages_add_ot_rg2": "Tambah bagian RG2 survei Perjanjian Lama saja (Yosua sampai Ester)",
-  "passages_add_ot_rg3": "Tambah bagian RG3 survei Perjanjian Lama saja (Ayub sampai Kidung Agung)",
-  "passages_add_ot_rg4": "Tambah bagian RG4 survei Perjanjian Lama saja (Yesaya sampai Maleakhi)",
+  "passages_add_ot_rg1": "Tambah bagian RG1 survei Perjanjian Lama saja ({from} sampai {to})",
+  "passages_add_ot_rg2": "Tambah bagian RG2 survei Perjanjian Lama saja ({from} sampai {to})",
+  "passages_add_ot_rg3": "Tambah bagian RG3 survei Perjanjian Lama saja ({from} sampai {to})",
+  "passages_add_ot_rg4": "Tambah bagian RG4 survei Perjanjian Lama saja ({from} sampai {to})",
   "passages_add_ot_rg_all": "Tambah semua bagian Panduan Peninjau (RG) survei Perjanjian Lama",
   "passages_add_passage": "Tambah bagian",
   "passages_add_passages": "Tambah bagian-bagian",

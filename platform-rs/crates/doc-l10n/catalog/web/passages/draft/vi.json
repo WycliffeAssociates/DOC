@@ -1,9 +1,9 @@
 {
   "passages_add_nt_rg": "Thêm các đoạn trong Hướng dẫn cho người xem xét (RG) của khảo sát Tân Ước",
-  "passages_add_ot_rg1": "Chỉ thêm các đoạn RG1 của khảo sát Cựu Ước (Sáng thế ký đến Phục truyền luật lệ ký)",
-  "passages_add_ot_rg2": "Chỉ thêm các đoạn RG2 của khảo sát Cựu Ước (Giô-suê đến Ê-xơ-tê)",
-  "passages_add_ot_rg3": "Chỉ thêm các đoạn RG3 của khảo sát Cựu Ước (Gióp đến Nhã ca)",
-  "passages_add_ot_rg4": "Chỉ thêm các đoạn RG4 của khảo sát Cựu Ước (Ê-sai đến Ma-la-chi)",
+  "passages_add_ot_rg1": "Chỉ thêm các đoạn RG1 của khảo sát Cựu Ước ({from} đến {to})",
+  "passages_add_ot_rg2": "Chỉ thêm các đoạn RG2 của khảo sát Cựu Ước ({from} đến {to})",
+  "passages_add_ot_rg3": "Chỉ thêm các đoạn RG3 của khảo sát Cựu Ước ({from} đến {to})",
+  "passages_add_ot_rg4": "Chỉ thêm các đoạn RG4 của khảo sát Cựu Ước ({from} đến {to})",
   "passages_add_ot_rg_all": "Thêm tất cả các đoạn trong Hướng dẫn cho người xem xét (RG) của khảo sát Cựu Ước",
   "passages_add_passage": "Thêm đoạn",
   "passages_add_passages": "Thêm các đoạn",

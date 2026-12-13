@@ -1,9 +1,9 @@
 {
   "passages_add_nt_rg": "Ongeza vifungu vya Mwongozo wa Wakaguzi (RG) wa utafiti wa AJ",
-  "passages_add_ot_rg1": "Ongeza vifungu vya RG1 vya utafiti wa AK pekee (Mwanzo hadi Kumbukumbu la Torati)",
-  "passages_add_ot_rg2": "Ongeza vifungu vya RG2 vya utafiti wa AK pekee (Yoshua hadi Esta)",
-  "passages_add_ot_rg3": "Ongeza vifungu vya RG3 vya utafiti wa AK pekee (Ayubu hadi Wimbo Ulio Bora)",
-  "passages_add_ot_rg4": "Ongeza vifungu vya RG4 vya utafiti wa AK pekee (Isaya hadi Malaki)",
+  "passages_add_ot_rg1": "Ongeza vifungu vya RG1 vya utafiti wa AK pekee ({from} hadi {to})",
+  "passages_add_ot_rg2": "Ongeza vifungu vya RG2 vya utafiti wa AK pekee ({from} hadi {to})",
+  "passages_add_ot_rg3": "Ongeza vifungu vya RG3 vya utafiti wa AK pekee ({from} hadi {to})",
+  "passages_add_ot_rg4": "Ongeza vifungu vya RG4 vya utafiti wa AK pekee ({from} hadi {to})",
   "passages_add_ot_rg_all": "Ongeza vifungu vyote vya Mwongozo wa Wakaguzi (RG) wa utafiti wa AK",
   "passages_add_passage": "Ongeza kifungu",
   "passages_add_passages": "Ongeza vifungu",

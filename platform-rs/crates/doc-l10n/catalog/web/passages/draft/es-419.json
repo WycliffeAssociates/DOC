@@ -1,9 +1,9 @@
 {
   "passages_add_nt_rg": "Agregar los pasajes de la Guía de los revisores (RG) del Nuevo Testamento",
-  "passages_add_ot_rg1": "Agregar solo los pasajes RG1 del Antiguo Testamento (de Génesis a Deuteronomio)",
-  "passages_add_ot_rg2": "Agregar solo los pasajes RG2 del Antiguo Testamento (de Josué a Ester)",
-  "passages_add_ot_rg3": "Agregar solo los pasajes RG3 del Antiguo Testamento (de Job a Cantares)",
-  "passages_add_ot_rg4": "Agregar solo los pasajes RG4 del Antiguo Testamento (de Isaías a Malaquías)",
+  "passages_add_ot_rg1": "Agregar solo los pasajes RG1 del Antiguo Testamento (de {from} a {to})",
+  "passages_add_ot_rg2": "Agregar solo los pasajes RG2 del Antiguo Testamento (de {from} a {to})",
+  "passages_add_ot_rg3": "Agregar solo los pasajes RG3 del Antiguo Testamento (de {from} a {to})",
+  "passages_add_ot_rg4": "Agregar solo los pasajes RG4 del Antiguo Testamento (de {from} a {to})",
   "passages_add_ot_rg_all": "Agregar todos los pasajes de la Guía de los revisores (RG) del Antiguo Testamento",
   "passages_add_passage": "Agregar pasaje",
   "passages_add_passages": "Agregar pasajes",

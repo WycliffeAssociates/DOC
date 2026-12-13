@@ -1,9 +1,9 @@
 {
   "passages_add_nt_rg": "Add NT Survey Reviewers' Guide (RG) Passages",
-  "passages_add_ot_rg1": "Add OT Survey RG1 Passages only (Genesis to Deuteronomy)",
-  "passages_add_ot_rg2": "Add OT Survey RG2 Passages only (Joshua to Esther)",
-  "passages_add_ot_rg3": "Add OT Survey RG3 Passages only (Job to Song of Songs)",
-  "passages_add_ot_rg4": "Add OT Survey RG4 Passages only (Isaiah to Malachi)",
+  "passages_add_ot_rg1": "Add OT Survey RG1 Passages only ({from} to {to})",
+  "passages_add_ot_rg2": "Add OT Survey RG2 Passages only ({from} to {to})",
+  "passages_add_ot_rg3": "Add OT Survey RG3 Passages only ({from} to {to})",
+  "passages_add_ot_rg4": "Add OT Survey RG4 Passages only ({from} to {to})",
   "passages_add_ot_rg_all": "Add all OT Survey Reviewers' Guide (RG) Passages",
   "passages_add_passage": "Add Passage",
   "passages_add_passages": "Add Passages",

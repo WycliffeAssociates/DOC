@@ -1,9 +1,9 @@
 {
   "passages_add_nt_rg": "Ajouter les passages du Guide des relecteurs (RG) pour le Nouveau Testament",
-  "passages_add_ot_rg1": "Ajouter uniquement les passages RG1 de l'Ancien Testament (de la Genèse au Deutéronome)",
-  "passages_add_ot_rg2": "Ajouter uniquement les passages RG2 de l'Ancien Testament (de Josué à Esther)",
-  "passages_add_ot_rg3": "Ajouter uniquement les passages RG3 de l'Ancien Testament (de Job au Cantique des cantiques)",
-  "passages_add_ot_rg4": "Ajouter uniquement les passages RG4 de l'Ancien Testament (d'Ésaïe à Malachie)",
+  "passages_add_ot_rg1": "Ajouter uniquement les passages RG1 de l'Ancien Testament (de {from} à {to})",
+  "passages_add_ot_rg2": "Ajouter uniquement les passages RG2 de l'Ancien Testament (de {from} à {to})",
+  "passages_add_ot_rg3": "Ajouter uniquement les passages RG3 de l'Ancien Testament (de {from} à {to})",
+  "passages_add_ot_rg4": "Ajouter uniquement les passages RG4 de l'Ancien Testament (de {from} à {to})",
   "passages_add_ot_rg_all": "Ajouter tous les passages du Guide des relecteurs (RG) pour l'Ancien Testament",
   "passages_add_passage": "Ajouter le passage",
   "passages_add_passages": "Ajouter des passages",

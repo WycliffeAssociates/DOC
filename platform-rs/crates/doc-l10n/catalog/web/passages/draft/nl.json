@@ -1,9 +1,9 @@
 {
   "passages_add_nt_rg": "Passages uit de Reviewers' Guide (RG) voor het Nieuwe Testament toevoegen",
-  "passages_add_ot_rg1": "Alleen de RG1-passages van het Oude Testament toevoegen (Genesis tot Deuteronomium)",
-  "passages_add_ot_rg2": "Alleen de RG2-passages van het Oude Testament toevoegen (Jozua tot Ester)",
-  "passages_add_ot_rg3": "Alleen de RG3-passages van het Oude Testament toevoegen (Job tot Hooglied)",
-  "passages_add_ot_rg4": "Alleen de RG4-passages van het Oude Testament toevoegen (Jesaja tot Maleachi)",
+  "passages_add_ot_rg1": "Alleen de RG1-passages van het Oude Testament toevoegen ({from} tot {to})",
+  "passages_add_ot_rg2": "Alleen de RG2-passages van het Oude Testament toevoegen ({from} tot {to})",
+  "passages_add_ot_rg3": "Alleen de RG3-passages van het Oude Testament toevoegen ({from} tot {to})",
+  "passages_add_ot_rg4": "Alleen de RG4-passages van het Oude Testament toevoegen ({from} tot {to})",
   "passages_add_ot_rg_all": "Alle passages uit de Reviewers' Guide (RG) voor het Oude Testament toevoegen",
   "passages_add_passage": "Passage toevoegen",
   "passages_add_passages": "Passages toevoegen",

@@ -1,9 +1,9 @@
 {
   "passages_add_nt_rg": "Ampio ireo ampahany ao amin'ny Torolàlana ho an'ny Mpandinika (RG) ny fanadihadiana ny TV",
-  "passages_add_ot_rg1": "Ampio ireo ampahany RG1 ihany amin'ny fanadihadiana ny TT (Genesisy ka hatramin'ny Deoteronomia)",
-  "passages_add_ot_rg2": "Ampio ireo ampahany RG2 ihany amin'ny fanadihadiana ny TT (Josoa ka hatramin'i Estera)",
-  "passages_add_ot_rg3": "Ampio ireo ampahany RG3 ihany amin'ny fanadihadiana ny TT (Joba ka hatramin'ny Tonon-kiran'i Solomona)",
-  "passages_add_ot_rg4": "Ampio ireo ampahany RG4 ihany amin'ny fanadihadiana ny TT (Isaia ka hatramin'i Malakia)",
+  "passages_add_ot_rg1": "Ampio ireo ampahany RG1 ihany amin'ny fanadihadiana ny TT ({from} – {to})",
+  "passages_add_ot_rg2": "Ampio ireo ampahany RG2 ihany amin'ny fanadihadiana ny TT ({from} – {to})",
+  "passages_add_ot_rg3": "Ampio ireo ampahany RG3 ihany amin'ny fanadihadiana ny TT ({from} – {to})",
+  "passages_add_ot_rg4": "Ampio ireo ampahany RG4 ihany amin'ny fanadihadiana ny TT ({from} – {to})",
   "passages_add_ot_rg_all": "Ampio ireo ampahany rehetra ao amin'ny Torolàlana ho an'ny Mpandinika (RG) ny fanadihadiana ny TT",
   "passages_add_passage": "Ampio ampahany",
   "passages_add_passages": "Ampio ireo ampahany",

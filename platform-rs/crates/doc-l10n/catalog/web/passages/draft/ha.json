@@ -1,9 +1,9 @@
 {
   "passages_add_nt_rg": "Ƙara ɓangarorin Jagorar Masu Dubawa (RG) na binciken SA",
-  "passages_add_ot_rg1": "Ƙara ɓangarorin RG1 na binciken TA kaɗai (Farawa zuwa Maimaitawar Shari’a)",
-  "passages_add_ot_rg2": "Ƙara ɓangarorin RG2 na binciken TA kaɗai (Joshua zuwa Esta)",
-  "passages_add_ot_rg3": "Ƙara ɓangarorin RG3 na binciken TA kaɗai (Ayuba zuwa Waƙar Waƙoƙi)",
-  "passages_add_ot_rg4": "Ƙara ɓangarorin RG4 na binciken TA kaɗai (Ishaya zuwa Malakai)",
+  "passages_add_ot_rg1": "Ƙara ɓangarorin RG1 na binciken TA kaɗai ({from} zuwa {to})",
+  "passages_add_ot_rg2": "Ƙara ɓangarorin RG2 na binciken TA kaɗai ({from} zuwa {to})",
+  "passages_add_ot_rg3": "Ƙara ɓangarorin RG3 na binciken TA kaɗai ({from} zuwa {to})",
+  "passages_add_ot_rg4": "Ƙara ɓangarorin RG4 na binciken TA kaɗai ({from} zuwa {to})",
   "passages_add_ot_rg_all": "Ƙara dukan ɓangarorin Jagorar Masu Dubawa (RG) na binciken TA",
   "passages_add_passage": "Ƙara ɓangare",
   "passages_add_passages": "Ƙara ɓangarori",

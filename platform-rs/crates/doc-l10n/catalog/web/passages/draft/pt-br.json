@@ -1,9 +1,9 @@
 {
   "passages_add_nt_rg": "Adicionar as passagens do Guia dos Revisores (RG) da pesquisa do NT",
-  "passages_add_ot_rg1": "Adicionar apenas as passagens RG1 da pesquisa do AT (Gênesis a Deuteronômio)",
-  "passages_add_ot_rg2": "Adicionar apenas as passagens RG2 da pesquisa do AT (Josué a Ester)",
-  "passages_add_ot_rg3": "Adicionar apenas as passagens RG3 da pesquisa do AT (Jó a Cântico dos Cânticos)",
-  "passages_add_ot_rg4": "Adicionar apenas as passagens RG4 da pesquisa do AT (Isaías a Malaquias)",
+  "passages_add_ot_rg1": "Adicionar apenas as passagens RG1 da pesquisa do AT ({from} a {to})",
+  "passages_add_ot_rg2": "Adicionar apenas as passagens RG2 da pesquisa do AT ({from} a {to})",
+  "passages_add_ot_rg3": "Adicionar apenas as passagens RG3 da pesquisa do AT ({from} a {to})",
+  "passages_add_ot_rg4": "Adicionar apenas as passagens RG4 da pesquisa do AT ({from} a {to})",
   "passages_add_ot_rg_all": "Adicionar todas as passagens do Guia dos Revisores (RG) da pesquisa do AT",
   "passages_add_passage": "Adicionar passagem",
   "passages_add_passages": "Adicionar passagens",

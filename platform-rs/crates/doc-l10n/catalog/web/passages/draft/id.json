@@ -1,9 +1,9 @@
 {
   "passages_add_nt_rg": "Tambah perikop Panduan Peninjau (RG) Perjanjian Baru",
-  "passages_add_ot_rg1": "Tambah hanya perikop RG1 Perjanjian Lama (Kejadian sampai Ulangan)",
-  "passages_add_ot_rg2": "Tambah hanya perikop RG2 Perjanjian Lama (Yosua sampai Ester)",
-  "passages_add_ot_rg3": "Tambah hanya perikop RG3 Perjanjian Lama (Ayub sampai Kidung Agung)",
-  "passages_add_ot_rg4": "Tambah hanya perikop RG4 Perjanjian Lama (Yesaya sampai Maleakhi)",
+  "passages_add_ot_rg1": "Tambah hanya perikop RG1 Perjanjian Lama ({from} sampai {to})",
+  "passages_add_ot_rg2": "Tambah hanya perikop RG2 Perjanjian Lama ({from} sampai {to})",
+  "passages_add_ot_rg3": "Tambah hanya perikop RG3 Perjanjian Lama ({from} sampai {to})",
+  "passages_add_ot_rg4": "Tambah hanya perikop RG4 Perjanjian Lama ({from} sampai {to})",
   "passages_add_ot_rg_all": "Tambah semua perikop Panduan Peninjau (RG) Perjanjian Lama",
   "passages_add_passage": "Tambah perikop",
   "passages_add_passages": "Tambah perikop",

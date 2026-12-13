@@ -1,9 +1,9 @@
 {
   "passages_add_nt_rg": "Putim ol hap bilong Gaid bilong ol Man Bilong Skelim (RG) long wok painimaut bilong NT",
-  "passages_add_ot_rg1": "Putim ol hap bilong RG1 tasol long wok painimaut bilong OT (Stat i go long Lo Namba Tu)",
-  "passages_add_ot_rg2": "Putim ol hap bilong RG2 tasol long wok painimaut bilong OT (Josua i go long Esta)",
-  "passages_add_ot_rg3": "Putim ol hap bilong RG3 tasol long wok painimaut bilong OT (Job i go long Singsing bilong Solomon)",
-  "passages_add_ot_rg4": "Putim ol hap bilong RG4 tasol long wok painimaut bilong OT (Aisaia i go long Malakai)",
+  "passages_add_ot_rg1": "Putim ol hap bilong RG1 tasol long wok painimaut bilong OT ({from} i go long {to})",
+  "passages_add_ot_rg2": "Putim ol hap bilong RG2 tasol long wok painimaut bilong OT ({from} i go long {to})",
+  "passages_add_ot_rg3": "Putim ol hap bilong RG3 tasol long wok painimaut bilong OT ({from} i go long {to})",
+  "passages_add_ot_rg4": "Putim ol hap bilong RG4 tasol long wok painimaut bilong OT ({from} i go long {to})",
   "passages_add_ot_rg_all": "Putim olgeta hap bilong Gaid bilong ol Man Bilong Skelim (RG) long wok painimaut bilong OT",
   "passages_add_passage": "Putim wanpela hap",
   "passages_add_passages": "Putim ol hap",

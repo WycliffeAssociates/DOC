@@ -1,9 +1,9 @@
 {
   "passages_add_nt_rg": "Idugang ang mga tudling sa Giya sa mga Tigrepaso (RG) sa surbey sa BT",
-  "passages_add_ot_rg1": "Idugang ang mga tudling sa RG1 sa surbey sa KT lang (Genesis hangtod Deuteronomio)",
-  "passages_add_ot_rg2": "Idugang ang mga tudling sa RG2 sa surbey sa KT lang (Josue hangtod Ester)",
-  "passages_add_ot_rg3": "Idugang ang mga tudling sa RG3 sa surbey sa KT lang (Job hangtod Awit ni Solomon)",
-  "passages_add_ot_rg4": "Idugang ang mga tudling sa RG4 sa surbey sa KT lang (Isaias hangtod Malaquias)",
+  "passages_add_ot_rg1": "Idugang ang mga tudling sa RG1 sa surbey sa KT lang ({from} hangtod {to})",
+  "passages_add_ot_rg2": "Idugang ang mga tudling sa RG2 sa surbey sa KT lang ({from} hangtod {to})",
+  "passages_add_ot_rg3": "Idugang ang mga tudling sa RG3 sa surbey sa KT lang ({from} hangtod {to})",
+  "passages_add_ot_rg4": "Idugang ang mga tudling sa RG4 sa surbey sa KT lang ({from} hangtod {to})",
   "passages_add_ot_rg_all": "Idugang ang tanang tudling sa Giya sa mga Tigrepaso (RG) sa surbey sa KT",
   "passages_add_passage": "Idugang ang tudling",
   "passages_add_passages": "Idugang ang mga tudling",

@@ -1,9 +1,9 @@
 {
   "passages_add_nt_rg": "Idagdag ang mga bahagi ng Gabay ng mga Tagasuri (RG) sa pagsusuri ng BT",
-  "passages_add_ot_rg1": "Idagdag lamang ang mga bahagi ng RG1 sa pagsusuri ng LT (Genesis hanggang Deuteronomio)",
-  "passages_add_ot_rg2": "Idagdag lamang ang mga bahagi ng RG2 sa pagsusuri ng LT (Josue hanggang Ester)",
-  "passages_add_ot_rg3": "Idagdag lamang ang mga bahagi ng RG3 sa pagsusuri ng LT (Job hanggang Awit ni Solomon)",
-  "passages_add_ot_rg4": "Idagdag lamang ang mga bahagi ng RG4 sa pagsusuri ng LT (Isaias hanggang Malakias)",
+  "passages_add_ot_rg1": "Idagdag lamang ang mga bahagi ng RG1 sa pagsusuri ng LT ({from} hanggang {to})",
+  "passages_add_ot_rg2": "Idagdag lamang ang mga bahagi ng RG2 sa pagsusuri ng LT ({from} hanggang {to})",
+  "passages_add_ot_rg3": "Idagdag lamang ang mga bahagi ng RG3 sa pagsusuri ng LT ({from} hanggang {to})",
+  "passages_add_ot_rg4": "Idagdag lamang ang mga bahagi ng RG4 sa pagsusuri ng LT ({from} hanggang {to})",
   "passages_add_ot_rg_all": "Idagdag ang lahat ng bahagi ng Gabay ng mga Tagasuri (RG) sa pagsusuri ng LT",
   "passages_add_passage": "Magdagdag ng bahagi",
   "passages_add_passages": "Magdagdag ng mga bahagi",

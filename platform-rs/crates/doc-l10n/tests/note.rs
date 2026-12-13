@@ -6,6 +6,9 @@
 use doc_l10n::{shipped_store, source_hash, Approval, Catalog, DocumentNotes, Labeler, NoteStep, Store, COLUMN_NOTE_IDS, EN_JSON};
 use serde_json::{json, Map, Value};
 
+#[path = "support/shipped.rs"]
+mod shipped;
+
 const RELATIONS: &str = r#"{"_source": "test fixture", "_date": "2026-12-12", "_rows": 2, "_dependents": 2, "_gateways": 2, "relations": {"qgw": ["qap"], "qgx": ["qdr"]}}"#;
 
 /// The four notes of a language as `[<tag>] <English>`, approved or draft.
@@ -198,28 +201,47 @@ fn the_key_follows_the_language_the_words_and_the_draft_mark_of_each_note() {
 }
 
 /// The captain's hand test: a Passages document with English first and es-419 second said "not in this Bible" in the es-419 column. With the shipped catalog, the switch `draft`, and
-/// es-419 as the column, the note is the es-419 draft; the English column is English; under `required` (no approved text of the notes exists) nothing changes.
+/// es-419 as the column, the note is the es-419 draft; the English column is English; under `required` the note is English until a reviewer has approved it (`ci/approve_labels.py`
+/// moves it into `catalog/es-419.json`: then it is es-419 under both values of the switch, and not a draft). The catalog files say which; the text is the draft's literal only while it is one.
 #[test]
 fn the_shipped_es_419_draft_is_the_es_419_columns_note_under_the_switch_draft() {
     let draft = Labeler::with_store(shipped_store(Approval::Draft));
     let required = Labeler::with_store(shipped_store(Approval::Required));
+    let approved = |id: &str| shipped::approved_ids("es-419").contains(id);
+    let missing_approved = approved(MISSING);
     for (first, second) in [("en", "es-419"), ("es-419", "en")] {
         let es = if second == "es-419" { second } else { first };
         let n = draft.note_words(MISSING, es, first, None);
-        assert_eq!((n.text().as_str(), n.language.as_str(), n.step, n.draft), ("no est\u{e1} en esta Biblia", "es-419", NoteStep::Own, true), "{first}+{second}");
+        assert_eq!((n.language.as_str(), n.step, n.draft), ("es-419", NoteStep::Own, !missing_approved), "{first}+{second}");
+        if !missing_approved {
+            assert_eq!(n.text().as_str(), "no est\u{e1} en esta Biblia", "{first}+{second}");
+        }
         let en = draft.note_words(MISSING, "en", first, None);
         assert_eq!((en.text().as_str(), en.language.as_str(), en.draft), ("not in this Bible", "en", false), "{first}+{second}: the English column stays English");
         let r = required.note_words(MISSING, es, first, None);
-        assert_eq!((r.text().as_str(), r.language.as_str(), r.draft), ("not in this Bible", "en", false), "{first}+{second}: required, no approved text exists: English");
+        if missing_approved {
+            assert_eq!((r.text(), r.language.as_str(), r.draft), (n.text(), "es-419", false), "{first}+{second}: required, the note is approved: the es-419 text");
+        } else {
+            assert_eq!((r.text().as_str(), r.language.as_str(), r.draft), ("not in this Bible", "en", false), "{first}+{second}: required, no approved text of the note: English");
+        }
     }
     // the bridge note, the line of a passage with no text and the notice are es-419's too
     let c = draft.column_notes("es-419", "en", None);
-    assert_eq!(c.bridge_note("3-4"), "Texto de los vers\u{ed}culos unidos 3-4.");
-    assert_eq!(c.no_passage_text(), "No hay texto disponible para este pasaje.");
-    assert!(c.no_verse_text("Gujarati (gu)").starts_with("No hay texto b\u{ed}blico disponible para Gujarati (gu)"));
+    if !approved("common_bridge_note") {
+        assert_eq!(c.bridge_note("3-4"), "Texto de los vers\u{ed}culos unidos 3-4.");
+    }
+    if !approved("common_no_passage_text") {
+        assert_eq!(c.no_passage_text(), "No hay texto disponible para este pasaje.");
+    }
+    if !approved("common_stet_no_verse_text") {
+        assert!(c.no_verse_text("Gujarati (gu)").starts_with("No hay texto b\u{ed}blico disponible para Gujarati (gu)"));
+    }
+    for text in [c.bridge_note("3-4"), c.no_passage_text(), c.no_verse_text("Gujarati (gu)")] {
+        assert!(!text.is_empty() && !text.starts_with("Text of the bridge") && !text.starts_with("No text is available") && !text.starts_with("No Bible text"), "es-419 words, not English: {text}");
+    }
     // a regional tag with no draft of its own reads its parent's draft (es-mx has none: es is not drafted either, so its gateway/first language answers): it never reads English when a step has words
     let mx = draft.note_words(MISSING, "es-mx", "es-419", None);
     assert!(mx.language == "es-419" || mx.language == "es", "{}", mx.language);
     assert!(draft.note_words(MISSING, "zq", "es-419", None).language == "es-419", "a language with no words reads the first language's, not English");
-    assert!(required.note_words(MISSING, "zq", "es-419", None).is_english());
+    assert_eq!(required.note_words(MISSING, "zq", "es-419", None).is_english(), !missing_approved);
 }

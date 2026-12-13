@@ -4,7 +4,7 @@
 //! approved text always, a machine draft only under the approval switch `draft`; the document's own words (title, header, footer) stay in the first language's labels. With the flag off
 //! every note is as it was.
 
-use doc_l10n::{shipped_store, Approval, Labeler};
+use doc_l10n::{shipped_store_baseline as shipped_store, Approval, Labeler};
 use doc_passages::build::{Built, Passage, PassageVerse, Row};
 use doc_passages::job::{build_job_with, NowParts};
 use doc_passages::{passages_key_with, python_key, BibleReference, BibleReferenceWithAvailability, Compat, DocLabels, PassagesDocJob, PassagesRequest, Run};

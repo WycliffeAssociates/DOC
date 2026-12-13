@@ -55,7 +55,7 @@ fn job(l0: &Lang, l1: &Lang, cases: &[Case], rtl: bool, compat: &Compat) -> (Pas
     let books1: Vec<BookVerses> = l1.books.iter().map(|b| b.1.clone()).collect();
     let built = doc_passages::build(&req, &LangInput { usfm_type: "ulb", books: &books0, scheme: None }, &LangInput { usfm_type: "ulb", books: &books1, scheme: None }, compat).expect("build");
     let findings = built.findings.iter().filter(|f| f.code == doc_look_code()).map(|f| format!("{} {:?} {:?}: {}", f.code, f.severity, f.reference, f.message)).collect();
-    let mut job = doc_passages::build_job_with(&doc_l10n::Labeler::shipped(), &req, &built, &now(), compat);
+    let mut job = doc_passages::build_job_with(&doc_l10n::Labeler::with_store(doc_l10n::shipped_store_baseline(doc_l10n::Approval::Required)), &req, &built, &now(), compat);
     if rtl {
         job.rtl = doc_passages_handler::docx::rtl_layout(l0.code, &[(l0.code, true), (l1.code, false)]);
     }

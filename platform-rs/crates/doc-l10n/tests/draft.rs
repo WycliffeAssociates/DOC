@@ -9,6 +9,18 @@ use std::path::Path;
 
 use doc_l10n::{key_suffix, shipped_store, Approval, Catalog, Group, Labeler, State, Step};
 
+#[path = "support/shipped.rs"]
+mod shipped;
+use shipped::{approved_ids, draft_ids, group_approved, reaches_approved_group};
+
+/// The notes read outside every label group: one of them still being a draft marks the set of a language and moves its version.
+const OUTSIDE_NOTES: [&str; 4] = ["common_stet_no_verse_text", "common_no_passage_text", "common_verse_missing_note", "common_tw_link_out"];
+
+/// Does a label set of `group` in `lang`, read under the switch `draft`, use draft text: a word of the group that is not approved, or one of the notes read outside it?
+fn uses_draft(lang: &str, group: Group) -> bool {
+    !group_approved(lang, group) || OUTSIDE_NOTES.iter().any(|id| draft_ids(lang).contains(*id))
+}
+
 /// Every language that has a draft file and its states file in `catalog/draft` (what `build.rs` carries): the directory is the list, so a batch of languages adds files only.
 fn langs() -> Vec<String> {
     let mut v: Vec<String> = fs::read_dir(dir()).unwrap().flatten().filter_map(|e| e.file_name().to_string_lossy().strip_suffix(".states.json").map(str::to_string)).collect();
@@ -76,7 +88,10 @@ fn every_draft_is_marked_draft_never_approved_and_passes_the_catalog_checks() {
         assert!(!states.contains("approved") && !states.contains("proposed"), "{lang}: nothing is marked approved");
         let cat = Catalog::translation(lang, &messages, Some(&states)).unwrap();
         let ids: BTreeSet<String> = cat.ids().map(str::to_string).collect();
-        assert_eq!(ids, want, "{lang}: every document label, the bridge note and the notice, and nothing of STET's approved set");
+        // the whole group minus what a reviewer has approved since (`ci/approve_labels.py` moves a message out of the draft file): no id twice, none lost
+        let approved = shipped::approved_in_group(lang);
+        let left: BTreeSet<String> = want.difference(&approved).cloned().collect();
+        assert_eq!(ids, left, "{lang}: every document label, the bridge note and the notice that is not approved yet, and nothing of STET's approved set");
         let english = doc_l10n::store().english();
         for id in &ids {
             let e = cat.get(id).unwrap();
@@ -101,6 +116,7 @@ fn every_draft_is_marked_draft_never_approved_and_passes_the_catalog_checks() {
 fn a_language_with_approved_text_keeps_it_and_the_draft_adds_only_what_is_missing() {
     // the languages that have approved STET labels and drafts too
     let both: Vec<String> = langs().into_iter().filter(|l| doc_l10n::store().catalog(l).is_some()).collect();
+    assert_eq!(both.iter().filter(|l| !approved_ids(l).is_empty()).count(), both.len());
     assert!(both.len() >= 3, "{both:?}");
     for lang in &both {
         let lang = lang.as_str();
@@ -114,8 +130,12 @@ fn a_language_with_approved_text_keeps_it_and_the_draft_adds_only_what_is_missin
         // with the switch on, the approved STET set is the very same text and not a draft
         let (a, b) = (on().resolve(Group::Stet, lang), off().resolve(Group::Stet, lang));
         assert_eq!((&a.messages, &a.language, a.step), (&b.messages, &b.language, b.step), "{lang}: the seven approved labels are the same text");
-        // the notice for a language with no verse text lives outside the group and is a draft here: it alone marks the set and moves its version
-        assert!(a.draft && !b.draft && a.version != b.version, "{lang}");
+        // the notice for a language with no verse text lives outside the group and is a draft here (until a reviewer approves it): it alone marks the set and moves its version
+        if OUTSIDE_NOTES.iter().any(|id| draft_ids(lang).contains(*id)) {
+            assert!(a.draft && !b.draft && a.version != b.version, "{lang}");
+        } else {
+            assert!(!a.draft && !b.draft, "{lang}: every note is approved, nothing is a draft");
+        }
         assert_eq!(b.findings(Group::Stet).len(), 0);
     }
 }
@@ -126,13 +146,18 @@ fn off_the_drafts_are_never_read_and_the_labels_are_english_with_the_old_key() {
         let lang = lang.as_str();
         for group in [Group::Doc, Group::Passages] {
             let set = off().resolve(group, lang);
-            assert!(set.is_english() && !set.draft && set.messages.is_empty(), "{lang} {group:?}");
-            assert_eq!(key_suffix([&set]), "");
+            // English unless a whole group of an approved catalog (the language's, or a language its chain reaches) is there: the directory says
+            if reaches_approved_group(lang, group) {
+                assert!(!set.is_english() && !set.draft && !set.messages.is_empty(), "{lang} {group:?}: an approved group is read, as approved");
+            } else {
+                assert!(set.is_english() && !set.draft && set.messages.is_empty(), "{lang} {group:?}");
+                assert_eq!(key_suffix([&set]), "");
+            }
             assert!(set.draft_finding(group).is_none());
         }
         // and the process-wide shipped store, with no variable set, is the same
         if std::env::var(doc_l10n::APPROVAL_ENV).is_err() {
-            assert!(Labeler::shipped().resolve(Group::Doc, lang).is_english());
+            assert_eq!(Labeler::shipped().resolve(Group::Doc, lang).is_english(), !reaches_approved_group(lang, Group::Doc));
         }
     }
 }
@@ -144,17 +169,23 @@ fn on_the_drafts_answer_for_doc_and_passages_with_a_version_and_a_finding() {
         let lang = lang.as_str();
         for group in [Group::Doc, Group::Passages] {
             let set = on().resolve(group, lang);
-            assert_eq!((set.language.as_str(), set.step, set.draft), (lang, Step::Exact, true), "{lang} {group:?}");
+            // a draft set is marked draft while any word it reads (the group, or a note outside it) is a draft; a group a reviewer approved whole is read as approved
+            let draft = uses_draft(lang, group);
+            assert_eq!((set.language.as_str(), set.step, set.draft), (lang, Step::Exact, draft), "{lang} {group:?}");
             assert!(!set.fell_back());
             assert!(!set.messages.is_empty());
             let suffix = key_suffix([&set]);
             assert!(suffix.starts_with("_l") && suffix.len() == 10, "{lang} {group:?}: {suffix}");
             versions.insert((lang.to_string(), group, set.version.clone()));
             let findings = set.findings(group);
-            assert_eq!(findings.len(), 1, "{lang} {group:?}: {findings:?}");
-            assert_eq!(findings[0]["code"], "labels_used_draft");
-            assert_eq!(findings[0]["severity"], "info");
-            assert_eq!(findings[0]["lang"], lang);
+            if draft {
+                assert_eq!(findings.len(), 1, "{lang} {group:?}: {findings:?}");
+                assert_eq!(findings[0]["code"], "labels_used_draft");
+                assert_eq!(findings[0]["severity"], "info");
+                assert_eq!(findings[0]["lang"], lang);
+            } else {
+                assert!(findings.is_empty(), "{lang} {group:?}: nothing is a draft: {findings:?}");
+            }
         }
     }
     assert_eq!(versions.len(), 2 * langs().len(), "one version per language and group");
@@ -178,7 +209,11 @@ fn a_draft_is_not_the_cache_entry_of_the_same_words_approved() {
     let mut approved = Store::new(Catalog::english(doc_l10n::EN_JSON).unwrap());
     let mut states = serde_json::Map::new();
     let mut texts = serde_json::Map::new();
-    let nl: serde_json::Map<String, serde_json::Value> = serde_json::from_str(&fs::read_to_string(dir().join("nl.json")).unwrap()).unwrap();
+    let mut nl: serde_json::Map<String, serde_json::Value> = serde_json::from_str(&fs::read_to_string(dir().join("nl.json")).unwrap()).unwrap();
+    // what nl has approved since moves out of its draft file: the fixture is the whole of its words, approved and draft
+    if let Ok(text) = fs::read_to_string(shipped::catalog().join("nl.json")) {
+        nl.extend(serde_json::from_str::<serde_json::Map<String, serde_json::Value>>(&text).unwrap());
+    }
     for (id, t) in &nl {
         let en = doc_l10n::store().english().get(id).unwrap().message.source();
         texts.insert(id.clone(), t.clone());
@@ -187,9 +222,14 @@ fn a_draft_is_not_the_cache_entry_of_the_same_words_approved() {
     approved.add(Catalog::translation("nl", &serde_json::to_string(&texts).unwrap(), Some(&serde_json::to_string(&states).unwrap())).unwrap());
     let a = Labeler::with_store(approved).resolve(Group::Doc, "nl");
     let d = on().resolve(Group::Doc, "nl");
-    assert!(!a.draft && d.draft);
+    assert!(!a.draft);
     assert_eq!(a.messages, d.messages, "the same words");
-    assert_ne!(a.version, d.version, "not the same key");
+    if uses_draft("nl", Group::Doc) {
+        assert!(d.draft);
+        assert_ne!(a.version, d.version, "not the same key");
+    } else {
+        assert!(!d.draft && a.version == d.version, "nothing of nl's DOC set is a draft any more: the same words are the same key");
+    }
 }
 
 #[test]
@@ -268,17 +308,26 @@ fn the_notice_and_the_line_of_a_passage_with_no_text_are_read_outside_the_group_
     let off_store = shipped_store(Approval::Required);
     for lang in langs() {
         let lang = lang.as_str();
-        assert!(off_store.readable(lang, "common_no_passage_text").is_none() && off_store.readable(lang, "common_stet_no_verse_text").is_none(), "{lang}: a draft is never read with the switch off");
         for id in ["common_no_passage_text", "common_stet_no_verse_text"] {
-            let (entry, is_draft) = on_store.readable_kind(lang, id).unwrap_or_else(|| panic!("{lang}: no readable draft of {id}"));
-            assert!(is_draft && entry.state == State::Draft, "{lang} {id}");
+            // a draft is never read with the switch off; approved text is read with it off or on
+            let approved = approved_ids(lang).contains(id);
+            assert_eq!(off_store.readable(lang, id).is_some(), approved, "{lang} {id}: a draft is never read with the switch off, approved text is");
+            let (entry, is_draft) = on_store.readable_kind(lang, id).unwrap_or_else(|| panic!("{lang}: no readable text of {id}"));
+            assert_eq!((is_draft, entry.state == State::Draft), (!approved, !approved), "{lang} {id}");
         }
     }
     let fr = on_store.readable(&"fr", "common_no_passage_text").unwrap();
-    assert!(fr.message.source().starts_with("Aucun texte"), "{}", fr.message.source());
+    assert!(!fr.message.source().is_empty() && fr.message.source() != doc_l10n::text("common_no_passage_text"), "{}", fr.message.source());
+    if !approved_ids("fr").contains("common_no_passage_text") {
+        assert!(fr.message.source().starts_with("Aucun texte"), "{}", fr.message.source());
+    }
     // the set that carries only drafts outside its group is marked draft and has its own version
     let (a, b) = (on().resolve(Group::Passages, "fr"), off().resolve(Group::Passages, "fr"));
-    assert!(a.draft && !b.draft && a.version != b.version);
+    if uses_draft("fr", Group::Passages) {
+        assert!(a.draft && !b.draft && a.version != b.version);
+    } else {
+        assert!(!a.draft && !b.draft);
+    }
 }
 
 #[test]
@@ -334,6 +383,9 @@ fn skip_in_order() -> Vec<String> {
 fn the_draft_finding_says_which_words_are_machine_drafted_in_the_approved_sentence() {
     // captain's approved wording (2026-12-08); {language} is the language whose words the document used
     for lang in ["fr", "zh", "ur"] {
+        if !uses_draft(lang, Group::Doc) {
+            continue; // every word is approved: there is no finding to word
+        }
         let set = on().resolve(Group::Doc, lang);
         let finding = set.draft_finding(Group::Doc).unwrap();
         let want = format!("The words DOC adds around the content, such as headings, \"Chapter\", \"Page 1 of 3\", resource type names and notices, are machine-drafted in {lang} and have not been reviewed by a speaker. Bible text and translation resources are not machine-translated.");
@@ -355,16 +407,21 @@ fn the_sentence_of_the_translation_words_link_page_is_english_with_the_switch_of
     // the process runs with the switch off: no draft is read
     if std::env::var(doc_l10n::APPROVAL_ENV).is_err() {
         for lang in langs() {
-            assert_eq!(read(&lang), english, "{lang}: a draft is never read with the switch off");
+            if approved_ids(&lang).contains("common_tw_link_out") {
+                assert_ne!(read(&lang), english, "{lang}: approved text is read with the switch off");
+            } else {
+                assert_eq!(read(&lang), english, "{lang}: a draft is never read with the switch off");
+            }
         }
     }
     let on_store = shipped_store(Approval::Draft);
     let off_store = shipped_store(Approval::Required);
     for lang in langs() {
         let lang = lang.as_str();
-        assert!(off_store.readable(lang, "common_tw_link_out").is_none(), "{lang}");
-        let (entry, is_draft) = on_store.readable_kind(lang, "common_tw_link_out").unwrap_or_else(|| panic!("{lang}: no readable draft"));
-        assert!(is_draft && entry.state == State::Draft, "{lang}");
+        let approved = approved_ids(lang).contains("common_tw_link_out");
+        assert_eq!(off_store.readable(lang, "common_tw_link_out").is_some(), approved, "{lang}");
+        let (entry, is_draft) = on_store.readable_kind(lang, "common_tw_link_out").unwrap_or_else(|| panic!("{lang}: no readable text"));
+        assert_eq!((is_draft, entry.state == State::Draft), (!approved, !approved), "{lang}");
         let text = doc_l10n::Message::new(entry.message.source()).format(lang, &[("language", "Cebuano (ceb)".into()), ("url", "URL".into())]).unwrap();
         assert!(text.contains("Cebuano (ceb)") && text.contains("URL"), "{lang}: {text}");
     }
@@ -373,5 +430,9 @@ fn the_sentence_of_the_translation_words_link_page_is_english_with_the_switch_of
         assert!(!group.prefixes().iter().any(|p| "common_tw_link_out".starts_with(p)), "{group:?}");
     }
     let (a, b) = (on().resolve(Group::Doc, "fr"), off().resolve(Group::Doc, "fr"));
-    assert!(a.draft && !b.draft && a.version != b.version);
+    if uses_draft("fr", Group::Doc) {
+        assert!(a.draft && !b.draft && a.version != b.version);
+    } else {
+        assert!(!a.draft && !b.draft);
+    }
 }

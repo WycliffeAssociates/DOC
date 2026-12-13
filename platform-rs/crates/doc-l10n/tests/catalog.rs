@@ -12,6 +12,9 @@ use std::path::{Path, PathBuf};
 
 use doc_l10n::{store, Catalog};
 
+#[path = "support/shipped.rs"]
+mod shipped;
+
 fn crates_dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("..")
 }
@@ -194,7 +197,12 @@ fn drafts_are_files_in_their_own_folder_and_are_never_compiled_in() {
         assert!(Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("catalog/{lang}.json")).is_file(), "{lang}: a draft file with no states file must sit beside an approved catalog");
     }
     assert_eq!(doc_l10n::shipped_store(doc_l10n::Approval::Draft).draft_languages(), with_states.iter().map(String::as_str).collect::<Vec<_>>(), "the build carries exactly the drafts that have a states file");
-    assert_eq!(store().languages().len(), 12, "English and the 12 approved STET languages are loaded; no draft is among them");
+    // the approved languages are the files `catalog/<lang>.json` with their states file (`build.rs` lists them): the directory is the number, so approving a message of a language that
+    // has no approved catalog yet (`ci/approve_labels.py` creates one) does not break this; no draft language is loaded unless it has an approved file too
+    let mut loaded: Vec<String> = store().languages().into_iter().map(str::to_string).collect();
+    loaded.sort();
+    assert_eq!(loaded, shipped::approved_languages(), "the languages loaded are the approved catalogs of the directory; no draft is among them");
+    assert!(shipped::approved_languages().len() >= 12, "at least the 12 STET languages (approved 2026-12-04) are there");
     // every draft file parses as a catalog and uses only ids of the English catalog
     let draft = Path::new(env!("CARGO_MANIFEST_DIR")).join("catalog/draft");
     let mut checked = 0;
@@ -216,7 +224,8 @@ fn drafts_are_files_in_their_own_folder_and_are_never_compiled_in() {
             checked += 1;
         }
     }
-    assert!(checked >= 12, "the 12 STET languages' bridge-note wording is kept as drafts ({checked} found)");
+    let draft_files = names.iter().filter(|n| n.ends_with(".json") && !n.ends_with(".states.json")).count();
+    assert_eq!(checked, draft_files, "every draft file was read");
 }
 
 #[test]
@@ -239,7 +248,7 @@ fn the_catalog_has_one_message_per_id_even_in_the_raw_file() {
 
 #[test]
 fn the_12_stet_languages_strings_are_approved_and_readable() {
-    // captain, 2026-12-04: header, footer and column titles approved (DLR's Word files); only the bridge notes stay draft
+    // captain, 2026-12-04: header, footer and column titles approved (DLR's Word files); the rest was a draft then, and is approved only as the files say (`ci/approve_labels.py`)
     let ids = ["stet_header", "stet_footer", "stet_column_source_reference", "stet_column_target_reference", "stet_column_status", "stet_column_ok"];
     let langs = ["bg", "ceb", "es-419", "fr", "gu", "id", "pt-br", "ru", "sw", "tl", "tpi", "vi"];
     for lang in langs {
@@ -247,10 +256,12 @@ fn the_12_stet_languages_strings_are_approved_and_readable() {
             let (answered, step, _) = store().lookup(lang, id).unwrap_or_else(|| panic!("{lang} {id}"));
             assert_eq!((answered.as_str(), step), (lang, doc_l10n::Step::Exact), "{lang} {id} is read from its own approved text");
         }
-        // the bridge note is not approved: it falls to English
+        // the bridge note is read from the language only once it is approved (a draft is never read here): the catalog file says which
         let (answered, _, _) = store().lookup(lang, "common_bridge_note").unwrap();
-        assert_eq!(answered, "en", "{lang}: the bridge note is still a draft");
-        assert_eq!(store().catalog(lang).map(|c| c.len()), Some(6), "{lang}: the six approved strings and nothing else");
+        let bridge_approved = shipped::approved_ids(lang).contains("common_bridge_note");
+        assert_eq!(answered, if bridge_approved { lang } else { "en" }, "{lang}: the bridge note is {}", if bridge_approved { "approved" } else { "still a draft" });
+        assert_eq!(store().catalog(lang).map(|c| c.len()), Some(shipped::approved_ids(lang).len()), "{lang}: every approved string of the file is loaded, and nothing else");
+        assert!(ids.iter().all(|id| shipped::approved_ids(lang).contains(*id)), "{lang}: the six STET strings stay approved");
     }
 }
 

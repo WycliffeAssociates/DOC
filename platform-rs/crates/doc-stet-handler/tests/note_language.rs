@@ -14,7 +14,7 @@ mod notes;
 
 use std::fmt::Write as _;
 
-use doc_l10n::{shipped_store, Approval, Labeler};
+use doc_l10n::{shipped_store_baseline as shipped_store, Approval, Labeler};
 use doc_stet::{build_entries, build_job_named, BuildInput, Compat, LoadedBook, PassageRefDto, StetDocJob, StetRequest, WordEntryDto};
 use fixtures::{lang, Lang};
 use notes::{ar_samples, es_samples, Sample};

@@ -48,7 +48,7 @@ fn notes(job: &doc_passages::PassagesDocJob, column: usize) -> Vec<String> {
 fn english_and_unapproved_languages_are_the_job_and_key_they_were() {
     let compat = Compat::as_built();
     // the shipped catalog has no approved Passages set of any language: every request is English labels
-    for (a, b) in [("en", Some("es-419")), ("es-419", Some("en")), ("fr", None), ("xx", Some("yy"))] {
+    for (a, b) in [("en", Some("qzz")), ("qzz", Some("en")), ("fr", None), ("xx", Some("yy"))] {
         let r = request(a, b);
         let old = build_job(&r, &built(b.is_some()), &NOW, &compat);
         assert_eq!(serde_json::to_string(&build_job_with(&Labeler::shipped(), &r, &built(b.is_some()), &NOW, &compat)).unwrap(), serde_json::to_string(&old).unwrap(), "{a}/{b:?}");
@@ -59,7 +59,7 @@ fn english_and_unapproved_languages_are_the_job_and_key_they_were() {
     }
     // a fixture around changes nothing for a language it does not carry
     let l = labeler();
-    let r = request("en", Some("es-419"));
+    let r = request("en", Some("qzz"));
     assert_eq!(serde_json::to_string(&build_job_with(&l, &r, &built(true), &NOW, &compat)).unwrap(), serde_json::to_string(&build_job(&r, &built(true), &NOW, &compat)).unwrap());
     assert_eq!(passages_key_with(&l, &r, &compat), python_key(&r));
 }
@@ -128,8 +128,8 @@ fn a_fallback_is_an_info_finding_naming_the_language_and_the_step() {
     assert_eq!((f[0]["code"].as_str(), f[0]["severity"].as_str(), f[0]["lang"].as_str(), f[0]["label_language"].as_str(), f[0]["step"].as_str()), (Some("labels_fell_back"), Some("info"), Some("qab"), Some("qaa"), Some("gateway")));
     assert!(DocLabels::resolve(&l, &request(COMPLETE, Some("en"))).findings().is_empty(), "an exact answer says nothing");
     assert!(DocLabels::resolve(&l, &request("en", None)).findings().is_empty());
-    // English because nothing is approved is a fallback worth saying
-    assert_eq!(DocLabels::resolve(&Labeler::shipped(), &request("es-419", None)).findings()[0]["step"], "english");
+    // English because nothing is approved is a fallback worth saying (a language no catalog has: es-419's Passages labels may be approved once a reviewer's sheet is applied)
+    assert_eq!(DocLabels::resolve(&Labeler::shipped(), &request("qzz", None)).findings()[0]["step"], "english");
 }
 
 // ---- the approval switch (`DOC_L10N_APPROVAL=draft`): the machine drafts of the test round ----

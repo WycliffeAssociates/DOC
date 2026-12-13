@@ -8,6 +8,12 @@ mod label_fixture;
 use doc_l10n::{key_suffix, Group, LabelSet, Labeler, Step};
 use label_fixture::*;
 
+#[path = "support/shipped.rs"]
+mod shipped;
+use shipped::{approved_languages, group_approved, reaches_approved_group};
+
+/// The languages whose STET labels the captain approved on 2026-12-04 (DLR's Word files): they stay approved; other messages of these languages may be approved later, and other
+/// languages may get approved text, so a test reads the directory (`tests/support/shipped.rs`) for everything else.
 const STET_12: [&str; 12] = ["bg", "ceb", "es-419", "fr", "gu", "id", "pt-br", "ru", "sw", "tl", "tpi", "vi"];
 
 #[test]
@@ -15,8 +21,9 @@ fn english_and_languages_without_an_approved_set_are_english_with_the_old_key() 
     let shipped = Labeler::shipped();
     for group in [Group::Doc, Group::Passages, Group::Stet] {
         for lang in ["en", "", "en-gb", "es", "es-419", "xx", "aoa-x-dialect", "ur-deva"] {
-            // STET's twelve are approved, and a language whose gateway is one of them reads it (rule C): not English, tested below
-            if group == Group::Stet && (STET_12.contains(&lang) || lang == "aoa-x-dialect") {
+            // a language whose own catalog, parent or gateway (rule C) has the whole group approved reads it: not English, tested below. Which ones is in the directory
+            // (STET's twelve are approved; a group of another language is approved once a reviewer's sheet has been applied)
+            if reaches_approved_group(lang, group) {
                 continue;
             }
             let set = shipped.resolve(group, lang);
@@ -28,9 +35,15 @@ fn english_and_languages_without_an_approved_set_are_english_with_the_old_key() 
         }
     }
     // a language that is not English and has no approved set says so (the finding); English does not
+    // (es-419 has none of the DOC group approved today; when it has, the language is the one to read and nothing falls back)
     let es = Labeler::shipped().resolve(Group::Doc, "es-419");
-    assert!(es.fell_back());
-    assert_eq!((es.requested.as_str(), es.language.as_str(), es.step), ("es-419", "en", Step::English));
+    if group_approved("es-419", Group::Doc) {
+        assert!(!es.fell_back());
+        assert_eq!((es.requested.as_str(), es.language.as_str(), es.step), ("es-419", "es-419", Step::Exact));
+    } else {
+        assert!(es.fell_back());
+        assert_eq!((es.requested.as_str(), es.language.as_str(), es.step), ("es-419", "en", Step::English));
+    }
     for lang in ["en", "en-gb", ""] {
         assert!(!Labeler::shipped().resolve(Group::Doc, lang).fell_back(), "{lang}");
         assert!(Labeler::shipped().resolve(Group::Doc, lang).finding(Group::Doc).is_none());
@@ -41,26 +54,29 @@ fn english_and_languages_without_an_approved_set_are_english_with_the_old_key() 
 fn a_language_whose_gateway_has_approved_stet_labels_reads_them_by_rule_c() {
     let s = Labeler::shipped().resolve(Group::Stet, "aoa-x-dialect");
     assert_eq!(s.step, Step::Gateway, "{s:?}");
-    assert!(STET_12.contains(&s.language.as_str()), "{}", s.language);
+    assert!(approved_languages().contains(&s.language), "{}", s.language);
     assert!(s.fell_back() && s.finding(Group::Stet).is_some());
-    assert!(Labeler::shipped().resolve(Group::Doc, "aoa-x-dialect").is_english(), "DOC has no approved set of any language");
+    // DOC is English unless the chain of the language reaches a language with the whole DOC group approved (none had one when the twelve were approved)
+    assert_eq!(Labeler::shipped().resolve(Group::Doc, "aoa-x-dialect").is_english(), !reaches_approved_group("aoa-x-dialect", Group::Doc));
 }
 
 #[test]
 fn the_shipped_catalog_has_no_test_language_and_the_twelve_stet_languages_answer_for_stet_only() {
     let store = doc_l10n::store();
-    let mut have: Vec<&str> = store.languages();
+    let mut have: Vec<String> = store.languages().into_iter().map(str::to_string).collect();
     have.sort_unstable();
-    assert_eq!(have, STET_12.to_vec(), "no language but the twelve is compiled in; no fixture text is shipped");
+    assert_eq!(have, approved_languages(), "the approved languages are the catalog files of the directory; no fixture text is shipped");
+    assert!(STET_12.iter().all(|l| have.iter().any(|h| h == l)), "the twelve STET languages stay approved");
+    assert!(have.iter().all(|l| !l.starts_with("qa")), "no test fixture language is shipped");
     for lang in STET_12 {
         let stet = Labeler::shipped().resolve(Group::Stet, lang);
         assert_eq!((stet.language.as_str(), stet.step), (lang, Step::Exact), "{lang}");
         assert_eq!(stet.messages.len(), 6, "{lang}: header, footer, four column titles");
         assert!(!stet.fell_back());
         assert!(key_suffix([&stet]).starts_with("_l") && key_suffix([&stet]).len() == 10, "{lang}: an approved non-English set puts its version in the key");
-        // the other groups of those languages are not approved: English, with the finding
+        // the other groups of those languages are English, with the finding, until a reviewer approves the whole group
         for group in [Group::Doc, Group::Passages] {
-            assert!(Labeler::shipped().resolve(group, lang).is_english(), "{lang} {group:?}");
+            assert_eq!(Labeler::shipped().resolve(group, lang).is_english(), !reaches_approved_group(lang, group), "{lang} {group:?}");
         }
     }
 }

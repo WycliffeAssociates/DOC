@@ -33,7 +33,7 @@ pub use note::{ColumnNotes, DocumentNotes, NoteExtra, NoteStep, NoteWords, COLUM
 pub use source_note::{SourceNoteWords, SOURCE_NOTE_IDS};
 pub use message::{Arg, Message, HAND_WRITTEN_PLURALS, PLURAL_ALIASES};
 pub use resolver::{resolve_gateway, Exception, GatewaySet, Resolved};
-pub use languages::{web_drafts, WEB_AREAS, WEB_EN};
+pub use languages::{web_drafts, WEB_APPROVED, WEB_AREAS, WEB_EN};
 pub use web::{web_store, Served, WebLanguage, WebStore};
 pub use store::{no_relative_gateway, NEVER_DRAFTED, parent, CurationInfo, GatewayRule, Labels, RelationsInfo, Step, Store};
 
@@ -54,28 +54,12 @@ pub const GATEWAY_ALIASES_JSON: &str = include_str!("../catalog/gateway_aliases.
 /// The reviewer's exceptions to the resolver (`catalog/gateway_exceptions.json`): heart code to a gateway or `none`. An UNREVIEWED DRAFT with no owner yet.
 pub const GATEWAY_EXCEPTIONS_JSON: &str = include_str!("../catalog/gateway_exceptions.json");
 
-/// The approved translations the build carries: the 12 STET languages' header, footer and column titles (captain, 2026-12-04; source: DLR's Word files),
-/// each with its states file. The bridge-note wording of those languages is still a draft, in the folder named draft, which nothing includes.
-const TRANSLATIONS: [(&str, &str, &str); 12] = [
-    ("bg", include_str!("../catalog/bg.json"), include_str!("../catalog/bg.states.json")),
-    ("ceb", include_str!("../catalog/ceb.json"), include_str!("../catalog/ceb.states.json")),
-    ("es-419", include_str!("../catalog/es-419.json"), include_str!("../catalog/es-419.states.json")),
-    ("fr", include_str!("../catalog/fr.json"), include_str!("../catalog/fr.states.json")),
-    ("gu", include_str!("../catalog/gu.json"), include_str!("../catalog/gu.states.json")),
-    ("id", include_str!("../catalog/id.json"), include_str!("../catalog/id.states.json")),
-    ("pt-br", include_str!("../catalog/pt-br.json"), include_str!("../catalog/pt-br.states.json")),
-    ("ru", include_str!("../catalog/ru.json"), include_str!("../catalog/ru.states.json")),
-    ("sw", include_str!("../catalog/sw.json"), include_str!("../catalog/sw.states.json")),
-    ("tl", include_str!("../catalog/tl.json"), include_str!("../catalog/tl.states.json")),
-    ("tpi", include_str!("../catalog/tpi.json"), include_str!("../catalog/tpi.states.json")),
-    ("vi", include_str!("../catalog/vi.json"), include_str!("../catalog/vi.states.json")),
-];
-
-// `DRAFTS` (the label drafts: `catalog/draft/<lang>.json` with `<lang>.states.json`) and the web areas and drafts are listed by `build.rs` from the catalog directories:
-// adding a language is adding its files (`docs/L10N.md`). The drafts are in the build but **never read** unless the approval switch is `draft` ([`Approval`], the
+// `TRANSLATIONS` (the approved labels: `catalog/<lang>.json` with `<lang>.states.json`), `DRAFTS` (the label drafts: `catalog/draft/<lang>.json` with `<lang>.states.json`), the web areas,
+// the approved web messages (`WEB_APPROVED`) and the web drafts are listed by `build.rs` from the catalog directories: adding a language, or approving a message with `ci/approve_labels.py`,
+// is changing its files and nothing else (`docs/L10N.md`). The drafts are in the build but **never read** unless the approval switch is `draft` ([`Approval`], the
 // environment variable [`APPROVAL_ENV`]). A draft file with no states file (the twelve STET languages' bridge notes) is not included.
 mod languages;
-use languages::DRAFTS;
+use languages::{DRAFTS, TRANSLATIONS};
 
 /// The environment variable of the approval switch: `required` (the default) or `draft`.
 pub const APPROVAL_ENV: &str = "DOC_L10N_APPROVAL";
@@ -133,6 +117,16 @@ pub fn approval() -> Approval {
 
 /// A fresh store over the shipped catalogs with the given approval (what [`store`] is, for the switch's value): for tests of both settings in one process.
 pub fn shipped_store(approval: Approval) -> Store {
+    build_shipped_store(approval, false)
+}
+
+/// [`shipped_store`] as the catalog stood when only the STET labels (`stet_*`) were approved (2026-12-04): every other approved message is left out. For the tests of other crates that
+/// pin documents, goldens and cache keys to "a language with no approved words": approving a message with `ci/approve_labels.py` must not move them. Not for production.
+pub fn shipped_store_baseline(approval: Approval) -> Store {
+    build_shipped_store(approval, true)
+}
+
+fn build_shipped_store(approval: Approval, baseline: bool) -> Store {
     {
         let en = Catalog::english(EN_JSON).unwrap_or_else(|_| Catalog::empty());
         let mut store = Store::new(en);
@@ -141,18 +135,44 @@ pub fn shipped_store(approval: Approval) -> Store {
         let _ = store.set_curation(GATEWAY_CURATION_JSON);
         let _ = store.set_gateway_set(GATEWAY_FLAGS_JSON, GATEWAY_ALIASES_JSON, GATEWAY_EXCEPTIONS_JSON);
         for (lang, messages, states) in TRANSLATIONS {
-            if let Ok(c) = Catalog::translation(lang, messages, Some(states)) {
+            let (messages, states) = if baseline { (only_stet(messages), only_stet(states)) } else { (messages.to_string(), states.to_string()) };
+            if let Ok(c) = Catalog::translation(lang, &messages, Some(&states)) {
                 store.add(c);
             }
         }
         for (lang, messages, states) in DRAFTS {
-            if let Ok(c) = Catalog::translation(lang, messages, Some(states)) {
+            let (messages, states) = if baseline { with_demoted(lang, messages, states) } else { (messages.to_string(), states.to_string()) };
+            if let Ok(c) = Catalog::translation(lang, &messages, Some(&states)) {
                 store.add_draft(c);
             }
         }
         store.set_accept_drafts(approval == Approval::Draft);
         store
     }
+}
+
+/// The draft files of `lang` plus what the approved files hold beyond the STET labels, as drafts: the catalog as it stood before those messages were approved.
+fn with_demoted(lang: &str, messages: &str, states: &str) -> (String, String) {
+    let obj = |j: &str| -> serde_json::Map<String, serde_json::Value> { serde_json::from_str::<serde_json::Value>(j).ok().and_then(|v| if let serde_json::Value::Object(o) = v { Some(o) } else { None }).unwrap_or_default() };
+    let (mut m, mut st) = (obj(messages), obj(states));
+    if let Some((_, am, ast)) = TRANSLATIONS.iter().find(|(l, _, _)| *l == lang) {
+        let ast = obj(ast);
+        for (id, text) in obj(am).into_iter().filter(|(k, _)| !k.starts_with("stet_")) {
+            if let Some(serde_json::Value::Object(mut e)) = ast.get(&id).cloned() {
+                e.insert("state".into(), "draft".into());
+                st.insert(id.clone(), serde_json::Value::Object(e));
+                m.insert(id, text);
+            }
+        }
+    }
+    (serde_json::Value::Object(m).to_string(), serde_json::Value::Object(st).to_string())
+}
+
+/// A JSON object (messages or states) with only the `stet_*` keys, in order.
+fn only_stet(json: &str) -> String {
+    let value: serde_json::Value = serde_json::from_str(json).unwrap_or(serde_json::Value::Null);
+    let kept: serde_json::Map<String, serde_json::Value> = value.as_object().map(|o| o.iter().filter(|(k, _)| k.starts_with("stet_")).map(|(k, v)| (k.clone(), v.clone())).collect()).unwrap_or_default();
+    serde_json::Value::Object(kept).to_string()
 }
 
 /// The English text of a message that takes no placeholder; the id itself when there is no such message.

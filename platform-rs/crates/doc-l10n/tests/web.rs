@@ -24,6 +24,27 @@ fn draft_languages() -> Vec<String> {
     per_area.remove(0).1
 }
 
+/// The web ids a language has approved, area by area (`catalog/web/<area>/<lang>.json`, which `build.rs` carries as the approved web messages; `ci/approve_labels.py` writes them).
+fn approved_web(lang: &str) -> BTreeMap<String, BTreeSet<String>> {
+    let mut out = BTreeMap::new();
+    for area in WEB_AREAS {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("catalog/web").join(area).join(format!("{lang}.json"));
+        if let Ok(text) = fs::read_to_string(path) {
+            out.insert(area.to_string(), flat(&text).into_keys().collect());
+        }
+    }
+    out
+}
+
+fn approved_web_languages() -> Vec<String> {
+    let mut langs: BTreeSet<String> = BTreeSet::new();
+    for area in WEB_AREAS {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("catalog/web").join(area);
+        langs.extend(fs::read_dir(&dir).unwrap().flatten().filter_map(|e| e.file_name().to_string_lossy().strip_suffix(".states.json").map(str::to_string)));
+    }
+    langs.into_iter().collect()
+}
+
 fn flat(json: &str) -> BTreeMap<String, String> {
     serde_json::from_str(json).expect("a flat JSON object of strings")
 }
@@ -86,9 +107,11 @@ fn every_draft_is_readable_under_the_draft_switch_and_nothing_is_read_under_requ
         assert!(missing.is_empty(), "{lang}: not readable as a draft (stale hash, bad placeholders or missing): {missing:?}");
         assert_eq!(served.language, lang);
         assert_eq!(served.approval, "draft");
+        // under `required` only what a reviewer has approved is served (nothing, until a sheet is applied)
+        let approved: BTreeSet<String> = approved_web(lang).into_values().flatten().collect();
         let none = required.served(lang);
-        assert!(none.messages.is_empty(), "{lang}: a draft was served under `required`");
-        assert_eq!(none.language, "en");
+        assert_eq!(none.messages.keys().cloned().collect::<BTreeSet<_>>(), approved, "{lang}: only approved text is served under `required`, never a draft");
+        assert_eq!(none.language, if approved.is_empty() { "en" } else { lang });
         assert_eq!(none.approval, "required");
     }
     // the picker: English alone under `required`; English and every drafted language under `draft`, each with its own name
@@ -101,7 +124,9 @@ fn every_draft_is_readable_under_the_draft_switch_and_nothing_is_read_under_requ
     assert_eq!(codes, want, "English and every drafted language is offered");
     assert_eq!(names[0].1, "English");
     assert!(names.iter().all(|(_, n)| !n.is_empty()));
-    assert_eq!(required.languages().len(), 1);
+    // under `required` the picker offers English and the languages whose own name is approved (the two language-name messages)
+    let named = approved_web_languages().iter().filter(|l| approved_web(l).get("common").is_some_and(|ids| ids.contains("common_language_name"))).count();
+    assert_eq!(required.languages().len(), 1 + named);
 }
 
 #[test]
@@ -125,12 +150,14 @@ fn the_draft_files_are_all_draft_with_the_english_hash_and_the_english_placehold
             assert_eq!(pa, pb, "{area}/{lang}: `{id}` must use the English placeholders");
             count += 1;
         }
-        // an area's draft has every id of that area
-        let area_ids: BTreeSet<&String> = en.keys().filter(|i| i.starts_with(&format!("{area}_"))).collect();
-        assert_eq!(messages.keys().collect::<BTreeSet<_>>(), area_ids, "{area}/{lang}: the draft covers every id of the area");
+        // an area's draft has every id of that area that is not approved yet (approving a message moves it out of the draft file)
+        let approved_here: BTreeSet<String> = approved_web(lang).remove(area).unwrap_or_default();
+        let area_ids: BTreeSet<&String> = en.keys().filter(|i| i.starts_with(&format!("{area}_")) && !approved_here.contains(*i)).collect();
+        assert_eq!(messages.keys().collect::<BTreeSet<_>>(), area_ids, "{area}/{lang}: the draft covers every id of the area that is not approved");
     }
-    assert_eq!(count, en.len() * draft_languages().len());
-    // every area has the same draft files, and no approved web file (nothing is approved yet)
+    let approved_count: usize = draft_languages().iter().map(|l| approved_web(l).values().map(BTreeSet::len).sum::<usize>()).sum();
+    assert_eq!(count + approved_count, en.len() * draft_languages().len());
+    // every area has the same draft files; an approved web file is a whole approved catalog: its states say approved with the hash of the English, the English placeholders, and no id is also a draft
     for area in WEB_AREAS {
         let dir = root().join("crates/doc-l10n/catalog/web").join(area);
         let mut files: Vec<String> = fs::read_dir(dir.join("draft")).unwrap().flatten().map(|e| e.file_name().to_string_lossy().to_string()).filter(|n| !n.ends_with(".states.json")).collect();
@@ -139,9 +166,29 @@ fn the_draft_files_are_all_draft_with_the_english_hash_and_the_english_placehold
         let mut want: Vec<String> = draft_languages().iter().map(|l| format!("{l}.json")).collect();
         want.sort();
         assert_eq!(files, want, "{area}: the draft files");
-        let approved: Vec<String> = fs::read_dir(&dir).unwrap().flatten().map(|e| e.file_name().to_string_lossy().to_string()).filter(|n| n != "en.json" && n != "draft").collect();
-        assert!(approved.is_empty(), "{area}: approved web files are not wired into the build yet: {approved:?}");
+        for lang in approved_web_languages() {
+            let Some(ids) = approved_web(&lang).remove(area) else { continue };
+            let states: serde_json::Value = serde_json::from_str(&fs::read_to_string(dir.join(format!("{lang}.states.json"))).unwrap()).unwrap();
+            let messages = flat(&fs::read_to_string(dir.join(format!("{lang}.json"))).unwrap());
+            assert_eq!(ids.len(), states.as_object().unwrap().len(), "{area}/{lang}: a states entry for every approved message and no other");
+            for id in &ids {
+                let english = en.get(id).unwrap_or_else(|| panic!("{area}/{lang}: `{id}` is not an English id"));
+                assert_eq!((states[id]["state"].as_str(), states[id]["en"].as_str()), (Some("approved"), Some(source_hash(english).as_str())), "{area}/{lang}: `{id}`");
+                let (mut pa, mut pb) = (Message::new(messages[id].clone()).placeholders().unwrap(), Message::new(english.clone()).placeholders().unwrap());
+                pa.sort();
+                pb.sort();
+                assert_eq!(pa, pb, "{area}/{lang}: approved `{id}` must use the English placeholders");
+                let draft_ids: BTreeSet<String> = fs::read_to_string(dir.join("draft").join(format!("{lang}.json"))).map(|t| flat(&t).into_keys().collect()).unwrap_or_default();
+                assert!(!draft_ids.contains(id), "{area}/{lang}: `{id}` is approved and is still in the draft file");
+            }
+        }
     }
+    // the build carries exactly the approved web files of the directories
+    let mut carried: Vec<(String, String)> = doc_l10n::WEB_APPROVED.iter().map(|(a, l, _, _)| (a.to_string(), l.to_string())).collect();
+    carried.sort();
+    let mut dirs: Vec<(String, String)> = approved_web_languages().into_iter().flat_map(|l| approved_web(&l).into_keys().map(|a| (a, l.clone())).collect::<Vec<_>>()).collect();
+    dirs.sort();
+    assert_eq!(carried, dirs, "the approved web catalogs the build carries are the files of the directories");
 }
 
 // ---------------------------------------------------------------- the gate, on fixtures

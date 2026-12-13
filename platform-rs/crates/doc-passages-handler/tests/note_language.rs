@@ -15,7 +15,7 @@ mod support;
 
 use std::fmt::Write as _;
 
-use doc_l10n::{shipped_store, Approval, Labeler};
+use doc_l10n::{shipped_store_baseline as shipped_store, Approval, Labeler};
 use doc_passages::{BibleReference, BibleReferenceWithAvailability, Compat, LangInput, PassagesDocJob, PassagesRequest, Run};
 use doc_verse::BookVerses;
 use fixtures::{lang, Lang};

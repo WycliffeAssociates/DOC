@@ -55,7 +55,7 @@ fn job(l0: &Lang, l1: &Lang, cases: &[Case], rtl: bool, compat: &Compat) -> (Ste
     let out = build_entries(&input, compat).expect("stet build");
     let findings = out.findings.iter().filter(|f| f.code == "verse_label_not_plain").map(|f| format!("{} {:?} {:?}: {}", f.code, f.severity, f.location, f.message)).collect();
     let req = StetRequest { lang0_code: l0.code.into(), lang1_code: l1.code.into(), use_increased_line_spacing: false };
-    let mut job = build_job_named(&doc_l10n::Labeler::shipped(), &req, out, &stet_now(), compat, &|_| None).expect("stet job");
+    let mut job = build_job_named(&doc_l10n::Labeler::with_store(doc_l10n::shipped_store_baseline(doc_l10n::Approval::Required)), &req, out, &stet_now(), compat, &|_| None).expect("stet job");
     if rtl {
         job.rtl = doc_stet_handler::docx::rtl_layout(l0.code, &[(l0.code, true), (l1.code, false)]);
     }

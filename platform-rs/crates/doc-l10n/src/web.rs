@@ -21,11 +21,8 @@ use sha2::{Digest, Sha256};
 
 use crate::catalog::Catalog;
 use crate::store::{no_relative_gateway, Step, Store};
-use crate::languages::{web_drafts, WEB_EN};
+use crate::languages::{web_drafts, WEB_APPROVED, WEB_EN};
 use crate::{Approval, L10nError};
-
-/// Approved translations of the web areas: `(area, language, messages, states)`. None is approved yet (the drafts below are all a machine's).
-const WEB_APPROVED: [(&str, &str, &str, &str); 0] = [];
 
 /// The merge of several areas' JSON objects into one object (the areas' ids are disjoint; a repeated id is an error).
 fn merge(parts: &[&str]) -> Result<String, L10nError> {

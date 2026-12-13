@@ -112,7 +112,9 @@ fn cache_keys_match_python_for_all_18_requests() {
     let mut n = 0;
     for c in cases() {
         assert_eq!(python_key(&c.req), c.rec["key"].as_str().unwrap(), "{}", c.name);
-        assert_eq!(passages_key(&c.req, &Compat::as_built()), c.rec["key"].as_str().unwrap(), "{}: as built the key is Python's", c.name);
+        // the catalog as it stood with only STET approved: approving a language's words moves its key (by design), which is not this test's subject
+        let baseline = doc_l10n::Labeler::with_store(doc_l10n::shipped_store_baseline(doc_l10n::Approval::Required));
+        assert_eq!(doc_passages::passages_key_with(&baseline, &c.req, &Compat::as_built()), c.rec["key"].as_str().unwrap(), "{}: as built the key is Python's", c.name);
         assert_ne!(passages_key(&c.req, &Compat::fixed()), c.rec["key"].as_str().unwrap(), "{}: another flag set, another file", c.name);
         n += 1;
     }

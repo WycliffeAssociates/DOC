@@ -7,6 +7,14 @@ use std::path::Path;
 
 use doc_l10n::{shipped_store, Approval, Group, Labeler, SourceNoteWords, SOURCE_NOTE_IDS};
 
+#[path = "support/shipped.rs"]
+mod shipped;
+
+/// Has a reviewer approved any of the five sentences in `lang` (`ci/approve_labels.py`)? Then they are read as approved text, not as a draft, and the test of a draft skips the language.
+fn some_approved(lang: &str) -> bool {
+    SOURCE_NOTE_IDS.iter().any(|id| shipped::approved_ids(lang).contains(*id))
+}
+
 fn on() -> Labeler {
     Labeler::with_store(shipped_store(Approval::Draft))
 }
@@ -89,6 +97,9 @@ fn a_draft_is_read_only_under_the_switch_and_moves_the_version() {
     let en = required.source_note_words("en");
     for lang in draft_languages() {
         let lang = lang.as_str();
+        if some_approved(lang) {
+            continue;
+        }
         let hidden = required.source_note_words(lang);
         assert_eq!(hidden.general, GENERAL, "{lang}: with the switch off the words are English");
         assert!(!hidden.draft && hidden.language == "en", "{lang}");
@@ -104,6 +115,9 @@ fn a_draft_is_read_only_under_the_switch_and_moves_the_version() {
     }
     let fr = draft.source_note_words("fr");
     assert_eq!(fr.language, "fr");
+    if some_approved("fr") {
+        return;
+    }
     assert!(fr.general.starts_with("Cela vient de la ressource source"), "{}", fr.general);
     assert_eq!(fr.note(false, true, false, false).unwrap(), format!("{} {}", fr.general, fr.no_verse_numbers));
     // two languages never share a version, and a changed sentence is another version

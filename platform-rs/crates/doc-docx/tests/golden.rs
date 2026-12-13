@@ -211,7 +211,7 @@ fn many_dead_links_give_a_few_warnings() {
 fn the_footer_with_a_generated_on_line_is_pythons() {
     check("generated-footer");
     check("generated-footer-verse");
-    // the product's size: the line and "Page n of N" at 8 pt (the fixture's `generated_pt`), the Python twin given the same size
+    // the product's size: the line at 8 pt and "Page n of N" at 10 pt (the fixture's `generated_pt`), the Python twin given the same size
     check("generated-footer-small")
 }
 

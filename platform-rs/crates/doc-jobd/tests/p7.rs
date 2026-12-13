@@ -88,11 +88,12 @@ async fn pdf_direct_path_writes_the_docx_look_html_and_runs_prince_itself() {
     let key = last["result"].as_str().unwrap().to_string();
     let pdf = std::fs::read(rig.out().join(format!("{key}.pdf"))).unwrap();
     assert!(pdf.starts_with(b"%PDF-") && pdf.ends_with(b"prince\n"), "Prince made the PDF");
-    // the PDF's footer carries the "Generated on" line of the clock (2031-06-01 00:00:00 UTC), in the box at the right edge, 8 pt (the product's size, `DOC_GENERATED_LINE_SMALL`; the boxes are 2.2 in), and so is the page number
+    // the PDF's footer carries the "Generated on" line of the clock (2031-06-01 00:00:00 UTC), in the box at the right edge, 8 pt (the product's size, `DOC_GENERATED_LINE_SMALL`; the boxes are 2.2 in), and the page number is 10 pt; the front pages have no line (the docx's first section)
     let html_for_line = std::fs::read_to_string(bin.join("prince-input.html")).unwrap();
     assert!(html_for_line.contains(r#"@bottom-right { content: "Generated on 2031-06-01 00:00:00"; width: 2.2in; text-align: right;"#), "the PDF look has the line: {}", html_for_line.lines().filter(|l| l.contains("@bottom")).collect::<Vec<_>>().join("\n"));
     assert!(html_for_line.contains(r#"@bottom-center { content: "Page " counter(page) " of " counter(pages);"#), "and the page number");
-    assert!(html_for_line.lines().any(|l| l.contains("@bottom-right") && l.contains("font-size: 8pt")) && html_for_line.lines().any(|l| l.contains("@bottom-center { content: \"Page \"") && l.contains("font-size: 8pt")), "both footer phrases are 8 pt");
+    assert!(html_for_line.lines().any(|l| l.contains("@bottom-right") && l.contains("font-size: 8pt")) && html_for_line.lines().any(|l| l.contains("@bottom-center { content: \"Page \"") && l.contains("font-size: 10pt")), "the line is 8 pt, the page phrase 10 pt");
+    assert!(html_for_line.contains(r#"@page front { @top-left { content: none; } @top-center { content: none; } @top-right { content: none; }  @bottom-center { content: none; } @bottom-right { content: ""; } }"#), "the front pages clear the line's box, not the logo's");
     assert!(!bin.join("weasyprint-input.html").exists(), "WeasyPrint was not asked");
     let html = std::fs::read_to_string(bin.join("prince-input.html")).unwrap();
     assert!(html.contains("<div class=\"front\">") && html.contains("@page front") && html.contains("string-set: resource content()"), "the docx's look: {}", &html[..html.len().min(300)]);

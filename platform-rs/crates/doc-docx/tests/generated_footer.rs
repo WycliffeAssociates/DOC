@@ -112,23 +112,24 @@ fn the_line_is_escaped() {
     assert!(!footer.contains("<12>"));
 }
 
-/// The product's size (8 pt = 16 half-points): the line **and** "Page n of N" (its words and its two counters) are that size, so a long sentence (Cebuano) stays on one line and clear of the line.
+/// The product's sizes: the line is 8 pt (16 half-points), "Page n of N" (its words and its two counters) is 10 pt (20): the page number is navigation, the line is provenance.
 #[test]
-fn with_a_size_the_line_and_the_page_text_are_that_size() {
+fn with_a_size_the_line_is_that_size_and_the_page_text_is_ten_points() {
     let parts: &[&str] = &[r#"<h1 class="resource-title">Notes</h1><p class="ulb-text">text</p>"#];
     let (zip, _) = build_docx(&Job { book: "Jude", title1: "One", title2: "", year: 2026, parts, books: &[], page_footer: None, generated_half_points: Some(16), generated_on: Some("Generated on 2026-12-08 09:05:07"), label_lang: None, rtl: &[] }).unwrap();
     let mut z = zip::ZipArchive::new(std::io::Cursor::new(zip)).unwrap();
     let mut footer = String::new();
     std::io::Read::read_to_string(&mut z.by_name("word/footer2.xml").unwrap(), &mut footer).unwrap();
     assert_eq!(shape(&footer), "→Page {P} of {N}→Generated on 2026-12-08 09:05:07");
-    assert!(!footer.contains(r#"w:val="20""#), "no 10 pt left: {footer}");
-    // the line, the two words and the two counters (four runs each in a field, all bold) carry the size
+    // the line is 8 pt, nothing else is
     assert!(footer.contains(r#"<w:rPr><w:sz w:val="16"/><w:szCs w:val="16"/></w:rPr><w:t xml:space="preserve">Generated on 2026-12-08 09:05:07</w:t>"#), "{footer}");
-    assert!(footer.contains(r#"<w:rPr><w:sz w:val="16"/><w:szCs w:val="16"/></w:rPr><w:t xml:space="preserve">Page </w:t>"#) && footer.contains(r#"<w:rPr><w:sz w:val="16"/><w:szCs w:val="16"/></w:rPr><w:t xml:space="preserve"> of </w:t>"#), "{footer}");
-    assert_eq!(footer.matches(r#"<w:b/><w:bCs/><w:sz w:val="16"/><w:szCs w:val="16"/>"#).count(), 10, "both counters, five runs each: {footer}");
+    assert_eq!(footer.matches(r#"w:val="16""#).count(), 2, "only the line is 8 pt: {footer}");
+    // the two words and the two counters (five runs each in a field, all bold) are 10 pt
+    assert!(footer.contains(r#"<w:rPr><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr><w:t xml:space="preserve">Page </w:t>"#) && footer.contains(r#"<w:rPr><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr><w:t xml:space="preserve"> of </w:t>"#), "{footer}");
+    assert_eq!(footer.matches(r#"<w:b/><w:bCs/><w:sz w:val="20"/><w:szCs w:val="20"/>"#).count(), 10, "both counters, five runs each: {footer}");
 }
 
-/// A right-to-left footer (Arabic) with the size: the same sizes, the paragraph still bidi.
+/// A right-to-left footer (Arabic) with the size: the same sizes (10 pt page text, 8 pt line), the paragraph still bidi.
 #[test]
 fn with_a_size_a_right_to_left_footer_keeps_its_direction() {
     let parts: &[&str] = &[r#"<p class="ulb-text">x</p>"#];
@@ -136,5 +137,5 @@ fn with_a_size_a_right_to_left_footer_keeps_its_direction() {
     let mut z = zip::ZipArchive::new(std::io::Cursor::new(zip)).unwrap();
     let mut footer = String::new();
     std::io::Read::read_to_string(&mut z.by_name("word/footer2.xml").unwrap(), &mut footer).unwrap();
-    assert!(footer.contains("<w:bidi/>") && !footer.contains(r#"w:val="20""#) && footer.contains(r#"w:val="16""#), "{footer}");
+    assert!(footer.contains("<w:bidi/>") && footer.contains(r#"w:val="20""#) && footer.contains(r#"w:val="16""#), "{footer}");
 }

@@ -163,10 +163,10 @@ fn with_the_findings_setting_off_there_is_no_note_no_source_finding_and_the_same
     let plain = prepare_with(&draft, &fr).unwrap().key;
     assert!(drafted.starts_with(&plain) && drafted[plain.len()..].starts_with("_n") && drafted.len() == plain.len() + 10, "{plain} {drafted}");
     assert!(prepare_with_findings(&draft, false, &fr).unwrap().key.ends_with("_nf"));
-    // the size of the footer line (DOC_GENERATED_LINE_SMALL): an English footer keeps DOC's own key, a non-English one gets `_g8` once; as_built (None) is the key as it was
+    // the size of the footer line (DOC_GENERATED_LINE_SMALL): an English footer keeps DOC's own key, a non-English one gets `_g8v2` once; as_built (None) is the key as it was
     assert_eq!(doc_jobs::pipeline::prepare_with_settings(&en(), true, Some(8), &s.raw).unwrap().key, own);
     let small = doc_jobs::pipeline::prepare_with_settings(&draft, true, Some(8), &fr).unwrap().key;
-    assert_eq!(small, format!("{drafted}_g8"));
+    assert_eq!(small, format!("{drafted}_g8v2"));
     assert_eq!(doc_jobs::pipeline::prepare_with_settings(&draft, true, None, &fr).unwrap().key, drafted);
 }
 

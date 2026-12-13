@@ -85,8 +85,8 @@ pub struct PipelineConfig {
     /// and each chapter in which a reader sees a problem in the source gets a short note (docs/RUNBOOK.md, "Findings"). With it off no findings file is written, no chapter has a
     /// note, and the documents are byte for byte what they were before the setting existed. It is part of the cache key ([`prepare_with_findings`]).
     pub findings: bool,
-    /// `DOC_GENERATED_LINE_SMALL` (read once at start; **on by default**): the footer's "Generated on ..." line is written at [`doc_look::css::GENERATED_SMALL_PT`] (8 pt) in the Word file and the
-    /// PDF, so it stays clear of "Page n of N" in languages with a long sentence (Cebuano). Off (`as_built`, what DOC's twin in `python/` writes): 10 pt as before, byte for byte. It is
+    /// `DOC_GENERATED_LINE_SMALL` (read once at start; **on by default**): the footer's "Generated on ..." line is written at [`doc_look::css::GENERATED_SMALL_PT`] (8 pt) and "Page n of N" at
+    /// [`doc_look::css::PAGE_SMALL_PT`] (10 pt) in the Word file and the PDF, the line starting on the third page in both (the front pages have none), so it stays clear of the page phrase in languages with a long sentence (Cebuano). Off (`as_built`, what DOC's twin in `python/` writes): 10 pt as before, byte for byte. It is
     /// part of the cache key of a document whose footer is not English ([`generated_suffix`]); the dumped jobs carry the size so the comparison runs the Python twin at the same size.
     pub generated_small: bool,
 }
@@ -160,13 +160,17 @@ pub fn findings_suffix(findings: bool, words: &SourceNoteWords) -> String {
     }
 }
 
-/// The cache-key suffix of the size of the footer's "Generated on" line (`DOC_GENERATED_LINE_SMALL`): `_g<pt>` (`_g8`) for a document whose footer is not English and whose line is
-/// the small one, so a Cebuano (or other) document made at 10 pt is never served for a request made at 8 pt: the identity changes once, when the line became smaller. Nothing for
+/// The version of the small footer's layout, part of [`generated_suffix`]: `v2` = the line at 8 pt **starts on the third page** (the front pages have none) and "Page n of N" is 10 pt
+/// (`v1`, the key suffix `_g8` alone: both 8 pt, the line on every PDF page). A new layout is a new value, so a document made with the old one is not served for the new one.
+pub const GENERATED_LAYOUT: &str = "v2";
+
+/// The cache-key suffix of the footer's layout (`DOC_GENERATED_LINE_SMALL`): `_g<pt>v2` (`_g8v2`) for a document whose footer is not English and whose footer is
+/// the small one, so a Cebuano (or other) document made at 10 pt, or with the first small layout (`_g8`), is never served for a request made with this one: the identity changes once, here. Nothing for
 /// `as_built` (10 pt, the keys as they were) and nothing for an English footer, whose key stays DOC's own (the e2e suites compare keys with the Python stack's); an English document cached
 /// before the change is served for at most `ASSET_CACHING_PERIOD` (30 minutes) and then made again at the new size.
 pub fn generated_suffix(generated_pt: Option<u32>, sets: &BTreeMap<String, LabelSet>, valid: &doc_request::request::ValidRequest) -> String {
     match (generated_pt, footer_of(sets, valid)) {
-        (Some(pt), Some(_)) => format!("_g{pt}"),
+        (Some(pt), Some(_)) => format!("_g{pt}{GENERATED_LAYOUT}"),
         _ => String::new(),
     }
 }

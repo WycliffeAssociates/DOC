@@ -260,6 +260,9 @@ pub const GENERATED_PT: u32 = 10;
 /// The smaller size of the "Generated on" line that the product writes (`as_built` keeps [`GENERATED_PT`]): in a language whose sentence is long (Cebuano: "Gihimo kaniadtong 2026-12-08
 /// 09:05:07", 2.6 in at 10 pt) the line reaches back to the middle of the page and meets "Page n of N"; at 8 pt it is 2.1 in and leaves a clear gap. The page number stays at the look's 12 pt.
 pub const GENERATED_SMALL_PT: u32 = 8;
+/// The size of "Page n of N" at the small size (the Word file's counters and words, the PDF's centre box): 10 pt. The page number is navigation, the "Generated on" line is provenance, so the
+/// page phrase is larger than the line ([`GENERATED_SMALL_PT`]); `as_built` has the look's 12 pt.
+pub const PAGE_SMALL_PT: u32 = 10;
 
 /// [`page_css_dir`] with the "Generated on" line (`generated`, the text as it is printed): in the box at the end edge of the footer, **the right in a left-to-right document and
 /// the left in a right-to-left one** (the logo has the start edge), 10 pt, aligned to the end edge: the Word footer's right tab stop (mirrored in a right-to-left paragraph).
@@ -278,14 +281,16 @@ pub fn page_css_sized(book: &str, footer: &str, generated: Option<&str>, generat
     let head = boxed("top", "top", pg.header_in);
     let foot = boxed("bottom", "bottom", pg.footer_in);
     let end = if rtl { "left" } else { "right" };
+    // the small size is the product's footer: the line at `generated_pt`, "Page n of N" at `PAGE_SMALL_PT`, and no line on the front pages (the docx's first section); at `GENERATED_PT` it is the footer as built
+    let small = generated.is_some() && generated_pt < GENERATED_PT;
     let box_in = if generated_pt < GENERATED_PT { GENERATED_SMALL_BOX_IN } else { GENERATED_BOX_IN };
+    let resized = |pt: u32| foot.replace(&format!("font-size: {}pt;", LOOK.size_pt), &format!("font-size: {pt}pt;"));
     let (side_w, end_box) = match generated {
-        Some(text) => (
-            format!("{box_in}"),
-            format!("  @bottom-{end} {{ content: {}; width: {box_in}in; text-align: {end}; {} }}", css_string(text), foot.replace(&format!("font-size: {}pt;", LOOK.size_pt), &format!("font-size: {generated_pt}pt;"))),
-        ),
+        Some(text) => (format!("{box_in}"), format!("  @bottom-{end} {{ content: {}; width: {box_in}in; text-align: {end}; {} }}", css_string(text), resized(generated_pt))),
         None => ("1.3".to_string(), format!("  @bottom-{end} {{ content: \"\"; width: 1.3in; }}")),
     };
+    // the front pages: no header text, no page phrase and (the small size) no "Generated on" line, the logo stays: the line starts on the page where the docx's second section starts
+    let front_end = if small { format!(" @bottom-{end} {{ content: \"\"; }}") } else { String::new() };
     [
         format!("body {{ string-set: book {}; }}", css_string(book)),
         "h1.resource-title { string-set: resource content(); }".to_string(),
@@ -299,12 +304,12 @@ pub fn page_css_sized(book: &str, footer: &str, generated: Option<&str>, generat
         format!("  @top-{} {{ content: string(chapter, first); {head} }}", if rtl { "left" } else { "right" }),
         // the logo box: the picture sits at the box's start side (0 from the left; 100% = flush to the right side in a right-to-left document)
         format!("  @bottom-{} {{ content: \"\"; width: {side_w}in; background: url(\"data:image/png;base64,{logo}\") no-repeat {} {logo_top:.1}pt / 1.2in auto; }}", if rtl { "right" } else { "left" }, if rtl { "100%" } else { "0" }),
-        // with the small size "Page n of N" is that size too (one line in a long sentence, the same as the "Generated on" line); with `GENERATED_PT` it keeps the look's 12 pt
-        format!("  @bottom-center {{ content: {}; {} }}", page_footer_content(footer), if generated.is_some() && generated_pt < GENERATED_PT { foot.replace(&format!("font-size: {}pt;", LOOK.size_pt), &format!("font-size: {generated_pt}pt;")) } else { foot.clone() }),
+        // with the small size "Page n of N" is `PAGE_SMALL_PT` (the page number is navigation, larger than the line, which is provenance); with `GENERATED_PT` it keeps the look's 12 pt
+        format!("  @bottom-center {{ content: {}; {} }}", page_footer_content(footer), if small { resized(PAGE_SMALL_PT) } else { foot.clone() }),
         end_box,
         "}".to_string(),
         // the front matter has no running header or footer text of its own (the docx's first section: an empty header, the logo footer)
-        "@page front { @top-left { content: none; } @top-center { content: none; } @top-right { content: none; }  @bottom-center { content: none; } }".to_string(),
+        format!("@page front {{ @top-left {{ content: none; }} @top-center {{ content: none; }} @top-right {{ content: none; }}  @bottom-center {{ content: none; }}{front_end} }}"),
         "div.front { page: front; }".to_string(),
     ]
     .join("\n")

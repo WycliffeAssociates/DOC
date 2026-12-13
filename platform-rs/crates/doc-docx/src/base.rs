@@ -221,20 +221,21 @@ fn sized_runs_in(text: &str, label: Option<&'static LabelLang>, half_points: u32
 /// has the Passages and STET footer's shape: **a tab, the page text, a tab, the line at 10 pt**. The `Footer` style's centre stop (half the usable width) and right stop (all of it)
 /// place them: "Page n of N" stays on the centre line where the proposed format has it (the paragraph is no longer `jc=center`: a centred line would shift the tab stops) and the line ends at the
 /// right margin. In a right-to-left document the paragraph is `w:bidi`, the stops are read from the right, so the logo (at the right) and the line (at the left) swap sides.
-/// The first section's footer (the title page: the logo only) is not changed. With `None` it is [`build_base_in`], byte for byte. `generated_half_points`: the size of the line **and of "Page n of N"**,
-/// `None` for the 10 pt line and the style's 12 pt page text it has always had ([`GENERATED_HALF_POINTS`]).
+/// The first section's footer (the front pages: the logo only, no page phrase, no line) is not changed. With `None` it is [`build_base_in`], byte for byte. `generated_half_points`: the size of the line
+/// (the product's 8 pt); with it "Page n of N" is written at [`doc_look::css::PAGE_SMALL_PT`] (10 pt); `None` for the 10 pt line and the style's 12 pt page text it has always had ([`GENERATED_HALF_POINTS`]).
 /// `chapter_slot` is [`running_header_in`]'s: `true` writes the chapter field in every running header (what the other builders do), `false` leaves the slot empty.
 #[allow(clippy::too_many_arguments)]
 pub fn build_base_full(look: &Look, title1: &str, title2: &str, title3: &str, book: &str, resource_titles: &[String], resource_books: &[String], year: i32, page_footer: Option<&str>, generated_on: Option<&str>, generated_half_points: Option<u32>, label: Option<&'static LabelLang>, chapter_slot: bool) -> Vec<(String, Vec<u8>)> {
     // "Page n of N" from the footer text (the catalog message, its counters marked): the words as script-aware runs, the counters as fields. The English text gives the
     // runs this writer has always written ("Page ", the field, " of ", the field).
     let footer_text = page_footer.map_or_else(doc_look::css::english_footer, str::to_string);
-    // with a size given ([`doc_look::css::GENERATED_SMALL_PT`]) "Page n of N" is written at that size too, so it stays on one line in a language with a long sentence and matches the "Generated on" line
-    let counter_rpr = generated_half_points.map_or_else(|| "<w:b/><w:bCs/>".to_string(), |hp| format!(r#"<w:b/><w:bCs/><w:sz w:val="{hp}"/><w:szCs w:val="{hp}"/>"#));
+    // with a size given ([`doc_look::css::GENERATED_SMALL_PT`]) "Page n of N" is written at [`doc_look::css::PAGE_SMALL_PT`] (10 pt: larger than the line, which is 8 pt), words and counters
+    let page_hp = generated_half_points.map(|_| doc_look::css::PAGE_SMALL_PT * 2);
+    let counter_rpr = page_hp.map_or_else(|| "<w:b/><w:bCs/>".to_string(), |hp| format!(r#"<w:b/><w:bCs/><w:sz w:val="{hp}"/><w:szCs w:val="{hp}"/>"#));
     let footer_runs: String = doc_look::css::footer_parts(&footer_text)
         .into_iter()
         .map(|part| match part {
-            doc_look::css::FooterPart::Text(t) => match generated_half_points {
+            doc_look::css::FooterPart::Text(t) => match page_hp {
                 Some(hp) => sized_runs_in(&t, label, hp),
                 None => plain_runs_in(&t, label),
             },

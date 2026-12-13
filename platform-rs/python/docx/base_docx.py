@@ -169,6 +169,7 @@ def running_header(book: str, resource: str, chapter_slot: bool = True) -> str:
 
 
 GENERATED_HALF_POINTS = 20  # the "Generated on" run of the footer: 10 pt, as in the STET and Passages footers
+PAGE_SMALL_HALF_POINTS = 20  # "Page n of N" when a size is given for the line (the Rust product): 10 pt, larger than the line (8 pt): the page number is navigation, the line is provenance
 
 
 def build_base(
@@ -183,12 +184,12 @@ def build_base(
     a tab, the line at 10 pt**: the `Footer` style's centre stop keeps "Page n of N" on the centre line, its right stop puts the line at the right margin (the paragraph is
     then not `jc=center`, which would shift the stops). None: the footer is centred "Page n of N" as before.
 
-    `generated_pt`: the size in points of the line **and of "Page n of N"** (the Rust product writes 8; None: 10 pt line and the style's 12 pt page text, `as_built`)."""
+    `generated_pt`: the size in points of the line (the Rust product writes 8; None: 10 pt line and the style's 12 pt page text, `as_built`); with it "Page n of N" is 10 pt (`PAGE_SMALL_HALF_POINTS`)."""
     running = running_header(book, "", chapter_slot)
     if generated_pt is None:
         word_rpr, counter_rpr = "", "<w:b/><w:bCs/>"
     else:
-        half = generated_pt * 2
+        half = PAGE_SMALL_HALF_POINTS
         size_rpr = f'<w:sz w:val="{half}"/><w:szCs w:val="{half}"/>'
         word_rpr, counter_rpr = f"<w:rPr>{size_rpr}</w:rPr>", f"<w:b/><w:bCs/>{size_rpr}"
     page_runs = (

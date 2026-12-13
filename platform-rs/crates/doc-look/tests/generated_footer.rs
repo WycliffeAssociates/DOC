@@ -66,9 +66,9 @@ fn the_document_carries_the_line_with_or_without_a_footer_text_of_its_own() {
     assert!(odd.contains(r#"content: "a \"b\" \\ c""#));
 }
 
-/// The product's size (8 pt): the line's box and the page number's box are that size; `GENERATED_PT` is `page_css_full`'s CSS byte for byte.
+/// The product's sizes: the line's box is 8 pt, the page number's box 10 pt, and the front pages (`@page front`) clear the line's box but keep the logo; `GENERATED_PT` is `page_css_full`'s CSS byte for byte.
 #[test]
-fn with_the_small_size_the_line_and_the_page_number_are_that_size() {
+fn with_the_small_size_the_line_is_eight_points_and_the_page_number_ten() {
     use doc_look::css::{page_css_sized, GENERATED_PT, GENERATED_SMALL_PT};
     assert_eq!(page_css_sized("luk", &english_footer(), Some(LINE), GENERATED_PT, false), page_css_full("luk", &english_footer(), Some(LINE), false));
     for rtl in [false, true] {
@@ -76,10 +76,16 @@ fn with_the_small_size_the_line_and_the_page_number_are_that_size() {
         let end = box_of(&css, if rtl { "bottom-left" } else { "bottom-right" });
         assert!(end.contains("font-size: 8pt") && end.contains(LINE), "{end}");
         let centre = box_of(&css, "bottom-center");
-        assert!(centre.contains("font-size: 8pt") && centre.contains("counter(page)"), "{centre}");
+        assert!(centre.contains("font-size: 10pt") && centre.contains("counter(page)"), "{centre}");
+        // the front pages: no page phrase and no line (the box is emptied, the logo box is not touched)
+        let front = css.lines().find(|l| l.starts_with("@page front")).expect("front rule");
+        assert!(front.contains("@bottom-center { content: none; }") && front.contains(&format!("@bottom-{} {{ content: \"\"; }}", if rtl { "left" } else { "right" })) && !front.contains("@bottom-left { content: none") , "{front}");
+        assert!(!front.contains(&format!("@bottom-{}", if rtl { "right" } else { "left" })), "the logo box stays: {front}");
         // the header's boxes keep the look's 12 pt
         assert!(box_of(&css, "top-center").contains("font-size: 12pt"));
     }
     let doc = pdf_document_full("<p>x</p>", "luk", "a", "b", 2026, None, Some(LINE), None, false);
     assert!(box_of(&doc, "bottom-center").contains("font-size: 12pt") && box_of(&doc, "bottom-right").contains("font-size: 10pt"), "pdf_document_full is as_built");
+    // as built the front pages keep the line's box as it was (no override)
+    assert!(doc.contains("@page front { @top-left { content: none; } @top-center { content: none; } @top-right { content: none; }  @bottom-center { content: none; } }"));
 }

@@ -33,6 +33,7 @@ def css_string(text: str) -> str:
 GENERATED_BOX_IN = 2.45  # width of the two bottom side boxes when the page carries the "Generated on" line (both equal: "Page n of N" stays centred)
 GENERATED_SMALL_BOX_IN = 2.2  # the side boxes at a size below GENERATED_PT (the product's 8 pt): the centre box is then 1.87 in, one line for the longest "Page n of N"
 GENERATED_PT = 10  # its size, as in the STET and Passages footers
+PAGE_SMALL_PT = 10  # "Page n of N" at a line size below GENERATED_PT (the product's 8 pt line): navigation, so larger than the line
 
 
 def page_css(book: str, generated_on: str | None = None, generated_pt: int = GENERATED_PT) -> str:
@@ -43,7 +44,7 @@ def page_css(book: str, generated_on: str | None = None, generated_pt: int = GEN
     `lead_titles`): the last title of the run, as the docx's `plan_sections` labels it.
     Footer: the logo at the left and "Page n of N" centred, 0.5 in from the bottom edge (`w:footer`). With `generated_on` (the line as printed) the right box carries it, 10 pt,
     aligned to the right edge: the Word footer's right tab stop; the two side boxes are then both 2.45 in wide so the page number stays on the centre line.
-    `generated_pt`: the size of that line; below 10 (the Rust product writes 8) "Page n of N" is that size too."""
+    `generated_pt`: the size of that line; below 10 (the Rust product writes 8) "Page n of N" is `PAGE_SMALL_PT` (10 pt, larger than the line) and the front pages carry no line (the docx's first section)."""
     pg = LOOK.page
     top_pad = pg.header_in
     bottom_pad = pg.footer_in
@@ -61,8 +62,10 @@ def page_css(book: str, generated_on: str | None = None, generated_pt: int = GEN
         box_in = GENERATED_SMALL_BOX_IN if generated_pt < GENERATED_PT else GENERATED_BOX_IN
         side_w = str(box_in)
         if generated_pt < GENERATED_PT:
-            centre = foot.replace(f"font-size: {LOOK.size_pt}pt;", f"font-size: {generated_pt}pt;")
+            centre = foot.replace(f"font-size: {LOOK.size_pt}pt;", f"font-size: {PAGE_SMALL_PT}pt;")
         end_box = f"  @bottom-right {{ content: {css_string(generated_on)}; width: {box_in}in; text-align: right; {small} }}"
+    # the front pages carry no "Generated on" line at the small size (the line starts on the page where the docx's second section starts); the logo stays
+    front_end = ' @bottom-right { content: ""; }' if generated_on is not None and generated_pt < GENERATED_PT else ""
     return "\n".join(
         [
             f"body {{ string-set: book {css_string(book)}; }}",
@@ -81,7 +84,7 @@ def page_css(book: str, generated_on: str | None = None, generated_pt: int = GEN
             "}",
             # the front matter has no running header or footer text of its own (the docx's first section: an empty header, the logo footer)
             "@page front { @top-left { content: none; } @top-center { content: none; } @top-right { content: none; }"
-            '  @bottom-center { content: none; } }',
+            f'  @bottom-center {{ content: none; }}{front_end} }}',
             "div.front { page: front; }",
         ]
     )

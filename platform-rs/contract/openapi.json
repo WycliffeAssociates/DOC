@@ -25,6 +25,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "with_text",
+            "in": "query",
+            "description": "`true`: leave out a book for which the language has no text in any resource type (DOC's step 2); absent: the list as it was",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -285,6 +294,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "with_text",
+            "in": "query",
+            "description": "`true`: leave out a book for which the language has no text in any resource type (DOC's step 2); absent: the list as it was",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -437,6 +455,15 @@
             "required": true,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "with_text",
+            "in": "query",
+            "description": "`true`: leave out a book that neither language has text for (DOC's step 2); absent: the list as it was",
+            "required": false,
+            "schema": {
+              "type": "boolean"
             }
           }
         ],
@@ -631,6 +658,15 @@
             "required": true,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "with_text",
+            "in": "query",
+            "description": "`true`: leave out a book that neither language has text for (DOC's step 2); absent: the list as it was",
+            "required": false,
+            "schema": {
+              "type": "boolean"
             }
           }
         ],

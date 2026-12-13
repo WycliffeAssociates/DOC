@@ -1189,6 +1189,14 @@ jobs:
           code=${PIPESTATUS[0]}
           echo "Offer list web tests, exit=$code" | tee -a "$GITHUB_STEP_SUMMARY"
           exit "$code"
+      - name: The book step does not list a book with no text (platform-rs/e2e-ui/step2_books_web_test.ts)
+        run: |
+          set +e
+          docker run --rm --network host --ipc host -e CI=true -e PLAYWRIGHT_JUNIT_OUTPUT_NAME=/results/junit-step2-books.xml -v "$PWD/e2e-results:/results" -v "$PWD/platform-rs/e2e-ui:/app/tests/rs:ro" wycliffeassociates/doc-ui-tests:local \
+            sh -c 'exec npx playwright test --reporter=list,junit step2_books_web_test' 2>&1 | tee ci-out/playwright-step2-books.txt
+          code=${PIPESTATUS[0]}
+          echo "Step 2 book list web tests, exit=$code" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "$code"
       - name: Logs and state
         if: always()
         working-directory: platform-rs

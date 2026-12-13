@@ -443,7 +443,10 @@ export type $defs = Record<string, never>;
 export interface operations {
     book_codes_for_lang: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description `true`: leave out a book for which the language has no text in any resource type (DOC's step 2); absent: the list as it was */
+                with_text?: boolean;
+            };
             header?: never;
             path: {
                 /** @description language code */
@@ -656,7 +659,10 @@ export interface operations {
     };
     findings_book_codes_for_lang: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description `true`: leave out a book for which the language has no text in any resource type (DOC's step 2); absent: the list as it was */
+                with_text?: boolean;
+            };
             header?: never;
             path: {
                 /** @description language code */
@@ -757,7 +763,10 @@ export interface operations {
     };
     findings_shared_book_codes: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description `true`: leave out a book that neither language has text for (DOC's step 2); absent: the list as it was */
+                with_text?: boolean;
+            };
             header?: never;
             path: {
                 /** @description first language */
@@ -906,7 +915,10 @@ export interface operations {
     };
     shared_book_codes: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description `true`: leave out a book that neither language has text for (DOC's step 2); absent: the list as it was */
+                with_text?: boolean;
+            };
             header?: never;
             path: {
                 /** @description first language */

@@ -164,15 +164,18 @@ async fn language_codes_and_names(State(s): State_, headers: HeaderMap) -> Respo
 
 /// Books available for a language, with names as the resources provide them.
 #[utoipa::path(get, path = "/book_codes_for_lang/{lang_code}", tag = "books",
-    params(("lang_code" = String, Path, description = "language code")),
+    params(("lang_code" = String, Path, description = "language code"),
+        ("with_text" = Option<bool>, Query, description = "`true`: leave out a book for which the language has no text in any resource type (DOC's step 2); absent: the list as it was")),
     responses(
         (status = 200, description = "book code and name", body = Vec<BookEntry>),
         (status = 422, description = "invalid path parameter", body = ValidationBody),
         (status = 503, description = "data API unavailable", body = UnavailableBody)))]
-async fn book_codes_for_lang(State(s): State_, headers: HeaderMap, Path(lang): Path<String>) -> Response {
+async fn book_codes_for_lang(State(s): State_, headers: HeaderMap, Path(lang): Path<String>, Query(query): Query<HashMap<String, String>>) -> Response {
     let mode = mode_or_return!(headers, s);
     let lang = ok_or_return!(lang_param(&lang, "lang_code", mode));
-    match s.app.book_codes_for_lang(&lang, false, mode).await {
+    let with_text = ok_or_return!(with_text_param(&query));
+    let answer = if with_text { s.app.book_codes_for_lang_with_text(&lang, mode).await } else { s.app.book_codes_for_lang(&lang, false, mode).await };
+    match answer {
         Ok(o) => plain(o, mode),
         Err(e) => app_error(e),
     }
@@ -196,16 +199,19 @@ async fn book_codes_for_lang_from_usfm_only(State(s): State_, headers: HeaderMap
 
 /// Books both languages have, in the first language's order and names.
 #[utoipa::path(get, path = "/shared_book_codes/{lang0_code}/{lang1_code}", tag = "books",
-    params(("lang0_code" = String, Path, description = "first language"), ("lang1_code" = String, Path, description = "second language")),
+    params(("lang0_code" = String, Path, description = "first language"), ("lang1_code" = String, Path, description = "second language"),
+        ("with_text" = Option<bool>, Query, description = "`true`: leave out a book that neither language has text for (DOC's step 2); absent: the list as it was")),
     responses(
         (status = 200, description = "book code and name", body = Vec<BookEntry>),
         (status = 422, description = "invalid path parameter", body = ValidationBody),
         (status = 503, description = "data API unavailable", body = UnavailableBody)))]
-async fn shared_book_codes(State(s): State_, headers: HeaderMap, Path((l0, l1)): Path<(String, String)>) -> Response {
+async fn shared_book_codes(State(s): State_, headers: HeaderMap, Path((l0, l1)): Path<(String, String)>, Query(query): Query<HashMap<String, String>>) -> Response {
     let mode = mode_or_return!(headers, s);
     let l0 = ok_or_return!(lang_param(&l0, "lang0_code", mode));
     let l1 = ok_or_return!(lang_param(&l1, "lang1_code", mode));
-    match s.app.shared_book_codes(&l0, &l1, mode).await {
+    let with_text = ok_or_return!(with_text_param(&query));
+    let answer = if with_text { s.app.shared_book_codes_with_text(&l0, &l1, mode).await } else { s.app.shared_book_codes(&l0, &l1, mode).await };
+    match answer {
         Ok(o) => plain(o, mode),
         Err(e) => app_error(e),
     }
@@ -226,15 +232,28 @@ fn books_param(raw: &str, mode: Mode) -> Result<String, Response> {
     }
 }
 
+/// A boolean query flag: `true` (or `1`) is on; absent, `false` or `0` is off; anything else is a 422 naming the flag.
+#[allow(clippy::result_large_err)] // the Err is the ready-made HTTP response, returned at once by the handler
+fn flag_param(query: &HashMap<String, String>, name: &str) -> Result<bool, Response> {
+    match query.get(name).map(String::as_str) {
+        None | Some("false") | Some("0") => Ok(false),
+        Some("true") | Some("1") => Ok(true),
+        Some(v) => Err(validation_response(&ValidationError { loc: format!("query.{name}"), msg: "must be true or false".into(), input: v.chars().take(32).collect() })),
+    }
+}
+
 /// The optional `for_books` query flag of the two resource-type routes: `true` (or `1`) judges the offer by the books of the path (a type is offered only if it has text
 /// for at least one of them); absent, `false` or `0` keeps the language-wide offer.
 #[allow(clippy::result_large_err)] // the Err is the ready-made HTTP response, returned at once by the handler
 fn for_books_param(query: &HashMap<String, String>) -> Result<bool, Response> {
-    match query.get("for_books").map(String::as_str) {
-        None | Some("false") | Some("0") => Ok(false),
-        Some("true") | Some("1") => Ok(true),
-        Some(v) => Err(validation_response(&ValidationError { loc: "query.for_books".into(), msg: "must be true or false".into(), input: v.chars().take(32).collect() })),
-    }
+    flag_param(query, "for_books")
+}
+
+/// The optional `with_text` query flag of the book-list routes DOC's step 2 uses (`/book_codes_for_lang`, `/shared_book_codes`, with their findings): `true` (or `1`) leaves out a
+/// book for which the language (with two languages: neither of them) has no text in any resource type; absent, `false` or `0` is the list as it was.
+#[allow(clippy::result_large_err)] // the Err is the ready-made HTTP response, returned at once by the handler
+fn with_text_param(query: &HashMap<String, String>) -> Result<bool, Response> {
+    flag_param(query, "with_text")
 }
 
 /// Resource types a language offers for the given books (`all` or a comma-separated list). With `for_books=true` a type is offered only if it has text for at least one of the books.
@@ -261,13 +280,16 @@ async fn resource_types(State(s): State_, headers: HeaderMap, Path((lang, books)
 
 /// `book_codes_for_lang` with the findings the mode produced.
 #[utoipa::path(get, path = "/findings/book_codes_for_lang/{lang_code}", tag = "findings",
-    params(("lang_code" = String, Path, description = "language code")),
+    params(("lang_code" = String, Path, description = "language code"),
+        ("with_text" = Option<bool>, Query, description = "`true`: leave out a book for which the language has no text in any resource type (DOC's step 2); absent: the list as it was")),
     responses((status = 200, description = "books and findings", body = WithFindings<Vec<BookEntry>>),
         (status = 503, description = "data API unavailable", body = UnavailableBody)))]
-async fn findings_book_codes_for_lang(State(s): State_, headers: HeaderMap, Path(lang): Path<String>) -> Response {
+async fn findings_book_codes_for_lang(State(s): State_, headers: HeaderMap, Path(lang): Path<String>, Query(query): Query<HashMap<String, String>>) -> Response {
     let mode = mode_or_return!(headers, s);
     let lang = ok_or_return!(lang_param(&lang, "lang_code", mode));
-    match s.app.book_codes_for_lang(&lang, false, mode).await {
+    let with_text = ok_or_return!(with_text_param(&query));
+    let answer = if with_text { s.app.book_codes_for_lang_with_text(&lang, mode).await } else { s.app.book_codes_for_lang(&lang, false, mode).await };
+    match answer {
         Ok(o) => enveloped(o, mode),
         Err(e) => app_error(e),
     }
@@ -289,14 +311,17 @@ async fn findings_book_codes_usfm_only(State(s): State_, headers: HeaderMap, Pat
 
 /// `shared_book_codes` with findings.
 #[utoipa::path(get, path = "/findings/shared_book_codes/{lang0_code}/{lang1_code}", tag = "findings",
-    params(("lang0_code" = String, Path, description = "first language"), ("lang1_code" = String, Path, description = "second language")),
+    params(("lang0_code" = String, Path, description = "first language"), ("lang1_code" = String, Path, description = "second language"),
+        ("with_text" = Option<bool>, Query, description = "`true`: leave out a book that neither language has text for (DOC's step 2); absent: the list as it was")),
     responses((status = 200, description = "books and findings", body = WithFindings<Vec<BookEntry>>),
         (status = 503, description = "data API unavailable", body = UnavailableBody)))]
-async fn findings_shared_book_codes(State(s): State_, headers: HeaderMap, Path((l0, l1)): Path<(String, String)>) -> Response {
+async fn findings_shared_book_codes(State(s): State_, headers: HeaderMap, Path((l0, l1)): Path<(String, String)>, Query(query): Query<HashMap<String, String>>) -> Response {
     let mode = mode_or_return!(headers, s);
     let l0 = ok_or_return!(lang_param(&l0, "lang0_code", mode));
     let l1 = ok_or_return!(lang_param(&l1, "lang1_code", mode));
-    match s.app.shared_book_codes(&l0, &l1, mode).await {
+    let with_text = ok_or_return!(with_text_param(&query));
+    let answer = if with_text { s.app.shared_book_codes_with_text(&l0, &l1, mode).await } else { s.app.shared_book_codes(&l0, &l1, mode).await };
+    match answer {
         Ok(o) => enveloped(o, mode),
         Err(e) => app_error(e),
     }

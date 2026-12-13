@@ -164,6 +164,19 @@ impl Prober<'_> {
     }
 }
 
+/// What looking at a repository's file list gives, remembered by directory name for the books of one call: it does not depend on the books, and it is the expensive step of the
+/// offer (a glob over the clone for a USFM repository, a pass over thousands of files for a notes repository), so a caller that asks for many books in turn
+/// ([`books_without_text`]) looks once.
+#[derive(Default)]
+struct Listings {
+    /// The USFM files of a repository (`find_usfm_files`).
+    usfm: HashMap<String, Vec<String>>,
+    /// The top-level entries of a repository (`scandir`): `None` when it was not cloned.
+    entries: HashMap<String, Option<Vec<(String, bool)>>>,
+    /// The files of a repository by their first directory (`mat/01/01.md` is under `mat`), without those under a hidden name; relative paths.
+    by_dir: HashMap<String, HashMap<String, Vec<String>>>,
+}
+
 const OLD_LAYOUT: &str = "the files are not .usfm (old layout): not judged";
 
 /// What the probes of one repository say about its type.
@@ -250,12 +263,22 @@ fn is_text_file(name: &str) -> bool {
 }
 
 /// Notes, Questions, Notes Condensed or Commentary: each directory of a chosen book must hold a file that is not blank.
-fn judge_dirs(prober: &mut Prober, segment: &str, dirs: &[String]) -> Verdict {
-    let all = prober.ws.repo_files(segment).unwrap_or_default();
+fn judge_dirs(prober: &mut Prober, listings: &mut Listings, segment: &str, dirs: &[String]) -> Verdict {
+    let by_dir = listings.by_dir.entry(segment.to_string()).or_insert_with(|| {
+        let mut grouped: HashMap<String, Vec<String>> = HashMap::new();
+        for f in prober.ws.repo_files(segment).unwrap_or_default() {
+            if f.split('/').any(|c| c.starts_with('.')) {
+                continue;
+            }
+            if let Some((dir, _)) = f.split_once('/') {
+                grouped.entry(dir.to_string()).or_default().push(f);
+            }
+        }
+        grouped
+    });
     let mut probes: Vec<Probe> = Vec::new();
     for dir in dirs {
-        let prefix = format!("{dir}/");
-        let in_dir: Vec<&String> = all.iter().filter(|f| f.starts_with(&prefix) && !f.split('/').any(|c| c.starts_with('.'))).collect();
+        let in_dir: &[String] = by_dir.get(dir).map(Vec::as_slice).unwrap_or(&[]);
         let files: Vec<String> = in_dir.iter().filter(|f| is_text_file(path_name(f))).map(|f| format!("{segment}/{f}")).collect();
         let p = if files.is_empty() {
             // an empty directory holds nothing; a directory of files this check does not read (no text extension) is not judged
@@ -297,6 +320,11 @@ pub fn get_resource_types(repos: &[RepoRef], book_codes: &[String], ws: &Workspa
 
 /// `get_resource_types` with the verse-text check of [`TextCheck`] (`None`: DOC's rule, nothing read).
 pub fn get_resource_types_checked(repos: &[RepoRef], book_codes: &[String], ws: &Workspace, mode: Mode, check: Option<&TextCheck>) -> Result<Checked, Abort> {
+    offer_checked(repos, book_codes, ws, mode, check, &mut Listings::default())
+}
+
+/// [`get_resource_types_checked`] with the file lists of the repositories remembered in `listings` (see [`Listings`]).
+fn offer_checked(repos: &[RepoRef], book_codes: &[String], ws: &Workspace, mode: Mode, check: Option<&TextCheck>, listings: &mut Listings) -> Result<Checked, Abort> {
     let mut out: Vec<ResourceTypeEntry> = Vec::new();
     let mut findings: Vec<Finding> = Vec::new();
     let mut hidden: Vec<String> = Vec::new();
@@ -314,7 +342,7 @@ pub fn get_resource_types_checked(repos: &[RepoRef], book_codes: &[String], ws: 
         // `None`: the check made no judgement (no check, or nothing to read)
         let mut verdict: Option<Verdict> = None;
         if matches!(rt, "tq" | "tn" | "tn-condensed") || rt == "bc" {
-            match ws.scandir(&repo.segment) {
+            match listings.entries.entry(repo.segment.clone()).or_insert_with(|| ws.scandir(&repo.segment)).clone() {
                 Some(entries) => {
                     let matching: Vec<String> = entries
                         .iter()
@@ -332,7 +360,7 @@ pub fn get_resource_types_checked(repos: &[RepoRef], book_codes: &[String], ws: 
                         .collect();
                     have_assets = !matching.is_empty();
                     if have_assets && by_books {
-                        verdict = Some(judge_dirs(&mut prober, &repo.segment, &matching));
+                        verdict = Some(judge_dirs(&mut prober, listings, &repo.segment, &matching));
                     }
                 }
                 None => match mode {
@@ -342,7 +370,7 @@ pub fn get_resource_types_checked(repos: &[RepoRef], book_codes: &[String], ws: 
                 },
             }
         } else if is_usfm_type(rt) {
-            let files = find_usfm_files(ws, &repo.segment);
+            let files = listings.usfm.entry(repo.segment.clone()).or_insert_with(|| find_usfm_files(ws, &repo.segment)).clone();
             have_assets = !files.is_empty();
             if have_assets && check.is_some() {
                 verdict = Some(if by_books {
@@ -389,6 +417,54 @@ pub fn get_resource_types_checked(repos: &[RepoRef], book_codes: &[String], ws: 
     out.retain(|e| seen.insert((e.0.clone(), e.1.clone())));
     out.sort_by(|a, b| a.1.cmp(&b.1));
     Ok(Checked { outcome: Outcome { value: out, findings }, hidden, kept, probed: prober.probed, files_read: prober.files_read, bytes_read: prober.bytes_read })
+}
+
+/// The result of [`books_without_text`].
+#[derive(Debug, Default)]
+pub struct BooksChecked {
+    /// The books (lowercase codes, in the order given) for which no resource type has text: the offer list, asked for that one book, has nothing but (at most) Translation Words.
+    pub without_text: Vec<String>,
+    /// Repositories (directory name, why) whose text could not be judged, each pair once for all the books: the books they are for stay listed (the deliberate fail-open).
+    pub kept: Vec<(String, String)>,
+    /// Probes made in this call, once each, for the caller's cache (the offer list reads the same ones).
+    pub probed: Vec<(ProbeKey, Probe)>,
+    /// The findings of the checks (a file that could not be read), each once.
+    pub findings: Vec<Finding>,
+    pub files_read: usize,
+    pub bytes_read: usize,
+}
+
+/// Which of `books` have no text in any resource type of the language: the book list of DOC's step 2 hides them. It is the offer list ([`get_resource_types_checked`] by books, the
+/// one definition of "has text") asked for each book in turn, over the same cloned files and one shared set of probes (a book's probe is read once, and the offer list asked for
+/// that book next finds it known). A book has text when the offer for it holds any type but Translation Words (which has no book: it is offered with any book, so it cannot say
+/// that a book has text). What the offer cannot judge it keeps offered, so the book stays: the same fail-open, with the same `kept` reasons and findings (each once, not once per book).
+pub fn books_without_text(repos: &[RepoRef], books: &[String], ws: &Workspace, mode: Mode, check: &TextCheck) -> Result<BooksChecked, Abort> {
+    let mut check = TextCheck { by_books: true, ..check.clone() };
+    let mut out = BooksChecked::default();
+    let mut listings = Listings::default();
+    for book in books {
+        let c = offer_checked(repos, std::slice::from_ref(book), ws, mode, Some(&check), &mut listings)?;
+        if !c.outcome.value.iter().any(|e| e.0 != "tw") {
+            out.without_text.push(book.clone());
+        }
+        for pair in c.kept {
+            if !out.kept.contains(&pair) {
+                out.kept.push(pair);
+            }
+        }
+        for f in c.outcome.findings {
+            if !out.findings.contains(&f) {
+                out.findings.push(f);
+            }
+        }
+        for (key, probe) in c.probed {
+            check.known.insert(key.clone(), probe.clone());
+            out.probed.push((key, probe));
+        }
+        out.files_read += c.files_read;
+        out.bytes_read += c.bytes_read;
+    }
+    Ok(out)
 }
 
 #[cfg(test)]
@@ -691,5 +767,75 @@ mod tests {
         let other = get_resource_types_checked(&repos, &codes(&["luk"]), &ws, Mode::Fixed, Some(&check)).unwrap();
         assert_eq!(names(&other), vec!["tw"], "Luke is bare and has no notes; Translation Words is language-wide");
         assert_eq!(other.files_read, 1, "only Luke's file is read; the Words probe is known");
+    }
+
+    /// `books_without_text` is the offer list asked book by book: a bare book and a book with no repository are without text, Translation Words does not give a book text, and a
+    /// book the offer cannot judge (a file that cannot be read, the old layout) keeps its place. The probes are shared, each made once, and a finding is not repeated per book.
+    #[test]
+    fn books_without_text_asks_the_offer_list_book_by_book() {
+        let ulb = mem(&[("41-MAT.usfm", WITH_TEXT), ("42-MRK.usfm", BARE)]);
+        let tw = mem(&[("bible/kt/god.md", "# God\n\nthe creator")]);
+        let ws = Workspace::new(vec![("xx_ulb".into(), ulb), ("xx_tw".into(), tw)]);
+        let repos = vec![repo("xx_ulb", "ulb"), repo("xx_tw", "tw")];
+        let books = codes(&["mat", "mrk", "luk"]);
+        let out = books_without_text(&repos, &books, &ws, Mode::Fixed, &TextCheck::default()).unwrap();
+        assert_eq!(out.without_text, vec!["mrk", "luk"]);
+        assert!(out.kept.is_empty() && out.findings.is_empty());
+        // each probe once: Matthew, Mark, the Words entries (Luke has no file, so no probe)
+        assert_eq!(out.probed.len(), 3);
+        assert_eq!(out.files_read, 3);
+        // the same list with the probes known reads nothing
+        let mut check = by_books();
+        check.known.extend(out.probed.iter().cloned());
+        let again = books_without_text(&repos, &books, &ws, Mode::Fixed, &check).unwrap();
+        assert_eq!((again.without_text, again.files_read, again.probed.len()), (vec!["mrk".to_string(), "luk".to_string()], 0, 0));
+        // the notion is the offer list's: for each book, "has text" is the same as the offer for that book holding anything but Translation Words
+        for book in &books {
+            let offer = get_resource_types_checked(&repos, std::slice::from_ref(book), &ws, Mode::Fixed, Some(&by_books())).unwrap();
+            let has_text = offer.outcome.value.iter().any(|e| e.0 != "tw");
+            assert_eq!(!has_text, out.without_text.contains(book), "{book}");
+        }
+    }
+
+    /// The gu shape: per-book Writer repositories, 41 books, four of them with a repository but no chapters. The four are without text; the 37 are kept (the layout is not judged).
+    /// One language that has text everywhere has nothing without text.
+    #[test]
+    fn books_without_text_on_the_live_gu_shape_and_on_a_language_with_every_book() {
+        let all: Vec<String> = BOOK_NAMES.iter().take(41).map(|(c, _)| (*c).to_string()).collect();
+        let empty = ["nam", "lam", "ezk", "dan"];
+        let mut repos = Vec::new();
+        let mut entries: Vec<(String, Arc<dyn RepoReader>)> = Vec::new();
+        for b in &all {
+            let seg = format!("gu_{b}_text_reg");
+            let files: Vec<(&str, &str)> = if empty.contains(&b.as_str()) { vec![("manifest.yaml", "dublin_core: {}")] } else { vec![("01/01.txt", "text"), ("front/title.txt", "t")] };
+            entries.push((seg.clone(), mem(&files)));
+            repos.push(repo(&seg, "reg"));
+        }
+        let ws = Workspace::new(entries);
+        let out = books_without_text(&repos, &all, &ws, Mode::Fixed, &TextCheck::default()).unwrap();
+        assert_eq!(all.len(), 41);
+        let mut got = out.without_text.clone();
+        got.sort();
+        assert_eq!(got, vec!["dan", "ezk", "lam", "nam"], "the four without chapters, and no other");
+        // every chosen book is judged on its own repository; the 37 with chapters are kept, quietly (not a finding)
+        assert!(out.findings.is_empty());
+        assert!(!out.kept.is_empty() && out.kept.iter().all(|(_, why)| why == OLD_LAYOUT));
+        assert_eq!(out.files_read, 0, "the Writer layout is not read");
+        // a language with text in every book: nothing is without text
+        let ulb = mem(&[("41-MAT.usfm", WITH_TEXT), ("42-MRK.usfm", WITH_TEXT)]);
+        let ws2 = Workspace::new(vec![("fr_ulb".into(), ulb)]);
+        let out = books_without_text(&[repo("fr_ulb", "ulb")], &codes(&["mat", "mrk"]), &ws2, Mode::Fixed, &TextCheck::default()).unwrap();
+        assert!(out.without_text.is_empty());
+    }
+
+    /// Fail-open: a file that cannot be decoded (the book is kept, one finding for all the books that rely on it).
+    #[test]
+    fn books_without_text_keeps_a_book_it_cannot_judge_and_reports_once() {
+        let bad: Arc<dyn RepoReader> = Arc::new(MemRepo::new().with_bytes("41-MAT.usfm", &[0xff, 0xfe, 0x41]).with("42-MRK.usfm", BARE));
+        let ws = Workspace::new(vec![("xx_ulb".into(), bad)]);
+        let out = books_without_text(&[repo("xx_ulb", "ulb")], &codes(&["mat", "mrk", "mat"]), &ws, Mode::Fixed, &TextCheck::default()).unwrap();
+        assert_eq!(out.without_text, vec!["mrk"]);
+        assert_eq!(out.kept.len(), 1);
+        assert_eq!(out.findings.len(), 1);
     }
 }

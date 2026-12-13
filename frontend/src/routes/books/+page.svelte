@@ -13,6 +13,7 @@
   import { ntBookStore, otBookStore, bookCountStore } from '$lib/stores/BooksStore'
   import { langCodesStore, langCountStore } from '$lib/stores/LanguagesStore'
   import { getName, handleError } from '$lib/utils'
+  import { bookListUrl } from '$lib/bookListUrl'
   import WizardBasketModal from '$lib/WizardBasketModal.svelte'
   import MobileBookDisplay from './MobileBookDisplay.svelte'
   import DesktopBookDisplay from './DesktopBookDisplay.svelte'
@@ -31,9 +32,8 @@
     sharedBookCodesUrl: string = PUBLIC_SHARED_BOOK_CODES_URL,
     bookCodesUrl: string = PUBLIC_BOOK_CODES_URL
   ): Promise<Array<[string, string]>> {
-    const url = langCode1
-      ? `${apiRootUrl}${sharedBookCodesUrl}${langCode0}/${langCode1}`
-      : `${apiRootUrl}${bookCodesUrl}${langCode0}`
+    // `with_text=true`: the backend leaves out the books the chosen language(s) have no text for (a backend that does not know the flag ignores it)
+    const url = bookListUrl(apiRootUrl, sharedBookCodesUrl, bookCodesUrl, langCode0, langCode1)
     const response = await fetch(url)
     if (!response.ok) throw new Error(response.statusText)
     return response.json()

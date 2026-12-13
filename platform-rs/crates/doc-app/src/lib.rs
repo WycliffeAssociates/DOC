@@ -12,7 +12,7 @@
 //! committed snapshot standing in (with a finding) when that query fails. Two deliberate differences from DOC hold in both modes: a failed small query never empties the
 //! language list, and Indonesian's national name is the API's ("Bahasa Indonesia"), not DOC's literal "Bahasa Indonesian".
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -417,6 +417,115 @@ impl<C: Catalog, A: Acquirer> App<C, A> {
         self.resource_types_checked(lang, book_codes, mode, true).await
     }
 
+    /// `check` with the probes already made for these cloned versions (by version directory) added to its known ones.
+    fn known_probes(&self, mut check: restypes::TextCheck, versions: &HashMap<String, String>) -> restypes::TextCheck {
+        let cache = self.text_probes.lock().unwrap_or_else(|e| e.into_inner());
+        for (segment, version) in versions {
+            for (scope, p) in cache.get(version).into_iter().flatten() {
+                check.known.insert((segment.clone(), scope.clone()), p.clone());
+            }
+        }
+        check
+    }
+
+    /// Remembers the probes that judged something per cloned version (a probe that could not be judged is retried next time).
+    fn remember_probes(&self, probed: &[(restypes::ProbeKey, restypes::Probe)], versions: &HashMap<String, String>) {
+        let mut cache = self.text_probes.lock().unwrap_or_else(|e| e.into_inner());
+        if cache.len() > 4096 {
+            cache.clear();
+        }
+        for ((segment, scope), probe) in probed {
+            if let (Some(version), false) = (versions.get(segment), matches!(probe, restypes::Probe::Unchecked(_))) {
+                cache.entry(version.clone()).or_default().insert(scope.clone(), probe.clone());
+            }
+        }
+    }
+
+    /// Whether the book list may be narrowed to the books that have text: not in `as_built` (DOC's list as it is) and not when the deployment keeps DOC's offer rule
+    /// (`offer_needs_verse_text: false`, the one switch of the offer list).
+    fn lists_only_books_with_text(&self, mode: Mode) -> bool {
+        #[cfg(feature = "python-parity")]
+        if mode == Mode::AsBuilt {
+            return false;
+        }
+        let _ = mode;
+        self.cfg.offer_needs_verse_text
+    }
+
+    /// The books of `books` that have no text for `lang`, by the offer list's own check ([`restypes::books_without_text`]), and the findings of that check. It never fails the
+    /// list: whatever cannot be done (the repositories cannot be located, the check aborts) leaves every book listed, with a warning in the log.
+    async fn books_without_text(&self, lang: &str, books: &[String], mode: Mode) -> (HashSet<String>, Vec<Finding>) {
+        let deadline = self.deadline();
+        let started = Instant::now();
+        let located = match self.locate(lang, mode, deadline, false, true).await {
+            Ok(Some(l)) => l,
+            Ok(None) => return (HashSet::new(), Vec::new()),
+            Err(e) => {
+                warn!(lang, error = %e, "the books with no text could not be found out; every book stays listed");
+                return (HashSet::new(), Vec::new());
+            }
+        };
+        let (refs, mut findings) = located;
+        let (ws, versions) = self.workspace(&refs, deadline, &mut findings).await;
+        let check = self.known_probes(restypes::TextCheck { by_books: true, ..restypes::TextCheck::default() }, &versions);
+        let (books_c, mode_c) = (books.to_vec(), mode);
+        let joined = tokio::task::spawn_blocking(move || restypes::books_without_text(&refs, &books_c, &ws, mode_c, &check)).await;
+        match joined {
+            Ok(Ok(checked)) => {
+                self.remember_probes(&checked.probed, &versions);
+                if !checked.kept.is_empty() {
+                    warn!(lang, kept = checked.kept.len(), reasons = ?kept_reasons(&checked.kept), "book list: not judged, the books stay listed");
+                }
+                info!(lang, books = books.len(), hidden = ?checked.without_text, kept = checked.kept.len(), probes = checked.probed.len(), files_read = checked.files_read, bytes_read = checked.bytes_read, elapsed_ms = started.elapsed().as_millis() as u64, "book list: text check");
+                let mut shown = Vec::new();
+                if mode == Mode::Fixed {
+                    shown = checked.findings;
+                }
+                (checked.without_text.into_iter().collect(), shown)
+            }
+            Ok(Err(Abort(reason))) => {
+                warn!(lang, reason = %reason, "the books with no text could not be found out; every book stays listed");
+                (HashSet::new(), Vec::new())
+            }
+            Err(e) => {
+                warn!(lang, error = %e, "the book text check task failed; every book stays listed");
+                (HashSet::new(), Vec::new())
+            }
+        }
+    }
+
+    /// DOC's step 2: [`App::book_codes_for_lang`] without the books for which the language has no text in any resource type (the offer list's notion of "has text", see
+    /// [`App::resource_types_for_books`]). What cannot be judged stays listed. Only a caller that asks for this gets it (Passages, STET and the Reviewer's Guide read the list as it is).
+    pub async fn book_codes_for_lang_with_text(&self, lang: &str, mode: Mode) -> Result<Outcome<Vec<BookEntry>>, AppError> {
+        let mut list = self.book_codes_for_lang(lang, false, mode).await?;
+        if !self.lists_only_books_with_text(mode) || list.value.is_empty() {
+            return Ok(list);
+        }
+        let codes: Vec<String> = list.value.iter().map(|BookEntry(c, _)| c.to_lowercase()).collect();
+        let (hidden, findings) = self.books_without_text(lang, &codes, mode).await;
+        list.value.retain(|BookEntry(c, _)| !hidden.contains(&c.to_lowercase()));
+        list.findings.extend(findings);
+        Ok(list)
+    }
+
+    /// [`App::shared_book_codes`] for DOC's step 2 with two languages: a shared book is hidden only when **none** of the two languages has text for it (when either has, the
+    /// person can still choose it; step 3 then offers what that language has).
+    pub async fn shared_book_codes_with_text(&self, lang0: &str, lang1: &str, mode: Mode) -> Result<Outcome<Vec<BookEntry>>, AppError> {
+        let mut shared = self.shared_book_codes(lang0, lang1, mode).await?;
+        if !self.lists_only_books_with_text(mode) || shared.value.is_empty() {
+            return Ok(shared);
+        }
+        let codes: Vec<String> = shared.value.iter().map(|BookEntry(c, _)| c.to_lowercase()).collect();
+        let ((h0, f0), (h1, f1)) = tokio::join!(self.books_without_text(lang0, &codes, mode), self.books_without_text(lang1, &codes, mode));
+        shared.value.retain(|BookEntry(c, _)| !(h0.contains(&c.to_lowercase()) && h1.contains(&c.to_lowercase())));
+        for f in f0.into_iter().chain(f1) {
+            if !shared.findings.contains(&f) {
+                shared.findings.push(f);
+            }
+        }
+        Ok(shared)
+    }
+
     async fn resource_types_checked(&self, lang: &str, book_codes: &str, mode: Mode, by_books: bool) -> Result<Outcome<Vec<ResourceTypeEntry>>, AppError> {
         let deadline = self.deadline();
         let codes = restypes::split_book_codes(book_codes);
@@ -426,44 +535,17 @@ impl<C: Catalog, A: Acquirer> App<C, A> {
         };
         let (ws, versions) = self.workspace(&refs, deadline, &mut findings).await;
         // the offer hides a USFM type whose cloned files have no verse text (a deliberate difference from DOC; `restypes::TextCheck`); probes are remembered per cloned version
-        let mut check = restypes::TextCheck { by_books, ..restypes::TextCheck::default() };
+        let check = self.known_probes(restypes::TextCheck { by_books, ..restypes::TextCheck::default() }, &versions);
         let checking = self.cfg.offer_needs_verse_text;
-        {
-            let cache = self.text_probes.lock().unwrap_or_else(|e| e.into_inner());
-            for (segment, version) in &versions {
-                for (scope, p) in cache.get(version).into_iter().flatten() {
-                    check.known.insert((segment.clone(), scope.clone()), p.clone());
-                }
-            }
-        }
         let (refs_c, mode_c) = (refs.clone(), mode);
         let started = Instant::now();
         let joined = tokio::task::spawn_blocking(move || restypes::get_resource_types_checked(&refs_c, &codes, &ws, mode_c, checking.then_some(&check))).await;
         let result = joined.map_err(|e| AppError::Internal(format!("resource types task: {e}")))?;
         match result {
             Ok(checked) => {
-                {
-                    let mut cache = self.text_probes.lock().unwrap_or_else(|e| e.into_inner());
-                    if cache.len() > 4096 {
-                        cache.clear();
-                    }
-                    for ((segment, scope), probe) in &checked.probed {
-                        if let (Some(version), false) = (versions.get(segment), matches!(probe, restypes::Probe::Unchecked(_))) {
-                            cache.entry(version.clone()).or_default().insert(scope.clone(), probe.clone());
-                        }
-                    }
-                }
+                self.remember_probes(&checked.probed, &versions);
                 if !checked.kept.is_empty() {
-                    // the deliberate fail-open: a type that could not be judged is offered; one line per request, the reasons counted (the first repository of each reason is named)
-                    let mut reasons: Vec<(String, usize, String)> = Vec::new();
-                    for (repo, why) in &checked.kept {
-                        match reasons.iter_mut().find(|(w, _, _)| w == why) {
-                            Some(r) => r.1 += 1,
-                            None => reasons.push((why.clone(), 1, repo.clone())),
-                        }
-                    }
-                    let reasons: Vec<String> = reasons.iter().map(|(why, n, first)| format!("{n} x {why} (first: {first})")).collect();
-                    warn!(lang, by_books, kept = checked.kept.len(), reasons = ?reasons, "offer list: not judged, the types stay offered");
+                    warn!(lang, by_books, kept = checked.kept.len(), reasons = ?kept_reasons(&checked.kept), "offer list: not judged, the types stay offered");
                 }
                 info!(lang, by_books, hidden = ?checked.hidden, kept = checked.kept.len(), probes = checked.probed.len(), files_read = checked.files_read, bytes_read = checked.bytes_read, elapsed_ms = started.elapsed().as_millis() as u64, "resource types: verse-text check");
                 let mut o = checked.outcome;
@@ -479,4 +561,16 @@ impl<C: Catalog, A: Acquirer> App<C, A> {
             }
         }
     }
+}
+
+/// The reasons a type or book was kept although it could not be judged, each counted, with the first repository of each named.
+fn kept_reasons(kept: &[(String, String)]) -> Vec<String> {
+    let mut reasons: Vec<(String, usize, String)> = Vec::new();
+    for (repo, why) in kept {
+        match reasons.iter_mut().find(|(w, _, _)| w == why) {
+            Some(r) => r.1 += 1,
+            None => reasons.push((why.clone(), 1, repo.clone())),
+        }
+    }
+    reasons.iter().map(|(why, n, first)| format!("{n} x {why} (first: {first})")).collect()
 }

@@ -371,6 +371,14 @@
     "en": "fd4c1268",
     "state": "draft"
   },
+  "common_finding_resource_fell_back_explain": {
+    "en": "22fde96d",
+    "state": "draft"
+  },
+  "common_finding_resource_fell_back_title": {
+    "en": "a31ac45c",
+    "state": "draft"
+  },
   "common_finding_resource_missing_explain": {
     "en": "9cf5f75b",
     "state": "draft"

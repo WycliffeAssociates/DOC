@@ -116,6 +116,18 @@ mod tests {
     }
 
     #[test]
+    fn the_resource_fell_back_note_is_one_entry_per_language_as_it_is() {
+        let books = vec!["luk".to_string(), "exo".to_string()];
+        let gu = crate::resource_fallback::finding("gu", "ulb", "reg", &books).unwrap();
+        let bn = crate::resource_fallback::finding("bn", "ulb", "reg", &books).unwrap();
+        let s = summarize(&json!([gu.clone(), bn.clone()]));
+        assert_eq!(s, vec![gu.clone(), bn], "two languages, two entries, nothing added: the text already says the books and how many");
+        // the same language twice (both columns of a STET document) is one entry with a count
+        let twice = summarize(&json!([gu.clone(), gu]));
+        assert_eq!((twice.len(), twice[0]["count"].as_u64()), (1, Some(2)), "{twice:?}");
+    }
+
+    #[test]
     fn many_occurrences_of_one_code_and_language_are_one_entry_with_a_count_and_ten_places() {
         let list: Vec<Value> = (1..=40).map(verse_missing).collect();
         let s = summarize(&Value::Array(list));

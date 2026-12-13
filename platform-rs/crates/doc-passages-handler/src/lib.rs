@@ -286,6 +286,8 @@ impl<C: Catalog, A: Acquirer, S: JobStore> PassagesHandler<C, A, S> {
         for (lang, plan) in &plans {
             if let Some(l) = loaded.get_mut(lang) {
                 let mut chosen = Chosen { usfm_type: l.usfm_type.clone(), how: if l.usfm_type.is_empty() { "none" } else { "docs_choice" } };
+                // the type DOC's choice gave and the books read from the next one, when the type changed (the finding `resource_fell_back`)
+                let mut fell_back: Option<(String, Vec<String>)> = None;
                 if !l.usfm_type.is_empty() && !l.books.iter().any(BookVerses::has_text) {
                     let candidates = candidates_by_lang.get(lang).cloned().unwrap_or_default();
                     for next in candidates.iter().filter(|c| **c != l.usfm_type) {
@@ -317,6 +319,7 @@ impl<C: Catalog, A: Acquirer, S: JobStore> PassagesHandler<C, A, S> {
                             findings.extend(next_findings);
                             sources.insert(lang.clone(), (wanted_next.clone(), readers_next.clone()));
                             chosen = Chosen { usfm_type: next.clone(), how: "fell_back_no_verse_text" };
+                            fell_back = Some((l.usfm_type.clone(), wanted_next.iter().map(|(_, b, _)| b.clone()).collect()));
                             l.usfm_type = next.clone();
                             l.books = books_next;
                             break;
@@ -328,6 +331,9 @@ impl<C: Catalog, A: Acquirer, S: JobStore> PassagesHandler<C, A, S> {
                         "docs_choice" => "DOC's choice (the language's preferred type, else the first ULB-like type, else the first USFM type)",
                         _ => "the next type the language offers that has verse text; the type DOC would pick has none for these books",
                     };
+                    if let Some((asked, books)) = &fell_back {
+                        findings.extend(doc_jobs::resource_fallback::finding(lang, asked, &chosen.usfm_type, books));
+                    }
                     findings.push(info_finding("resource_type_chosen", doc_l10n::fmt("finding_resource_type_chosen", &[("lang", lang.as_str().into()), ("resource_type", chosen.usfm_type.as_str().into()), ("how", how.into())]), Some(lang)));
                 }
             }

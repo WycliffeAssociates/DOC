@@ -92,6 +92,8 @@
   "common_finding_repo_stale_title": "Saan a napabaro ti ubbog a repository",
   "common_finding_repo_unavailable_explain": "Saan a na-download ti maysa a ubbog a repository, isu a awan ti linaonna iti dokumento.",
   "common_finding_repo_unavailable_title": "Saan a magun-od ti ubbog a repository",
+  "common_finding_resource_fell_back_explain": "Ti naidawat a testo ti Biblia awan testo dagiti bersikulo para kadagitoy a libro iti daytoy a pagsasao, isu a naausar ti sabali a testo ti Biblia iti isu met laeng a pagsasao. Ti teknikal a detalye ipasangona dagiti dua.",
+  "common_finding_resource_fell_back_title": "Naiduma a testo ti Biblia ti nausar",
   "common_finding_resource_missing_explain": "Awan iti katalogo ti kita ti resource a kastoy para iti daytoy a pagsasao ken libro, isu a saan a naraman iti dokumento.",
   "common_finding_resource_missing_title": "Saan a magun-od ti resource",
   "common_finding_row_empty_explain": "Ti maysa a linia ti tabla iti Word a file yo ket awan balikas, awan kaipapanan ken awan paset, isu nga awan entry a naaramid manipud kenkuana.",

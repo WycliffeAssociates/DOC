@@ -92,6 +92,8 @@
   "common_finding_repo_stale_title": "Исходный репозиторий не обновлён",
   "common_finding_repo_unavailable_explain": "Не удалось скачать исходный репозиторий, поэтому его содержимого нет в документе.",
   "common_finding_repo_unavailable_title": "Исходный репозиторий недоступен",
+  "common_finding_resource_fell_back_explain": "В запрошенном тексте Библии на этом языке нет текста стихов для этих книг, поэтому был использован другой текст Библии на том же языке. В технических сведениях названы оба.",
+  "common_finding_resource_fell_back_title": "Использован другой текст Библии",
   "common_finding_resource_missing_explain": "В каталоге нет ресурса этого типа для этого языка и книги, поэтому он не включён в документ.",
   "common_finding_resource_missing_title": "Ресурс недоступен",
   "common_finding_row_empty_explain": "В строке таблицы в вашем файле Word не было ни слова, ни определения, ни отрывка, поэтому запись из неё не создана.",

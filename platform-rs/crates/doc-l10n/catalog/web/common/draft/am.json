@@ -92,6 +92,8 @@
   "common_finding_repo_stale_title": "የምንጭ ማከማቻ አልታደሰም",
   "common_finding_repo_unavailable_explain": "አንድ የምንጭ ማከማቻ ማውረድ አልተቻለም፤ ስለዚህ ይዘቱ በሰነዱ ውስጥ የለም።",
   "common_finding_repo_unavailable_title": "የምንጭ ማከማቻ አይገኝም",
+  "common_finding_resource_fell_back_explain": "የተጠየቀው የመጽሐፍ ቅዱስ ጽሑፍ በዚህ ቋንቋ ለእነዚህ መጻሕፍት የቁጥር ጽሑፍ ስለሌለው የዚሁ ቋንቋ ሌላ የመጽሐፍ ቅዱስ ጽሑፍ ጥቅም ላይ ውሏል። ቴክኒካዊው ዝርዝር ሁለቱንም ይጠቅሳል።",
+  "common_finding_resource_fell_back_title": "የተለየ የመጽሐፍ ቅዱስ ጽሑፍ ጥቅም ላይ ውሏል",
   "common_finding_resource_missing_explain": "ካታሎጉ ለዚህ ቋንቋና መጽሐፍ የዚህ ዓይነት ግብዓት የለውም፤ ስለዚህ ከሰነዱ ውጭ ቀርቷል።",
   "common_finding_resource_missing_title": "ግብዓቱ አይገኝም",
   "common_finding_row_empty_explain": "በWord ፋይልዎ ሠንጠረዥ ውስጥ ያለ አንድ ረድፍ ምንም ቃል፣ ምንም ትርጉምና ምንም ምንባብ አልነበረውም፤ ስለዚህ ከእሱ ግቤት አልተሠራም።",

@@ -92,6 +92,8 @@
   "common_finding_repo_stale_title": "मूल भण्डार नयाँ बनाइएन",
   "common_finding_repo_unavailable_explain": "एउटा मूल भण्डार डाउनलोड गर्न सकिएन, त्यसैले यसको सामग्री कागजातमा छैन।",
   "common_finding_repo_unavailable_title": "मूल भण्डार उपलब्ध छैन",
+  "common_finding_resource_fell_back_explain": "मागिएको बाइबल पाठमा यो भाषामा यी पुस्तकहरूका पदहरूको पाठ छैन, त्यसैले सोही भाषाको बाइबलको अर्को पाठ प्रयोग गरियो। प्राविधिक विवरणमा दुवैको नाम दिइएको छ।",
+  "common_finding_resource_fell_back_title": "बाइबलको अर्को पाठ प्रयोग गरियो",
   "common_finding_resource_missing_explain": "क्याटलगमा यो भाषा र पुस्तकका लागि यस प्रकारको स्रोत सामग्री छैन, त्यसैले यसलाई कागजातमा राखिएको छैन।",
   "common_finding_resource_missing_title": "स्रोत सामग्री उपलब्ध छैन",
   "common_finding_row_empty_explain": "तपाईंको Word फाइलको तालिकाको एउटा पङ्क्तिमा कुनै शब्द, कुनै परिभाषा र कुनै अंश थिएन, त्यसैले त्यसबाट कुनै प्रविष्टि बनाइएन।",

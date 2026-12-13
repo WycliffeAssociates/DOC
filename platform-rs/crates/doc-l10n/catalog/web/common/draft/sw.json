@@ -92,6 +92,8 @@
   "common_finding_repo_stale_title": "Hazina chanzo haikusasishwa",
   "common_finding_repo_unavailable_explain": "Hazina chanzo haikuweza kupakuliwa, kwa hiyo maudhui yake yanakosekana kwenye waraka.",
   "common_finding_repo_unavailable_title": "Hazina chanzo haipatikani",
+  "common_finding_resource_fell_back_explain": "Maandishi ya Biblia yaliyoombwa hayana maandishi ya mistari kwa vitabu hivi katika lugha hii, kwa hiyo maandishi mengine ya Biblia ya lugha hiyo hiyo yametumika. Maelezo ya kiufundi yanataja yote mawili.",
+  "common_finding_resource_fell_back_title": "Maandishi tofauti ya Biblia yametumika",
   "common_finding_resource_missing_explain": "Orodha haina rasilimali ya aina hii kwa lugha na kitabu hiki, kwa hiyo imeachwa nje ya waraka.",
   "common_finding_resource_missing_title": "Rasilimali haipatikani",
   "common_finding_row_empty_explain": "Safu mlalo ya jedwali katika faili yako ya Word haikuwa na neno, ufafanuzi wala kifungu, kwa hiyo hakuna kipengee kilichotengenezwa kutokana nayo.",

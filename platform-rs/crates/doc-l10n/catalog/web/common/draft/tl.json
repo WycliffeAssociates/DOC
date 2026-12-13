@@ -92,6 +92,8 @@
   "common_finding_repo_stale_title": "Hindi na-refresh ang repository ng source",
   "common_finding_repo_unavailable_explain": "Hindi ma-download ang isang repository ng source, kaya wala sa dokumento ang nilalaman nito.",
   "common_finding_repo_unavailable_title": "Hindi available ang repository ng source",
+  "common_finding_resource_fell_back_explain": "Ang hiniling na teksto ng Biblia ay walang teksto ng mga talata para sa mga aklat na ito sa wikang ito, kaya ibang teksto ng Biblia sa parehong wika ang ginamit. Pinangalanan ng teknikal na detalye ang dalawa.",
+  "common_finding_resource_fell_back_title": "Ibang teksto ng Biblia ang ginamit",
   "common_finding_resource_missing_explain": "Walang resource ang katalogo ng ganitong uri para sa wika at aklat na ito, kaya hindi ito isinama sa dokumento.",
   "common_finding_resource_missing_title": "Hindi available ang resource",
   "common_finding_row_empty_explain": "Ang isang hilera ng talahanayan sa iyong Word file ay walang salita, walang kahulugan at walang talata, kaya walang entry na ginawa mula rito.",

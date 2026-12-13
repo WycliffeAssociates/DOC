@@ -92,6 +92,8 @@
   "common_finding_repo_stale_title": "Kho nguồn chưa được làm mới",
   "common_finding_repo_unavailable_explain": "Không tải được một kho nguồn, nên nội dung của nó bị thiếu trong tài liệu.",
   "common_finding_repo_unavailable_title": "Kho nguồn không có sẵn",
+  "common_finding_resource_fell_back_explain": "Bản văn Kinh Thánh được yêu cầu không có văn bản các câu cho những sách này trong ngôn ngữ này, nên đã dùng một bản văn Kinh Thánh khác của cùng ngôn ngữ. Chi tiết kỹ thuật nêu tên cả hai.",
+  "common_finding_resource_fell_back_title": "Đã dùng một bản văn Kinh Thánh khác",
   "common_finding_resource_missing_explain": "Danh mục không có tài nguyên loại này cho ngôn ngữ và sách này, nên nó bị bỏ khỏi tài liệu.",
   "common_finding_resource_missing_title": "Tài nguyên không có sẵn",
   "common_finding_row_empty_explain": "Một hàng của bảng trong tệp Word của bạn không có từ, không có định nghĩa và không có đoạn nào, nên không có mục nào được tạo từ hàng đó.",

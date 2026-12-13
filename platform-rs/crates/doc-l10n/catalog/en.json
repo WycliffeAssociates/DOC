@@ -54,6 +54,8 @@
   "finding_pdf_engine_fallback_reason": "the PDF was made with {engine} because the requested engine could not be used for this document: {reason}",
   "finding_repo_served_stale": "refresh failed ({error}); the copy from {age} s ago was served",
   "finding_repo_unavailable": "{kind} after {attempts} attempt(s): {message}",
+  "finding_resource_fell_back": "For {lang} the {asked} was asked for, but it has no verse text for {books}; the {used} of the same language was used instead",
+  "finding_resource_fell_back_more": "{examples} and {count} more",
   "finding_resource_not_in_catalog_doc": "{resource_type} has no repository in the catalog for {lang}; the document is built without it (DOC leaves it out too)",
   "finding_resource_not_in_catalog_passages": "{resource_type} has no repository in the catalog for {lang}; its passages are empty",
   "finding_resource_not_in_catalog_stet": "{resource_type} has no repository in the catalog for {lang} {book}; its passages are empty",

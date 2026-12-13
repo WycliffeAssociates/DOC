@@ -92,6 +92,8 @@
   "common_finding_repo_stale_title": "ഉറവിട ശേഖരം പുതുക്കിയില്ല",
   "common_finding_repo_unavailable_explain": "ഒരു ഉറവിട ശേഖരം ഡൗൺലോഡ് ചെയ്യാനായില്ല, അതിനാൽ അതിന്റെ ഉള്ളടക്കം രേഖയിൽ ഇല്ല.",
   "common_finding_repo_unavailable_title": "ഉറവിട ശേഖരം ലഭ്യമല്ല",
+  "common_finding_resource_fell_back_explain": "ആവശ്യപ്പെട്ട ബൈബിൾ പാഠത്തിൽ ഈ ഭാഷയിൽ ഈ പുസ്തകങ്ങളുടെ വാക്യപാഠം ഇല്ല, അതിനാൽ അതേ ഭാഷയിലെ ബൈബിളിന്റെ മറ്റൊരു പാഠം ഉപയോഗിച്ചു. സാങ്കേതിക വിവരത്തിൽ രണ്ടിന്റെയും പേരുണ്ട്.",
+  "common_finding_resource_fell_back_title": "ബൈബിളിന്റെ മറ്റൊരു പാഠം ഉപയോഗിച്ചു",
   "common_finding_resource_missing_explain": "ഈ ഭാഷയ്ക്കും പുസ്തകത്തിനും ഈ തരത്തിലുള്ള വിഭവം കാറ്റലോഗിൽ ഇല്ല, അതിനാൽ അത് രേഖയിൽ നിന്ന് ഒഴിവാക്കി.",
   "common_finding_resource_missing_title": "വിഭവം ലഭ്യമല്ല",
   "common_finding_row_empty_explain": "നിങ്ങളുടെ Word ഫയലിലെ പട്ടികയിലെ ഒരു വരിയിൽ പദമോ നിർവചനമോ ബൈബിൾ ഭാഗമോ ഉണ്ടായിരുന്നില്ല, അതിനാൽ അതിൽ നിന്ന് എൻട്രി ഉണ്ടാക്കിയില്ല.",

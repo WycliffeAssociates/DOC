@@ -92,6 +92,8 @@
   "common_finding_repo_stale_title": "ຄັງຕົ້ນສະບັບບໍ່ໄດ້ອັບເດດ",
   "common_finding_repo_unavailable_explain": "ດາວໂຫຼດຄັງຕົ້ນສະບັບໜຶ່ງບໍ່ໄດ້ ເນື້ອຫາຂອງມັນຈຶ່ງຂາດໄປຈາກເອກະສານ.",
   "common_finding_repo_unavailable_title": "ຄັງຕົ້ນສະບັບໃຊ້ບໍ່ໄດ້",
+  "common_finding_resource_fell_back_explain": "ຂໍ້ຄວາມພຣະຄຳພີທີ່ຂໍມາບໍ່ມີຂໍ້ຄວາມຂອງຂໍ້ພຣະຄຳພີສຳລັບປຶ້ມເຫຼົ່ານີ້ໃນພາສານີ້ ຈຶ່ງໄດ້ໃຊ້ຂໍ້ຄວາມພຣະຄຳພີອັນອື່ນຂອງພາສາດຽວກັນ. ລາຍລະອຽດດ້ານເຕັກນິກບອກຊື່ທັງສອງ.",
+  "common_finding_resource_fell_back_title": "ໄດ້ໃຊ້ຂໍ້ຄວາມພຣະຄຳພີອັນອື່ນ",
   "common_finding_resource_missing_explain": "ບັນຊີລາຍການບໍ່ມີຊັບພະຍາກອນປະເພດນີ້ສຳລັບພາສາ ແລະ ໜັງສືນີ້ ຈຶ່ງບໍ່ໄດ້ໃສ່ໄວ້ໃນເອກະສານ.",
   "common_finding_resource_missing_title": "ບໍ່ມີຊັບພະຍາກອນ",
   "common_finding_row_empty_explain": "ແຖວໜຶ່ງຂອງຕາຕະລາງໃນໄຟລ໌ Word ຂອງທ່ານບໍ່ມີຄຳສັບ, ຄຳນິຍາມ ແລະ ຕອນພຣະຄຳພີ ຈຶ່ງບໍ່ໄດ້ສ້າງລາຍການຈາກແຖວນັ້ນ.",

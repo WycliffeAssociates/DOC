@@ -92,6 +92,8 @@
   "common_finding_repo_stale_title": "উৎস ৰিপজিটৰী নতুন কৰা হোৱা নাই",
   "common_finding_repo_unavailable_explain": "এটা উৎস ৰিপজিটৰী ডাউনলোড কৰিব পৰা নগ'ল, গতিকে নথিত ইয়াৰ বিষয়বস্তু নাই।",
   "common_finding_repo_unavailable_title": "উৎস ৰিপজিটৰী উপলব্ধ নহয়",
+  "common_finding_resource_fell_back_explain": "অনুৰোধ কৰা বাইবেলৰ পাঠত এই ভাষাত এই পুস্তকবোৰৰ পদৰ পাঠ নাই, সেয়ে একে ভাষাৰ বাইবেলৰ আন এটা পাঠ ব্যৱহাৰ কৰা হৈছে। কাৰিকৰী বিৱৰণত দুয়োটাৰ নাম আছে।",
+  "common_finding_resource_fell_back_title": "বাইবেলৰ এটা অন্য পাঠ ব্যৱহাৰ কৰা হৈছে",
   "common_finding_resource_missing_explain": "এই ভাষা আৰু পুস্তকৰ বাবে কেটালগত এই ধৰণৰ কোনো সম্পদ নাই, গতিকে ইয়াক নথিৰ পৰা বাদ দিয়া হৈছে।",
   "common_finding_resource_missing_title": "সম্পদ উপলব্ধ নহয়",
   "common_finding_row_empty_explain": "আপোনাৰ Word ফাইলৰ টেবুলৰ এটা শাৰীত কোনো শব্দ, কোনো সংজ্ঞা আৰু কোনো অংশ নাছিল, গতিকে ইয়াৰ পৰা কোনো প্ৰৱিষ্টি কৰা হোৱা নাই।",

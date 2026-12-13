@@ -446,6 +446,14 @@ async fn a_ulb_with_no_verse_text_gives_way_to_the_regular_resource_and_a_ulb_wi
     assert!(chosen("gu").contains("reg resource") && chosen("gu").contains("has none"), "{}", chosen("gu"));
     assert!(chosen("hi").contains("ulb resource") && chosen("hi").contains("DOC's choice"), "{}", chosen("hi"));
     assert!(!findings.iter().any(|f| f["code"] == "usfm_not_found"), "the abandoned type's reasons are not reported: {findings:?}");
+    // the person is told: gu asked for the ULB and read the Regular, for John; hi read what was asked for and raises nothing
+    let fell: Vec<&Value> = findings.iter().filter(|f| f["code"] == "resource_fell_back").collect();
+    assert_eq!(fell.len(), 1, "{findings:?}");
+    let f = fell[0];
+    assert_eq!((f["lang"].as_str(), f["severity"].as_str(), f["asked"].as_str(), f["used"].as_str()), (Some("gu"), Some("info"), Some("ulb"), Some("reg")), "{f}");
+    assert!(f.get("origin").is_none(), "a plain finding: {f}");
+    let m = f["message"].as_str().unwrap();
+    assert!(m.contains("gu") && m.contains("Unlocked Literal Bible") && m.contains("Regular") && m.contains("Jude"), "{m}");
 }
 
 /// The language whose first type has text is read once: no second acquisition for it.
@@ -479,6 +487,7 @@ async fn an_empty_ulb_is_not_offered_so_the_regular_resource_is_the_choice_from_
     let chosen = |lang: &str| findings.iter().find(|f| f["code"] == "resource_type_chosen" && f["lang"] == lang).unwrap_or_else(|| panic!("{findings:?}"))["message"].as_str().unwrap().to_string();
     assert!(chosen("gu").contains("reg resource") && chosen("gu").contains("DOC's choice"), "{}", chosen("gu"));
     assert!(chosen("hi").contains("ulb resource") && chosen("hi").contains("DOC's choice"), "{}", chosen("hi"));
+    assert!(!findings.iter().any(|f| f["code"] == "resource_fell_back"), "nothing was passed over, so nothing is said: {findings:?}");
 }
 
 #[tokio::test]

@@ -92,6 +92,8 @@
   "common_finding_repo_stale_title": "Gudang sumber tidak diperbarui",
   "common_finding_repo_unavailable_explain": "Satu gudang sumber tidak bisa diunduh, jadi isinya tidak ada di dokumen.",
   "common_finding_repo_unavailable_title": "Gudang sumber tidak tersedia",
+  "common_finding_resource_fell_back_explain": "Teks Alkitab yang diminta tidak ada teks ayatnya untuk buku-buku ini dalam bahasa ini, jadi teks Alkitab lain dalam bahasa yang sama dipakai. Rincian teknis menyebut dua-duanya.",
+  "common_finding_resource_fell_back_title": "Teks Alkitab yang lain dipakai",
   "common_finding_resource_missing_explain": "Katalog trada bahan jenis ini untuk bahasa dan kitab ini, jadi bahan itu tidak dimasukkan ke dokumen.",
   "common_finding_resource_missing_title": "Bahan tidak tersedia",
   "common_finding_row_empty_explain": "Satu baris dari tabel di berkas Word ko tidak ada kata, tidak ada arti, dan tidak ada bagian ayat, jadi tidak dibuat isian dari baris itu.",

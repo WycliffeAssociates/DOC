@@ -92,6 +92,8 @@
   "common_finding_repo_stale_title": "ماخذ ذخیرہ تازہ نہیں ہوا",
   "common_finding_repo_unavailable_explain": "ایک ماخذ ذخیرہ ڈاؤن لوڈ نہیں ہو سکا، اس لیے اس کا مواد دستاویز میں موجود نہیں۔",
   "common_finding_repo_unavailable_title": "ماخذ ذخیرہ دستیاب نہیں",
+  "common_finding_resource_fell_back_explain": "مانگے گئے بائبل کے متن میں اس زبان میں ان کتابوں کی آیات کا متن نہیں ہے، اس لیے اسی زبان کا بائبل کا دوسرا متن استعمال کیا گیا۔ تکنیکی تفصیل میں دونوں کے نام دیے گئے ہیں۔",
+  "common_finding_resource_fell_back_title": "بائبل کا ایک دوسرا متن استعمال کیا گیا",
   "common_finding_resource_missing_explain": "فہرست میں اس زبان اور کتاب کے لیے اس قسم کا کوئی وسیلہ نہیں، اس لیے اسے دستاویز میں شامل نہیں کیا گیا۔",
   "common_finding_resource_missing_title": "وسیلہ دستیاب نہیں",
   "common_finding_row_empty_explain": "آپ کی Word فائل کے جدول کی ایک قطار میں نہ کوئی لفظ تھا، نہ تعریف اور نہ کوئی حصہ، اس لیے اس سے کوئی اندراج نہیں بنایا گیا۔",

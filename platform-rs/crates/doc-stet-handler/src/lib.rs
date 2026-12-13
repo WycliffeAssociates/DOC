@@ -322,6 +322,8 @@ impl<C: Catalog, A: Acquirer, S: JobStore> StetHandler<C, A, S> {
                 continue;
             }
             let mut how = "docs_choice";
+            // the books read from the next type, when the type changed (the finding `resource_fell_back`)
+            let mut fell_back_books: Vec<String> = Vec::new();
             let have_text = if is_source { &source_books } else { &target_books }.iter().any(|b| b.verses.has_text());
             if !have_text {
                 for next in doc_lookup::usfm_candidates(lang, types.get(lang).unwrap_or(&empty)).iter().filter(|c| **c != current) {
@@ -365,11 +367,15 @@ impl<C: Catalog, A: Acquirer, S: JobStore> StetHandler<C, A, S> {
                             lang1_type = next.clone();
                         }
                         how = "fell_back_no_verse_text";
+                        fell_back_books = wanted_next.iter().map(|(_, b, _)| b.clone()).collect();
                         break;
                     }
                 }
             }
             let chosen = if is_source { &lang0_type } else { &lang1_type };
+            if how == "fell_back_no_verse_text" {
+                findings.extend(doc_jobs::resource_fallback::finding(lang, &current, chosen, &fell_back_books));
+            }
             let how = match how {
                 "docs_choice" => "DOC's choice (the language's preferred type, else the first ULB-like type, else the first USFM type)",
                 _ => "the next type the language offers that has verse text; the type DOC would pick has none for these books",

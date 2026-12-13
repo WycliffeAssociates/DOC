@@ -92,6 +92,8 @@
   "common_finding_repo_stale_title": "ମୂଳ ଭଣ୍ଡାର ନବୀକରଣ ହେଲା ନାହିଁ",
   "common_finding_repo_unavailable_explain": "ଏକ ମୂଳ ଭଣ୍ଡାର ଡାଉନଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ, ତେଣୁ ଏହାର ବିଷୟବସ୍ତୁ ଦସ୍ତାବିଜରେ ନାହିଁ।",
   "common_finding_repo_unavailable_title": "ମୂଳ ଭଣ୍ଡାର ଉପଲବ୍ଧ ନାହିଁ",
+  "common_finding_resource_fell_back_explain": "ମାଗିଥିବା ବାଇବଲ ପାଠରେ ଏହି ଭାଷାରେ ଏହି ପୁସ୍ତକଗୁଡ଼ିକ ପାଇଁ ପଦର ପାଠ ନାହିଁ, ତେଣୁ ସେହି ଭାଷାର ବାଇବଲର ଅନ୍ୟ ଏକ ପାଠ ବ୍ୟବହାର କରାଗଲା। ବୈଷୟିକ ବିବରଣୀରେ ଦୁଇଟିର ନାମ ଅଛି।",
+  "common_finding_resource_fell_back_title": "ବାଇବଲର ଏକ ଭିନ୍ନ ପାଠ ବ୍ୟବହାର କରାଗଲା",
   "common_finding_resource_missing_explain": "ଏହି ଭାଷା ଓ ପୁସ୍ତକ ପାଇଁ ତାଲିକାରେ ଏହି ପ୍ରକାରର ସମ୍ବଳ ନାହିଁ, ତେଣୁ ଏହାକୁ ଦସ୍ତାବିଜରୁ ବାଦ୍ ଦିଆଯାଇଛି।",
   "common_finding_resource_missing_title": "ସମ୍ବଳ ଉପଲବ୍ଧ ନାହିଁ",
   "common_finding_row_empty_explain": "ଆପଣଙ୍କ Word ଫାଇଲ୍ର ସାରଣୀର ଏକ ଧାଡ଼ିରେ କୌଣସି ଶବ୍ଦ, କୌଣସି ପରିଭାଷା ଏବଂ କୌଣସି ଅଂଶ ନଥିଲା, ତେଣୁ ଏଥିରୁ କୌଣସି ପ୍ରବିଷ୍ଟି ତିଆରି ହେଲା ନାହିଁ।",

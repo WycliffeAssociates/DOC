@@ -680,7 +680,7 @@ fn every_finding_code_of_the_platform_has_a_group_and_a_message_in_the_page_tabl
     codes.extend(finding_code_variants("crates/doc-contract/src/finding.rs"));
     codes.extend(finding_code_variants("crates/doc-model/src/model.rs"));
     // (the numbering findings of STET and Passages, `scheme_undetermined`, `schemes_differ` and `scheme_dissent`, are written by the job crate: both handlers call it)
-    for file in ["crates/doc-jobs/src/pipeline.rs", "crates/doc-jobs/src/scheme_findings.rs", "crates/doc-jobs/src/xml_chars.rs", "crates/doc-l10n/src/labeler.rs"] {
+    for file in ["crates/doc-jobs/src/pipeline.rs", "crates/doc-jobs/src/scheme_findings.rs", "crates/doc-jobs/src/xml_chars.rs", "crates/doc-jobs/src/resource_fallback.rs", "crates/doc-l10n/src/labeler.rs"] {
         let src = fs::read_to_string(root().join(file)).unwrap();
         let mut rest = src.as_str();
         while let Some(at) = rest.find("\"code\": \"") {
@@ -758,7 +758,7 @@ fn every_finding_code_of_the_platform_has_a_group_and_a_message_in_the_page_tabl
 fn the_findings_messages_are_in_english_and_in_every_drafted_language() {
     let en = english();
     let ids: Vec<&String> = en.keys().filter(|i| i.starts_with("common_finding_") || i.starts_with("common_findings_")).collect();
-    assert_eq!(ids.len(), 146, "the findings messages: 14 for the note and 66 pairs of title and explanation: {ids:?}");
+    assert_eq!(ids.len(), 148, "the findings messages: 14 for the note and 67 pairs of title and explanation: {ids:?}");
     // the table names a title and an explanation that exist, and every `common_finding_*_title` has its `_explain`
     for id in &ids {
         if let Some(stem) = id.strip_suffix("_title").filter(|_| id.starts_with("common_finding_")) {

@@ -187,6 +187,8 @@ type FindingId =
   | 'common_finding_target_name_explain'
   | 'common_finding_book_list_title'
   | 'common_finding_book_list_explain'
+  | 'common_finding_resource_fell_back_title'
+  | 'common_finding_resource_fell_back_explain'
   | 'common_finding_version_chosen_title'
   | 'common_finding_version_chosen_explain'
   | 'common_finding_scheme_unsure_title'
@@ -474,6 +476,8 @@ export const FINDING_MESSAGES: Record<string, FindingMessage> = {
   bridged_verse_empty: VERSE_BRIDGE,
   target_book_name_missing: M('text', 'common_finding_target_name_title', 'common_finding_target_name_explain'),
   resource_type_chosen: M('text', 'common_finding_version_chosen_title', 'common_finding_version_chosen_explain'),
+  // the Bible text asked for has no verse text for the books, so the language's next Bible resource was read (info; the technical detail names both resources, the language and the books)
+  resource_fell_back: M('text', 'common_finding_resource_fell_back_title', 'common_finding_resource_fell_back_explain'),
   // the numbering of a Bible's verses (versification), sniffed from the Bible: findings only, no verse is changed
   scheme_undetermined: M('text', 'common_finding_scheme_unsure_title', 'common_finding_scheme_unsure_explain'),
   schemes_differ: M('text', 'common_finding_schemes_differ_title', 'common_finding_schemes_differ_explain'),

@@ -92,6 +92,8 @@
   "common_finding_repo_stale_title": "Dépôt source non actualisé",
   "common_finding_repo_unavailable_explain": "Un dépôt source n'a pas pu être téléchargé ; son contenu manque donc dans le document.",
   "common_finding_repo_unavailable_title": "Dépôt source indisponible",
+  "common_finding_resource_fell_back_explain": "Le texte biblique demandé n'a pas de texte de versets pour ces livres dans cette langue ; un autre texte biblique de la même langue a donc été utilisé. Le détail technique nomme les deux.",
+  "common_finding_resource_fell_back_title": "Un autre texte biblique a été utilisé",
   "common_finding_resource_missing_explain": "Le catalogue n'a aucune ressource de ce type pour cette langue et ce livre ; elle est donc omise du document.",
   "common_finding_resource_missing_title": "Ressource indisponible",
   "common_finding_row_empty_explain": "Une ligne du tableau de votre fichier Word n'avait ni mot, ni définition, ni passage ; aucune entrée n'en a donc été créée.",

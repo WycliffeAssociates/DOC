@@ -92,6 +92,8 @@
   "common_finding_repo_stale_title": "Repositori sumber tidak diperbarui",
   "common_finding_repo_unavailable_explain": "Sebuah repositori sumber tidak dapat diunduh, sehingga isinya tidak ada di dokumen.",
   "common_finding_repo_unavailable_title": "Repositori sumber tidak tersedia",
+  "common_finding_resource_fell_back_explain": "Teks Alkitab yang diminta tidak memiliki teks ayat untuk kitab-kitab ini dalam bahasa ini, jadi teks Alkitab lain dalam bahasa yang sama digunakan. Rincian teknis menyebut keduanya.",
+  "common_finding_resource_fell_back_title": "Teks Alkitab yang berbeda digunakan",
   "common_finding_resource_missing_explain": "Katalog tidak memiliki sumber daya jenis ini untuk bahasa dan kitab ini, sehingga tidak disertakan dalam dokumen.",
   "common_finding_resource_missing_title": "Sumber daya tidak tersedia",
   "common_finding_row_empty_explain": "Satu baris tabel di berkas Word Anda tidak berisi kata, definisi, maupun nas, sehingga tidak ada entri yang dibuat darinya.",

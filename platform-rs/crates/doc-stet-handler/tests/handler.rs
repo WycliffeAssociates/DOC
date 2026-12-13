@@ -623,6 +623,17 @@ async fn a_ulb_with_no_verse_text_gives_way_to_the_regular_resource_and_a_ulb_wi
         let message = chosen["message"].as_str().unwrap();
         assert!(message.contains(&format!("{tag} resource")) && message.contains(how), "{lang}: {message}");
         assert!(!findings.iter().any(|f| f["code"] == "usfm_not_found" && f["lang"] == lang), "{lang}: {findings:?}");
+        // the person is told when the type changed (gu: the ULB was asked for, the Regular was read) and not otherwise (hi)
+        let fell: Vec<&serde_json::Value> = findings.iter().filter(|f| f["code"] == "resource_fell_back").collect();
+        if tag == "reg" {
+            assert_eq!(fell.len(), 1, "{lang}: {findings:?}");
+            assert_eq!((fell[0]["lang"].as_str(), fell[0]["severity"].as_str(), fell[0]["asked"].as_str(), fell[0]["used"].as_str()), (Some(lang), Some("info"), Some("ulb"), Some("reg")), "{lang}: {}", fell[0]);
+            assert!(fell[0].get("origin").is_none(), "{lang}: a plain finding");
+            let m = fell[0]["message"].as_str().unwrap();
+            assert!(m.contains("Unlocked Literal Bible") && m.contains("Regular") && m.contains("John"), "{lang}: {m}");
+        } else {
+            assert!(fell.is_empty(), "{lang}: nothing fell back: {findings:?}");
+        }
     }
 }
 
@@ -641,5 +652,6 @@ async fn an_empty_ulb_is_not_offered_so_the_regular_resource_is_the_choice_from_
         let chosen = findings.iter().find(|f| f["code"] == "resource_type_chosen" && f["lang"] == lang).unwrap_or_else(|| panic!("{findings:?}"));
         let message = chosen["message"].as_str().unwrap();
         assert!(message.contains(&format!("{tag} resource")) && message.contains("DOC's choice"), "{lang}: {message}");
+        assert!(!findings.iter().any(|f| f["code"] == "resource_fell_back"), "{lang}: nothing was passed over: {findings:?}");
     }
 }

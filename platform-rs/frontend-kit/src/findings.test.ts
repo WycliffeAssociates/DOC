@@ -93,7 +93,7 @@ describe('the groups', () => {
     for (const c of ['source_row_empty', 'source_header_row', 'reference_unparsed', 'verse_part_dropped', 'book_name_unresolved', 'reference_tail_not_localized', 'several_tables', 'text_outside_runs', 'passage_unpaired', 'reference_language_dropped', 'second_language_unused']) {
       expect(group(c), c).toBe('input')
     }
-    for (const c of ['book_not_loaded', 'book_not_available', 'chapter_missing', 'chapter_not_found', 'verse_missing', 'verse_not_found', 'verse_inside_bridge', 'bridged_verse_empty', 'range_verses_not_found', 'target_book_name_missing', 'book_list_empty', 'resource_type_chosen']) {
+    for (const c of ['book_not_loaded', 'book_not_available', 'chapter_missing', 'chapter_not_found', 'verse_missing', 'verse_not_found', 'verse_inside_bridge', 'bridged_verse_empty', 'range_verses_not_found', 'target_book_name_missing', 'resource_fell_back', 'book_list_empty', 'resource_type_chosen']) {
       expect(group(c), c).toBe('text')
     }
     for (const c of ['no_usfm_resource', 'no_verse_text_notice', 'labels_fell_back', 'labels_used_draft', 'email_in_doubt', 'email_not_sent', 'usfm_not_found', 'resource_not_in_catalog']) {

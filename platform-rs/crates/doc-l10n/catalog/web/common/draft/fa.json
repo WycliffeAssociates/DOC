@@ -92,6 +92,8 @@
   "common_finding_repo_stale_title": "مخزن مبدأ به‌روز نشد",
   "common_finding_repo_unavailable_explain": "دانلود یک مخزن مبدأ ممکن نشد، بنابراین محتوای آن در سند نیست.",
   "common_finding_repo_unavailable_title": "مخزن مبدأ در دسترس نیست",
+  "common_finding_resource_fell_back_explain": "متن درخواست‌شدهٔ کتاب مقدس برای این کتاب‌ها در این زبان متن آیه ندارد، بنابراین از متن دیگری از کتاب مقدس به همین زبان استفاده شد. جزئیات فنی نام هر دو را می‌آورد.",
+  "common_finding_resource_fell_back_title": "از متن دیگری از کتاب مقدس استفاده شد",
   "common_finding_resource_missing_explain": "فهرست منابع برای این زبان و کتاب منبعی از این نوع ندارد، بنابراین از سند کنار گذاشته شده است.",
   "common_finding_resource_missing_title": "منبع در دسترس نیست",
   "common_finding_row_empty_explain": "یکی از ردیف‌های جدول در فایل Word شما واژه، تعریف و بخشی نداشت، بنابراین از آن مدخلی ساخته نشد.",

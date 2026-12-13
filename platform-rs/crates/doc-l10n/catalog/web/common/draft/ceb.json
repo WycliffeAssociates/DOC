@@ -92,6 +92,8 @@
   "common_finding_repo_stale_title": "Wala ma-refresh ang repository sa gigikanan",
   "common_finding_repo_unavailable_explain": "Wala ma-download ang usa ka repository sa gigikanan, busa nawala ang sulod niini sa dokumento.",
   "common_finding_repo_unavailable_title": "Wala magamit ang repository sa gigikanan",
+  "common_finding_resource_fell_back_explain": "Ang gihangyo nga teksto sa Bibliya walay teksto sa bersikulo alang niini nga mga basahon niini nga pinulongan, busa gigamit ang lain nga teksto sa Bibliya sa samang pinulongan. Ang teknikal nga detalye nagngalan sa duha.",
+  "common_finding_resource_fell_back_title": "Lahi nga teksto sa Bibliya ang gigamit",
   "common_finding_resource_missing_explain": "Ang katalogo walay resource niini nga matang alang niining pinulongan ug libro, busa gibiyaan kini sa dokumento.",
   "common_finding_resource_missing_title": "Walay magamit nga resource",
   "common_finding_row_empty_explain": "Ang usa ka laray sa talaan sa imong Word file walay pulong, walay kahulugan ug walay tudling, busa walay entry nga nahimo gikan niini.",

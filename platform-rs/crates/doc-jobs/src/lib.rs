@@ -9,6 +9,7 @@
 pub mod api;
 pub mod direction;
 pub mod findings_summary;
+pub mod resource_fallback;
 pub mod scheme_findings;
 pub mod dispatch;
 pub mod mem_store;

@@ -92,6 +92,8 @@
   "common_finding_repo_stale_title": "ಮೂಲ ಸಂಗ್ರಹ ನವೀಕರಿಸಿಲ್ಲ",
   "common_finding_repo_unavailable_explain": "ಒಂದು ಮೂಲ ಸಂಗ್ರಹವನ್ನು ಡೌನ್‌ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ, ಆದ್ದರಿಂದ ಅದರ ವಿಷಯ ದಾಖಲೆಯಲ್ಲಿ ಇಲ್ಲ.",
   "common_finding_repo_unavailable_title": "ಮೂಲ ಸಂಗ್ರಹ ಲಭ್ಯವಿಲ್ಲ",
+  "common_finding_resource_fell_back_explain": "ಕೇಳಿದ ಬೈಬಲ್ ಪಾಠದಲ್ಲಿ ಈ ಭಾಷೆಯಲ್ಲಿ ಈ ಪುಸ್ತಕಗಳ ವಚನಗಳ ಪಾಠವಿಲ್ಲ, ಆದ್ದರಿಂದ ಅದೇ ಭಾಷೆಯ ಬೈಬಲಿನ ಇನ್ನೊಂದು ಪಾಠವನ್ನು ಬಳಸಲಾಗಿದೆ. ತಾಂತ್ರಿಕ ವಿವರದಲ್ಲಿ ಎರಡರ ಹೆಸರೂ ಇದೆ.",
+  "common_finding_resource_fell_back_title": "ಬೈಬಲಿನ ಬೇರೆ ಪಾಠವನ್ನು ಬಳಸಲಾಗಿದೆ",
   "common_finding_resource_missing_explain": "ಕ್ಯಾಟಲಾಗ್‌ನಲ್ಲಿ ಈ ಭಾಷೆ ಮತ್ತು ಪುಸ್ತಕಕ್ಕೆ ಈ ಬಗೆಯ ಸಂಪನ್ಮೂಲ ಇಲ್ಲ, ಆದ್ದರಿಂದ ಅದನ್ನು ದಾಖಲೆಯಿಂದ ಬಿಡಲಾಗಿದೆ.",
   "common_finding_resource_missing_title": "ಸಂಪನ್ಮೂಲ ಲಭ್ಯವಿಲ್ಲ",
   "common_finding_row_empty_explain": "ನಿಮ್ಮ Word ಫೈಲ್ ಒಳಗಿನ ಕೋಷ್ಟಕದ ಒಂದು ಸಾಲಿನಲ್ಲಿ ಪದ, ವ್ಯಾಖ್ಯೆ ಅಥವಾ ವಚನಭಾಗ ಇರಲಿಲ್ಲ, ಆದ್ದರಿಂದ ಅದರಿಂದ ಯಾವುದೇ ನಮೂದು ಮಾಡಲಿಲ್ಲ.",

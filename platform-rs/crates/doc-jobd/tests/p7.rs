@@ -167,7 +167,7 @@ async fn a_generated_docx_carries_the_year_of_the_clock() {
         // the footer of the pages: a tab, "Page n of N", a tab, "Generated on <the clock's time>" (ISO, 24 hour, UTC)
         let footer = String::from_utf8(parts.iter().find(|p| p.0 == "word/footer2.xml").unwrap().1.clone()).unwrap();
         assert!(footer.contains(&format!("Generated on {year}-06-01 00:00:00</w:t>")) && footer.matches("<w:tab/>").count() == 2 && footer.contains("PAGE") && footer.contains("NUMPAGES"), "{footer}");
-        assert!(!footer.contains(r#"w:val="20""#) && footer.contains(r#"<w:sz w:val="16"/>"#), "the line and the page text are 8 pt in the Word file: {footer}");
+        assert!(!footer.contains(r#"w:val="24""#) && footer.contains(r#"<w:sz w:val="16"/>"#) && footer.contains(r#"<w:b/><w:bCs/><w:sz w:val="20"/>"#), "the line is 8 pt and the page text 10 pt in the Word file: {footer}");
         let cover = String::from_utf8(parts.iter().find(|p| p.0 == "word/footer1.xml").unwrap().1.clone()).unwrap();
         assert!(!cover.contains("Generated on"), "the title page has the logo only");
         let core = String::from_utf8(parts.iter().find(|p| p.0 == "docProps/core.xml").unwrap().1.clone()).unwrap();

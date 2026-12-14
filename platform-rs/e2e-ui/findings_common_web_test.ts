@@ -44,6 +44,12 @@ const INFO_ONLY = [
   { code: 'source_row_empty', severity: 'info', count: 1, examples: ['table 1, row 3'], message: 'table 1, row 3: the row is completely empty' }
 ]
 
+/** The file-only finding (`resource_fell_back`, docs/RESOURCE-FALLBACK.md) with the other quiet one: a document with only these looks clean. */
+const FILE_ONLY = [
+  { code: 'compat_flags', severity: 'info', message: 'flags' },
+  { code: 'resource_fell_back', severity: 'info', lang: 'gu', resource: 'reg', asked: 'ulb', used: 'reg', message: 'For gu the Unlocked Literal Bible was asked for, but it has no verse text for Luke; the Regular of the same language was used instead' }
+]
+
 const note = (page: Page) => page.getByTestId('doc-findings')
 const errors = (page: Page) => {
   const seen: string[] = []
@@ -156,6 +162,14 @@ test.describe('STET: the findings note under the download link', () => {
     await expect(page.getByText(/notes? about this document/)).toHaveCount(0)
   })
 
+  test('a document whose only finding is the file-only "different Bible text" line looks clean: no note, no link, no message', async ({ page }) => {
+    test.setTimeout(240_000)
+    await generateStet(page, (route) => route.fulfill({ json: FILE_ONLY }))
+    await expect(note(page)).toHaveCount(0)
+    await expect(page.getByText('A different Bible text was used')).toHaveCount(0)
+    await expect(page.getByText(/different Bible text/i)).toHaveCount(0)
+  })
+
   test('no findings file, a failed request and a broken body show nothing and no error', async ({ page }) => {
     test.setTimeout(240_000)
     const seen = errors(page)
@@ -189,6 +203,20 @@ test.describe('Passages: the findings note under the download link', () => {
     await expect(input.locator('li')).toHaveCount(1)
     await expect(input.locator('li')).toContainText('A passage is in only one of the two languages')
     expect(seen).toEqual([])
+  })
+
+  test('a document whose only finding is the file-only "different Bible text" line looks clean: no note, no link, no message', async ({ page }) => {
+    test.setTimeout(240_000)
+    await generatePassages(page, (route) => route.fulfill({ json: FILE_ONLY }))
+    await expect(note(page)).toHaveCount(0)
+    await expect(page.getByText(/different Bible text/i)).toHaveCount(0)
+  })
+
+  test('with other findings the file-only line is not counted and not listed', async ({ page }) => {
+    test.setTimeout(240_000)
+    await generatePassages(page, (route) => route.fulfill({ json: [...FILE_ONLY, ...PASSAGES_SUMMARY.slice(3, 4)] }))
+    await expect(note(page).locator('summary').first()).toHaveText('1 note about this document')
+    await expect(page.locator('[data-code=resource_fell_back]')).toHaveCount(0)
   })
 
   test('no findings file shows nothing', async ({ page }) => {

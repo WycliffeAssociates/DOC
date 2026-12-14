@@ -92,8 +92,6 @@
   "common_finding_repo_stale_title": "स्रोत संग्रह अद्ययावत केला नाही",
   "common_finding_repo_unavailable_explain": "एक स्रोत संग्रह डाउनलोड करता आला नाही, म्हणून त्याचा मजकूर दस्तऐवजात नाही.",
   "common_finding_repo_unavailable_title": "स्रोत संग्रह उपलब्ध नाही",
-  "common_finding_resource_fell_back_explain": "मागितलेल्या बायबल मजकुरात या भाषेत या पुस्तकांसाठी वचनांचा मजकूर नाही, म्हणून त्याच भाषेतील बायबलचा दुसरा मजकूर वापरला गेला. तांत्रिक तपशिलात दोन्हींची नावे दिली आहेत.",
-  "common_finding_resource_fell_back_title": "बायबलचा वेगळा मजकूर वापरला गेला",
   "common_finding_resource_missing_explain": "कॅटलॉगमध्ये या भाषेसाठी आणि पुस्तकासाठी या प्रकारचे संसाधन नाही, म्हणून ते दस्तऐवजातून वगळले आहे.",
   "common_finding_resource_missing_title": "संसाधन उपलब्ध नाही",
   "common_finding_row_empty_explain": "तुमच्या Word फाइलमधील तक्त्याच्या एका ओळीत शब्द, व्याख्या किंवा उतारा नव्हता, म्हणून तिच्यापासून कोणतीही नोंद केली नाही.",

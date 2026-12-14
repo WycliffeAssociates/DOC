@@ -92,8 +92,6 @@
   "common_finding_repo_stale_title": "మూల రిపాజిటరీ నవీకరించబడలేదు",
   "common_finding_repo_unavailable_explain": "ఒక మూల రిపాజిటరీని డౌన్‌లోడ్ చేయలేకపోయాము, కాబట్టి దాని విషయం పత్రంలో లేదు.",
   "common_finding_repo_unavailable_title": "మూల రిపాజిటరీ అందుబాటులో లేదు",
-  "common_finding_resource_fell_back_explain": "అడిగిన బైబిలు పాఠంలో ఈ భాషలో ఈ పుస్తకాల వచనాల పాఠం లేదు, అందువల్ల అదే భాషలోని బైబిలు యొక్క మరొక పాఠం ఉపయోగించబడింది. సాంకేతిక వివరంలో రెండింటి పేర్లు ఉన్నాయి.",
-  "common_finding_resource_fell_back_title": "బైబిలు యొక్క వేరొక పాఠం ఉపయోగించబడింది",
   "common_finding_resource_missing_explain": "ఈ భాషకు, పుస్తకానికి ఈ రకం వనరు కేటలాగ్‌లో లేదు, కాబట్టి అది పత్రం నుండి వదిలివేయబడింది.",
   "common_finding_resource_missing_title": "వనరు అందుబాటులో లేదు",
   "common_finding_row_empty_explain": "మీ Word ఫైల్లోని పట్టికలో ఒక వరుసలో పదం, నిర్వచనం, భాగం ఏవీ లేవు, కాబట్టి దాని నుండి ఏ నమోదూ చేయలేదు.",

@@ -717,6 +717,22 @@ fn hidden_codes() -> BTreeSet<String> {
     body.split('\'').enumerate().filter(|(i, _)| i % 2 == 1).map(|(_, c)| c.to_string()).collect()
 }
 
+/// `resource_fell_back` is a line of the findings file only (captain, 2026-12-14, `docs/RESOURCE-FALLBACK.md`): hidden on the page, so no page wording for it is in the table, the
+/// English catalog or any draft (the page would never show it).
+#[test]
+fn the_resource_fell_back_finding_is_file_only_and_has_no_page_wording() {
+    assert!(hidden_codes().contains("resource_fell_back"), "hidden on the page");
+    assert!(!findings_table().contains_key("resource_fell_back"), "not in the table");
+    assert!(english().keys().all(|id| !id.contains("resource_fell_back")), "no English page message");
+    // the sentence of the file itself stays (the file is written in English by `doc_jobs::resource_fallback::finding`)
+    assert!(fs::read_to_string(root().join("crates/doc-l10n/catalog/en.json")).unwrap().contains("\"finding_resource_fell_back\""));
+    let drafts = root().join("crates/doc-l10n/catalog/web/common/draft");
+    for entry in fs::read_dir(&drafts).unwrap() {
+        let path = entry.unwrap().path();
+        assert!(!fs::read_to_string(&path).unwrap().contains("resource_fell_back"), "{} still has page wording for the file-only finding", path.display());
+    }
+}
+
 /// Every finding code has a place in the page's table (a group, a title, an explanation), and the table names no code that does not exist: a code added to the platform makes
 /// this test fail until someone decides which group it belongs to and whether it has a message of its own. The inventory is read from the sources: the resource-level
 /// `FindingCode` of doc-contract (the `/findings` routes), the document-level one of doc-model (the core's findings in the findings file), and the codes the job and the
@@ -805,7 +821,7 @@ fn every_finding_code_of_the_platform_has_a_group_and_a_message_in_the_page_tabl
 fn the_findings_messages_are_in_english_and_in_every_drafted_language() {
     let en = english();
     let ids: Vec<&String> = en.keys().filter(|i| i.starts_with("common_finding_") || i.starts_with("common_findings_")).collect();
-    assert_eq!(ids.len(), 148, "the findings messages: 14 for the note and 67 pairs of title and explanation: {ids:?}");
+    assert_eq!(ids.len(), 146, "the findings messages: 14 for the note and 66 pairs of title and explanation: {ids:?}");
     // the table names a title and an explanation that exist, and every `common_finding_*_title` has its `_explain`
     for id in &ids {
         if let Some(stem) = id.strip_suffix("_title").filter(|_| id.starts_with("common_finding_")) {

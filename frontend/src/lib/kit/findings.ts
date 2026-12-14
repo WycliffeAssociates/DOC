@@ -187,8 +187,6 @@ type FindingId =
   | 'common_finding_target_name_explain'
   | 'common_finding_book_list_title'
   | 'common_finding_book_list_explain'
-  | 'common_finding_resource_fell_back_title'
-  | 'common_finding_resource_fell_back_explain'
   | 'common_finding_version_chosen_title'
   | 'common_finding_version_chosen_explain'
   | 'common_finding_scheme_unsure_title'
@@ -476,8 +474,6 @@ export const FINDING_MESSAGES: Record<string, FindingMessage> = {
   bridged_verse_empty: VERSE_BRIDGE,
   target_book_name_missing: M('text', 'common_finding_target_name_title', 'common_finding_target_name_explain'),
   resource_type_chosen: M('text', 'common_finding_version_chosen_title', 'common_finding_version_chosen_explain'),
-  // the Bible text asked for has no verse text for the books, so the language's next Bible resource was read (info; the technical detail names both resources, the language and the books)
-  resource_fell_back: M('text', 'common_finding_resource_fell_back_title', 'common_finding_resource_fell_back_explain'),
   // the numbering of a Bible's verses (versification), sniffed from the Bible: findings only, no verse is changed
   scheme_undetermined: M('text', 'common_finding_scheme_unsure_title', 'common_finding_scheme_unsure_explain'),
   schemes_differ: M('text', 'common_finding_schemes_differ_title', 'common_finding_schemes_differ_explain'),
@@ -512,7 +508,7 @@ export const OTHER_MESSAGE = {
  * `compat_flags` is in every STET and Passages file (showing it would give every document a note); `resource_type_order_dependent` is about a Python set; the cross-chapter
  * pair, `bridge_text_under_member` and `verse_from_bridge` are said by the note in the cell itself; `verse_text_empty` and `verse_without_text` by the cell's own quiet line;
  * `source_row_suspect`, `style_id_not_found`, `table_of_contents_not_read`, the two `definition_style_read_as_*` and `column4_shapes` are information about how the file was read,
- * with nothing for the person to do; `range_text_overwritten` is raised only in the Python-parity setting.
+ * with nothing for the person to do; `range_text_overwritten` is raised only in the Python-parity setting; `resource_fell_back` (info: the product's first Bible resource for a language had no verse text for the books, so the next one was read) answers nothing the person asked, because STET and Passages offer no resource type to choose, so it is a line of the findings file only (captain, 2026-12-14; `docs/RESOURCE-FALLBACK.md`).
  */
 export const HIDDEN_CODES: ReadonlySet<string> = new Set([
   'compat_flags',
@@ -529,7 +525,8 @@ export const HIDDEN_CODES: ReadonlySet<string> = new Set([
   'definition_style_read_as_bullet',
   'definition_style_read_as_plain',
   'column4_shapes',
-  'range_text_overwritten'
+  'range_text_overwritten',
+  'resource_fell_back'
 ])
 
 /**

@@ -117,6 +117,7 @@ mod tests {
 
     #[test]
     fn the_resource_fell_back_note_is_one_entry_per_language_as_it_is() {
+        // (the summary keeps it: it is a line of the file, and the page leaves it out by its own list of hidden codes, `HIDDEN_CODES` of the kit)
         let books = vec!["luk".to_string(), "exo".to_string()];
         let gu = crate::resource_fallback::finding("gu", "ulb", "reg", &books).unwrap();
         let bn = crate::resource_fallback::finding("bn", "ulb", "reg", &books).unwrap();

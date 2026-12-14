@@ -92,8 +92,6 @@
   "common_finding_repo_stale_title": "উৎস রিপোজিটরি নতুন করা হয়নি",
   "common_finding_repo_unavailable_explain": "একটি উৎস রিপোজিটরি ডাউনলোড করা যায়নি, তাই নথিতে এর বিষয়বস্তু নেই।",
   "common_finding_repo_unavailable_title": "উৎস রিপোজিটরি পাওয়া যাচ্ছে না",
-  "common_finding_resource_fell_back_explain": "অনুরোধ করা বাইবেলের পাঠে এই ভাষায় এই পুস্তকগুলির পদের পাঠ নেই, তাই একই ভাষার বাইবেলের অন্য একটি পাঠ ব্যবহার করা হয়েছে। প্রযুক্তিগত বিবরণে দুটির নামই আছে।",
-  "common_finding_resource_fell_back_title": "বাইবেলের একটি ভিন্ন পাঠ ব্যবহার করা হয়েছে",
   "common_finding_resource_missing_explain": "এই ভাষা ও বইয়ের জন্য ক্যাটালগে এই ধরনের কোনো সম্পদ নেই, তাই এটি নথি থেকে বাদ দেওয়া হয়েছে।",
   "common_finding_resource_missing_title": "সম্পদ পাওয়া যাচ্ছে না",
   "common_finding_row_empty_explain": "আপনার Word ফাইলের টেবিলের একটি সারিতে কোনো শব্দ, কোনো সংজ্ঞা এবং কোনো অংশ ছিল না, তাই তা থেকে কোনো এন্ট্রি তৈরি হয়নি।",

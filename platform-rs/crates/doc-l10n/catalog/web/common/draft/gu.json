@@ -92,8 +92,6 @@
   "common_finding_repo_stale_title": "સ્રોત ભંડાર તાજો કરાયો નથી",
   "common_finding_repo_unavailable_explain": "એક સ્રોત ભંડાર ડાઉનલોડ થઈ શક્યો નહીં, તેથી તેની સામગ્રી દસ્તાવેજમાં નથી.",
   "common_finding_repo_unavailable_title": "સ્રોત ભંડાર ઉપલબ્ધ નથી",
-  "common_finding_resource_fell_back_explain": "માગેલા બાઇબલના પાઠમાં આ ભાષામાં આ પુસ્તકો માટે કલમનો પાઠ નથી, તેથી એ જ ભાષાનો બાઇબલનો બીજો પાઠ વાપરવામાં આવ્યો. તકનીકી વિગતમાં બંનેનાં નામ છે.",
-  "common_finding_resource_fell_back_title": "બાઇબલનો અલગ પાઠ વાપરવામાં આવ્યો",
   "common_finding_resource_missing_explain": "કેટલોગમાં આ ભાષા અને પુસ્તક માટે આ પ્રકારનું સંસાધન નથી, તેથી તેને દસ્તાવેજમાંથી બાકાત રાખ્યું છે.",
   "common_finding_resource_missing_title": "સંસાધન ઉપલબ્ધ નથી",
   "common_finding_row_empty_explain": "તમારી Word ફાઇલના કોષ્ટકની એક હરોળમાં કોઈ શબ્દ, કોઈ વ્યાખ્યા અને કોઈ ભાગ નહોતો, તેથી તેમાંથી કોઈ એન્ટ્રી બની નથી.",

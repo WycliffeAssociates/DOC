@@ -92,8 +92,6 @@
   "common_finding_repo_stale_title": "माख़ज़ ज़ख़ीरा ताज़ा नहीं हुआ",
   "common_finding_repo_unavailable_explain": "एक माख़ज़ ज़ख़ीरा डाउनलोड नहीं हो सका, इसलिए उसका मवाद दस्तावेज़ में मौजूद नहीं।",
   "common_finding_repo_unavailable_title": "माख़ज़ ज़ख़ीरा मुहय्या नहीं",
-  "common_finding_resource_fell_back_explain": "मांगे गए बाइबल के मत्न में इस ज़बान में इन किताबों की आयतों का मत्न नहीं है, इसलिए उसी ज़बान का बाइबल का दूसरा मत्न इस्तेमाल किया गया। तकनीकी तफ़सील में दोनों के नाम दिए गए हैं।",
-  "common_finding_resource_fell_back_title": "बाइबल का एक दूसरा मत्न इस्तेमाल किया गया",
   "common_finding_resource_missing_explain": "फ़ेहरिस्त में इस ज़बान और किताब के लिए इस क़िस्म का कोई वसीला नहीं, इसलिए इसे दस्तावेज़ में शामिल नहीं किया गया।",
   "common_finding_resource_missing_title": "वसीला मुहय्या नहीं",
   "common_finding_row_empty_explain": "आपकी Word फ़ाइल के जदवल की एक क़तार में न कोई लफ़्ज़ था, न तारीफ़ और न कोई हिस्सा, इसलिए उससे कोई इंदिराज नहीं बनाया गया।",

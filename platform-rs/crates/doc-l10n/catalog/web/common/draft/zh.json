@@ -92,8 +92,6 @@
   "common_finding_repo_stale_title": "来源仓库未更新",
   "common_finding_repo_unavailable_explain": "无法下载某个来源仓库，因此文档中缺少它的内容。",
   "common_finding_repo_unavailable_title": "来源仓库不可用",
-  "common_finding_resource_fell_back_explain": "所要求的圣经文本在此语言中没有这些书卷的经文，因此改用了同一语言的另一种圣经文本。技术细节中列出了两者的名称。",
-  "common_finding_resource_fell_back_title": "使用了另一种圣经文本",
   "common_finding_resource_missing_explain": "目录中没有此语言和书卷的这种资源，因此文档中省略了它。",
   "common_finding_resource_missing_title": "资源不可用",
   "common_finding_row_empty_explain": "您的 Word 文件中表格的一行没有词语、没有定义，也没有经文段落，因此没有用它生成条目。",

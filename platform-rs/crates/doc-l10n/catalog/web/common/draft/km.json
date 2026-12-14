@@ -92,8 +92,6 @@
   "common_finding_repo_stale_title": "ឃ្លាំងប្រភពមិនបានធ្វើបច្ចុប្បន្នភាព",
   "common_finding_repo_unavailable_explain": "មិនអាចទាញយកឃ្លាំងប្រភពមួយបានទេ ដូច្នេះមាតិការបស់វាបាត់ពីឯកសារ។",
   "common_finding_repo_unavailable_title": "ឃ្លាំងប្រភពមិនមាន",
-  "common_finding_resource_fell_back_explain": "អត្ថបទព្រះគម្ពីរដែលបានស្នើសុំគ្មានអត្ថបទខ្ទង់សម្រាប់សៀវភៅទាំងនេះក្នុងភាសានេះទេ ដូច្នេះបានប្រើអត្ថបទព្រះគម្ពីរមួយទៀតនៃភាសាដដែល។ ព័ត៌មានលម្អិតបច្ចេកទេសបញ្ជាក់ឈ្មោះទាំងពីរ។",
-  "common_finding_resource_fell_back_title": "បានប្រើអត្ថបទព្រះគម្ពីរផ្សេង",
   "common_finding_resource_missing_explain": "កាតាឡុកមិនមានធនធានប្រភេទនេះសម្រាប់ភាសា និងសៀវភៅនេះទេ ដូច្នេះមិនបានដាក់ក្នុងឯកសារទេ។",
   "common_finding_resource_missing_title": "ធនធានមិនមាន",
   "common_finding_row_empty_explain": "ជួរដេកមួយនៃតារាងក្នុងឯកសារ Word របស់អ្នកគ្មានពាក្យ គ្មាននិយមន័យ និងគ្មានវគ្គទេ ដូច្នេះមិនបានបង្កើតធាតុពីវាទេ។",

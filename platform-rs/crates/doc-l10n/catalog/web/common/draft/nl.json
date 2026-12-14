@@ -92,8 +92,6 @@
   "common_finding_repo_stale_title": "Bronopslagplaats niet vernieuwd",
   "common_finding_repo_unavailable_explain": "Een bronopslagplaats kon niet worden gedownload, dus de inhoud ervan ontbreekt in het document.",
   "common_finding_repo_unavailable_title": "Bronopslagplaats niet beschikbaar",
-  "common_finding_resource_fell_back_explain": "De gevraagde bijbeltekst heeft in deze taal geen verstekst voor deze boeken, dus is een andere bijbeltekst in dezelfde taal gebruikt. De technische details noemen beide.",
-  "common_finding_resource_fell_back_title": "Er is een andere bijbeltekst gebruikt",
   "common_finding_resource_missing_explain": "De catalogus heeft geen hulpmiddel van dit type voor deze taal en dit boek, dus het blijft buiten het document.",
   "common_finding_resource_missing_title": "Hulpmiddel niet beschikbaar",
   "common_finding_row_empty_explain": "Een rij van de tabel in uw Word-bestand had geen woord, geen definitie en geen tekstgedeelte, dus er is geen item van gemaakt.",

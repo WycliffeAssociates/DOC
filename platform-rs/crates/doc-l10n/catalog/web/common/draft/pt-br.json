@@ -92,8 +92,6 @@
   "common_finding_repo_stale_title": "Repositório de origem não atualizado",
   "common_finding_repo_unavailable_explain": "Não foi possível baixar um repositório de origem, por isso o conteúdo dele está faltando no documento.",
   "common_finding_repo_unavailable_title": "Repositório de origem indisponível",
-  "common_finding_resource_fell_back_explain": "O texto bíblico solicitado não tem texto de versículos para estes livros neste idioma, então foi usado outro texto bíblico do mesmo idioma. O detalhe técnico nomeia os dois.",
-  "common_finding_resource_fell_back_title": "Foi usado um texto bíblico diferente",
   "common_finding_resource_missing_explain": "O catálogo não tem recurso deste tipo para este idioma e livro, por isso ele foi deixado de fora do documento.",
   "common_finding_resource_missing_title": "Recurso não disponível",
   "common_finding_row_empty_explain": "Uma linha da tabela do seu arquivo do Word não tinha palavra, definição nem passagem, por isso nenhuma entrada foi feita a partir dela.",

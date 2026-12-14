@@ -147,6 +147,22 @@ describe('what the page shows of a file', () => {
     expect(visibleFindings(list)).toEqual([])
   })
 
+  it('keeps the file-only "different Bible text" line off the page: not listed, not counted, no note, and a file with only it has nothing to show', () => {
+    const fell = entry('resource_fell_back', 'info', { lang: 'gu', resource: 'reg', asked: 'ulb', used: 'reg' })
+    expect(HIDDEN_CODES.has('resource_fell_back')).toBe(true)
+    expect('resource_fell_back' in FINDING_MESSAGES).toBe(false)
+    // only it (and the quiet flags line): clean, no note, nothing in any group
+    const only = visibleFindings(parseFindings([entry('compat_flags', 'info'), fell]))
+    expect(only).toEqual([])
+    expect(hasNote(only)).toBe(false)
+    // with a real warning: the warning is the only entry, the count is one
+    const shown = visibleFindings(parseFindings([fell, entry('verse_not_found', 'warning', { lang: 'gu', count: 3 }), fell]))
+    expect(shown.map((f) => f.code)).toEqual(['verse_not_found'])
+    expect(hasNote(shown)).toBe(true)
+    // the summary the API serves for STET and Passages (one entry per code and language, with a count) is hidden the same way
+    expect(visibleFindings(parseFindings([entry('resource_fell_back', 'info', { lang: 'gu', count: 2, examples: [] })]))).toEqual([])
+  })
+
   it('says "no Bible text for a language" once: the warning that says it hides the quiet note of the same language only', () => {
     const list = parseFindings([entry('no_verse_text_notice', 'info', { lang: 'pmy', cells: 12 }), entry('no_usfm_resource', 'warning', { lang: 'pmy' }), entry('no_verse_text_notice', 'info', { lang: 'gu' })])
     expect(visibleFindings(list).map((f) => `${f.code}:${f.lang}`)).toEqual(['no_usfm_resource:pmy', 'no_verse_text_notice:gu'])

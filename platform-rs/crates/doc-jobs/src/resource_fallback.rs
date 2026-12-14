@@ -9,9 +9,11 @@
 //!
 //! * Info, no `origin` (a plain finding, not about the source text). One per language, only when the type really changed; a language read from its first choice raises nothing.
 //! * `asked` and `used` are resource type codes; the names in the sentence come from the resource-type name catalog (`doc_l10n::resource_type_name`), never from the message text.
-//! * The findings file and the page's findings note carry it (the page table has it under "About the Bible text"). The document does not: Passages and STET write a line into the
-//!   document only for a language with no verse text at all (`no_verse_text_notice`), and the other Bible-text findings (`resource_type_chosen`, the verse numbering) are in the
-//!   file only.
+//! * **File only.** The findings file carries it; the page does not show it (captain, 2026-12-14): STET and Passages offer no resource type to choose, so "a different Bible
+//!   text was used" answers nothing the person asked. The page leaves it out through the kit's `HIDDEN_CODES` (`frontend-kit/src/findings.ts`), so it is not counted, listed or
+//!   badged, and a document with only this finding looks clean; the summary the API serves still carries it. The document does not either: Passages and STET write a line into
+//!   the document only for a language with no verse text at all (`no_verse_text_notice`), and the other Bible-text findings (`resource_type_chosen`, the verse numbering) are in
+//!   the file only. See `docs/RESOURCE-FALLBACK.md`.
 
 use serde_json::{json, Value};
 

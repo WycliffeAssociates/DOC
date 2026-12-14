@@ -1,6 +1,6 @@
 // The book names of the four "Add OT Survey" buttons: the messages hold `{from}` and `{to}`, the drafts hold no book name, the page fills the placeholders with the names the
 // page's language has in the book list (kitchen's, through the route the page already reads) and with the English name where it has none (docs/L10N.md).
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { translator, type Catalog } from '$kit/l10n/messages'
 import passages from '../../../../crates/doc-l10n/catalog/web/passages/en.json'
 import esDraft from '../../../../crates/doc-l10n/catalog/web/passages/draft/es-419.json'
@@ -11,7 +11,6 @@ import addOtComponent from '../../routes/passages/passages/AddOTComponent.svelte
 import {
   OT_SURVEY_RANGES,
   bookName,
-  fetchBookNames,
   isEnglish,
   otSurveyRangeNames
 } from './otSurveyNames'
@@ -32,10 +31,17 @@ const ES: [string, string][] = [
   ['mal', 'Malaquías']
 ]
 
-function label(id: (typeof IDS)[number], language: string, served: Catalog | null, names: [string, string][]) {
+// `language` is the interface language (the words), `namesLanguage` the first chosen language (the book names); the names of the list are for the chosen language
+function label(
+  id: (typeof IDS)[number],
+  language: string,
+  served: Catalog | null,
+  names: [string, string][],
+  namesLanguage: string = language
+) {
   const t = translator(passages as Record<string, string>, served, language)
   const group = ('rg' + id.slice(-1)) as keyof typeof OT_SURVEY_RANGES
-  const range = otSurveyRangeNames(names, language)[group]
+  const range = otSurveyRangeNames(isEnglish(namesLanguage) ? [] : names, language, namesLanguage)[group]
   return t(id, { from: range.from, to: range.to })
 }
 
@@ -56,6 +62,42 @@ describe('the four labels', () => {
     )
     expect(labels[2]).toContain(`${FSI}Cantares${PDI})`)
     expect(labels[3]).toContain(`${FSI}Isaías${PDI}`)
+  })
+
+  it('take the names of the CHOSEN language while the interface stays English (es-419 chosen: Spanish names, English words)', () => {
+    const labels = IDS.map((id) => label(id, 'en', null, ES, 'es-419'))
+    expect(labels[0]).toBe(`Add OT Survey RG1 Passages only (${FSI}Génesis${PDI} to ${FSI}Deuteronomio${PDI})`)
+    expect(labels[1]).toBe(`Add OT Survey RG2 Passages only (${FSI}Josué${PDI} to ${FSI}Ester${PDI})`)
+    expect(labels[2]).toBe(`Add OT Survey RG3 Passages only (${FSI}Job${PDI} to ${FSI}Cantares${PDI})`)
+    expect(labels[3]).toBe(`Add OT Survey RG4 Passages only (${FSI}Isaías${PDI} to ${FSI}Malaquías${PDI})`)
+  })
+
+  it('take the names kitchen gives a chosen language that has no resources of its own (pmy: the route answers kitchen\'s names; Urdu likewise)', () => {
+    const PMY: [string, string][] = [
+      ['gen', 'Kejadian'],
+      ['deu', 'Ulangan'],
+      ['jos', 'Yosua'],
+      ['est', 'Ester'],
+      ['job', 'Ayub'],
+      ['sng', 'Kidung Agung'],
+      ['isa', 'Yesaya'],
+      ['mal', 'Maleakhi']
+    ]
+    const labels = IDS.map((id) => label(id, 'en', null, PMY, 'pmy'))
+    expect(labels[0]).toBe(`Add OT Survey RG1 Passages only (${FSI}Kejadian${PDI} to ${FSI}Ulangan${PDI})`)
+    expect(labels[2]).toContain(`${FSI}Kidung Agung${PDI})`)
+  })
+
+  it('keep the English names for an English chosen language, and when the chosen language has no list at all', () => {
+    expect(label('passages_add_ot_rg1', 'en', null, ES, 'en')).toBe(
+      'Add OT Survey RG1 Passages only (Genesis to Deuteronomy)'
+    )
+    expect(label('passages_add_ot_rg1', 'en', null, ES, 'en-GB')).toBe(
+      'Add OT Survey RG1 Passages only (Genesis to Deuteronomy)'
+    )
+    expect(label('passages_add_ot_rg1', 'en', null, [], 'xx')).toBe(
+      `Add OT Survey RG1 Passages only (${FSI}Genesis${PDI} to ${FSI}Deuteronomy${PDI})`
+    )
   })
 
   it('take the English names where the language has no list (pmy: the draft words, the English names)', () => {
@@ -114,22 +156,6 @@ describe('the ranges and the English names', () => {
   })
 })
 
-describe('the book list of the page language', () => {
-  it('is read from the route the page already uses, for the page language', async () => {
-    const fetchFn = vi.fn(async () => new Response(JSON.stringify(ES), { status: 200 })) as unknown as typeof fetch
-    const names = await fetchBookNames('es-419', 'http://api', '/book_codes_for_lang_from_usfm_only/', fetchFn)
-    expect(fetchFn).toHaveBeenCalledWith('http://api/book_codes_for_lang_from_usfm_only/es-419')
-    expect(names).toEqual(ES)
-  })
-
-  it('is empty for an answer that is not a list, and an error for a failure (the labels then show English)', async () => {
-    const odd = vi.fn(async () => new Response('{"detail":"x"}', { status: 200 })) as unknown as typeof fetch
-    expect(await fetchBookNames('xx', 'http://api', '/b/', odd)).toEqual([])
-    const bad = vi.fn(async () => new Response('no', { status: 422, statusText: 'Unprocessable' })) as unknown as typeof fetch
-    await expect(fetchBookNames('xx', 'http://api', '/b/', bad)).rejects.toThrow('Unprocessable')
-  })
-})
-
 describe('the component', () => {
   it('asks the message for the names and keeps the names out of the catalog', () => {
     for (const id of IDS) {
@@ -137,6 +163,13 @@ describe('the component', () => {
       expect(addOtComponent).not.toContain(`$t('${id}')`)
     }
     expect(addOtComponent).toContain('otSurveyRangeNames')
-    expect(addOtComponent).toContain('PUBLIC_BOOK_CODES_FROM_USFM_ONLY_URL')
+  })
+
+  it('takes the names from the first chosen language\'s list, not from the interface language', () => {
+    expect(addOtComponent).toContain('$langCodesStore[0]')
+    expect(addOtComponent).toContain('bookCodesAndNamesLang0')
+    // the interface language is only the language of the words: it is passed as the sentence language, never as the language of the names
+    expect(addOtComponent).toMatch(/otSurveyRangeNames\(\s*isEnglish\(namesLanguage\) \? \[\] : bookCodesAndNamesLang0,\s*\$language,\s*namesLanguage\s*\)/)
+    expect(addOtComponent).not.toContain('fetchBookNames')
   })
 })

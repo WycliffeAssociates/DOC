@@ -4,15 +4,9 @@
   import ProgressIndicator from '$kit/ProgressIndicator.svelte'
   import { getSurvey } from '$lib/api/api'
   import { env } from '$env/dynamic/public'
-  import { PUBLIC_BOOK_CODES_FROM_USFM_ONLY_URL } from '$env/static/public'
   import type { BibleReference } from '$lib/passages/models'
   import { parseBibleReferences, matches } from '$lib/passages/models'
-  import {
-    fetchBookNames,
-    isEnglish,
-    otSurveyRangeNames,
-    type BookNames
-  } from '$lib/passages/otSurveyNames'
+  import { isEnglish, otSurveyRangeNames } from '$lib/passages/otSurveyNames'
   import { langCodesStore, langCountStore } from '$lib/passages/stores/LanguagesStore'
   import {
     passagesStore,
@@ -619,34 +613,14 @@
       lang0Rg4BibleReferences?.length > 0 &&
       lang1Rg4BibleReferences?.length > 0)
 
-  // The book names of the four "Add OT Survey" labels: the names the page's language has in the book list, English where it has none (never machine-drafted)
-  let uiBookNames: BookNames = []
-  let uiBookNamesFor = ''
-  async function loadUiBookNames(lang: string) {
-    uiBookNamesFor = lang
-    if (isEnglish(lang)) {
-      uiBookNames = []
-      return
-    }
-    try {
-      const names = await fetchBookNames(
-        lang,
-        env.PUBLIC_BACKEND_API_URL,
-        <string>PUBLIC_BOOK_CODES_FROM_USFM_ONLY_URL
-      )
-      if (uiBookNamesFor === lang) {
-        uiBookNames = names
-      }
-    } catch (error) {
-      // no list for this language: the labels show the English names
-      console.error('No book names for the page language:', error)
-      if (uiBookNamesFor === lang) {
-        uiBookNames = []
-      }
-    }
-  }
-  $: loadUiBookNames($language)
-  $: otNames = otSurveyRangeNames(uiBookNames, $language)
+  // The book names of the four "Add OT Survey" labels are the names of the first chosen language (the one whose books the page lists, `bookCodesAndNamesLang0`), whatever the
+  // interface language is; the words around them are the interface language's. English asks for no list (the English table); a book the list lacks has its English name.
+  $: namesLanguage = $langCodesStore[0] ?? ''
+  $: otNames = otSurveyRangeNames(
+    isEnglish(namesLanguage) ? [] : bookCodesAndNamesLang0,
+    $language,
+    namesLanguage
+  )
   $: addLabelRg1 = $t('passages_add_ot_rg1', { from: otNames.rg1.from, to: otNames.rg1.to })
   $: addLabelRg2 = $t('passages_add_ot_rg2', { from: otNames.rg2.from, to: otNames.rg2.to })
   $: addLabelRg3 = $t('passages_add_ot_rg3', { from: otNames.rg3.from, to: otNames.rg3.to })

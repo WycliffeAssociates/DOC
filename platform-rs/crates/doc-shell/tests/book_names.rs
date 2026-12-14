@@ -43,3 +43,24 @@ async fn the_choose_books_list_and_the_basket_carry_the_toc_spelling() {
     assert_eq!(status, 200, "{body}");
     assert_eq!(names(&body), want, "shared_book_codes");
 }
+
+/// Task doc-rs-ot-buttons-names-not-localized: the four OT Survey labels of Passages take their book names from this route, for the first CHOSEN language (not the interface
+/// language). es-419 has resources of its own: the route answers its own (Spanish) names. A language with only Translation Notes (pmy has no Bible text) still answers a list of
+/// the books of its notes, every name filled (kitchen's, else English), so the page has names to show.
+#[tokio::test]
+async fn the_ot_survey_names_route_answers_the_chosen_languages_own_names_and_fills_a_language_without_a_bible() {
+    let catalog = catalog_body(&[row("https://content.example.org/o/es-419_ulb", "ulb", "es-419"), row("https://content.example.org/o/pmy_tn", "tn", "pmy")]);
+    let env = start(vec![Step::Ok(catalog)], Knobs::default()).await;
+    env.git.put("es-419_ulb", "01-GEN.usfm", "\\id GEN\n\\h Génesis\n\\toc1 Génesis\n\\toc2 Génesis\n\\toc3 gen\n\\c 1\n\\p\n\\v 1 x\n".as_bytes());
+    env.git.put("es-419_ulb", "05-DEU.usfm", "\\id DEU\n\\h Deuteronomio\n\\toc1 Deuteronomio\n\\toc2 Deuteronomio\n\\toc3 deu\n\\c 1\n\\p\n\\v 1 x\n".as_bytes());
+    env.git.put("pmy_tn", "gen/01/01.md", b"a note");
+    env.git.put("pmy_tn", "deu/01/01.md", b"a note");
+    let (status, body, _) = env.get("/book_codes_for_lang_from_usfm_only/es-419", Mode::Fixed).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(names(&body), vec![("gen".to_string(), "Génesis".to_string()), ("deu".to_string(), "Deuteronomio".to_string())], "es-419: its own names, not English");
+    let (status, body, _) = env.get("/book_codes_for_lang_from_usfm_only/pmy", Mode::Fixed).await;
+    assert_eq!(status, 200, "{body}");
+    let pmy = names(&body);
+    assert_eq!(pmy.iter().map(|(c, _)| c.as_str()).collect::<Vec<_>>(), ["gen", "deu"], "{pmy:?}");
+    assert!(pmy.iter().all(|(_, n)| !n.trim().is_empty()), "every name is filled: {pmy:?}");
+}

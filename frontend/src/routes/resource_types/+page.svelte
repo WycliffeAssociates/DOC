@@ -22,26 +22,12 @@
   import { getCode, getName, getResourceTypeLangCode, getResourceTypeCode } from '$lib/utils'
   import { enforceNotesExclusivity, resourceTypeDisplayName } from '$lib/resourceTypes'
   import CheckIcon from '$lib/CheckIcon.svelte'
-
-  async function getResourceTypesAndNames(
-    langCode: string,
-    bookCodeAndNames: Array<[string, string]>,
-    apiRootUrl = <string>env.PUBLIC_BACKEND_API_URL,
-    sharedResourceTypesUrl = <string>PUBLIC_SHARED_RESOURCE_TYPES_URL
-  ): Promise<Array<[string, string, string]>> {
-    let book_codes = bookCodeAndNames.map(([code]) => code).join(',')
-    const url = new URL(`${apiRootUrl}${sharedResourceTypesUrl}${langCode}/${book_codes}`)
-    // ask for the types that have text for these books (a type that is empty for them is not offered); a backend that does not know the flag ignores it
-    url.searchParams.set('for_books', 'true')
-    console.log(`About to send request ${url} to backend`)
-    const response = await fetch(url)
-    if (!response.ok) {
-      console.log(`Error: ${response.statusText}`)
-      throw new Error(response.statusText)
-    }
-    const resourceTypesAndNames: Array<[string, string]> = await response.json()
-    return resourceTypesAndNames.map(([code, name]) => [langCode, code, name])
-  }
+  import {
+    loadLanguageOffers,
+    offersView,
+    resourceTypesUrl,
+    type LanguageOffers
+  } from '$lib/resourceTypeOffers'
 
   let otBookCodes: Array<[string, string]> = $otBookStore.map((item) => [
     getCode(item),
@@ -53,35 +39,33 @@
     getName(item)
   ])
 
-  let lang0ResourceTypesAndNames: Array<string>
-  let lang1ResourceTypesAndNames: Array<string>
-  onMount(async () => {
-    if ($langCodesStore[0]) {
-      try {
-        const resourceTypesAndNames = await getResourceTypesAndNames($langCodesStore[0], [
-          ...otBookCodes,
-          ...ntBookCodes
-        ])
-        lang0ResourceTypesAndNames = resourceTypesAndNames.map(([lang, code, name]) =>
-          [lang, code, name].join(', ')
-        )
-      } catch (err) {
-        console.error(err)
-      }
+  // Each language is asked on its own and ends on its own: with offers, with none (it has no text for these books), or not answered. The page waits only for a language still to answer.
+  let lang0State: LanguageOffers = { status: 'loading' }
+  let lang1State: LanguageOffers = { status: 'loading' }
+  let lang0ResourceTypesAndNames: Array<string> = []
+  let lang1ResourceTypesAndNames: Array<string> = []
+  const asLines = (state: LanguageOffers): Array<string> =>
+    state.status === 'ready' ? state.offers.map((offer) => offer.join(', ')) : []
+  $: lang0ResourceTypesAndNames = asLines(lang0State)
+  $: lang1ResourceTypesAndNames = asLines(lang1State)
+  $: view = offersView(
+    [$langCodesStore[0] ? lang0State : undefined, $langCodesStore[1] ? lang1State : undefined].filter(
+      (state): state is LanguageOffers => state !== undefined
+    )
+  )
+  // the languages that have something to show share the width; a language with nothing has no column
+  $: columns = (lang0ResourceTypesAndNames.length > 0 ? 1 : 0) + (lang1ResourceTypesAndNames.length > 0 ? 1 : 0)
+
+  onMount(() => {
+    const bookCodes = [...otBookCodes, ...ntBookCodes].map(([code]) => code)
+    const apiRootUrl = <string>env.PUBLIC_BACKEND_API_URL
+    const ask = (langCode: string) => {
+      const url = resourceTypesUrl(apiRootUrl, PUBLIC_SHARED_RESOURCE_TYPES_URL, langCode, bookCodes)
+      console.log(`About to send request ${url} to backend`)
+      return loadLanguageOffers(fetch, url, langCode)
     }
-    if ($langCodesStore[1]) {
-      try {
-        const resourceTypesAndNames_ = await getResourceTypesAndNames($langCodesStore[1], [
-          ...otBookCodes,
-          ...ntBookCodes
-        ])
-        lang1ResourceTypesAndNames = resourceTypesAndNames_.map(([lang, code, name]) =>
-          [lang, code, name].join(', ')
-        )
-      } catch (err) {
-        console.error(err)
-      }
-    }
+    if ($langCodesStore[0]) ask($langCodesStore[0]).then((state) => (lang0State = state))
+    if ($langCodesStore[1]) ask($langCodesStore[1]).then((state) => (lang1State = state))
   })
 
   $: $resourceTypesCountStore = $resourceTypesStore.every((item) => item.length > 0)
@@ -182,12 +166,14 @@
         </div>
       </button>
     </div>
-    {#if ($langCountStore > 0 && (!lang0ResourceTypesAndNames || (lang0ResourceTypesAndNames && lang0ResourceTypesAndNames.length == 0))) || ($langCountStore > 1 && (!lang1ResourceTypesAndNames || (lang1ResourceTypesAndNames && lang1ResourceTypesAndNames.length == 0)))}
+    {#if view === 'loading'}
       <ProgressIndicator
         labelString={$t('doc_resources_loading')}
       />
+    {:else if view === 'none'}
+      <p id="resource-types-none" class="py-4 text-xl text-[#33445C]">{$t('doc_resources_none')}</p>
     {:else if windowWidth < TAILWIND_SM_MIN_WIDTH}
-      {#if $langCountStore > 0}
+      {#if lang0ResourceTypesAndNames.length > 0}
         <div>
           <h3 class="text-2xl text-[#33445C]">{$langNamesStore[0]}</h3>
         </div>
@@ -229,7 +215,7 @@
             {/each}
           </div>
         {/if}
-        {#if $langCountStore > 1}
+        {#if lang1ResourceTypesAndNames.length > 0}
           <div>
             <h3 class="text-2xl text-[#33445C]">{$langNamesStore[1]}</h3>
           </div>
@@ -273,20 +259,20 @@
       </div>
     {:else}
       <div class="mb-2 flex flex-shrink-0 flex-grow-0 flex-row">
-        {#if $langCountStore > 0}
-          <div class={$langCountStore > 1 ? 'w-1/2' : 'w-full'}>
+        {#if lang0ResourceTypesAndNames.length > 0}
+          <div class={columns > 1 ? 'w-1/2' : 'w-full'}>
             <h3 class="text-2xl text-[#33445C]">{$langNamesStore[0]}</h3>
           </div>
         {/if}
-        {#if $langCountStore > 1 && lang1ResourceTypesAndNames}
-          <div class={$langCountStore > 1 ? 'w-1/2' : 'w-full'}>
+        {#if lang1ResourceTypesAndNames.length > 0}
+          <div class={columns > 1 ? 'w-1/2' : 'w-full'}>
             <h3 class="text-2xl text-[#33445C]">{$langNamesStore[1]}</h3>
           </div>
         {/if}
       </div>
       <div class="flex flex-shrink-0 flex-grow-0 flex-row">
         {#if lang0ResourceTypesAndNames && lang0ResourceTypesAndNames.length > 0}
-          <div class={$langCountStore > 1 ? 'w-1/2' : 'w-full'}>
+          <div class={columns > 1 ? 'w-1/2' : 'w-full'}>
             <div class="flex items-center py-2 ps-4">
               <input
                 id="select-all-lang0-resource-types"
@@ -322,7 +308,7 @@
           </div>
         {/if}
         {#if lang1ResourceTypesAndNames && lang1ResourceTypesAndNames.length > 0}
-          <div class={$langCountStore > 1 ? 'ms-4 w-1/2' : 'ms-4 w-full'}>
+          <div class={columns > 1 ? 'ms-4 w-1/2' : 'w-full'}>
             <div class="flex items-center py-2 ps-4">
               <input
                 id="select-all-lang1-resource-types"

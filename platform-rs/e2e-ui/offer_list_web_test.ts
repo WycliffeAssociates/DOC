@@ -15,10 +15,11 @@ test.use({ viewport: { width: 1200, height: 800 }, locale: 'en-US' })
 const row = (page: Page, code: string) => page.locator('label[for^=lang0-resourcetype-]', { has: page.getByText(code, { exact: true }) })
 
 /** Through the wizard to the resource types page: English, then the books named (found by their name in the New Testament search). */
-async function toResourceTypes(page: Page, books: { search: string; label: string }[]) {
+async function toResourceTypes(page: Page, books: { search: string; label: string }[], alsoChoose: string[] = []) {
   await page.goto(LANGUAGES)
   await expect(page.getByText('English').first()).toBeVisible({ timeout: 90_000 })
   await page.getByText('English').first().click()
+  for (const name of alsoChoose) await page.getByText(name, { exact: true }).first().click() // a second language
   await page.locator('button.next-button:visible').click()
   await expect(page.getByPlaceholder('Search NT books')).toBeVisible({ timeout: 90_000 })
   for (const book of books) {
@@ -69,5 +70,45 @@ test.describe('the resource types page offers what the server lists for the chos
     // the page has loaded its (empty) list: nothing is offered and nothing is invented
     await page.waitForResponse((r) => r.url().includes('/resource_types/en/'), { timeout: 90_000 }).catch(() => undefined)
     await expect(page.locator('label[for^=lang0-resourcetype-]')).toHaveCount(0)
+    // and the page says so: it does not stay on the wait message
+    await expect(page.locator('#resource-types-none')).toBeVisible({ timeout: 90_000 })
+    await expect(page.getByText('Acquiring and analyzing resources')).toHaveCount(0)
+  })
+
+  // The hand test: languages gu and en, a book gu has no text for, Next. gu answers with nothing (its repository has no chapters), en with its offers: the page shows en's.
+  test('two languages, one answers with nothing: the page shows the offers of the other and does not wait for the empty one', async ({ page }) => {
+    test.setTimeout(240_000)
+    await page.route('**/resource_types/gu/**', (route) => route.fulfill({ json: [] }))
+    await page.route('**/resource_types/en/**', (route) =>
+      route.fulfill({
+        json: [
+          ['tn', 'Translation Notes'],
+          ['ulb', 'Unlocked Literal Bible']
+        ]
+      })
+    )
+    await toResourceTypes(page, [{ search: 'Jude', label: 'Jude jud' }], ['Gujarati'])
+    // gu is the first language chosen or the second, depending on the order of the list: the offers are in one column, the other has none
+    await expect(page.locator('label[for^=lang0-resourcetype-], label[for^=lang1-resourcetype-]')).toHaveCount(2, { timeout: 90_000 })
+    await expect(page.getByText('Acquiring and analyzing resources')).toHaveCount(0)
+    await expect(page.locator('#resource-types-none')).toHaveCount(0)
+    await expect(page.getByText('Unlocked Literal Bible')).toBeVisible()
+  })
+
+  test('a language that does not answer well (an error) ends the wait: the other language shows its offers', async ({ page }) => {
+    test.setTimeout(240_000)
+    await page.route('**/resource_types/gu/**', (route) => route.fulfill({ status: 500, json: { detail: 'broken' } }))
+    await page.route('**/resource_types/en/**', (route) => route.fulfill({ json: [['ulb', 'Unlocked Literal Bible']] }))
+    await toResourceTypes(page, [{ search: 'Jude', label: 'Jude jud' }], ['Gujarati'])
+    await expect(page.getByText('Unlocked Literal Bible')).toBeVisible({ timeout: 90_000 })
+    await expect(page.getByText('Acquiring and analyzing resources')).toHaveCount(0)
+  })
+
+  test('no language has anything for the books: a message, not the wait', async ({ page }) => {
+    test.setTimeout(240_000)
+    await page.route('**/resource_types/**', (route) => route.fulfill({ json: [] }))
+    await toResourceTypes(page, [{ search: 'Jude', label: 'Jude jud' }], ['Gujarati'])
+    await expect(page.locator('#resource-types-none')).toBeVisible({ timeout: 90_000 })
+    await expect(page.getByText('Acquiring and analyzing resources')).toHaveCount(0)
   })
 })

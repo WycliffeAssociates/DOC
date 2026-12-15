@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.7
 #
 # The Rust shell + core + job runner (`doc-jobd`): one small image, two roles (DOC_JOBD_ROLE=api | worker).
-# Build context: the repository root (the HTML header templates come from DOC's own backend/templates).
+# Build context: the repository root (the HTML header templates come from DOC's own data/templates).
 #
 #   docker build -f containers/core.Dockerfile -t doc-rs/core:local .
 #
@@ -56,10 +56,10 @@ RUN apt-get update \
  && chown -R doc:doc /app
 COPY --from=builder /build/doc/target/release/doc-jobd /usr/local/bin/doc-jobd
 COPY --from=kitchen /kitchen.rev /app/kitchen.rev
-COPY --chown=doc:doc backend/templates/html /app/templates/html
+COPY --chown=doc:doc data/templates/html /app/templates/html
 # the STET word lists and the Reviewer's Guide files: data, read at run time (never compiled in); they stay where they are in the repository until the last stage
-COPY --chown=doc:doc backend/stet/data /app/data/stet
-COPY --chown=doc:doc backend/passages/data /app/data/passages
+COPY --chown=doc:doc data/stet /app/data/stet
+COPY --chown=doc:doc data/passages /app/data/passages
 
 ENV DOC_SHELL_ADDR=0.0.0.0:8081 \
     DOC_JOBD_ROLE=all \
@@ -116,8 +116,8 @@ RUN git clone --depth 1 "${FONTS_REPO}" /tmp/ScriptureAppBuilder-pipeline \
  && cp /tmp/ScriptureAppBuilder-pipeline/ContainerImage/home/fonts/*.ttf /usr/share/fonts/ \
  && rm -rf /tmp/ScriptureAppBuilder-pipeline \
  && fc-cache -f
-# WeasyPrint at DOC's pinned versions (backend/requirements.txt as a constraints file; pip refuses extras such as `fonttools[woff]` there).
-COPY backend/requirements.txt /tmp/doc-requirements.txt
+# WeasyPrint at DOC's pinned versions (requirements-doc-pins.txt as a constraints file; pip refuses extras such as `fonttools[woff]` there).
+COPY requirements-doc-pins.txt /tmp/doc-requirements.txt
 RUN python3 -m venv /opt/weasyprint \
  && sed -E 's/\[[^]]*\]//' /tmp/doc-requirements.txt > /tmp/constraints.txt \
  && /opt/weasyprint/bin/pip install --no-cache-dir --upgrade pip \

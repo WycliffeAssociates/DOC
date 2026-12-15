@@ -103,7 +103,7 @@ fn words_and_notes_are_tight_as_written() {
 
 #[test]
 fn the_verse_list_is_in_numeric_order() {
-    let text = std::fs::read_to_string(repo_root().join("backend/passages/data/Spiritual_Terms_Evaluation_Exhaustive_Verse_List.txt")).unwrap();
+    let text = std::fs::read_to_string(repo_root().join("data/passages/Spiritual_Terms_Evaluation_Exhaustive_Verse_List.txt")).unwrap();
     let ours = doc_passages::verse_list::exhaustive_verse_list(&text, "en", &[], &product()).unwrap();
     let theirs = doc_passages::verse_list::exhaustive_verse_list(&text, "en", &[], &as_built()).unwrap();
     assert_ne!(ours, theirs, "as built the list is sorted as strings (19 before 2), the product's in numeric order");

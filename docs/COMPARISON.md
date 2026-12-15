@@ -362,7 +362,7 @@ Bible documents show a chapter's footnotes (`\f`) and cross references (`\x`), a
 * Prince runs in its non-commercial mode (a notice on page one), as DOC's own image does; the licence is not decided. Where the CPU architecture has no Prince package the build succeeds and PDFs come from WeasyPrint with a finding (CI built x86_64 only).
 * Redis or Valkey without persistence loses queued state (documented, tested in P6); the stack runs Valkey with the append-only file, and the Valkey restart scenario passed in CI; Sentinel and Cluster were not tried.
 * Disk: the output and assets volumes grow until the janitor and the 30-minute window expire them; no volume size limit is set in compose.
-* `DOC_TEMPLATES_DIR` ties the service to DOC's template files (copied into the image from `backend/templates/html`); a changed template changes the output.
+* `DOC_TEMPLATES_DIR` ties the service to DOC's template files (copied into the image from `data/templates/html`); a changed template changes the output.
 
 ## What was not done
 

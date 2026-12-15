@@ -164,7 +164,7 @@ def main() -> int:
             "DOC_SHELL_GIT_BIN": str(ROOT / "scripts/fake-git.sh"), "FAKEGIT_CONTENT": str(ROOT / "fixtures/content"), "DOC_SHELL_CACHE_DIR": str(work / f"cache-{tag}"),
             "DOC_SHELL_MODE": "fixed", "DOC_SHELL_LOG_FORMAT": "json", "DOC_JOBD_REDIS_URL": f"redis://127.0.0.1:{redis_port}/0", "DOC_JOBD_NAMESPACE": tag,
             "DOC_JOBD_OUTPUT_DIR": str(out), "DOC_JOBD_CLAIM_BLOCK_MS": "200", "DOC_JOBD_PROMOTE_EVERY_MS": "200",
-            "RUST_LOG": "info", "DOC_TEMPLATES_DIR": str(ROOT / "backend/templates/html"),
+            "RUST_LOG": "info", "DOC_TEMPLATES_DIR": str(ROOT / "data/templates/html"),
         }
         env.update(extra)
         p = subprocess.Popen([a.bin], env=env, stdout=log.open("wb"), stderr=subprocess.STDOUT)

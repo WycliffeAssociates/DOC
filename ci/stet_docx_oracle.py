@@ -2,7 +2,7 @@
 `WordEntry` lists DOC's Python gave it for the 11 documents of the core experiment (`fixtures/stet-passages/stet_oracle.json.gz`, `docs.*.word_entries`), with
 the clock fixed to the one the oracle recorded. Writes `OUT_DIR/<document name>.docx`.
 
-    python ci/stet_docx_oracle.py OUT_DIR        (from the repository root; needs backend/requirements.txt installed and python-platform/ from ci/fetch-python-platform.sh)
+    python ci/stet_docx_oracle.py OUT_DIR        (from the repository root; needs requirements-doc-pins.txt installed and python-platform/ from ci/fetch-python-platform.sh)
 
 CI only: Python is the reference here and nowhere else. `ci/stet_docx_compare.py` compares these documents with the Rust writer's. Nothing of DOC is modified;
 its settings are pointed at scratch directories before the first import (DOC builds a frozen settings object at import time).
@@ -31,7 +31,7 @@ def configure() -> None:
     for key, sub in (("RESOURCE_ASSETS_DIR", "assets"), ("WORKING_DIR", "work"), ("DOCUMENT_OUTPUT_DIR", "doc_out")):
         os.environ.setdefault(key, str(scratch / sub))
         Path(os.environ[key]).mkdir(parents=True, exist_ok=True)
-    os.environ.setdefault("STET_DIR", str(ROOT / "backend" / "stet" / "data"))
+    os.environ.setdefault("STET_DIR", str(ROOT / "data" / "stet"))
     os.environ.setdefault("ASSET_CACHING_PERIOD", "1000000")
     sys.path.insert(0, str(PYTHON_PLATFORM / "backend"))
     # DOC's settings read `.env` and `backend/logging_config.yaml` relative to the working directory: DOC's Python platform is the one that has them

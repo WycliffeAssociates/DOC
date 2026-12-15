@@ -180,7 +180,7 @@ class Stack:
             env = {
                 "PATH": os.environ["PATH"], "DATA_API_URL": cat_url, "DOC_SHELL_ADDR": f"127.0.0.1:{port}", "DOC_SHELL_MODE": "fixed", "DOC_SHELL_LOG_FORMAT": "json",
                 "DOC_SHELL_CACHE_DIR": str(self.work / "cache"), "DOC_JOBD_REDIS_URL": f"redis://127.0.0.1:{rport}/0", "DOC_JOBD_NAMESPACE": "load",
-                "DOC_JOBD_OUTPUT_DIR": str(self.work / "out"), "DOC_TEMPLATES_DIR": str(ROOT / "backend/templates/html"),
+                "DOC_JOBD_OUTPUT_DIR": str(self.work / "out"), "DOC_TEMPLATES_DIR": str(ROOT / "data/templates/html"),
                 "DOC_JOBD_WORKER_ID": f"load-{i}", "RUST_LOG": "info", "DOC_JOBD_BEAT_EVERY_MS": "2000",
             }
             if not real:

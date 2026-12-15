@@ -3,9 +3,9 @@
 !Cargo.toml
 !Cargo.lock
 !crates
-!backend/templates
-!backend/stet/data
-!backend/passages/data
-!backend/requirements.txt
+!data/templates
+!data/stet
+!data/passages
+!requirements-doc-pins.txt
 crates/**/target
 **/*.log

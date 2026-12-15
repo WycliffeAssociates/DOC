@@ -192,7 +192,7 @@ async fn run<S: JobStore>(store: Arc<S>, store_kind: &'static str, cfg: JobdConf
             store: store.clone(),
             cfg: doc_stet_handler::StetConfig {
                 dirs: pc.dirs.clone(),
-                stet_dir: std::path::PathBuf::from(std::env::var("DOC_STET_DIR").unwrap_or_else(|_| "backend/stet/data".to_string())),
+                stet_dir: std::path::PathBuf::from(std::env::var("DOC_STET_DIR").unwrap_or_else(|_| "data/stet".to_string())),
                 fresh_for: pc.fresh_for,
                 locate: pc.stages.locate,
                 provision: pc.stages.provision,
@@ -258,7 +258,7 @@ async fn run<S: JobStore>(store: Arc<S>, store_kind: &'static str, cfg: JobdConf
             app.clone(),
             store.clone(),
             doc_passages_svc::PassagesSvcConfig {
-                data_dir: std::path::PathBuf::from(std::env::var("DOC_PASSAGES_DIR").unwrap_or_else(|_| "backend/passages/data".to_string())),
+                data_dir: std::path::PathBuf::from(std::env::var("DOC_PASSAGES_DIR").unwrap_or_else(|_| "data/passages".to_string())),
                 compat: passages_compat,
                 mode: config.app.default_mode,
                 in_flight_ttl: cfg.runner.in_flight_ttl,
@@ -271,7 +271,7 @@ async fn run<S: JobStore>(store: Arc<S>, store_kind: &'static str, cfg: JobdConf
             app.clone(),
             store.clone(),
             doc_stet_svc::StetSvcConfig {
-                stet_dir: std::path::PathBuf::from(std::env::var("DOC_STET_DIR").unwrap_or_else(|_| "backend/stet/data".to_string())),
+                stet_dir: std::path::PathBuf::from(std::env::var("DOC_STET_DIR").unwrap_or_else(|_| "data/stet".to_string())),
                 compat: stet_compat,
                 mode: config.app.default_mode,
                 in_flight_ttl: cfg.runner.in_flight_ttl,

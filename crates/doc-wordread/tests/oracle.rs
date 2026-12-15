@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use doc_wordread::{read_rg, read_stet, Column4, Severity};
 
 fn data(dir: &str) -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../backend").join(dir)
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data").join(dir)
 }
 
 fn files(dir: &Path) -> Vec<PathBuf> {
@@ -36,7 +36,7 @@ fn expected(dir: &Path, file: &Path) -> serde_json::Value {
 
 #[test]
 fn the_13_stet_files_read_as_python_docx_reads_them() {
-    let stet = files(&data("stet/data"));
+    let stet = files(&data("stet"));
     assert_eq!(stet.len(), 13, "the 13 bundled STET word lists");
     let Some(oracle) = oracle_dir() else { return };
     for f in &stet {
@@ -48,7 +48,7 @@ fn the_13_stet_files_read_as_python_docx_reads_them() {
 
 #[test]
 fn the_5_reviewers_guide_files_read_as_python_docx_reads_them() {
-    let rg = files(&data("passages/data/en_rg"));
+    let rg = files(&data("passages/en_rg"));
     assert_eq!(rg.len(), 5, "the 5 bundled Reviewer's Guide files");
     let Some(oracle) = oracle_dir() else { return };
     for f in &rg {
@@ -61,7 +61,7 @@ fn the_5_reviewers_guide_files_read_as_python_docx_reads_them() {
 /// What the 18 files say about themselves, as findings: nothing that is a warning about structure we do not know (the bundled files are the known shapes).
 #[test]
 fn the_bundled_files_raise_only_the_known_findings() {
-    for f in files(&data("stet/data")) {
+    for f in files(&data("stet")) {
         let read = read_stet(&std::fs::read(&f).unwrap()).unwrap();
         // the one warning the STET files raise: a stray "`" in a paragraph after the table (8 of the 13 files); harmless, and reported
         let warnings: Vec<_> = read.findings.iter().filter(|x| x.severity == Severity::Warning && x.code != "body_text_outside_table").collect();
@@ -71,7 +71,7 @@ fn the_bundled_files_raise_only_the_known_findings() {
             assert!(r.cells.len() == 3 || r.cells.len() == 4, "{}: 3 or 4 cells", f.display());
         }
     }
-    for f in files(&data("passages/data/en_rg")) {
+    for f in files(&data("passages/en_rg")) {
         let read = read_rg(&std::fs::read(&f).unwrap()).unwrap();
         let warnings: Vec<_> = read.findings.iter().filter(|x| x.severity == Severity::Warning).collect();
         assert!(warnings.is_empty(), "{}: unexpected warnings {warnings:?}", f.display());
@@ -81,7 +81,7 @@ fn the_bundled_files_raise_only_the_known_findings() {
 /// `stet_tpi.docx` is the fixture of the fourth cell: both shapes in one document, and a marked-up row has a third cell that is ignored.
 #[test]
 fn tpi_has_both_fourth_cell_shapes_and_marked_rows_ignore_the_third_cell() {
-    let read = read_stet(&std::fs::read(data("stet/data/stet_tpi.docx")).unwrap()).unwrap();
+    let read = read_stet(&std::fs::read(data("stet/stet_tpi.docx")).unwrap()).unwrap();
     let rows = &read.value.tables[0].rows;
     let (mut bold, mut marked, mut ignored3) = (0, 0, 0);
     for r in rows {

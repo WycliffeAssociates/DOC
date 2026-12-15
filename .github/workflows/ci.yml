@@ -392,12 +392,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - name: "Passages Word documents, the Python side: DOC's own generate_docx (python-docx 1.2.0, html4docx; backend/requirements.txt) on the passages of the 15 oracle requests (CI-only oracle)"
+      - name: "Passages Word documents, the Python side: DOC's own generate_docx (python-docx 1.2.0, html4docx; requirements-doc-pins.txt) on the passages of the 15 oracle requests (CI-only oracle)"
         shell: bash
         working-directory: ${{ github.workspace }}
         run: |
           python -m venv "$RUNNER_TEMP/doc-venv"
-          "$RUNNER_TEMP/doc-venv/bin/pip" install -q -r backend/requirements.txt
+          "$RUNNER_TEMP/doc-venv/bin/pip" install -q -r requirements-doc-pins.txt
           "$RUNNER_TEMP/doc-venv/bin/python" ci/passages_docx_oracle.py "$RUNNER_TEMP/py-docx"
       - name: "Passages Word documents, the Rust writer: the 16 keep-together XML assertions, the look and footer tests, the 15 documents from Python's passages and decisions, and their structure against Python's (the look differences as an explicit allow-list)"
         shell: bash

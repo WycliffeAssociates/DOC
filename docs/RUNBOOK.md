@@ -250,7 +250,7 @@ What changes for a devops flow written for the old product:
 | `DOC_JOBD_MIN_FREE_MB` | `512` | Below this much free space on the output filesystem new requests get a typed 503 `disk_space_low` and running jobs fail transiently (retried). |
 | `DOC_SHELL_CLONE_LOCK_LEASE_SECS` / `..._WAIT_SECS` | 30 / 660 | The cross-process clone lock. `DOC_JOBD_CLONE_LOCK=false` turns it off (a test control). |
 | `SEND_EMAIL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_TLS` (`none`/`starttls`/`tls`), `SMTP_USER`, `SMTP_PASSWORD[_FILE]`, `FROM_EMAIL_ADDRESS`, `EMAIL_SEND_SUBJECT`, `SMTP_CA_FILE` | disabled | The email step. The login name is `SMTP_USER`; when a password is set and `SMTP_USER` is not, it is `FROM_EMAIL_ADDRESS`, which is what DOC's Python does (`email_utils.py`: `login(sender, password)`), so the old three names (`SEND_EMAIL`, `FROM_EMAIL_ADDRESS`, `SMTP_PASSWORD`) are enough. `SMTP_USER` without a password is refused at start. Credentials with `SMTP_TLS=none` are refused at start. |
-| `DOC_TEMPLATES_DIR` | `../../../backend/templates/html` relative to the binary | DOC's own template files for the HTML header (checked at start). |
+| `DOC_TEMPLATES_DIR` | `../../../data/templates/html` relative to the binary | DOC's own template files for the HTML header (checked at start). |
 | `DOC_JOBD_OPS_ADDR` | none | A `worker`-only process serves `/health/status` and `/metrics` here. |
 | `DOC_JOBD_BEAT_EVERY_MS` | `5000` | Each process reports itself to Redis; three missed beats = down. |
 | `RUST_LOG`, `DOC_SHELL_LOG_FORMAT=json` | `info`, text | Log level and format. |
@@ -449,7 +449,7 @@ location / { proxy_pass http://api:5005; }   # everything else stays on FastAPI 
 ```
 Rollback is one gateway line. Share the output volume (`shared`) with the file server, keep `<key>.<ext>` naming, and use a
 Redis (or Valkey) database or `DOC_JOBD_NAMESPACE` that Celery does not use (Celery uses `redis://redis:6379/0`; this service's keys all
-start with `docjobs:` so they coexist). A container would be: the release binary, `git`, and DOC's `backend/templates` (the worker also Prince and the `weasyprint` command; no DOC Python); stop grace period >= drain deadline + 30 s; one worker container per CPU pair.
+start with `docjobs:` so they coexist). A container would be: the release binary, `git`, and DOC's `data/templates` (the worker also Prince and the `weasyprint` command; no DOC Python); stop grace period >= drain deadline + 30 s; one worker container per CPU pair.
 
 ## 10. The Python oracle (CI only, not deployed)
 

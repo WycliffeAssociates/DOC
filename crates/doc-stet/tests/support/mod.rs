@@ -29,9 +29,9 @@ pub fn english() -> Vec<(String, String)> {
     doc_model::tables::english_names_read().into_iter().map(|(c, n)| (c.to_string(), n.to_string())).collect()
 }
 
-/// The bundled source file of a language (`backend/stet/data/stet_<lang>.docx`).
+/// The bundled source file of a language (`data/stet/stet_<lang>.docx`).
 pub fn bundled(lang: &str) -> Vec<u8> {
-    let path = repo_root().join(format!("backend/stet/data/stet_{lang}.docx"));
+    let path = repo_root().join(format!("data/stet/stet_{lang}.docx"));
     std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
 }
 

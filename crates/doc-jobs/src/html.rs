@@ -1,5 +1,5 @@
 //! HTML output for `POST /documents`: DOC's `compose_document`, `check_content_for_issues`, the title page
-//! templates and `enclose_html_content`. DOC renders its Jinja templates (`backend/templates/html/`); the three
+//! templates and `enclose_html_content`. DOC renders its Jinja templates (`data/templates/html/`); the three
 //! constructs those files use (`{{ name }}`, `{% if name %}`, `{% endif %}`) are rendered here, from DOC's own
 //! template files (read at start, not copied into this prototype).
 
@@ -139,7 +139,7 @@ pub fn enclose(content: &str, header: &str) -> String {
 }
 
 pub fn templates_dir_default(here: &Path) -> PathBuf {
-    here.join("../../backend/templates/html")
+    here.join("../../data/templates/html")
 }
 
 #[cfg(test)]

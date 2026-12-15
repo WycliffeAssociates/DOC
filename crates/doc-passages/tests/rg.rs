@@ -21,7 +21,7 @@ fn rg_paragraphs(survey: &str) -> Vec<String> {
         "ot_rg4" => "en_ot_survey_rg4_isa_mal.docx",
         other => panic!("unknown survey {other}"),
     };
-    let path = repo_root().join("backend/passages/data/en_rg").join(file);
+    let path = repo_root().join("data/passages/en_rg").join(file);
     let bytes = std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
     doc_wordread::read_rg(&bytes).unwrap_or_else(|e| panic!("{file}: {e}")).value.paragraphs
 }
@@ -90,7 +90,7 @@ fn reviewers_guide_lists_and_endpoint_output_match() {
 #[test]
 fn verse_list_blocks_lines_and_lists_match() {
     let oracle = fixture("rg_oracle.json.gz");
-    let text = std::fs::read_to_string(repo_root().join("backend/passages/data/Spiritual_Terms_Evaluation_Exhaustive_Verse_List.txt")).unwrap();
+    let text = std::fs::read_to_string(repo_root().join("data/passages/Spiritual_Terms_Evaluation_Exhaustive_Verse_List.txt")).unwrap();
     let f6 = &oracle["f6_pure"];
     let blocks = parse_bible_blocks(&text);
     let want_blocks = f6["blocks"].as_object().unwrap();
@@ -118,7 +118,7 @@ fn verse_list_blocks_lines_and_lists_match() {
 
 #[test]
 fn numeric_sort_orders_verses_by_number_and_changes_only_the_order() {
-    let text = std::fs::read_to_string(repo_root().join("backend/passages/data/Spiritual_Terms_Evaluation_Exhaustive_Verse_List.txt")).unwrap();
+    let text = std::fs::read_to_string(repo_root().join("data/passages/Spiritual_Terms_Evaluation_Exhaustive_Verse_List.txt")).unwrap();
     let built = exhaustive_verse_list(&text, "en", &[], &Compat::as_built()).unwrap();
     let fixed = exhaustive_verse_list(&text, "en", &[], &Compat::fixed()).unwrap();
     assert_eq!(built.len(), fixed.len());

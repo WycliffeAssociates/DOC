@@ -11,7 +11,7 @@ Writes `OUT_DIR/<file name>.json` for each of the 13 STET word lists (`SourceTab
                of contents, not the ones in tables): what `passages/reviewers_guide/parser.py` reads
 
 The Rust reader must produce the same JSON (the test `crates/doc-wordread/tests/oracle.rs` compares them). CI only: Python is used here as the reference and
-nowhere else. python-docx 1.2.0 is the version DOC pins (`backend/requirements.txt`). mypy --strict clean, no typing.Any.
+nowhere else. python-docx 1.2.0 is the version DOC pins (`requirements-doc-pins.txt`). mypy --strict clean, no typing.Any.
 """
 
 from __future__ import annotations
@@ -50,8 +50,8 @@ def rg_paragraphs(path: Path) -> JsonValue:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("out", type=Path)
-    ap.add_argument("--stet", type=Path, default=Path("backend/stet/data"))
-    ap.add_argument("--rg", type=Path, default=Path("backend/passages/data/en_rg"))
+    ap.add_argument("--stet", type=Path, default=Path("data/stet"))
+    ap.add_argument("--rg", type=Path, default=Path("data/passages/en_rg"))
     a = ap.parse_args()
     out: Path = a.out
     out.mkdir(parents=True, exist_ok=True)

@@ -9,7 +9,7 @@
 #
 # Why this commit and not the tag of upstream's doc-dev.walink.org tip: the Python backend and DOC's tests on this branch were changed together
 # (features removed from both stacks, the tests that go with them), and the comparisons run those tests on both stacks; upstream's tip still has the removed features.
-# After it is extracted, the files the Rust stack also reads or runs (the HTML templates, the STET and Passages data, backend/requirements.txt, and DOC's tests/)
+# After it is extracted, the files the Rust stack also reads or runs (the HTML templates, the STET and Passages data, the pinned requirements, and DOC's tests/)
 # are copied over from this tree, so the Python stack always runs on the same data and the same tests as the Rust one.
 set -euo pipefail
 
@@ -33,9 +33,14 @@ while IFS= read -r e; do
 done < <(git -C "$root" ls-tree --name-only "$PYTHON_PLATFORM_REF")
 git -C "$root" archive "$PYTHON_PLATFORM_REF" -- "${entries[@]}" | tar -x -C "$dest"
 
-# the same data, templates and tests as the Rust platform's tree
+# the same data, templates and tests as the Rust platform's tree (data/ here is backend/ in the old Python layout)
 for d in backend/templates backend/stet/data backend/passages/data; do
   rm -rf "${dest:?}/$d"
 done
-tar -C "$root" -c --exclude=__pycache__ --exclude=.pytest_cache backend/templates backend/stet/data backend/passages/data backend/requirements.txt tests | tar -x -C "$dest"
+tar -C "$root" -c --exclude=__pycache__ --exclude=.pytest_cache \
+  --transform='s,^data/templates,backend/templates,' \
+  --transform='s,^data/stet,backend/stet/data,' \
+  --transform='s,^data/passages,backend/passages/data,' \
+  --transform='s,^requirements-doc-pins\.txt$,backend/requirements.txt,' \
+  data/templates data/stet data/passages requirements-doc-pins.txt tests | tar -x -C "$dest"
 echo "python-platform: $(git -C "$root" rev-parse --short=8 "$PYTHON_PLATFORM_REF") in $dest"

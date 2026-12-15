@@ -8,7 +8,7 @@ Status after stage 8: the Rust stack serves Passages and STET by default (gatewa
 |---|---|---|
 | `backend/passages/` (domain, entrypoints, reviewers_guide, utils, data) | Python Passages app | `backend/doc/entrypoints/app.py:10,73` mounts its router; `backend/doc/utils/url_utils.py:12` imports `passages.domain.survey_files.EN_RG_DIR`; 15 modules of passages and stet import `doc.*` |
 | `backend/stet/` (domain, entrypoints, utils, `stet_cli_client.py`, data) | Python STET app | `backend/doc/entrypoints/app.py:11,72` mounts its router |
-| `backend/passages/data`, `backend/stet/data` | **Data the Rust stack still reads**: `containers/core.Dockerfile` lines 58 and 59 copy them to `/app/data/{stet,passages}`; `core.Dockerfile.dockerignore` lines 7 and 8; `ci/wordread_oracle.py` defaults | Move these to `data/` first (a `git mv` with the Dockerfile edits in one commit); the Rust generators `ci/gen_stet_tables.py`, `ci/gen_header_metrics.py` read them too |
+| `data/passages`, `data/stet`, `data/templates`, `requirements-doc-pins.txt` (were `backend/passages/data`, `backend/stet/data`, `backend/templates` and `backend/requirements.txt`; moved to the root layout) | **Data the Rust stack reads**: `containers/core.Dockerfile` copies them to `/app/data/{stet,passages}` and `/app/templates`; `core.Dockerfile.dockerignore`; `ci/wordread_oracle.py` defaults; `ci/fetch-python-platform.sh` copies them back into the old `backend/` layout of `python-platform/` | Done: nothing to move before removing `backend/passages` and `backend/stet` |
 | `backend/stet/domain/strings.py` | source of the Rust `strings_gen.rs` (13 languages) | `ci/gen_stet_tables.py` (CI check that the generated file is current) |
 
 ## Imports and wiring to cut

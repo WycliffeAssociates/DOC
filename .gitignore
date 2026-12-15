@@ -8,8 +8,6 @@
 /frontend/playwright-report/
 /frontend/playwright/.cache/
 /.vscode/
-/backend/build/
-/backend/document.egg-info
 /docker_document_output/
 /experiments/
 /GPUCache/

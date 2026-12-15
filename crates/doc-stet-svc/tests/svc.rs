@@ -97,7 +97,7 @@ async fn serve_with<C: Catalog>(catalog: C) -> Server {
         app,
         store.clone(),
         StetSvcConfig {
-            stet_dir: repo_root().join("backend/stet/data"),
+            stet_dir: repo_root().join("data/stet"),
             compat: Compat::parity(),
             mode: doc_contract::Mode::AsBuilt,
             in_flight_ttl: Duration::from_secs(60),

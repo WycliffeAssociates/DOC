@@ -112,7 +112,7 @@ async fn serve_with_catalog<C: Catalog>(catalog: C, data_dir: PathBuf, mode: doc
 }
 
 async fn serve() -> Server {
-    serve_with(repo_root().join("backend/passages/data"), doc_contract::Mode::AsBuilt, Compat::as_built()).await
+    serve_with(repo_root().join("data/passages"), doc_contract::Mode::AsBuilt, Compat::as_built()).await
 }
 
 fn reference(code: &str, name: &str, chapter: i64, verses: &str, lang: &str) -> Value {
@@ -255,7 +255,7 @@ async fn a_request_the_size_of_the_whole_new_testament_survey_is_accepted() {
 
 /// The survey's lists as the core makes them, localised with the language's USFM book names (the fake `es-419` has Matthew and Genesis).
 fn expected_survey(file: &str, lang: &str, books: &[(&str, &str)]) -> Value {
-    let bytes = std::fs::read(repo_root().join("backend/passages/data/en_rg").join(file)).unwrap();
+    let bytes = std::fs::read(repo_root().join("data/passages/en_rg").join(file)).unwrap();
     let paragraphs = doc_wordread::read_rg(&bytes).unwrap().value.paragraphs;
     let refs = doc_passages::rg::rg_references(&paragraphs).unwrap();
     let books: Vec<(String, String)> = books.iter().map(|(c, n)| ((*c).to_string(), (*n).to_string())).collect();
@@ -294,7 +294,7 @@ async fn the_five_survey_routes_list_the_guides_passages_with_the_languages_book
 #[tokio::test]
 async fn the_verse_list_is_the_exhaustive_list_unique_sorted_and_localised() {
     let s = serve().await;
-    let text = std::fs::read_to_string(repo_root().join("backend/passages/data/Spiritual_Terms_Evaluation_Exhaustive_Verse_List.txt")).unwrap();
+    let text = std::fs::read_to_string(repo_root().join("data/passages/Spiritual_Terms_Evaluation_Exhaustive_Verse_List.txt")).unwrap();
     let want = serde_json::to_value(doc_passages::verse_list::exhaustive_verse_list(&text, "es-419", &[("mat".to_string(), "Mateo".to_string()), ("gen".to_string(), "Génesis".to_string())], &Compat::as_built()).unwrap()).unwrap();
     let got: Value = get(&s, "/passages/stet_verse_list/es-419").await.json().await.unwrap();
     assert_eq!(got, want);
@@ -307,7 +307,7 @@ async fn a_missing_data_file_is_a_500_and_fixed_mode_validates_the_language_code
     let r = get(&s, "/nt_survey_rg_passages/en").await;
     assert_eq!(r.status(), 500);
     assert_eq!(r.text().await.unwrap(), "Internal Server Error");
-    let fixed = serve_with(repo_root().join("backend/passages/data"), doc_contract::Mode::Fixed, Compat::as_built()).await;
+    let fixed = serve_with(repo_root().join("data/passages"), doc_contract::Mode::Fixed, Compat::as_built()).await;
     let r = get(&fixed, "/nt_survey_rg_passages/not%20a%20code").await;
     assert_eq!(r.status(), 422);
     assert_eq!(r.json::<Value>().await.unwrap()["status_code"], 10422);
@@ -334,7 +334,7 @@ async fn the_served_document_is_the_contract_file_and_lists_exactly_the_routes()
 #[tokio::test]
 async fn the_languages_without_a_bible_are_the_ones_the_catalog_lists_with_no_usfm_type() {
     // pmy has tn, tq and tw but no Bible: the Passages document is still made (empty cells), and the page warns at selection; en and vi have a Bible
-    let s = serve_with_catalog(NoBibleCatalog, repo_root().join("backend/passages/data"), doc_contract::Mode::AsBuilt, Compat::as_built()).await;
+    let s = serve_with_catalog(NoBibleCatalog, repo_root().join("data/passages"), doc_contract::Mode::AsBuilt, Compat::as_built()).await;
     let r = get(&s, "/passages/languages_without_bible").await;
     assert_eq!(r.status(), 200);
     assert_eq!(r.headers().get("cache-control").and_then(|v| v.to_str().ok()), Some("public, max-age=300"));

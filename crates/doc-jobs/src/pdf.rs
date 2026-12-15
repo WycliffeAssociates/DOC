@@ -94,10 +94,26 @@ enum EngineErr {
     Cancelled(JobError),
 }
 
+/// The environment that keeps WeasyPrint off the network. Its command line has no option for it, and it loads the `http(s)` addresses a document names (an image of a note, a style
+/// sheet) through `urllib`, which sends them to the proxy the environment names: a closed local port, so a fetch fails (WeasyPrint warns and goes on without the resource) and does
+/// not reach the host's network or a metadata service. (Prince has `--no-network`.)
+const WEASYPRINT_NO_NETWORK_ENV: [(&str, &str); 7] = [
+    ("http_proxy", "http://127.0.0.1:9"),
+    ("https_proxy", "http://127.0.0.1:9"),
+    ("HTTP_PROXY", "http://127.0.0.1:9"),
+    ("HTTPS_PROXY", "http://127.0.0.1:9"),
+    ("ALL_PROXY", "http://127.0.0.1:9"),
+    ("no_proxy", ""),
+    ("NO_PROXY", ""),
+];
+
 /// One engine command on `html`, writing `out`: its own process group, killed whole and reaped at the deadline, at a cancel, or when the future is dropped.
 async fn run_engine(bin: &Path, name: &'static str, args: &[&std::ffi::OsStr], out: &Path, request_id: &str, deadline: Duration, ctx: Option<&JobCtx>) -> Result<PdfReport, EngineErr> {
     let _ = tokio::fs::remove_file(out).await;
     let mut cmd = Command::new(bin);
+    if name == "weasyprint" {
+        cmd.envs(WEASYPRINT_NO_NETWORK_ENV);
+    }
     cmd.args(args).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::piped()).kill_on_drop(true).process_group(0);
     let started = Instant::now();
     let mut child = match cmd.spawn() {
@@ -176,7 +192,7 @@ fn reason(e: &JobError) -> String {
 pub async fn run_pdf_direct(cfg: &PdfConfig, requested: &str, html: &Path, out: &Path, request_id: &str, ctx: Option<&JobCtx>) -> Result<DirectReport, JobError> {
     let mut fallback: Option<String> = None;
     if requested == "prince" {
-        match run_engine(&cfg.prince_bin, "prince", &[html.as_os_str(), "-o".as_ref(), out.as_os_str()], out, request_id, cfg.deadline, ctx).await {
+        match run_engine(&cfg.prince_bin, "prince", &["--no-network".as_ref(), html.as_os_str(), "-o".as_ref(), out.as_os_str()], out, request_id, cfg.deadline, ctx).await {
             Ok(report) => return Ok(DirectReport { report, engine: "prince", fallback: None }),
             Err(EngineErr::Cancelled(e)) => return Err(e),
             Err(EngineErr::Missing(why)) => fallback = Some(why),
@@ -241,7 +257,19 @@ mod tests {
         assert!(r.report.bytes > 200);
         validate_pdf_file(&d.path().join("out.pdf")).await.unwrap();
         let seen = std::fs::read_to_string(&args).unwrap();
-        assert_eq!(seen.trim(), format!("{} -o {}", d.path().join("in.html").display(), d.path().join("out.pdf").display()));
+        assert_eq!(seen.trim(), format!("--no-network {} -o {}", d.path().join("in.html").display(), d.path().join("out.pdf").display()));
+    }
+
+    #[tokio::test]
+    async fn weasyprint_is_run_with_a_proxy_that_refuses_every_fetch() {
+        let d = tempfile::tempdir().unwrap();
+        let env = d.path().join("env");
+        let weasy = script(d.path(), "weasyprint", &format!("env > {}\n{WRITE_PDF}", env.display()));
+        run(&cfg(d.path().join("none"), weasy, "weasyprint", Duration::from_secs(20)), "weasyprint", d.path()).await.unwrap();
+        let seen = std::fs::read_to_string(&env).unwrap();
+        for line in ["http_proxy=http://127.0.0.1:9", "https_proxy=http://127.0.0.1:9", "HTTPS_PROXY=http://127.0.0.1:9", "no_proxy="] {
+            assert!(seen.lines().any(|l| l == line), "{line} is not in the engine's environment: {seen}");
+        }
     }
 
     #[tokio::test]

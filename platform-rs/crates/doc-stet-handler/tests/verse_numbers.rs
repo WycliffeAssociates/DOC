@@ -53,7 +53,7 @@ fn job(l0: &Lang, l1: &Lang, cases: &[Case], rtl: bool, compat: &Compat) -> (Ste
     }
     let input = BuildInput { lang0: l0.code, lang1: l1.code, lang0_type: "ulb", lang1_type: "ulb", dtos: &dtos, source_books: &src, target_books: &tgt };
     let out = build_entries(&input, compat).expect("stet build");
-    let findings = out.findings.iter().filter(|f| f.code == "verse_label_not_plain").map(|f| format!("{} {:?} {:?}: {}", f.code, f.severity, f.location, f.message)).collect();
+    let findings = out.findings.iter().filter(|f| ["verse_label_not_plain", "verse_glued_word_kept"].contains(&f.code.as_str())).map(|f| format!("{} {:?} {:?}: {}", f.code, f.severity, f.location, f.message)).collect();
     let req = StetRequest { lang0_code: l0.code.into(), lang1_code: l1.code.into(), use_increased_line_spacing: false };
     let mut job = build_job_named(&doc_l10n::Labeler::with_store(doc_l10n::shipped_store_baseline(doc_l10n::Approval::Required)), &req, out, &stet_now(), compat, &|_| None).expect("stet job");
     if rtl {
@@ -203,4 +203,51 @@ fn the_number_runs_are_verse_number_runs_and_only_a_right_to_left_column_fences_
     assert!(ltr.contains(r#"<w:rStyle w:val="VerseNumber"/>"#) && !ltr.contains('\u{200F}'), "left to right: runs, no marks");
     assert!(rtl.contains("\u{200F}16\u{200F}") && rtl.contains("\u{200F}7كانت\u{200F}"), "right to left: the whole label in the fence");
     assert!(!ltr_before.contains("VerseNumber") && !rtl_before.contains("VerseNumber\"/>"), "the document before has no number run");
+}
+
+/// The sections of the glued word that is the only text of its verse (`7The`, `7كانت`; captain 2026-12-15): product and before, left to right and right to left.
+fn glued_only_sections() -> Vec<(String, StetDocJob, Vec<String>)> {
+    let en = lang("en", &[("jhn", fixtures::JHN_EN_GLUED_ONLY)]);
+    let es = lang("es-419", &[("jhn", fixtures::JHN_ES_GLUED_ONLY)]);
+    let ar = lang("ar", &[("jhn", fixtures::JHN_AR_GLUED_ONLY)]);
+    let en2 = lang("en", &[("jhn", fixtures::JHN_EN_FOR_AR_GLUED_ONLY)]);
+    let mut out = Vec::new();
+    for (label, compat) in [("product", Compat::product()), ("before", before())] {
+        let (j, f) = job(&en, &es, &fixtures::glued_only_cases(), false, &compat);
+        out.push((format!("{label}: G1, English and Spanish"), j, f));
+        let (j, f) = job(&ar, &en2, &fixtures::glued_only_rtl_cases(), true, &compat);
+        out.push((format!("{label}: G2, Arabic and English (right to left)"), j, f));
+    }
+    out
+}
+
+/// A verse whose only text is the glued word shows the number alone (raised `7`) and the word as its text, once; the finding says so. With the flags off nothing changes.
+#[test]
+fn a_verse_whose_only_text_is_the_glued_word_shows_the_number_and_the_word() {
+    let s = glued_only_sections();
+    let mut got = String::new();
+    let mut dumps = Vec::new();
+    for (title, j, f) in &s {
+        let text = dump(&doc_stet_handler::docx::stet_docx(j).unwrap(), f);
+        let _ = writeln!(got, "=== {title}\n{text}");
+        dumps.push(text);
+    }
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/golden/stet_glued_word_only.txt");
+    if std::env::var("UPDATE_GOLDEN").is_ok() {
+        std::fs::write(&path, &got).unwrap();
+    }
+    let want = std::fs::read_to_string(&path).unwrap_or_default();
+    assert_eq!(got, want, "tests/golden/stet_glued_word_only.txt differs (UPDATE_GOLDEN=1 rewrites it)");
+    for (i, word) in [(0usize, "[7]The"), (1, "[\u{200F}7\u{200F}]كانت")] {
+        let text = &dumps[i];
+        assert!(text.contains(word), "product {i}: the number and the word: {text}");
+        assert!(!text.contains("[7The]") && !text.contains("[7كانت]"), "product {i}: the word is not printed twice");
+        assert!(text.contains("finding verse_glued_word_kept Info"), "product {i}: the finding");
+        let before = &dumps[i + 2];
+        assert!(before.contains(word.rsplit(']').next().unwrap()) && !before.contains("verse_glued_word_kept"), "before {i}: as it was, no finding: {before}");
+    }
+    let xml = |i: usize| parts(&doc_stet_handler::docx::stet_docx(&s[i].1).unwrap());
+    let (ltr, rtl) = (xml(0), xml(1));
+    assert!(!ltr.contains('\u{200F}') && ltr.contains(">7<") && ltr.contains(">The<"), "left to right: the number run 7, the text run The");
+    assert!(rtl.contains("\u{200F}7\u{200F}") && rtl.contains("كانت") && !rtl.contains("\u{200F}7كانت\u{200F}"), "right to left: the number alone in the fence, the word as text");
 }

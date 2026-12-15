@@ -1,0 +1,52 @@
+=== product: G1, English and Spanish
+# Verse
+# G1: 7The is the only text of verse 7 (range 6-8 asked)
+  | *John 10:6-8* || *Juan 10:6-8*
+      source: [6]*Verse* six of chapter ten. [7]The [8]*Verse* eight of chapter ten.
+      target: [6]El versículo seis del capítulo diez. [7]La única palabra del versículo siete. [8]El versículo ocho del capítulo diez.
+# The
+# G1b: 7The asked alone
+  | *John 10:7* || *Juan 10:7*
+      source: [7]*The*
+      target: [7]La única palabra del versículo siete.
+  finding verse_glued_word_kept Info Some("John 10:6-8"): In the en text the only text of the verse written 7The is the word joined to its number. The number 7 is printed raised and the word is kept as the verse text, so nothing is lost.
+  finding verse_glued_word_kept Info Some("John 10:7"): In the en text the only text of the verse written 7The is the word joined to its number. The number 7 is printed raised and the word is kept as the verse text, so nothing is lost.
+
+=== product: G2, Arabic and English (right to left)
+# الآية
+# G2: 7كانت is the only text of verse 7 (range 6-8 asked)
+  | *John 8:6-8* || *John 8:6-8*
+      source: [‏6‏]*الآية* السادسة من الأصحاح الثامن. [‏7‏]كانت [‏8‏]*الآية* الثامنة من الأصحاح الثامن.
+      target: [6]Verse six of chapter eight. [7]Verse seven of chapter eight. [8]Verse eight of chapter eight.
+# كانت
+# G2b: 7كانت asked alone
+  | *John 8:7* || *John 8:7*
+      source: [‏7‏]*كانت*
+      target: [7]Verse seven of chapter eight.
+  finding verse_glued_word_kept Info Some("John 8:6-8"): In the ar text the only text of the verse written 7كانت is the word joined to its number. The number 7 is printed raised and the word is kept as the verse text, so nothing is lost.
+  finding verse_glued_word_kept Info Some("John 8:7"): In the ar text the only text of the verse written 7كانت is the word joined to its number. The number 7 is printed raised and the word is kept as the verse text, so nothing is lost.
+
+=== before: G1, English and Spanish
+# Verse
+# G1: 7The is the only text of verse 7 (range 6-8 asked)
+  | *John 10:6-8* || *Juan 10:6-8*
+      source: *Verse* six of chapter ten.  The  *Verse* eight of chapter ten. 
+      target: El versículo seis del capítulo diez. La única palabra del versículo siete. El versículo ocho del capítulo diez.
+# The
+# G1b: 7The asked alone
+  | *John 10:7* || *Juan 10:7*
+      source: *The*
+      target: La única palabra del versículo siete.
+
+=== before: G2, Arabic and English (right to left)
+# الآية
+# G2: 7كانت is the only text of verse 7 (range 6-8 asked)
+  | *John 8:6-8* || *John 8:6-8*
+      source: *الآية* السادسة من الأصحاح الثامن.  كانت  *الآية* الثامنة من الأصحاح الثامن. 
+      target: Verse six of chapter eight. Verse seven of chapter eight. Verse eight of chapter eight.
+# كانت
+# G2b: 7كانت asked alone
+  | *John 8:7* || *John 8:7*
+      source: *كانت*
+      target: Verse seven of chapter eight.
+

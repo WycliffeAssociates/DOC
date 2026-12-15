@@ -46,12 +46,14 @@ pub struct PassageVerse {
     pub bridge: Option<(u32, u32)>,
     /// The verse that was found, `(key, written label)`: two entries with the same one are one verse printed twice (a bridge asked by each of its members).
     pub found: Option<(String, String)>,
+    /// The verse's only text is the word glued to its number (`7The` and nothing else): the number is printed alone and the word is the text (`found.1` has the label as written).
+    pub word_kept: bool,
 }
 
 impl PassageVerse {
     /// A verse as built by hand: printed under the marker, in chapter 0.
     pub fn asked(marker: &str, paragraphs: Vec<String>, bridge: Option<(u32, u32)>) -> PassageVerse {
-        PassageVerse { marker: marker.to_string(), label: marker.to_string(), chapter: 0, missing: false, chapter_prefix: None, paragraphs, bridge, found: None }
+        PassageVerse { marker: marker.to_string(), label: marker.to_string(), chapter: 0, missing: false, chapter_prefix: None, paragraphs, bridge, found: None, word_kept: false }
     }
 
     /// The text of the number this verse prints: its label, with the chapter in front when it opens a new chapter ([`doc_look::verse_number::text`]).
@@ -219,8 +221,8 @@ impl<'a> Collector<'a> {
                         self.empty.push(marker.to_string());
                     } else {
                         // the number is the found verse's own label (as built: the marker asked for)
-                        let label = if self.compat.verse_label_as_written { v.written.clone() } else { marker.to_string() };
-                        self.verses.push(PassageVerse { marker: marker.to_string(), label, chapter: self.cur_chapter, missing: false, chapter_prefix: None, paragraphs, bridge, found: Some((v.label.clone(), v.written.clone())) });
+                        let label = if self.compat.verse_label_as_written { v.shown_label(&vc).to_string() } else { marker.to_string() };
+                        self.verses.push(PassageVerse { marker: marker.to_string(), label, chapter: self.cur_chapter, missing: false, chapter_prefix: None, paragraphs, bridge, found: Some((v.label.clone(), v.written.clone())), word_kept: self.compat.verse_label_as_written && v.glued_word_only() });
                     }
                 }
             }
@@ -347,6 +349,12 @@ pub fn get_passages(lang: &str, refs: &[BibleReferenceWithAvailability], input: 
                 if compat.verse_label_as_written {
                     for v in c.verses.iter().filter(|v| !doc_look::verse_number::is_plain(&v.label)) {
                         findings.push(Finding::new("verse_label_not_plain", Severity::Info, doc_look::verse_number::not_plain_message(lang, &v.label)).for_reference(lang, &localized));
+                    }
+                }
+                if compat.verse_label_as_written {
+                    for v in c.verses.iter().filter(|v| v.word_kept) {
+                        let written = v.found.as_ref().map_or("", |f| f.1.as_str());
+                        findings.push(Finding::new("verse_glued_word_kept", Severity::Info, doc_look::verse_number::glued_word_kept_message(lang, &v.label, written)).for_reference(lang, &localized));
                     }
                 }
                 if !c.empty.is_empty() {

@@ -70,6 +70,7 @@
   "finding_usfm_arity_unsupported": "{count} USFM resources for one language and book",
   "finding_usfm_not_found_doc": "{repo} has no USFM file for {book}; the book is empty in the document",
   "finding_usfm_not_found_passages": "{repo} has no USFM file for {book}; its passages are empty",
+  "finding_verse_glued_word_kept": "In the {lang} text the only text of the verse written {label} is the word joined to its number. The number {number} is printed raised and the word is kept as the verse text, so nothing is lost.",
   "finding_verse_label_not_plain": "In the {lang} text the verse number {label} is printed as the source writes it and is not a plain number: a letter, a list or a word is joined to the number. The whole label stands in the raised number.",
   "finding_xref_dead_in_output": "{count} link(s) in the {resource} of {lang} could not be made, because the note or word they point at is not in this document; they are printed as plain text (e.g. {samples})",
   "passages_generated_on": "Generated on {timestamp}",

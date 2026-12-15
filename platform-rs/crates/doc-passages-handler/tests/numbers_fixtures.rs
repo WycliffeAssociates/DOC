@@ -273,3 +273,50 @@ pub fn rtl_cases() -> Vec<Case> {
         c("R5", "glued designator 7 + Arabic word", "jhn", 7, "6-8", "الآية"),
     ]
 }
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------
+// The glued word that is the only text of its verse (captain 2026-12-15): `\v 7The` and nothing after it. Separate from the books above, so the sample documents (made from those) do not change.
+// ---------------------------------------------------------------------------------------------------------------------------------------------
+
+pub const JHN_EN_GLUED_ONLY: &str = r#"\id JHN
+\c 10
+\p
+\v 6 Verse six of chapter ten.
+\v 7The
+\v 8 Verse eight of chapter ten.
+\v 9 Verse nine of chapter ten.
+"#;
+
+pub const JHN_ES_GLUED_ONLY: &str = r#"\id JHN
+\c 10
+\p
+\v 6 El versículo seis del capítulo diez.
+\v 7 La única palabra del versículo siete.
+\v 8 El versículo ocho del capítulo diez.
+\v 9 El versículo nueve del capítulo diez.
+"#;
+
+pub const JHN_AR_GLUED_ONLY: &str = "\\id JHN
+\\c 8
+\\p
+\\v 6 الآية السادسة من الأصحاح الثامن.
+\\v 7كانت
+\\v 8 الآية الثامنة من الأصحاح الثامن.
+";
+
+pub const JHN_EN_FOR_AR_GLUED_ONLY: &str = r#"\id JHN
+\c 8
+\p
+\v 6 Verse six of chapter eight.
+\v 7 Verse seven of chapter eight.
+\v 8 Verse eight of chapter eight.
+"#;
+
+/// The cases of the glued word that is the only text: English first (`G1`, the word `The`) and, right to left, Arabic first (`G2`, `كانت`).
+pub fn glued_only_cases() -> Vec<Case> {
+    vec![c("G1", "7The is the only text of verse 7 (range 6-8 asked)", "jhn", 10, "6-8", "Verse"), c("G1b", "7The asked alone", "jhn", 10, "7", "The")]
+}
+
+pub fn glued_only_rtl_cases() -> Vec<Case> {
+    vec![c("G2", "7كانت is the only text of verse 7 (range 6-8 asked)", "jhn", 8, "6-8", "الآية"), c("G2b", "7كانت asked alone", "jhn", 8, "7", "كانت")]
+}

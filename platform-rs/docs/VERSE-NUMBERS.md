@@ -40,6 +40,19 @@ not a plain number: ...` (`finding_verse_label_not_plain` in `catalog/en.json`, 
 with the plain message `common_finding_verse_label_title` / `_explain` (English in `catalog/web/common/en.json`, machine drafts for the drafted languages, none approved; see `docs/L10N.md`) and up to ten
 places as examples (`doc_jobs::findings_summary`). Kitchen will add its own lint later; this finding is the product's, for the person who is surprised by what is raised.
 
+## A glued word that is the only text of its verse (`verse_glued_word_kept`, info; captain 2026-12-15)
+
+A glued label such as `7The` normally puts the whole label in the raised number and removes the glued word from the text (it is not shown twice). When that word is the verse's **only** text (`\v 7The` and nothing
+after it: a damaged source or a one-word verse) the verse used to be left out as a verse without text, which lost source content. Now `doc_verse::VerseText::glued_word_only` is true for it, and under
+`verse_label_as_written` the verse shows the **number alone** (`7`, from `shown_label`) and the **word as its text** (`lines_for`): the source as parsed, the word printed once. Only a word counts (two
+letters or more, the first a letter): a lone segment letter (`10b` and no text), a list (`8,9`) or a quotation mark is still part of the label, and such a verse with no text is still left out.
+The flags are the existing ones (`verse_label_as_written`; off in `as_built`, on in the product), so no cache key changes. DOC (its HTML and Word code) is not touched.
+
+The finding is its own code, because `verse_label_not_plain` says "the whole label stands in the raised number", which is not what is printed here: one record per printed label (info; `lang`, the place in
+`reference`/`location`, the page lists up to ten places as examples through `doc_jobs::findings_summary`); page messages `common_finding_verse_glued_title` / `_explain` (see `docs/L10N.md`).
+Tests: `crates/doc-verse/tests/glued_only.rs`, `a_verse_whose_only_text_is_the_glued_word_shows_the_number_and_the_word` in both handlers (goldens `passages_glued_word_only.txt`, `stet_glued_word_only.txt`:
+left to right `7The`, right to left `7كانت`, product and flags off).
+
 Not built: a finding for a segment that Python's `as_built` shadows (it can only appear in a `python-parity` build, and the product prints both segments).
 
 ## The English note in a right-to-left cell (flag `note_ltr_fence`, Passages, 2026-12-15)

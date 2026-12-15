@@ -54,7 +54,7 @@ fn job(l0: &Lang, l1: &Lang, cases: &[Case], rtl: bool, compat: &Compat) -> (Pas
     let books0: Vec<BookVerses> = l0.books.iter().map(|b| b.1.clone()).collect();
     let books1: Vec<BookVerses> = l1.books.iter().map(|b| b.1.clone()).collect();
     let built = doc_passages::build(&req, &LangInput { usfm_type: "ulb", books: &books0, scheme: None }, &LangInput { usfm_type: "ulb", books: &books1, scheme: None }, compat).expect("build");
-    let findings = built.findings.iter().filter(|f| f.code == doc_look_code()).map(|f| format!("{} {:?} {:?}: {}", f.code, f.severity, f.reference, f.message)).collect();
+    let findings = built.findings.iter().filter(|f| doc_look_codes().contains(&f.code.as_str())).map(|f| format!("{} {:?} {:?}: {}", f.code, f.severity, f.reference, f.message)).collect();
     let mut job = doc_passages::build_job_with(&doc_l10n::Labeler::with_store(doc_l10n::shipped_store_baseline(doc_l10n::Approval::Required)), &req, &built, &now(), compat);
     if rtl {
         job.rtl = doc_passages_handler::docx::rtl_layout(l0.code, &[(l0.code, true), (l1.code, false)]);
@@ -62,8 +62,8 @@ fn job(l0: &Lang, l1: &Lang, cases: &[Case], rtl: bool, compat: &Compat) -> (Pas
     (job, findings)
 }
 
-fn doc_look_code() -> &'static str {
-    "verse_label_not_plain"
+fn doc_look_codes() -> [&'static str; 2] {
+    ["verse_label_not_plain", "verse_glued_word_kept"]
 }
 
 /// One line per paragraph: a number as `[16]`, a note as `{...}`.
@@ -227,4 +227,59 @@ fn the_number_runs_are_verse_number_runs_and_only_a_right_to_left_column_fences_
     assert!(ltr.contains(r#"<w:rStyle w:val="VerseNumber"/>"#) && !ltr.contains('\u{200F}'), "left to right: runs, no marks");
     assert!(rtl.contains("\u{200F}16\u{200F}") && rtl.contains("\u{200F}7كانت\u{200F}"), "right to left: the whole label in the fence");
     assert!(rtl.contains("<w:rtl/>"));
+}
+
+/// The sections of the glued word that is the only text of its verse (`7The`, `7كانت`; captain 2026-12-15): product and before, left to right and right to left.
+fn glued_only_sections() -> Vec<(String, PassagesDocJob, Vec<String>, bool)> {
+    let en = lang("en", &[("jhn", fixtures::JHN_EN_GLUED_ONLY)]);
+    let es = lang("es-419", &[("jhn", fixtures::JHN_ES_GLUED_ONLY)]);
+    let ar = lang("ar", &[("jhn", fixtures::JHN_AR_GLUED_ONLY)]);
+    let en2 = lang("en", &[("jhn", fixtures::JHN_EN_FOR_AR_GLUED_ONLY)]);
+    let mut out = Vec::new();
+    for (label, compat) in [("product", Compat::fixed()), ("before", before())] {
+        let (j, f) = job(&en, &es, &fixtures::glued_only_cases(), false, &compat);
+        out.push((format!("{label}: G1, English and Spanish"), j, f, false));
+        let (j, f) = job(&ar, &en2, &fixtures::glued_only_rtl_cases(), true, &compat);
+        out.push((format!("{label}: G2, Arabic and English (right to left)"), j, f, true));
+    }
+    out
+}
+
+/// A verse whose only text is the glued word shows the number alone (raised `7`) and the word as its text, once; the finding says so. With the flags off nothing changes: the number was `7` and the
+/// word was the text already (so the verse was never left out as a verse without text).
+#[test]
+fn a_verse_whose_only_text_is_the_glued_word_shows_the_number_and_the_word() {
+    let mut got = String::new();
+    for (title, j, f, _) in glued_only_sections() {
+        let _ = writeln!(got, "=== {title}\n{}", dump(&j, &f));
+    }
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/golden/passages_glued_word_only.txt");
+    if std::env::var("UPDATE_GOLDEN").is_ok() {
+        std::fs::write(&path, &got).unwrap();
+    }
+    let want = std::fs::read_to_string(&path).unwrap_or_default();
+    assert_eq!(got, want, "tests/golden/passages_glued_word_only.txt differs (UPDATE_GOLDEN=1 rewrites it)");
+    let s = glued_only_sections();
+    for (i, word) in [(0usize, "[7]The"), (1, "[7]كانت")] {
+        let text = dump(&s[i].1, &s[i].2);
+        assert!(text.contains(word), "product {i}: the number and the word: {text}");
+        assert!(!text.contains("[7The]") && !text.contains("[7كانت]"), "product {i}: the word is not printed twice");
+        assert!(text.contains("finding verse_glued_word_kept Info"), "product {i}: the finding");
+        assert!(!text.contains("verse_without_text"), "product {i}: the verse is not left out");
+        let before = dump(&s[i + 2].1, &s[i + 2].2);
+        assert!(before.contains(word) && !before.contains("verse_glued_word_kept"), "before {i}: as it was, no finding: {before}");
+    }
+    // one record per printed label: G1 asks the verse twice (6-8 and 7), so the file has two records for the cells, none for the Arabic one more than its two
+    let product_ltr = dump(&s[0].1, &s[0].2);
+    assert_eq!(product_ltr.matches("finding verse_glued_word_kept").count(), 2, "{product_ltr}");
+}
+
+/// In a right-to-left column the number alone is fenced (`7`), and the word stays a text run beside it.
+#[test]
+fn the_glued_only_number_is_fenced_alone_in_a_right_to_left_column() {
+    let s = glued_only_sections();
+    let ltr = support::part(&doc_passages_handler::docx::passages_docx(&s[0].1).unwrap(), "word/document.xml");
+    let rtl = support::part(&doc_passages_handler::docx::passages_docx(&s[1].1).unwrap(), "word/document.xml");
+    assert!(!ltr.contains('\u{200F}') && ltr.contains(">7<") && ltr.contains(">The<"), "left to right: the number run 7, the text run The");
+    assert!(rtl.contains("\u{200F}7\u{200F}") && rtl.contains("كانت") && !rtl.contains("\u{200F}7كانت\u{200F}"), "right to left: the number alone in the fence, the word as text");
 }

@@ -144,6 +144,8 @@
   "common_finding_unpaired_title": "某个经文段落只出现在两种语言中的一种",
   "common_finding_verse_bridge_explain": "在此圣经文本中，两节或更多节被写成合并的一节，因此其中一节没有自己的文本。",
   "common_finding_verse_bridge_title": "某一节属于合并在一起的几节",
+  "common_finding_verse_glued_explain": "在来源中，某节唯一的文字是与节号连写的那个词，例如 7The。节号以上标印出，该词作为该节的文字保留，因此不会丢失任何内容。",
+  "common_finding_verse_glued_title": "某节只有与节号连在一起的那个词",
   "common_finding_verse_label_explain": "文本中某一节的编号带有字母、列表或与编号相连的词，例如 4a、8,9 或 7The。整个标签按来源所写，印在上标数字中。",
   "common_finding_verse_label_title": "节号不是普通数字",
   "common_finding_verse_number_glued_explain": "在来源中，节号与第一个词连写在一起。DOC 已将它们分开；请检查这一节读起来是否正确。",

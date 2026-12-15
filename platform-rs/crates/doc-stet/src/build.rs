@@ -150,6 +150,9 @@ fn lookup(book: &LoadedBook, chapter: i64, verse: &str, compat: &Compat, side: &
         if compat.verse_numbers_shown && !paragraphs.is_empty() && !doc_look::verse_number::is_plain(&number) {
             findings.push(Finding::new("verse_label_not_plain", Severity::Info, doc_look::verse_number::not_plain_message(&book.lang, &number)).at(reference).for_lang(&book.lang));
         }
+        if compat.verse_numbers_shown && v.glued_word_only() && compat.verse_label_as_written {
+            findings.push(Finding::new("verse_glued_word_kept", Severity::Info, doc_look::verse_number::glued_word_kept_message(&book.lang, &number, &v.written)).at(reference).for_lang(&book.lang));
+        }
         out.push(VerseCell { number, paragraphs, missing: false, bridge: bridged.then(|| v.shown_label(&vc).to_string()), found: Some((v.label.clone(), v.written.clone())) });
     }
     out

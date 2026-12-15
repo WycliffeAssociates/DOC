@@ -69,6 +69,15 @@ pub fn not_plain_message(lang: &str, label: &str) -> String {
     doc_l10n::fmt("finding_verse_label_not_plain", &[("lang", lang.into()), ("label", label.into())])
 }
 
+/// The finding code for a verse whose only text is the word glued to its number (`\v 7The` and nothing else): the number is printed raised (`7`) and the word is kept as the verse's text, so
+/// the source is shown as parsed and nothing is lost (captain 2026-12-15). Severity `info`, one record per printed label, the place of the cell in `location`/`reference`.
+pub const GLUED_WORD_KEPT_CODE: &str = "verse_glued_word_kept";
+
+/// The English text of [`GLUED_WORD_KEPT_CODE`] for the verse `number` (the printed number) of the text of `lang`, whose source label is `written`.
+pub fn glued_word_kept_message(lang: &str, number: &str, written: &str) -> String {
+    doc_l10n::fmt("finding_verse_glued_word_kept", &[("lang", lang.into()), ("number", number.into()), ("label", written.into())])
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -103,6 +112,13 @@ mod tests {
         assert_eq!(fenced(" ", true), " ");
         assert_eq!(fenced("", true), "");
         assert_eq!(fenced("16", true), crate::html::fence_verse_number("16"), "the one fence of the three documents");
+    }
+
+    #[test]
+    fn the_glued_word_kept_message_names_the_label_the_number_and_the_language() {
+        let m = glued_word_kept_message("en", "7", "7The");
+        assert!(m.contains("7The") && m.contains("number 7 ") && m.contains("en text"), "{m}");
+        assert_eq!(GLUED_WORD_KEPT_CODE, "verse_glued_word_kept");
     }
 
     #[test]

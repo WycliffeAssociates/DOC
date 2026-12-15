@@ -197,6 +197,8 @@ type FindingId =
   | 'common_finding_scheme_dissent_explain'
   | 'common_finding_verse_label_title'
   | 'common_finding_verse_label_explain'
+  | 'common_finding_verse_glued_title'
+  | 'common_finding_verse_glued_explain'
   | 'common_finding_other_title'
   | 'common_finding_other_explain'
 
@@ -480,6 +482,8 @@ export const FINDING_MESSAGES: Record<string, FindingMessage> = {
   scheme_dissent: M('text', 'common_finding_scheme_dissent_title', 'common_finding_scheme_dissent_explain'),
   // the verse number STET and Passages print is the source's own label, so a label that is not a plain number (a letter, a list, a word joined to it) is flagged (info, places as examples)
   verse_label_not_plain: M('text', 'common_finding_verse_label_title', 'common_finding_verse_label_explain'),
+  // a verse whose only text is the word glued to its number: the number is printed alone and the word is kept as the text (info)
+  verse_glued_word_kept: M('text', 'common_finding_verse_glued_title', 'common_finding_verse_glued_explain'),
   // codes for the maintainers that have no message of their own (rare, and the English detail says all there is): the source group with the generic message
   owner_prefix_stripped: M('source', 'common_finding_other_title', 'common_finding_other_explain'),
   title_file_multiline: M('source', 'common_finding_other_title', 'common_finding_other_explain'),

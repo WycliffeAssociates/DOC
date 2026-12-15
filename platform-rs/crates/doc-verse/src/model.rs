@@ -85,17 +85,27 @@ impl VerseText {
         out
     }
 
-    /// The lines of the verse's text under `compat`: without the designator's remainder when the label is printed as written.
+    /// The glued word is the verse's **only** text (`\v 7The` and nothing after it; a damaged source or a one-word verse): removing it from the text, as the printed label takes it, would leave
+    /// a verse without text and lose source content (captain 2026-12-15). Only a word counts: a lone segment letter (`4a`), a list (`8,9`) or a quotation mark (`8"`) stays part of the label.
+    pub fn glued_word_only(&self) -> bool {
+        let Some(bare) = &self.bare_lines else { return false };
+        let word = self.written.strip_prefix(self.label.as_str()).unwrap_or("");
+        bare.iter().all(|l| l.text.is_empty()) && word.chars().count() > 1 && word.chars().next().is_some_and(char::is_alphabetic) && self.lines.iter().any(|l| !l.text.is_empty())
+    }
+
+    /// The lines of the verse's text under `compat`: without the designator's remainder when the label is printed as written, except for a verse whose only text is that remainder
+    /// ([`Self::glued_word_only`]): the word stays as the text.
     pub fn lines_for(&self, compat: &Compat) -> &[Line] {
         match (&self.bare_lines, compat.label_as_written) {
-            (Some(bare), true) => bare,
+            (Some(bare), true) if !self.glued_word_only() => bare,
             _ => &self.lines,
         }
     }
 
-    /// The text of the verse's number: the label as written under [`Compat::label_as_written`], else DOC's label (the number or range).
+    /// The text of the verse's number: the label as written under [`Compat::label_as_written`], else DOC's label (the number or range). A verse whose only text is its glued word
+    /// ([`Self::glued_word_only`]) shows the number alone (`7`) and the word as its text, so the word is printed once.
     pub fn shown_label(&self, compat: &Compat) -> &str {
-        if compat.label_as_written {
+        if compat.label_as_written && !self.glued_word_only() {
             &self.written
         } else {
             &self.label

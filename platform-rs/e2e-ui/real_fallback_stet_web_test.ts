@@ -117,10 +117,25 @@ test.describe('the STET early warning on the real language lists', () => {
     console.log(`STETWARN en -> pmy: warning "${(await WARNING(page).innerText()).trim()}", Generate disabled`)
   })
 
-  test('source pmy, target en: the warning names pmy, Generate is disabled', async ({ page }) => {
+  // What CI's data returned (run 49454681265): the STET source list does not offer pmy (a language with no Bible cannot be a STET source), so this case cannot reach the settings
+  // page. The test asserts that real fact (the route and the page both lack pmy) instead of a warning; if a later catalog offers pmy as a source, it follows the full path and expects the warning.
+  test('source pmy, target en: pmy is not offered as a source, else the warning names it and Generate is disabled', async ({ page }) => {
     test.setTimeout(300_000)
+    const rows = (await (await page.request.get(`${API}/stet/source_languages`)).json()) as unknown[][]
+    const offered = rows.some((r) => r[0] === 'pmy')
+    console.log(`STETWARN source list: ${rows.length} languages, pmy offered: ${offered}`)
+    if (!offered) {
+      await page.goto(`${UI}/stet`)
+      await expect(page.getByRole('checkbox').or(page.getByRole('radio')).first()).toBeVisible({ timeout: 90_000 })
+      for (const tab of ['Heart', 'Gateway']) {
+        const button = page.getByRole('button', { name: tab }).first()
+        if ((await button.count()) > 0) await button.click()
+        await expect(page.getByRole('checkbox', { name: /\(pmy\)$/ }).or(page.getByRole('radio', { name: /\(pmy\)$/ }))).toHaveCount(0)
+      }
+      return
+    }
     const why = await toSettings(page, 'pmy', 'en')
-    test.skip(why !== null, why ?? '')
+    expect(why, 'pmy is in the source list, so the page offers it').toBeNull()
     await expect(WARNING(page)).toHaveCount(1, { timeout: 90_000 })
     await expect(WARNING(page)).toContainText('no Bible text in our catalog')
     await expect(GENERATE(page)).toBeDisabled()

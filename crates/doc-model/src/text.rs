@@ -106,11 +106,18 @@ pub fn demote_headings_by_one(content: &str) -> String {
 
 pub const HR: &str = "<hr/>";
 
+/// A text as it is written into the content of an HTML element: `&`, `<` and `>` are escapes (the quotes and the apostrophe are not: they need none outside an attribute). The text
+/// is shown as written: a name with a `<` prints a `<`, and not the markup it would start.
+pub fn escape_text(s: &str) -> String {
+    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
+}
+
+/// A heading with the name of a book or a resource type: the name comes from a repository, so it is text, and not markup.
 pub fn h1(name: &str) -> String {
-    format!("<h1 class='book-name'>{name}</h1>")
+    format!("<h1 class='book-name'>{}</h1>", escape_text(name))
 }
 pub fn h2_book(name: &str) -> String {
-    format!("<h2 class='book-name'>{name}</h2>")
+    format!("<h2 class='book-name'>{}</h2>", escape_text(name))
 }
 pub fn verse_span(verse: &str) -> String {
     format!("<span class=\"verse\">{verse}</span>")
@@ -263,5 +270,24 @@ impl Prepared {
             return self.has_word;
         }
         !self.positions(rule, needle).is_empty()
+    }
+}
+
+#[cfg(test)]
+mod heading_escape_tests {
+    use super::*;
+
+    #[test]
+    fn a_name_with_markup_is_text_in_a_heading() {
+        assert_eq!(h1("<img src=x onerror=alert(1)>"), "<h1 class='book-name'>&lt;img src=x onerror=alert(1)&gt;</h1>");
+        assert_eq!(h2_book("a</h2><h1>x"), "<h2 class='book-name'>a&lt;/h2&gt;&lt;h1&gt;x</h2>");
+        assert_eq!(h1("Songs & Hymns"), "<h1 class='book-name'>Songs &amp; Hymns</h1>");
+    }
+
+    #[test]
+    fn a_name_without_markup_is_as_written() {
+        // the apostrophe and the quote are not escapes in an element's content: a name that has one is not changed
+        assert_eq!(h1("Ma'anyan \"x\""), "<h1 class='book-name'>Ma'anyan \"x\"</h1>");
+        assert_eq!(h1("Génesis"), "<h1 class='book-name'>Génesis</h1>");
     }
 }

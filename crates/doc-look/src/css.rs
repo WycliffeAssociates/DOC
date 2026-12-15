@@ -148,9 +148,10 @@ pub fn rtl_css(p: &Look) -> String {
     r.join("\n")
 }
 
-/// A CSS string literal (double quotes) for text.
+/// A CSS string literal (double quotes) for text. The literal goes into a `<style>` element, so a `<` is written as the escape `\3C ` (a `</style>` in a name does not end the element
+/// and start markup), and a carriage return or a form feed, which end a string in CSS, are spaces as the line feed is (the rest of the stylesheet is not lost).
 pub fn css_string(text: &str) -> String {
-    format!("\"{}\"", text.replace('\\', "\\\\").replace('"', "\\\"").replace('\n', " "))
+    format!("\"{}\"", text.replace('\\', "\\\\").replace('"', "\\\"").replace(['\n', '\r', '\u{c}'], " ").replace('<', "\\3C "))
 }
 
 /// The mark of the page-number counter in a footer text (the message `doc_page_footer` is formatted with the marks as its two placeholders).
@@ -335,5 +336,16 @@ mod l10n_tests {
         assert_eq!(footer_parts("\u{2}/\u{1}"), vec![FooterPart::Pages, FooterPart::Text("/".into()), FooterPart::Page]);
         assert_eq!(page_footer_content("\u{1} / \u{2}"), "counter(page) \" / \" counter(pages)");
         assert_eq!(footer_parts(""), Vec::<FooterPart>::new());
+    }
+
+    #[test]
+    fn a_css_string_cannot_end_the_style_element_or_the_string() {
+        // `</style>` in a book name must not end the element: the `<` is the CSS escape
+        assert_eq!(css_string("a</style><h1>x"), "\"a\\3C /style>\\3C h1>x\"");
+        // a carriage return and a form feed end a string in CSS (the rest of the stylesheet would be lost): they are spaces, as the line feed is
+        assert_eq!(css_string("a\rb\u{c}c\nd"), "\"a b c d\"");
+        assert_eq!(css_string("a\\b\"c"), "\"a\\\\b\\\"c\"");
+        // a name with none of these is as written
+        assert_eq!(css_string("Génesis 1 & 2"), "\"Génesis 1 & 2\"");
     }
 }

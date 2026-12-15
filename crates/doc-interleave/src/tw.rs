@@ -269,7 +269,7 @@ pub fn content_parts_with_uses(tw: &TwBook, content: &str, mode: TwMode, rule: &
     let spans: Vec<String> = found
         .iter()
         .map(|entry| {
-            let (word, stem) = (entry.localized_word.as_str(), slug_of(&slugs, entry));
+            let (word, stem) = (escape_text(&entry.localized_word), slug_of(&slugs, entry));
             match mode {
                 TwMode::Link => format!("<span><a href='{}'>{}</a></span>", biel_tw_url(&tw.lang_code), word),
                 TwMode::Include | TwMode::IncludeUsed => match scope {

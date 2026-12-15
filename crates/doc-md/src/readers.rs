@@ -16,6 +16,7 @@ use crate::links::{
 use crate::markdown;
 use doc_model::model::{Finding, BcBook, BcChapter, BookCode, Chapters, Direction, NoteBook, NoteChapter, TwBook, TwEntry, Verse};
 use doc_model::tables;
+use doc_model::text::escape_text;
 use doc_model::tree::{path_name, path_stem, Tree};
 
 /// A found `ResourceLookupDto` plus the directory the shell cloned it into.
@@ -508,7 +509,7 @@ fn tn_verses_html(cx: &Ctx<'_>, chapter_dir: &str, resource: &str, lang: &str, b
             } else {
                 String::new()
             };
-            let formatted = format!("<h4{}>{} {}:{}</h4>\n{}", id, heading_name(cx, lang, book)?, chapter_num, verse_num, html);
+            let formatted = format!("<h4{}>{} {}:{}</h4>\n{}", id, escape_text(&heading_name(cx, lang, book)?), chapter_num, verse_num, html);
             verse_set(&mut verses, verse_ref, formatted);
             Ok(())
         })?;
@@ -588,7 +589,7 @@ fn tq_book(cx: &Ctx<'_>, dto: &Dto) -> Res<NoteBook> {
                 let html = cx.html(&md);
                 cx.note_refs(&html, lang, &dto.resource_type, Some(book));
                 let html = sub_heading(&html, "h1", "h5", cx.settings.compat);
-                let formatted = format!("<h4>{} {}:{}</h4>\n{}", heading_name(cx, lang, book)?, chapter_num, py_int(&verse_ref)?, html);
+                let formatted = format!("<h4>{} {}:{}</h4>\n{}", escape_text(&heading_name(cx, lang, book)?), chapter_num, py_int(&verse_ref)?, html);
                 verse_set(&mut verses, verse_ref, formatted);
                 // as built: the chapter entry is (re)assigned inside the verse loop, so a
                 // chapter directory without verse files produces no chapter at all

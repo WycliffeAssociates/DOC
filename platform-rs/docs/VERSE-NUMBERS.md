@@ -42,6 +42,15 @@ places as examples (`doc_jobs::findings_summary`). Kitchen will add its own lint
 
 Not built: a finding for a segment that Python's `as_built` shadows (it can only appear in a `python-parity` build, and the product prints both segments).
 
+## The English note in a right-to-left cell (flag `note_ltr_fence`, Passages, 2026-12-15)
+
+The bridge note of R2 (`Text of the bridge 5-6.`, English, on its own line in the Arabic column) is a short left-to-right sentence in a `w:bidi` paragraph. Word draws its full stop at the right
+end of the sentence, LibreOffice (which makes the PDF from the Word file; Passages and STET have no PDF or HTML path of their own) at the left of the line. With the flag (on in the product default,
+off in `as_built`) the Word writer writes such a note, and the quiet notes of a missing verse and of a passage with no text, with a left-to-right mark (U+200E) on each side
+(`doc_look::html::fence_ltr_note`, the one function; the marks the verse numbers and the title line use). It is decided by the **note's language**: a note that starts with a letter of a right-to-left
+script (an Arabic note in an Arabic cell) is the text as it was, and so is every note of a left-to-right column or document. The key of a document gets one more flag hash (`+note_ltr_fence` is in
+the difference from `as_built`), so a right-to-left or left-to-right product document is made again once. STET's note paragraph in a right-to-left cell is not bidi, so it needed nothing.
+
 ## Evidence
 
 * Goldens: `crates/doc-passages-handler/tests/golden/passages_verse_numbers.txt` and `crates/doc-stet-handler/tests/golden/stet_verse_numbers.txt`: the text of every cell for the cases C01 to C15 (C15 is a Passages

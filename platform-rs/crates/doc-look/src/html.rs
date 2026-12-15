@@ -208,6 +208,29 @@ pub fn fence_title_line(line: &str) -> String {
     }
 }
 
+/// A note whose words read left to right (the English "Text of the bridge 5-6." in an Arabic column) as the Word writer puts it on its own paragraph of a **right-to-left** cell: fenced
+/// with [`LTR_MARK`] on each side. A note that starts with a letter of a right-to-left script, or has no letter, is returned as it is (so an Arabic note in an Arabic cell is not touched:
+/// the decision is by the note's language, not by the column's direction).
+///
+/// Why: the full stop that ends the sentence is neutral, and a paragraph whose base direction is right to left gives a neutral at the end of the paragraph that direction. Word's own
+/// algorithm draws it at the right end of the English words anyway, but LibreOffice (which makes the PDF from the Word file) draws it at the left of the line. A left-to-right mark after
+/// the full stop makes it sit between two left-to-right characters, so every engine puts it at the end of the sentence; the mark before keeps the start of a note that begins with a
+/// digit or a neutral on the same side. The marks are the ones the verse numbers and the title line use (no isolates: not all Word versions read them). Idempotent.
+pub fn fence_ltr_note(text: &str) -> String {
+    if starts_with_rtl_letter(text) || !text.chars().any(char::is_alphabetic) {
+        return text.to_string();
+    }
+    let mut out = String::with_capacity(text.len() + 6);
+    if !text.starts_with(LTR_MARK) {
+        out.push(LTR_MARK);
+    }
+    out.push_str(text);
+    if !text.ends_with(LTR_MARK) {
+        out.push(LTR_MARK);
+    }
+    out
+}
+
 /// The class of the caller of a footnote or cross reference (`<sup class="doc-note-caller">`, in the text and at the head of its note) and of the reference at the head of a
 /// note (`<b class="doc-note-ref">1:2</b>`). Both are digits and punctuation, so in a right-to-left part they are fenced like a verse number ([`fence_verse_number`]).
 pub const NOTE_CALLER_CLASS: &str = "doc-note-caller";
@@ -424,4 +447,21 @@ pub fn pdf_document_sized(body: &str, book: &str, title1: &str, title2: &str, ye
         None => (std::borrow::Cow::Borrowed(body), None),
     };
     format!("<!doctype html>\n{html_open}<head><meta charset=\"utf-8\"><meta name=\"author\" content=\"DOC\"><title>{title}</title><style>{style}</style></head><body>{}{body}</body></html>\n", front_matter_preset(title1, title2, year, preset.as_deref()))
+}
+
+#[cfg(test)]
+mod ltr_note_tests {
+    use super::{fence_ltr_note, LTR_MARK};
+
+    #[test]
+    fn a_left_to_right_note_is_fenced_once_and_an_arabic_one_is_not_touched() {
+        let en = "Text of the bridge 5-6.";
+        let fenced = format!("{LTR_MARK}{en}{LTR_MARK}");
+        assert_eq!(fence_ltr_note(en), fenced);
+        assert_eq!(fence_ltr_note(&fenced), fenced, "idempotent");
+        assert_eq!(fence_ltr_note(" 3 not in this Bible."), format!("{LTR_MARK} 3 not in this Bible.{LTR_MARK}"));
+        for same in ["نص الآيات المدمجة 5-6.", "یادداشت 5.", "5-6.", ""] {
+            assert_eq!(fence_ltr_note(same), same);
+        }
+    }
 }

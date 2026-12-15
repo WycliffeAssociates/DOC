@@ -61,6 +61,8 @@ struct Layout {
     /// The language of the document's own words (header, footer), the first language's label set, when it is `ar`, `fa` or `ur`.
     label: Option<&'static LabelLang>,
     columns: [Col; 2],
+    /// Flag `note_ltr_fence` (the job's `compat`): a left-to-right note in a right-to-left cell is fenced with left-to-right marks ([`Layout::note_text`]).
+    fence_notes: bool,
 }
 
 impl Layout {
@@ -69,7 +71,7 @@ impl Layout {
             Some(c) if c.rtl => Col { rtl: true, lang: script::label_language(&c.lang) },
             _ => Col::default(),
         };
-        Layout { label: job.rtl.label.as_deref().and_then(script::label_language), columns: [col(0), col(1)] }
+        Layout { label: job.rtl.label.as_deref().and_then(script::label_language), columns: [col(0), col(1)], fence_notes: job.compat.iter().any(|f| f == "note_ltr_fence") }
     }
 
     fn column(&self, i: usize) -> Col {
@@ -82,6 +84,17 @@ impl Layout {
         p.bidi = col.rtl;
         p.lang = col.lang;
         p
+    }
+
+    /// The text of a note in `col`'s cell: with the flag `note_ltr_fence`, a note whose words read left to right in a right-to-left cell is fenced
+    /// ([`doc_wordtable::fence_ltr_note`], the one place Passages and STET share), so that LibreOffice's PDF ends the sentence with its full stop on the right as Word does. Any other
+    /// note (an Arabic one in an Arabic cell, any note in a left-to-right cell) and a document without the flag is the text as it was.
+    fn note_text(&self, col: Col, text: &str) -> String {
+        if self.fence_notes && col.rtl {
+            doc_wordtable::fence_ltr_note(text)
+        } else {
+            text.to_string()
+        }
     }
 
     /// A header or footer paragraph: right to left in a document whose label language is, so that the style's tab stops (centre and the right margin) are read from the
@@ -115,7 +128,8 @@ fn run_props(f: impl FnOnce(&mut RunProps)) -> RunProps {
 /// In a right-to-left column (`rtl`, the condition that sets the paragraph's `w:bidi`) a verse number is also itself right to left (`w:rtl` after the style) and fenced with a
 /// right-to-left mark on each side, as the Bible's Word body writes it: Word 2013 on Windows put the number on the wrong side of a Latin word that begins the verse when the run had
 /// neither. A left-to-right column's number is written as before.
-fn inlines(p: &JobParagraph, rtl: bool) -> Vec<Inline> {
+fn inlines(p: &JobParagraph, col: Col, lay: &Layout) -> Vec<Inline> {
+    let rtl = col.rtl;
     let mut out: Vec<Inline> = Vec::new();
     for r in &p.runs {
         match r {
@@ -134,7 +148,7 @@ fn inlines(p: &JobParagraph, rtl: bool) -> Vec<Inline> {
                 })));
             }
             Run::Text(t) => out.push(Inline::Text(t.clone(), RunProps::default())),
-            Run::Note(t) => out.push(Inline::Text(t.clone(), run_props(|p| {
+            Run::Note(t) => out.push(Inline::Text(lay.note_text(col, t), run_props(|p| {
                 p.color = Some(doc_wordtable::BRIDGE_NOTE_COLOR.to_string());
                 p.size_half_points = Some(doc_wordtable::BRIDGE_NOTE_HALF_POINTS);
             }))),
@@ -153,7 +167,7 @@ fn content_cell(c: &JobCell, width: u32, page_break_before: bool, lay: &Layout, 
         paras.push(no_text_paragraph(note, col, lay));
     }
     for p in &c.paragraphs {
-        paras.push(lay.content(col, Paragraph { inlines: inlines(p, col.rtl), ..Paragraph::default() }));
+        paras.push(lay.content(col, Paragraph { inlines: inlines(p, col, lay), ..Paragraph::default() }));
     }
     let last = paras.len() - 1;
     for (i, p) in paras.iter_mut().enumerate().skip(1) {
@@ -168,7 +182,7 @@ fn content_cell(c: &JobCell, width: u32, page_break_before: bool, lay: &Layout, 
 fn no_text_paragraph(text: &str, col: Col, lay: &Layout) -> Paragraph {
     let rtl_words = col.lang.is_some() && script::starts_rtl(text);
     let p = Paragraph {
-        inlines: vec![Inline::Text(text.to_string(), run_props(|p| {
+        inlines: vec![Inline::Text(if rtl_words { text.to_string() } else { lay.note_text(col, text) }, run_props(|p| {
             p.italic = !rtl_words;
             p.color = Some(doc_wordtable::BRIDGE_NOTE_COLOR.to_string());
             p.size_half_points = Some(doc_wordtable::BRIDGE_NOTE_HALF_POINTS);

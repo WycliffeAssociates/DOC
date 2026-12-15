@@ -13,7 +13,7 @@ pub mod stet;
 
 pub use model::*;
 /// A verse number fenced with a right-to-left mark on each side, as the Bible's Word writer does it (`doc-look`).
-pub use doc_look::html::{fence_ltr_parenthesized, fence_verse_number};
+pub use doc_look::html::{fence_ltr_note, fence_ltr_parenthesized, fence_verse_number};
 pub use doc_look::verse_number;
 
 /// The visible bridge note of STET and Passages ("Text of the bridge 19-20.") is quiet (round 12: bold and italic 9 pt was too heavy in a cell): upright, not bold, a

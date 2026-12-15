@@ -1,7 +1,7 @@
 // The Passages and STET UIs (frontend-passages, frontend-stet): the steps are gated on what the step needs (FP-1, FP-2), the settings page can be opened directly (FP-3), and the
 // document request does not poll for ever (FP-4). The wizard is driven for real on the stack's own data (English, an OT survey, Cebuano); only the task status is stubbed where the
 // test needs a job that never ends or ends with nothing.
-//   1. FP-1: Passages, language step: Next is off until a language is chosen; passages step: Next is off until there is a passage.
+//   1. FP-1: Passages, language step: Next is off until a language is chosen; passages step: Next stays on (DOC allows a document of no passages).
 //   2. FP-2/FP-3: the Passages and STET settings pages opened directly (a bookmark, a reload) answer 200 (the server does not need a window to build them), and Generate is off
 //      with nothing chosen (Passages used to POST an empty request and show the server's 422 as a failure).
 //   3. FP-4: a job that never ends: the page stops asking after its time limit and says it took too long; a job that says SUCCESS and names no document is not waited for; a person
@@ -66,7 +66,7 @@ const APPS: App[] = [
   { name: 'STET', request: '**/stet/documents_docx', status: '**/stet/task_status/**', toSettings: stetToSettings }
 ]
 
-test('FP-1: Passages: Next needs a language, and then a passage', async ({ page }) => {
+test('FP-1: Passages: Next needs a language', async ({ page }) => {
   test.setTimeout(300_000)
   await page.goto(`${UI}/passages/language`)
   await expect(page.getByText('English').first()).toBeVisible({ timeout: 90_000 })
@@ -76,7 +76,7 @@ test('FP-1: Passages: Next needs a language, and then a passage', async ({ page 
   await expect(next).toBeEnabled()
   await next.click()
   await page.waitForURL('**/passages/passages', { timeout: 60_000 })
-  await expect(next, 'a language and no passage: nothing to make').toBeDisabled()
+  await expect(next, 'a language chosen: the passages step may be passed with none (the document then has no passage section)').toBeEnabled()
   await page.getByLabel('Add OT Survey RG1 Passages').check({ timeout: 90_000 })
   await expect(page.locator('body')).toContainText('Genesis 1:1-2:3', { timeout: 120_000 })
   await expect(next).toBeEnabled()

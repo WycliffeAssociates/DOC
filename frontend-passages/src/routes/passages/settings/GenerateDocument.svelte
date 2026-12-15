@@ -280,7 +280,7 @@
     </div>
   {:else if (!generatingDocument && !$documentReadyStore) || $settingsUpdatedStore}
     <NoBibleWarning />
-    {#if $langCodesStore.length > 0 && allPassages.length > 0}
+    {#if $langCodesStore.length > 0}
       <div class="pb-4">
         <button
           class="blue-gradient w-1/2 rounded-md p-4 text-center"

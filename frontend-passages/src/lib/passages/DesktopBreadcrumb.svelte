@@ -103,7 +103,7 @@
   <!-- next button logic -->
   {#if langRegExp.test($page.url.pathname) && $langCodesStore.length > 0}
     <NextButton func={submitLanguage} />
-  {:else if passagesRegExp.test($page.url.pathname) && $passagesStore.length > 0}
+  {:else if passagesRegExp.test($page.url.pathname) && $passagesStore}
     <NextButton func={submitPassages} />
   {:else}
     <button

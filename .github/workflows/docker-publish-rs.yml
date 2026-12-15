@@ -1,6 +1,6 @@
 name: Docker (Rust platform)
 
-# Publishes the images of the Rust platform (platform-rs/docker-compose.yml) to Docker Hub and calls the deploy hook: the old docker-publish.yml's flow
+# Publishes the images of the Rust platform (docker-compose.yml) to Docker Hub and calls the deploy hook: the old docker-publish.yml's flow
 # (build, tag with the commit and the branch, push with the same two secrets, then call the hook of the develop host), for the Rust images.
 #
 # WHEN IT RUNS: on a push to the default branch (doc-dev.walink.org) and on a manual run. Nothing else: no pull_request trigger, no push trigger on
@@ -51,19 +51,19 @@ jobs:
           - name: core
             repo_var: REPO_CORE
             context: .
-            file: platform-rs/containers/core.Dockerfile
+            file: containers/core.Dockerfile
             frontend: false
           # the core image plus the PDF engines the worker runs itself: the `worker` stage of core.Dockerfile
           - name: worker
             repo_var: REPO_WORKER
             context: .
-            file: platform-rs/containers/core.Dockerfile
+            file: containers/core.Dockerfile
             target: worker
             frontend: false
           - name: gateway
             repo_var: REPO_GATEWAY
-            context: platform-rs/containers/gateway
-            file: platform-rs/containers/gateway/Dockerfile
+            context: containers/gateway
+            file: containers/gateway/Dockerfile
             frontend: false
           # DOC's own UI, from DOC's own frontend/Dockerfile
           - name: frontend
@@ -73,13 +73,13 @@ jobs:
             frontend: true
           - name: frontend-passages
             repo_var: REPO_FRONTEND_PASSAGES
-            context: platform-rs
-            file: platform-rs/frontend-passages/Dockerfile
+            context: .
+            file: frontend-passages/Dockerfile
             frontend: true
           - name: frontend-stet
             repo_var: REPO_FRONTEND_STET
-            context: platform-rs
-            file: platform-rs/frontend-stet/Dockerfile
+            context: .
+            file: frontend-stet/Dockerfile
             frontend: true
     steps:
       - uses: actions/checkout@v4
@@ -98,7 +98,7 @@ jobs:
 
       # The tags, and for the three frontends the version of the footer: the short commit and today's date in New York (MM-DD-YYYY), exactly as docker-publish.yml's
       # "Set version inside UI" step made them. The Dockerfiles turn the two build args into the runtime variables PUBLIC_DOC_VERSION / PUBLIC_DOC_BUILD_TIMESTAMP that the
-      # footer reads; platform-rs/docker-compose.yml passes no variable of that name to a container (it could only replace or delete the baked value), so these are what a page shows.
+      # footer reads; docker-compose.yml passes no variable of that name to a container (it could only replace or delete the baked value), so these are what a page shows.
       - name: Tags and build arguments
         id: meta
         env:

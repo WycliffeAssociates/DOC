@@ -1,0 +1,18 @@
+# Override on top of DOC's docker-compose.yml + docker-compose.frontend-test.yml for the BASELINE run of DOC's Playwright tests on DOC's own stack
+# (python-platform/, from ci/fetch-python-platform.sh; a path in this file is relative to python-platform/):
+#   IMAGE_TAG=local PLAYWRIGHT_SHARD=1/4 bash ci/py-compose.sh -f python-platform/docker-compose.frontend-test.yml -f ci/docker-compose.doc-ui-baseline.yml run --rm -T frontend-test-runner
+# Only doc_test_*.ts run (STET and Passages are out of scope in this phase) and a junit file is written next to the list output.
+services:
+  frontend-test-runner:
+    command:
+      - sh
+      - -c
+      - exec npx playwright test --shard="$$PLAYWRIGHT_SHARD" --reporter=list,junit doc_test
+    environment:
+      - PLAYWRIGHT_JUNIT_OUTPUT_NAME=/results/junit.xml
+    volumes:
+      - ../e2e-results:/results
+      # DOC's own backend normalises the Amharic book names ('2 ኛ ቆሮንቶስ', with a space) and DOC's own copy of doc_test_1.ts expects exactly that.
+      # frontend/tests/e2e/doc_test_1.ts on this branch expects the names as written (the Rust stack's rule), so this stack gets DOC's file
+      # (verbatim from doc-dev.walink.org) over it. Nothing is relaxed: the Rust stack still runs the as-written version.
+      - ../ci/doc_test_1.doc-baseline.ts:/app/tests/e2e/doc_test_1.ts:ro

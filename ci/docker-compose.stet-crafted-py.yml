@@ -1,0 +1,9 @@
+# STET L-C, the crafted phase, DOC's own stack: the same two crafted source files in DOC's STET directory (settings.STET_DIR = "stet", that is /app/stet).
+# Used through ci/py-compose.sh, after docker-compose.api-test.yml (python-platform/; a path in this file is relative to python-platform/).
+services:
+  api:
+    volumes:
+      - ../fixtures/stet-passages/stet_crafted:/app/stet:ro
+  worker:
+    volumes:
+      - ../fixtures/stet-passages/stet_crafted:/app/stet:ro

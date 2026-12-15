@@ -1,0 +1,28 @@
+# Override on top of DOC's own docker-compose.yml + docker-compose.api-test.yml for the BASELINE run (DOC's FastAPI + Celery stack: python-platform/, from
+# ci/fetch-python-platform.sh; its relative paths resolve there, so a path in this file is relative to python-platform/):
+#   IMAGE_TAG=local bash ci/py-compose.sh -f python-platform/docker-compose.api-test.yml -f ci/docker-compose.doc-baseline.yml run --rm -T test-runner
+# It changes only what the comparison needs: the tests run are tests/e2e/doc with the same marker expression and flags as DOC's CI, results go to
+# a junit file.
+services:
+  test-runner:
+    command:
+      - -vv
+      - --tb=short
+      - --log-cli-level=INFO
+      - -m
+      - not all and not randomized and not english_randomized
+      - -n
+      - ${PYTEST_WORKERS:-auto}
+      - --splits
+      - ${PYTEST_SPLITS:-1}
+      - --group
+      - ${PYTEST_GROUP:-1}
+      - --durations-path
+      - /app/tests/.test_durations
+      - --junitxml=/results/junit.xml
+      - -o
+      - junit_family=xunit2
+      - /app/tests/e2e/doc
+      - /app/tests/e2e/passages
+    volumes:
+      - ../e2e-results:/results

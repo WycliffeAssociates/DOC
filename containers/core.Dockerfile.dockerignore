@@ -1,0 +1,11 @@
+# Allowlist: only what the images need. The python/ directory (the CI-only docx oracle) is deliberately NOT listed: no DOC Python is ever copied into an image.
+*
+!Cargo.toml
+!Cargo.lock
+!crates
+!backend/templates
+!backend/stet/data
+!backend/passages/data
+!backend/requirements.txt
+crates/**/target
+**/*.log

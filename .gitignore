@@ -22,3 +22,10 @@ tests_output.log
 /dotnet/USFMParserApi/bin/
 /dotnet/USFMParserApi/obj/
 /scratch/
+# the Rust platform (was platform-rs/.gitignore): the kitchen checkout, build output and caches, scratch space
+_exp/
+target/
+.cache/
+scratch/
+# DOC's Python platform at a pinned commit, for the comparisons (bash ci/fetch-python-platform.sh)
+/python-platform/

@@ -16,6 +16,7 @@ on:
     branches:
       - exp/platform-rs
       - exp/platform-rs/**
+      - rs-default
   # weekly, Monday 04:17 UTC: only the Translation Words survey (a schedule runs the workflow file of the default branch)
   schedule:
     - cron: "17 4 * * 1"

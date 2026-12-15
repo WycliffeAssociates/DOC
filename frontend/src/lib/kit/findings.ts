@@ -1,7 +1,7 @@
 // The findings of a generated document: what DOC left out, repaired, substituted or thinks looks wrong, as the document's findings say it. DOC reads the file
 // `<key>.findings.json` next to the document on the file server; STET and Passages read the summary of the same file from their API (`GET /stet/findings/<key>`,
 // `GET /passages/findings/<key>`: one entry per code and language with a count and a few examples, never a line per verse). One implementation for the three apps (the
-// captain's rule: what the apps share is written once, in the kit): this file is the pure side (how the list is read, which code is about what the person gave and
+// product rule: what the apps share is written once, in the kit): this file is the pure side (how the list is read, which code is about what the person gave and
 // which about the Bible text or the source resources, how bad one is, which web catalog messages say it in plain words in the page language, docs/L10N.md "Findings").
 // Nothing here imports Svelte, a store, the environment or `fetch`, so a unit test can read all of it; `findingsLoad.ts` fetches.
 //
@@ -512,7 +512,7 @@ export const OTHER_MESSAGE = {
  * `compat_flags` is in every STET and Passages file (showing it would give every document a note); `resource_type_order_dependent` is about a Python set; the cross-chapter
  * pair, `bridge_text_under_member` and `verse_from_bridge` are said by the note in the cell itself; `verse_text_empty` and `verse_without_text` by the cell's own quiet line;
  * `source_row_suspect`, `style_id_not_found`, `table_of_contents_not_read`, the two `definition_style_read_as_*` and `column4_shapes` are information about how the file was read,
- * with nothing for the person to do; `range_text_overwritten` is raised only in the Python-parity setting; `resource_fell_back` (info: the product's first Bible resource for a language had no verse text for the books, so the next one was read) answers nothing the person asked, because STET and Passages offer no resource type to choose, so it is a line of the findings file only (captain, 2026-12-14; `docs/RESOURCE-FALLBACK.md`).
+ * with nothing for the person to do; `range_text_overwritten` is raised only in the Python-parity setting; `resource_fell_back` (info: the product's first Bible resource for a language had no verse text for the books, so the next one was read) answers nothing the person asked, because STET and Passages offer no resource type to choose, so it is a line of the findings file only (decision of 2026-12-14; `docs/RESOURCE-FALLBACK.md`).
  */
 export const HIDDEN_CODES: ReadonlySet<string> = new Set([
   'compat_flags',

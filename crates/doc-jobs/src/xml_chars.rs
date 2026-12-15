@@ -3,7 +3,7 @@
 //! The product reads each source file (a Translation Notes article, a USFM file, a Translation Words article) as text; a character outside XML 1.0's `Char` set (the C0 controls but
 //! tab, line feed and carriage return, U+FFFE, U+FFFF) is left out before the text is read any further, so every output (the Word file, the PDF, the web page) is made from the same text. The
 //! character is **left out**, not replaced: a control character has no glyph, and a replacement character would print a mark inside the translation. Nothing else of the text is changed. A
-//! Russian note had a form feed (U+000C) between two of its lines, which made a Luke document Word could not open (data/doc-rs-docx-illegal-xml-char/report.md).
+//! Russian note had a form feed (U+000C) between two of its lines, which made a Luke document Word could not open.
 //!
 //! The finding `xml_character_removed` (info, `origin` `source`, one per file) names the file and the characters, so the owner of the resource can fix it: `lang`, `resource`, `repo`, `file`,
 //! `count`, `characters` (`code_point`, `name`, `count`) and the sentence in `message` and `detail`.

@@ -1,4 +1,4 @@
-//! The words of the in-document note about a chapter whose source text has a problem a reader can see (task `doc-rs-findings-notes-doc`, captain, 2026-12-08).
+//! The words of the in-document note about a chapter whose source text has a problem a reader can see (decision of 2026-12-08).
 //!
 //! Five plain sentences, all DOC's own words (no Bible text, no resource content, nothing a source repository wrote): the general one ("This comes from the source
 //! resource, not from DOC. DOC printed the text as the resource has it.") and one per effect a reader sees: verses printed run together, a chapter printed without

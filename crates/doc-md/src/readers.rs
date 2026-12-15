@@ -52,7 +52,7 @@ pub struct ReadBooks {
 
 /// What the readers saw in the source text of one resource: references (`Rom 12:18`, `(Jude 1:8)`) that start with an
 /// English book name, abbreviation or USFM code, in a language that has its own name for that book. The source text is passed
-/// through exactly as written (captain: DOC localizes what it generates, not what the resource says); this is only the
+/// through exactly as written (the product owner: DOC localizes what it generates, not what the resource says); this is only the
 /// report the pipeline turns into the finding `english_book_name_in_source`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EnglishRefs {

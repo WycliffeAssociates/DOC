@@ -133,7 +133,7 @@ def document_xml(profile: Profile, title1: str, title2: str, title3: str, year: 
     body += [
         para("LicenseText", runs=inline_picture("rIdI1", 658368, 228600, "CC BY-SA")),
         para("Normal"),
-        # no table of contents (captain's item 11) and no page break that only placed it: the section break that ends the front matter follows
+        # no table of contents (the product owner's item 11) and no page break that only placed it: the section break that ends the front matter follows
         # the license block directly (and there is no "Page left intentionally blank" page)
         f'<w:p><w:pPr><w:pStyle w:val="BodyText"/>{sect(profile, True, "rIdH1", "rIdF1")}</w:pPr></w:p>',
         para("PlainHyperlink", " "),

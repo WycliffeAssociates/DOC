@@ -541,7 +541,7 @@ fn is_invisible(c: char) -> bool {
 }
 
 /// The invisible characters of the right-to-left drafts. A draft written in the Arabic script (its own name, `common_language_name`, has Arabic letters) writes no invisible
-/// character except the isolates U+2068 and U+2069 of decision G8, and Persian (`fa`) also the half-space, the zero width non-joiner U+200C (decision of the captain: Persian
+/// character except the isolates U+2068 and U+2069 of decision G8, and Persian (`fa`) also the half-space, the zero width non-joiner U+200C (product decision: Persian
 /// orthography writes it in verb prefixes, between a noun and its plural `ها` and in compounds, so the draft carries it; no other Arabic-script language does, and a stray one in
 /// Arabic or Urdu would be a mistake that draws nothing). The Indic drafts have their own joiners and `fr` its no-break spaces, so the rule is the Arabic script's, found by the
 /// name, and a new Arabic-script language comes under it without a change here.
@@ -717,7 +717,7 @@ fn hidden_codes() -> BTreeSet<String> {
     body.split('\'').enumerate().filter(|(i, _)| i % 2 == 1).map(|(_, c)| c.to_string()).collect()
 }
 
-/// `resource_fell_back` is a line of the findings file only (captain, 2026-12-14, `docs/RESOURCE-FALLBACK.md`): hidden on the page, so no page wording for it is in the table, the
+/// `resource_fell_back` is a line of the findings file only (decision of 2026-12-14, `docs/RESOURCE-FALLBACK.md`): hidden on the page, so no page wording for it is in the table, the
 /// English catalog or any draft (the page would never show it).
 #[test]
 fn the_resource_fell_back_finding_is_file_only_and_has_no_page_wording() {

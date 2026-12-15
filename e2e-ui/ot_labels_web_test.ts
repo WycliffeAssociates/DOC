@@ -1,4 +1,4 @@
-// The book names in the four "Add OT Survey" checkboxes of the Passages page (task doc-rs-ot-labels-e2e; the fix is change 6f391932, report data/doc-rs-ot-buttons-names-not-localized).
+// The book names in the four "Add OT Survey" checkboxes of the Passages page (the fix is change 6f391932, the report of that fix).
 //
 // The names come from the FIRST language chosen in step 1, not from the interface language: `AddOTComponent.svelte` reads `bookCodesAndNamesLang0`, the list the page itself fetched from
 // `GET /book_codes_for_lang_from_usfm_only/<lang0>`. The unit tests (`otSurveyNames.test.ts`) and the Rust route test (`doc-shell/tests/book_names.rs`) prove the pieces; this file runs the real
@@ -198,7 +198,7 @@ test.describe('the OT survey checkboxes name the books in the language chosen in
   })
 
   // ur: this records CURRENT behaviour, not a promise about Urdu. What CI returned (run 49448457457): a list of 27 books with English names only, so English labels. The rule today is: the language's own list, then kitchen's names, else English (no Urdu name source of its own exists,
-  // see data/doc-rs-ur-names-source). A change to that rule changes this test's logged values, not its assertion (the label equals what the page's list says).
+  // see the report on the Urdu book-name source). A change to that rule changes this test's logged values, not its assertion (the label equals what the page's list says).
   test('ur chosen, English interface: records the current rule (own list, then kitchen, else English)', async ({ page }) => {
     test.setTimeout(300_000)
     const seen = await openOtLabels(page, ['ur'])

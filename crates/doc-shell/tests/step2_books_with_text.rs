@@ -1,6 +1,6 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 //! DOC's wizard step 2 (the book list) without the books that have no text (`?with_text=true`), through the routes, with fake clones that hold real files. The book list is
-//! shared with Passages, STET and the Reviewer's Guide: a call without the flag is the list as it was. Task doc-rs-step2-hide-empty-books.
+//! shared with Passages, STET and the Reviewer's Guide: a call without the flag is the list as it was.
 
 mod support;
 

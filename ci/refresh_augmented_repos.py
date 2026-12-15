@@ -2,7 +2,7 @@
 
 DOC (`backend/doc/domain/resource_lookup.py`) adds six repositories by hand (`add_data_not_supplied_by_data_api`) and one language, `bg`, by a second query
 (`fetch_non_primary_source_data`). The Rust platform adds those six, and **one more of its own, `WA-Catalog/zh_cuv`** (`RUST_ONLY` below: a deliberate, Rust-only visibility
-addition, see `platform-rs/docs/AUGMENTED.md`). The Rust platform does not copy their metadata. This file holds:
+addition, see `docs/AUGMENTED.md`). The Rust platform does not copy their metadata. This file holds:
 
 * `wanted`: the short literal list of DOC's policy (`WANTED` below): which repository URLs DOC wants, the one resource type the API names differently
   (`en_tn_condensed` is `tn` in the API and `tn-condensed` in DOC), and which row also gives its language to the language lists (`bg_bpb`: `bg` has no Primary content).

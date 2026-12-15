@@ -312,7 +312,7 @@ impl JobdConfig {
             pdf_look: e.choice("DOC_PDF_LOOK", "docx", &["docx", "doc"]).to_string(),
             dump_parts: e.get("DOC_JOBD_DUMP_PARTS").is_some(),
             // the links of the notes of Translation Notes (a reference to another note, a Translation Words link in a note): working links where the target is in the
-            // document, plain text and a finding where it is not (captain, 2026-12-08); `false`: plain text everywhere. A deployment setting, no switch of the page
+            // document, plain text and a finding where it is not (decision of 2026-12-08); `false`: plain text everywhere. A deployment setting, no switch of the page
             xref_links: e.flag("DOC_XREF_LINKS", true),
             core,
             templates,
@@ -322,9 +322,9 @@ impl JobdConfig {
             pdf,
             // test hook: a fixed time (seconds since the epoch) for the "generated on" time and the copyright year; unset in production
             labeler: doc_l10n::Labeler::shipped(),
-            // the findings setting (captain, 2026-12-08): on by default for the demo; `off` writes no findings file and no note in any document
+            // the findings setting (decision of 2026-12-08): on by default for the demo; `off` writes no findings file and no note in any document
             findings: e.flag("DOC_FINDINGS", true),
-            // the footer's "Generated on" line at 8 pt (captain, 2026-12-12); `DOC_GENERATED_LINE_SMALL=false`: the 10 pt of as_built (Python-compatible, byte for byte)
+            // the footer's "Generated on" line at 8 pt (decision of 2026-12-12); `DOC_GENERATED_LINE_SMALL=false`: the 10 pt of as_built (Python-compatible, byte for byte)
             generated_small: e.flag("DOC_GENERATED_LINE_SMALL", true),
             clock: match e.get("DOC_JOBD_FIXED_CLOCK_UNIX").map(str::parse::<u64>) {
                 Some(Ok(secs)) => crate::clock::Clock::fixed(secs),
@@ -443,7 +443,7 @@ mod findings_setting_tests {
     }
 }
 
-/// The settings DOC's Python deployment already supplies as environment variables, read the way the Python read them (task `doc-rs-env-vars-fixes`).
+/// The settings DOC's Python deployment already supplies as environment variables, read the way the Python read them.
 #[cfg(test)]
 mod python_deployment_names_tests {
     use super::{smtp_login, JobdConfig};

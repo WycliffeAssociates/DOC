@@ -248,7 +248,7 @@ fn the_catalog_has_one_message_per_id_even_in_the_raw_file() {
 
 #[test]
 fn the_12_stet_languages_strings_are_approved_and_readable() {
-    // captain, 2026-12-04: header, footer and column titles approved (DLR's Word files); the rest was a draft then, and is approved only as the files say (`ci/approve_labels.py`)
+    // decision of 2026-12-04: header, footer and column titles approved (DLR's Word files); the rest was a draft then, and is approved only as the files say (`ci/approve_labels.py`)
     let ids = ["stet_header", "stet_footer", "stet_column_source_reference", "stet_column_target_reference", "stet_column_status", "stet_column_ok"];
     let langs = ["bg", "ceb", "es-419", "fr", "gu", "id", "pt-br", "ru", "sw", "tl", "tpi", "vi"];
     for lang in langs {

@@ -1,5 +1,5 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
-//! The notes inside a Passages column are written in the language of that column (flag `note_language_in_context`, captain 2026-12-12): the bridge note, the quiet note of a missing verse,
+//! The notes inside a Passages column are written in the language of that column (flag `note_language_in_context`, decision of 2026-12-12): the bridge note, the quiet note of a missing verse,
 //! the line of a passage with no text, the notice for a language with no verse text. The order is the column's own language, its parent, its approved gateway, the first language, English;
 //! approved text always, a machine draft only under the approval switch `draft`; the document's own words (title, header, footer) stay in the first language's labels. With the flag off
 //! every note is as it was.

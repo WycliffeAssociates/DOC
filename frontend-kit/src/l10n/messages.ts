@@ -79,7 +79,7 @@ export function directionOf(tag: string): 'ltr' | 'rtl' {
 }
 
 /**
- * The browser's tags that name a language by another code than ours (captain, gateway-language round): the browser says `fil`, `ar`, `pt` and `zh-CN`, our codes are `tl`,
+ * The browser's tags that name a language by another code than ours (the product owner, gateway-language round): the browser says `fil`, `ar`, `pt` and `zh-CN`, our codes are `tl`,
  * `arb`, `pt-br` and `zh`. Keys are lower case; a regional tag (`ar-EG`, `pt-PT`) is looked up by its full tag and then by its language. **No Traditional Chinese:** `zh-TW`,
  * `zh-HK`, `zh-MO` and any `zh-Hant` are not answered by `zh` (the API has Simplified only), see `isTraditionalChinese`. `es-ES` and `es-MX` need no entry here: any
  * offered tag of the same language answers them (`es-419`).

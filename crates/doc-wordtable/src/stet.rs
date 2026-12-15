@@ -1,5 +1,5 @@
 //! The STET document: the writer for what DOC's Python makes with python-docx (`stet/domain/document_generator.py`, `stet/utils/docx_utils.py`), in **DOC's look**
-//! (the captain's call, round 9, after the Word check of the python-docx look: STET looks like the Passages document and like DOC; `Look::Doc` of `doc-look`, A4, the
+//! (the product call, round 9, after the Word check of the python-docx look: STET looks like the Passages document and like DOC; `Look::Doc` of `doc-look`, A4, the
 //! same `Header`, `Footer` and styles). Its model differs from [`crate::Document`] (Passages): a body of headings, definition paragraphs and many `Table Grid` tables, a
 //! header row that repeats, `cantSplit` text rows with a checkbox cell, runs with bold and italic, a header, a footer, a section break and a closing page of ruled lines (a
 //! right tab stop with a line leader).

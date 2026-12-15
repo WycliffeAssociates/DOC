@@ -1,6 +1,6 @@
 //! The Passages document: a [`PassagesDocJob`] mapped to a `doc_wordtable::Document` and written. Pure: no I/O, no clock (the footer text is in the job).
 //!
-//! **Look: DOC's** (`doc_wordtable::Look::Doc`, the styles table and page of `doc-look` that DOC's own writer reads; the captain's call after the stage 3
+//! **Look: DOC's** (`doc_wordtable::Look::Doc`, the styles table and page of `doc-look` that DOC's own writer reads; the product call after the stage 3
 //! Word check): body font and size, the heading, header, footer and `VerseNumber` styles, the page (A4, 1 inch margins) and the document defaults come from
 //! it. What stays Passages' own, as before: a borderless fixed-layout table (the columns share the page's usable width in the proportions of the planner's
 //! widths), one empty paragraph at the top of every cell, then the reference line (character style `AvailableReference`, or `UnavailableReference`: italic,
@@ -8,7 +8,7 @@
 //! one it says must start a page gets `pageBreakBefore` on the first paragraph of every cell; the header is a `Passages: lang0/lang1` line under a blank
 //! one, the footer a centred page number and, at the right tab stop, the "Generated on" time (10 pt); header and footer carry no colour of their own (DOC's text
 //! colour, as DOC's own header and footer: no grey chrome). DOC's own paragraph rules (its styles for body
-//! paragraphs, its interleaving) are not applied to the table (captain's Q7): cell paragraphs are `Normal`.
+//! paragraphs, its interleaving) are not applied to the table (the product owner's Q7): cell paragraphs are `Normal`.
 
 use doc_passages::{JobCell, JobParagraph, JobRow, PassagesDocJob, RtlColumn, RtlLayout, Run};
 use doc_wordtable::script::{self, LabelLang};
@@ -209,7 +209,7 @@ fn row(r: &JobRow, widths: &[u32], lay: &Layout) -> Row {
 
 /// The notice above the table for a language with no verse text: the bridge note's quiet look (9 pt, grey) in italic, one paragraph each (as the STET document's). The
 /// notice is in the language's own label set: when that is Arabic, Persian or Urdu the paragraph is right to left and upright (Arabic script has no italic: decision of
-/// the captain, the plan `doc-rs-rtl-zh-plan`).
+/// the product owner).
 fn notice_paragraph(text: &str, code: &str) -> Paragraph {
     let lang = script::label_language(code);
     let rtl = lang.is_some() && script::starts_rtl(text);

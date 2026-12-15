@@ -1,4 +1,4 @@
-//! doc-scheme: versification for DOC, STET and Passages, on kitchen's `canon` (the captain's decision of 2026-12-11: one shared engine for the three apps).
+//! doc-scheme: versification for DOC, STET and Passages, on kitchen's `canon` (the product decision of 2026-12-11: one shared engine for the three apps).
 //!
 //! **This crate is the only place that names a kitchen versification type** (`canon::Scheme`, `Verse`, `Mapped`, `Paired`, `Inventory`, `Sniff`). What it gives the rest of the
 //! platform is DOC's own plain data:

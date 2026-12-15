@@ -31,7 +31,7 @@ pub struct Compat {
     /// As built the last verse comes from DOC's English table `BOOK_CHAPTER_VERSES`, which is neither `eng` (Revelation 12 has 17 verses in it, 18 in `eng` and in every real Bible) nor
     /// `ulb` (Acts 19 has 41 and 2 Corinthians 13 has 14 in it, 40 and 13 in the English ULB), and is the same for every Bible.
     pub scheme_counts: bool,
-    /// D1, D7 (captain 2026-12-12): a verse's number is the label **as the source wrote it** (`4a`, `7The`, `05`, `8,9`), the whole designator, and the text starts after it. As built the
+    /// D1, D7 (decision of 2026-12-12): a verse's number is the label **as the source wrote it** (`4a`, `7The`, `05`, `8,9`), the whole designator, and the text starts after it. As built the
     /// label is the leading number or range and the rest (a segment letter, the first word of a verse written without a space, a list's tail) is moved into the text: `[`VerseText::label`]`.
     pub label_as_written: bool,
     /// D6: a reference to `4` finds every verse the source writes with that number (`4a` and `4b`), each printed with its own label. As built the later one shadows the earlier.

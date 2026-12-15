@@ -126,7 +126,7 @@ fn the_run_properties_keep_the_schemas_order_and_the_notice_has_the_complex_scri
     assert!(positions.windows(2).all(|w| w[0] < w[1]), "{positions:?} {notice}");
 }
 
-/// Upright verse notice (decision of the captain after seeing the italic Arabic of the PDF): in a document whose label language is right to left the notice's runs have no `w:i` and
+/// Upright verse notice (product decision after seeing the italic Arabic of the PDF): in a document whose label language is right to left the notice's runs have no `w:i` and
 /// no `w:iCs` (Arabic script has no italic; Word would shear the letters), but keep the grey, the 9 pt size and the complex-script size twin, in the schema's order; with no label
 /// language, or one that is left to right, the notice is italic as always.
 #[test]
@@ -175,7 +175,7 @@ fn the_half_space_of_persian_stays_inside_one_run_of_the_word_it_is_in() {
     }
 }
 
-/// Header and page-box sides (decision of the captain: a right-to-left document mirrors them, as the PDF does): the running header's three fields are the book, the resource and
+/// Header and page-box sides (product decision: a right-to-left document mirrors them, as the PDF does): the running header's three fields are the book, the resource and
 /// the chapter from the left in a left-to-right document and the chapter, the resource and the book in a right-to-left one (the same physical tab stops, the paragraph is not
 /// `w:bidi`), and the footer's logo is anchored at the right end of the column, as far outside the margin as the left-to-right one is at the left. Left-to-right documents are
 /// byte for byte what they were (the first test of this file, and the goldens).

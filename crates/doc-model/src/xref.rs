@@ -1,4 +1,4 @@
-//! What a dead cross-reference link is counted as (captain, 2026-12-08): a Translation Notes reference to another note and a Translation Words link in a note are
+//! What a dead cross-reference link is counted as (decision of 2026-12-08): a Translation Notes reference to another note and a Translation Words link in a note are
 //! links only when their target is in the document; the others are plain text and are reported as `xref_dead_in_output`, one finding per language and resource
 //! type of the target (`tn`, `tw`) with the count and a few samples, never one per link. The readers count the references they could not make a link of
 //! (the note is not in the repository, its book is not requested); the interleaver counts the links whose target the finished document lacks.

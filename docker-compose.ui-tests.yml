@@ -1,4 +1,4 @@
-# DOC's own Playwright frontend tests (frontend/tests/e2e) against this stack, one command (item 6 of the captain's second round):
+# DOC's own Playwright frontend tests (frontend/tests/e2e) against this stack, one command (item 6 of the product owner's second round):
 #
 #   docker compose -f docker-compose.yml -f docker-compose.ui-tests.yml --profile ui up -d --build      # the stack (once)
 #   docker compose -f docker-compose.yml -f docker-compose.ui-tests.yml --profile ui run --rm ui-tests  # all of DOC's UI tests

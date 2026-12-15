@@ -1,13 +1,13 @@
 //! The compatibility flags of STET: the platform's `as_built`/`fixed` pattern (`doc_contract::Mode`), one boolean per register entry, a flag named for the
-//! **fixed** behaviour it switches on. **The product runs [`Compat::product`]** (the captain's call: STET never drops, glues together or inserts source text, so
-//! the six text flags are on, the bridge text and the bullet styles stay on, and, since the captain's call of 2026-12-10, the four reading flags
+//! **fixed** behaviour it switches on. **The product runs [`Compat::product`]** (the product call: STET never drops, glues together or inserts source text, so
+//! the six text flags are on, the bridge text and the bullet styles stay on, and, since the product call of 2026-12-10, the four reading flags
 //! (`badge_counts_references`, `localize_any_tail`, `skip_suspect_rows`, `heading_separator`) are on too). `Compat::as_built()` reproduces
 //! DOC's Python exactly and exists **only** in a build with the Cargo feature `python-parity` (the comparison with Python in CI and the tests; no product build has it,
-//! captain 2026-12-08), as does [`Compat::parity`], Python plus the two earlier decisions (bridge text, bullet styles). A product build refuses `DOC_STET_MODE=as_built`
+//! decision of 2026-12-08), as does [`Compat::parity`], Python plus the two earlier decisions (bridge text, bullet styles). A product build refuses `DOC_STET_MODE=as_built`
 //! and a `-flag` in `DOC_STET_COMPAT` (switching a correction off is Python's behaviour); `fixed()` switches every repair on; flags may be switched on by a list
 //! (`DOC_STET_COMPAT`). The set of flags Python has (`baseline`) stays, private, as the reference the cache key and the findings describe a set against.
 //!
-//! The flag the captain asked to *see* before deciding was [`Compat::bullet_styles`] (a definition paragraph whose style name contains "Bullet" is a list item): he saw
+//! The flag the product owner asked to *see* before deciding was [`Compat::bullet_styles`] (a definition paragraph whose style name contains "Bullet" is a list item): he saw
 //! the off and on samples for Gujarati and Indonesian (round 9) and found ON clearly better, so the default set has it on; it stays switchable (`-bullet_styles`).
 
 use doc_contract::Mode;
@@ -27,7 +27,7 @@ pub struct Compat {
     /// name is the language's (as built only `(*)` and `(**)` after a single `chapter:verse`, so any other reference keeps the source language's book name). Any other
     /// tail is not a marker: that reference keeps the source's name, as before.
     pub localize_any_tail: bool,
-    /// S6, the captain's switch: a definition paragraph whose style name contains "Bullet" (`STET Definition Bullet`, `List Bullet`) is a list item. As built
+    /// S6, the product owner's switch: a definition paragraph whose style name contains "Bullet" (`STET Definition Bullet`, `List Bullet`) is a list item. As built
     /// only the style `List Paragraph` is, and every other style, "...Bullet" ones included, is read as a plain line.
     pub bullet_styles: bool,
     /// S7: a completely empty row is not an entry (skipped, an `info` finding with its row); a probable header row (the first row of a table with no reference in it)
@@ -43,7 +43,7 @@ pub struct Compat {
     pub tight_word_markup: bool,
     /// A note leaves no gap in the text (as built `Pai .`). A source transform (verse layer).
     pub tight_notes: bool,
-    /// D5 (captain 2026-12-12): every verse of a cell is printed with its number, a superscript run of DOC's `VerseNumber` style, in both columns, a cell of one verse included (as built the cell
+    /// D5 (decision of 2026-12-12): every verse of a cell is printed with its number, a superscript run of DOC's `VerseNumber` style, in both columns, a cell of one verse included (as built the cell
     /// is flat text with no number).
     pub verse_numbers_shown: bool,
     /// D1, D7, D9: the number is the found verse's own label as the source wrote it (`4a`, `7The`, `05`), the whole designator, and the text starts after it (as built the rest of the designator is the
@@ -56,12 +56,12 @@ pub struct Compat {
     pub bridge_printed_once: bool,
     /// D4: a verse the other column prints and this Bible does not have shows its number and a quiet note in the label language (`3 not in this Bible`); as built nothing marks the gap.
     pub missing_verse_note: bool,
-    /// Captain, 2026-12-12: a note that sits inside one language's column is written in the language of that column: the notes of the source column (the bridge note, the quiet note of a missing
+    /// Decision of 2026-12-12: a note that sits inside one language's column is written in the language of that column: the notes of the source column (the bridge note, the quiet note of a missing
     /// verse, the line of a cell with no text) in the source language, those of the target column in the target language, and the notice for a language with no verse text in the language it
     /// names; the order is the column's own language, its parent, its approved related gateway, the first language (the source), English (`doc_l10n::Labeler::note_words`). As built every note is
     /// in the source language's words. The header, footer and column titles stay in the source language either way.
     pub note_language_in_context: bool,
-    /// Captain, 2026-12-12: the words to bold in the fourth column may be written one term to a paragraph (`doc_wordread::terms_per_line`): each line is one term as written, so a term may contain a
+    /// Decision of 2026-12-12: the words to bold in the fourth column may be written one term to a paragraph (`doc_wordread::terms_per_line`): each line is one term as written, so a term may contain a
     /// comma (`God, and Father`), and the terms are tried longest first. As built (Python) the paragraphs are joined and split on commas only, so such a cell bolds nothing. A list in one
     /// paragraph, a list wrapped over lines that end with a comma and a line with several commas are read as before, so every bundled word list has the terms it always had.
     pub bold_terms_per_line: bool,
@@ -134,9 +134,9 @@ impl Compat {
     pub const fn as_built() -> Compat {
         Compat::baseline()
     }
-    /// DOC's Python plus **two decisions of the captain** (the oracle sets of the tests; feature `python-parity`): the text of a bridge under every member verse
+    /// DOC's Python plus **two decisions of the product owner** (the oracle sets of the tests; feature `python-parity`): the text of a bridge under every member verse
     /// ([`Compat::bridge_aware_lookup`], round 8) and the bullet styles ([`Compat::bullet_styles`], round 9). Every other register entry stays as built.
-    /// Before the captain's call on the text flags this was what STET ran with; now it is only the comparison set of the tests (`-bridge_aware_lookup,-bullet_styles`
+    /// Before the product call on the text flags this was what STET ran with; now it is only the comparison set of the tests (`-bridge_aware_lookup,-bullet_styles`
     /// on it is `as_built()`).
     #[cfg(feature = "python-parity")]
     pub const fn parity() -> Compat {
@@ -145,9 +145,9 @@ impl Compat {
         c.bullet_styles = true;
         c
     }
-    /// The set STET runs with when nothing says otherwise (**the captain's call**: no source text dropped, glued together or inserted): [`Compat::parity`] plus the
+    /// The set STET runs with when nothing says otherwise (**the product call**: no source text dropped, glued together or inserted): [`Compat::parity`] plus the
     /// six text-affecting flags `accumulate_verses`, `spaced_flat_text`, `headings_apart`, `tight_word_markup`, `tight_notes` and `lenient_verse_grammar`.
-    /// The four reading flags (`badge_counts_references`, `heading_separator`, `localize_any_tail`, `skip_suspect_rows`) are on too (the captain, 2026-12-10).
+    /// The four reading flags (`badge_counts_references`, `heading_separator`, `localize_any_tail`, `skip_suspect_rows`) are on too (decision of 2026-12-10).
     pub const fn product() -> Compat {
         let mut c = Compat::baseline();
         c.bridge_aware_lookup = true;
@@ -265,7 +265,7 @@ impl Compat {
         Ok(self)
     }
 
-    /// `DOC_STET_MODE` (unset: [`Compat::product`], the captain's set; `fixed`: every repair; `as_built`, Python exactly, only in a `python-parity` build) and `DOC_STET_COMPAT` (the
+    /// `DOC_STET_MODE` (unset: [`Compat::product`], the product owner's set; `fixed`: every repair; `as_built`, Python exactly, only in a `python-parity` build) and `DOC_STET_COMPAT` (the
     /// individual flags on top of it; a `-flag` only in a `python-parity` build).
     pub fn from_env() -> Result<Compat, CompatError> {
         Compat::from_values(std::env::var("DOC_STET_MODE").ok().as_deref(), std::env::var("DOC_STET_COMPAT").ok().as_deref())
@@ -349,13 +349,13 @@ mod tests {
         assert_eq!(Compat::from_values(Some("as_built"), Some("  ")), Ok(Compat::as_built()), "an empty list is no override");
         assert_eq!(Compat::default(), Compat::product());
         assert_eq!(Compat::parity().on(), vec!["bridge_aware_lookup", "bullet_styles"]);
-        assert!(Compat::product().bullet_styles, "the bullet styles flag stays on (the captain's call, round 9)");
+        assert!(Compat::product().bullet_styles, "the bullet styles flag stays on (the product call, round 9)");
         assert_eq!(Compat::from_values(Some(""), Some("-bullet_styles")).map(|c| c.bullet_styles), Ok(false), "the bullet flag stays switchable");
         assert_eq!(Compat::from_values(Some("loose"), None), Err(CompatError::UnknownMode("loose".into())));
         assert!(Compat::fixed().verse().bridge_aware_lookup && Compat::fixed().verse().spaced_flat_text && !Compat::fixed().verse().middle_chapters);
     }
 
-    /// The product default has all twelve flags on: the six text flags, the two earlier decisions and the four reading flags (S2, S5, S7, S21; the captain, 2026-12-10).
+    /// The product default has all twelve flags on: the six text flags, the two earlier decisions and the four reading flags (S2, S5, S7, S21; decision of 2026-12-10).
     #[test]
     fn the_product_default_has_every_flag_on_one_by_one() {
         let c = Compat::from_values(None, None).unwrap();

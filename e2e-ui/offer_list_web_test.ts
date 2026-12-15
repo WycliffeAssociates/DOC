@@ -1,4 +1,4 @@
-// DOC's resource-type step offers only what has text for the chosen books (task doc-rs-offer-list-book-aware; platform-rs/docs/COMPARISON.md, "The offer list by the chosen books").
+// DOC's resource-type step offers only what has text for the chosen books (docs/COMPARISON.md, "The offer list by the chosen books").
 //
 // The wizard's step 3 (`frontend/src/routes/resource_types`) asks `GET /resource_types/<lang>/<books chosen in step 2>?for_books=true`, and shows exactly what the answer lists: a
 // resource type the server leaves out (it is empty for the chosen language and books) is not on the page, so nobody is offered an empty resource. The server's side of the rule (which

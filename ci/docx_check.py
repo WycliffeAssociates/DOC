@@ -1,4 +1,4 @@
-"""Checks on a finished docx, from its XML alone (no Word needed): the four things the captain asked to look at in Word.
+"""Checks on a finished docx, from its XML alone (no Word needed): the four things the product owner asked to look at in Word.
 
     python ci/docx_check.py FILE.docx [--json]
 
@@ -8,7 +8,7 @@ Checks (each returns a list of problems; empty means it passed):
   headers       every body page's running header is three fields: the full book name (left), the current resource (center) and the chapter (right).
                 The center is static text and is exactly the resource of the page's section: the last Heading 1 of the titles that open the section
                 (a book-name title directly followed by the resource title is not a resource; an empty center before the first Heading 1), so a
-                resource is never reported on pages before its own title and the center is never the book name (item 9; the captain's running
+                resource is never reported on pages before its own title and the center is never the book name (item 9; the product owner's running
                 header of `proposed doc format.docx`)
   links         every w:hyperlink has somewhere to go (a bookmark of that name, or an external relationship), and the document has some (item 10)
 

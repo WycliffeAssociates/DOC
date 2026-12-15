@@ -10,7 +10,7 @@ publish = false
 # it must build on a fresh clone with only a Rust toolchain. Were it a member of the main workspace (../../Cargo.toml), cargo
 # would resolve the whole workspace first, including the path dependencies on the gitignored `_exp/kitchen` checkout that only
 # the Docker build and scripts/fetch-kitchen.sh create, and fail before compiling a line. It has its own Cargo.lock and target/.
-# Build it with `cargo run --release --manifest-path crates/doc-e2e/Cargo.toml -- ...` (or `cargo e2e ...`) from platform-rs/,
+# Build it with `cargo run --release --manifest-path crates/doc-e2e/Cargo.toml -- ...` (or `cargo e2e ...`) from the repository root,
 # or `cargo run --release -- ...` from this directory.
 [workspace]
 

@@ -5,7 +5,7 @@
 //! a language-wide list of names that the SHELL provides (`book_codes_for_lang_from_usfm_only`
 //! clones and parses repositories in DOC, so it is an input here).
 //!
-//! Policy (captain, 2026-11-24/25): names are used as the resource provides them
+//! Policy (decision of 2026-11-24/25): names are used as the resource provides them
 //! (keep-as-written); kitchen is the fallback and findings are returned. This module
 //! reproduces the as-built replacement and returns a [`NameFinding`] for every decision
 //! a content team would want to see; the kitchen fallback lives behind the adapter crate.

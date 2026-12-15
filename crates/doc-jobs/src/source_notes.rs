@@ -1,4 +1,4 @@
-//! The in-document notes about the chapters whose source text has a problem a reader of the document can see (task `doc-rs-findings-notes-doc`, captain, 2026-12-08).
+//! The in-document notes about the chapters whose source text has a problem a reader of the document can see (decision of 2026-12-08).
 //!
 //! The findings of the source text (`doc_usfm::source_findings`, one record per resource, book and code in `<key>.findings.json`) say what is wrong with it. Four of those
 //! effects are visible to a reader, and only those get a note in the document, at the start of each chapter they touch:
@@ -7,7 +7,7 @@
 //! 2. a chapter without verse numbers: `chapter-without-verse-markers`, `verse-number-bare`;
 //! 3. verses missing, repeated or out of order: `verse-duplicate`, `verse-out-of-order`, `verse-without-designator`, `chapter-duplicate`, `chapter-out-of-order`, `chapter-gap`;
 //! 4. a note that was not closed: `unclosed-note`. Footnotes and cross references print in Bible documents, and the parser ends the note at the next verse or chapter marker, so the text of the
-//!    same verse after the missing `\f*` is printed in the note and not in the verse (task `doc-rs-unclosed-note-chapter-note`, captain, 2026-12-08).
+//!    same verse after the missing `\f*` is printed in the note and not in the verse (decision of 2026-12-08).
 //!
 //! Every other finding (cosmetic ones: stray markers, HTML in the text, merge-conflict lines, a malformed designator) stays in the findings file and gets no note.
 //! A chapter gets **one** note however many findings touch it: the general sentence, then one sentence per effect in the order above (up to four) ([`SourceNoteWords::note`]).

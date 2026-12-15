@@ -1,5 +1,5 @@
-//! Request limits and the path-validation defaults the captain approved: language codes are 1 to 35 letters,
-//! digits and hyphens; a request names at most `DEFAULT_MAX_RESOURCES` (800) resources (a resource is one language, one book and one resource type; the captain's decision, from the largest request the wizard can build, see the report of 2026-12-02; DOC itself has no limit; `DOC_JOBD_MAX_RESOURCES` overrides); the body has a
+//! Request limits and the path-validation defaults the product owner approved: language codes are 1 to 35 letters,
+//! digits and hyphens; a request names at most `DEFAULT_MAX_RESOURCES` (800) resources (a resource is one language, one book and one resource type; the product decision, from the largest request the wizard can build, see the report of 2026-12-02; DOC itself has no limit; `DOC_JOBD_MAX_RESOURCES` overrides); the body has a
 //! size limit; the disk must have room. Violations are returned in FastAPI's 422 `detail` shape.
 
 use serde_json::{json, Value};

@@ -1,4 +1,4 @@
-// The words of the web pages in another language (stage 4 of the localization plan, platform-rs/docs/L10N.md), through the real stack: the Passages and the STET
+// The words of the web pages in another language (stage 4 of the localization plan, docs/L10N.md), through the real stack: the Passages and the STET
 // pages, DOC's own pages (language selection, books, resources, review: slice 4b), the picker, the catalog route and the approval switch.
 //
 // One file for both settings of the switch. The stack says which one it runs (GET /l10n/web/languages), the job says which one it expects (EXPECT_APPROVAL=required|draft),

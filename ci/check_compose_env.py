@@ -1,4 +1,4 @@
-"""Check that docker-compose.yml passes on every variable the RUNBOOK's devops table promises (task doc-rs-env-vars-fixes).
+"""Check that docker-compose.yml passes on every variable the RUNBOOK's devops table promises.
 
     python3 ci/check_compose_env.py [--runbook docs/RUNBOOK.md] [--compose docker-compose.yml]
     python3 ci/check_compose_env.py --self-test

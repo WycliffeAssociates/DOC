@@ -14,7 +14,7 @@ polls `GET /passages/task_status/{id}`, fetches the finished document from each 
 * the 422 envelope of a malformed request (the status and the `status_code` field; the message wording is not compared).
 
 Two ways to run it. The default compares **Python's text**: the Rust stack is started with `DOC_PASSAGES_MODE=as_built` (and the bridge flag off), because the product's default is
-the corrected text set (the captain's call: no source text dropped, reordered, glued together or inserted) and every difference not in the lists above must fail. With
+the corrected text set (the product call: no source text dropped, reordered, glued together or inserted) and every difference not in the lists above must fail. With
 `--product-default` the Rust stack runs with the product's default and the differences of the corrected flags are **named allowances** (`ci/text_allowances.py`, each with its
 reason and its count of cells; the verse list's numeric order is `verse-list-numeric-order`, counted in lists): anything else still fails.
 
@@ -50,7 +50,7 @@ EXPECTED_DIFFERENT = {
         "SUCCESS",
         "FAILURE",
         "one reference for language 1 against two for language 0: Python asserts equal lengths and fails (as built); the Rust job pairs the passages by the identity "
-        "of the reference (register P1, the captain's decision for both modes) and makes the document",
+        "of the reference (register P1, the product decision for both modes) and makes the document",
     ),
 }
 

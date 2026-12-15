@@ -1,7 +1,7 @@
 //! The passage builder (`passages/domain/document_generator.py:67-237`, `passages/domain/parser.py:13-127`): the resource type decision, the verse
 //! text of every reference, the localized reference line and the pairing of the two languages.
 //!
-//! **What differs from DOC's Python, on purpose (captain's calls):** the two languages' passages are paired **by the identity of the reference**, never by
+//! **What differs from DOC's Python, on purpose (the product owner's calls):** the two languages' passages are paired **by the identity of the reference**, never by
 //! position (Python's `zip` after an equal-length `assert`), so lists of unequal length or in another order cannot drop or misalign a passage; and a verse
 //! a resource writes inside a bridge (`19-20`) is shown, with a note, under every member verse (Python prints nothing for it). Everything Python is silent
 //! about (a reference no resource has, a verse without text, a reference of neither language) is a [`Finding`] in both modes.

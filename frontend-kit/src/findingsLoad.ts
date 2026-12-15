@@ -1,5 +1,5 @@
 // The fetch of a findings list, one implementation for the three apps (DOC reads `<file server>/<key>.findings.json`, STET and Passages the summary their API serves for
-// the same file: `findings.ts` reads either). The second file of the kit that may call `fetch` (after `noBible.ts`; the fence script names both): the captain asked for one
+// the same file: `findings.ts` reads either). The second file of the kit that may call `fetch` (after `noBible.ts`; the fence script names both): the product owner asked for one
 // helper, and the reading rules stay pure in `findings.ts`. Imports only `svelte/store` and `findings.ts`.
 import { writable } from 'svelte/store'
 import type { Readable } from 'svelte/store'

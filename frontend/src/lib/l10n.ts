@@ -1,5 +1,5 @@
 // The words of DOC's own pages: the English of the `common` and `doc` areas of the platform's web catalog (crates/doc-l10n/catalog/web, copied to `$catalog`), and the
-// language machinery of the kit (`$kit`, a copy of platform-rs/frontend-kit). English is what the page is built with, so every page reads the same without a network
+// language machinery of the kit (`$kit`, a copy of frontend-kit). English is what the page is built with, so every page reads the same without a network
 // call; another language is fetched from the API only where the API has the catalog route (docs/L10N.md, Stage 4b).
 import { env } from '$env/dynamic/public'
 import { createL10n } from '$kit/l10n/createL10n'

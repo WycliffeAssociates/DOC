@@ -2,7 +2,7 @@
 //! A Translation Words link of a chapter's list goes to the entry of its own word in the Word file, with the REAL core, the look and the Word writer, over es-419-shaped
 //! articles. es-419's repository has an article `groan (3).md`: a space and brackets in the file stem made the entry's id `es-419-groan (3)`, the look cut it at the space
 //! (`id="es-419-groan`, the quote never closed), and the Word writer took the entries after it, up to the next quote that balanced, for the attributes of one heading. Those
-//! entries were missing from the Word file, and every id they had (`es-419-name`, `es-419-time`, ...) sat on the heading that came after them (the captain's hand test: the
+//! entries were missing from the Word file, and every id they had (`es-419-name`, `es-419-time`, ...) sat on the heading that came after them (hand test: the
 //! link "Nombre" went to "Pagano", "Tiempo" to "culpa"; the PDF was right). Asked here, on the Word file: every article is a Heading 2, every link of the list has its bookmark on
 //! the Heading 2 of its own word, no bookmark is on another one, and the writer has nothing to say.
 

@@ -87,7 +87,7 @@ pub struct LabelLang {
     pub arabic: ScriptInfo,
 }
 
-/// Decision G3 (the plan `doc-rs-rtl-zh-plan`): **Urdu keeps the default face** (`Arial`, Naskh style) in Word until the captain has confirmed on a machine that Nastaliq
+/// Decision G3 : **Urdu keeps the default face** (`Arial`, Naskh style) in Word until the product owner has confirmed on a machine that Nastaliq
 /// (`Urdu Typesetting` on Windows, `Noto Nastaliq Urdu` on macOS) is there and reads well. The change is this one row (`font`, `mac_font`); the PDF names Nastaliq already
 /// (`doc_look::html`).
 pub const LABEL_LANGS: &[LabelLang] = &[
@@ -215,7 +215,7 @@ pub fn segments(text: &str) -> Vec<Segment<'_>> {
     out
 }
 
-/// `w:rFonts` for a script's text, written between `w:rStyle` and `w:b`. **Every slot names the face** (round 10): the captain's Word still drew empty boxes with only the
+/// `w:rFonts` for a script's text, written between `w:rStyle` and `w:b`. **Every slot names the face** (round 10): Word still drew empty boxes with only the
 /// `cs` slot set, which is what Word reads for a character it counts as complex-script, but whether it counts an Indic character as complex depends on the editing languages
 /// the installation has enabled; when it does not, it reads the `hAnsi` slot (DOC's look: Noto Sans, no Gujarati) and draws a box. With the face in all four slots the
 /// character has it whichever slot Word reads. The hint says which class the text is.

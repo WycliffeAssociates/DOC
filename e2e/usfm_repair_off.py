@@ -1,4 +1,4 @@
-"""The named allowance `usfm-repair-off`: DOC's Python stack repairs defective USFM, the Rust stack does not (captain's decision).
+"""The named allowance `usfm-repair-off`: DOC's Python stack repairs defective USFM, the Rust stack does not (product decision).
 
 Six documents of `tests/e2e/doc/test_dynamic_usfm_fixes.py::test_known_defective_usfm_cases` have no verse in the source text until it is repaired
 (a book whose verse markers are glued to the words, or missing). DOC's stack repairs them and the test finds `class="versemarker"`; the Rust stack

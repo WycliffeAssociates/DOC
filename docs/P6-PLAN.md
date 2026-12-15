@@ -1,12 +1,12 @@
-# P6 plan, Rust shell (task `doc-p6-rs`)
+# P6 plan, Rust shell
 
-Written before building. Start point: the P5 Rust prototype (`data/doc-p5-spike-rs/prototype`, DOC commit
-`50de21cd3bab5c6f48961da64257118f6f0ead0e`). The other build (`doc-p6-ts`) is compared against this one with the
+Written before building. Start point: the P5 Rust prototype (the P5 prototype, DOC commit
+`50de21cd3bab5c6f48961da64257118f6f0ead0e`). The other build (the TypeScript build) is compared against this one with the
 same headings in `docs/COMPARISON.md`. Evidence tags: **RAN** (executed here), **READ**, **INFERRED**.
 
 Standing rules this plan keeps: the core is Rust; docx stays Python behind a seam; a request must end up with a
 document (retry, self-heal, generous ceilings, clear logs, never a bare error for a transient condition); names are
-kept as written and findings are returned; the service runs beside DOC's FastAPI and replaces nothing; the captain
+kept as written and findings are returned; the service runs beside DOC's FastAPI and replaces nothing; the product owner
 does the final visual check in Word. No `unsafe`, no `unwrap`/`expect`/`panic` on input paths in Rust, no `typing.Any`
 and `mypy --strict` clean in Python. No docker (it cannot be run here); the gateway story is documented, not built.
 
@@ -39,10 +39,10 @@ the soak only with load below 3 (the load is recorded next to each number); ever
 
 ## Risks
 
-1. **Size.** The brief is large (items A to H). Order above is by value to the captain's comparison; items 11 (PDF) and
+1. **Size.** The brief is large (items A to H). Order above is by value to the product owner's comparison; items 11 (PDF) and
    the e2e pass-rate table (13) are the most likely to be partial, and will be reported as such.
 2. **Host.** Redis/Valkey builds, release builds and the soak all want CPU; they run one at a time and only when the
-   load is under 3 (soak and benchmarks) or after telling firstmate (anything over 3 GB).
+   load is under 3 (soak and benchmarks) or after telling the maintainers (anything over 3 GB).
 3. **Hand-written runner.** More Lua is more risk; every new Lua script gets a contract test on both stores.
 4. **Child-process core.** Passing repository content to a child costs time; the child reads repository directories
    itself (they are on disk), only the request and the result cross the pipe.
@@ -51,7 +51,7 @@ the soak only with load below 3 (the load is recorded next to each number); ever
 6. **E2E against DOC's tests.** They need the real catalog and clone hosts and a running DOC stack for the baseline;
    if the network or the .NET sidecar blocks a baseline, the table says which rows could not be compared.
 7. **Release build time** was 11 minutes in P5.
-8. **Other build's findings** are read at each milestone from `data/doc-p6-ts/checkpoint.md` and adopted where they
+8. **Other build's findings** are read at each milestone from its checkpoint and adopted where they
    apply; the report names what was taken.
 
 ## Outcome per item (added at the end; evidence in COMPARISON.md and the report)

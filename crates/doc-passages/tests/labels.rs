@@ -167,7 +167,7 @@ fn with_the_switch_on_a_dutch_document_is_in_the_drafts_with_its_own_key_and_a_f
     }
 }
 
-/// The footer's time is ISO (`YYYY-MM-DD HH:MM:SS`, 24 hour, Western digits) in every language, the one `doc_l10n::iso_timestamp` the three apps share (captain, 2026-12-08).
+/// The footer's time is ISO (`YYYY-MM-DD HH:MM:SS`, 24 hour, Western digits) in every language, the one `doc_l10n::iso_timestamp` the three apps share (decision of 2026-12-08).
 #[test]
 fn the_footer_time_is_iso_with_western_digits_in_every_language() {
     let compat = Compat::as_built();

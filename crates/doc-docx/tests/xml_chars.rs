@@ -1,6 +1,6 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 //! A Word file must open: no part of it may hold a character XML 1.0 does not allow (#x9, #xA, #xD, #x20-#xD7FF, #xE000-#xFFFD, #x10000-#x10FFFF). A Russian Translation Notes file with a
-//! form feed in it made a Luke document Word refused ("illegal XML character", data/doc-rs-docx-illegal-xml-char/report.md). The writer leaves such a character out (it does not
+//! form feed in it made a Luke document Word refused ("illegal XML character"). The writer leaves such a character out (it does not
 //! replace it: a control character has no glyph, and a replacement character would print a mark inside the translation) and says so in its warnings; a text with none is written byte for byte as before.
 
 use doc_docx::package::{is_xml_char, read_parts, without_non_xml_chars};

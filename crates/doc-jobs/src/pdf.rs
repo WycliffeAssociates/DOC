@@ -4,7 +4,7 @@
 //! The engine is a child in its own process group with a deadline and a cancel signal, killed whole and reaped, its output validated before
 //! placement. When Prince was asked for and is missing or fails, WeasyPrint makes the PDF and the caller records a typed finding (`pdf_engine_fallback`).
 //!
-//! Prince is a licensed engine whose terms are the captain's call (non-commercial: its notice is on the first page).
+//! Prince is a licensed engine whose terms are the product call (non-commercial: its notice is on the first page).
 
 use std::path::{Path, PathBuf};
 use std::process::Stdio;

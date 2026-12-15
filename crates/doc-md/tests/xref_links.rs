@@ -1,5 +1,5 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
-//! The links in the notes of Translation Notes (captain, 2026-12-08): a reference to another note and a Translation Words link in a note introduction are working
+//! The links in the notes of Translation Notes (decision of 2026-12-08): a reference to another note and a Translation Words link in a note introduction are working
 //! links where their target is in the document, plain text where it is not (the link text is never changed), and the setting that turns the links off makes every one
 //! of them plain text. The readers' side: the marked anchor, the id the note carries, the count of what could not be a link.
 

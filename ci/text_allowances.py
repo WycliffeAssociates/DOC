@@ -1,6 +1,6 @@
 """The named text allowances of the Passages and STET comparisons with DOC's Python: where the product's text differs from Python's on purpose.
 
-The product's default (the captain's call: the platform never drops, reorders, glues together or inserts source text) switches the text-affecting flags of Passages
+The product's default (the product call: the platform never drops, reorders, glues together or inserts source text) switches the text-affecting flags of Passages
 (`middle_chapters`, `headings_apart`, `tight_word_markup`, `tight_notes`, `numeric_verse_sort`) and of STET (`accumulate_verses`, `spaced_flat_text`, `headings_apart`,
 `tight_word_markup`, `tight_notes`, `lenient_verse_grammar`) ON; Python has them all off. The comparison jobs that need Python's text pin `DOC_PASSAGES_MODE=as_built` /
 `DOC_STET_MODE=as_built` and allow nothing here. A run that compares the **product default** with Python passes `--text-allowances`, and then exactly the allowances below
@@ -18,7 +18,7 @@ apply, each named, each with its reason, each counted (cells, not documents):
 * `text-book-name-as-written`: a cell whose text is Python's but for the letters' case (and white space): a book name is shown as the source writes it, Python's normaliser lower-cases it (`Youê`, `youê`);
 * `text-row-planning`: a row with a cell that differs by one of the above is planned on its own text (`cantSplit`, `pageBreakBefore`): its row properties are Python's.
 
-The four **reading** flags of STET (`badge_counts_references`, `localize_any_tail`, `skip_suspect_rows`, `heading_separator`; on in the product default since the captain's call of
+The four **reading** flags of STET (`badge_counts_references`, `localize_any_tail`, `skip_suspect_rows`, `heading_separator`; on in the product default since the product call of
 2026-12-10) have one named allowance each, narrower than the ones above, and they apply only in a STET run (`STET_READING`; a Passages run never allows them):
 
 * `stet-badge-counts-references` (S2): a reference cell whose text is Python's but for the occurrence badge `(i/n)`: the badge counts references on both sides and a note marker is not
@@ -30,7 +30,7 @@ The four **reading** flags of STET (`badge_counts_references`, `localize_any_tai
 * `stet-empty-row-skipped` (S7): the heading with no word and the table with only its header row that Python makes of a completely empty row of the source table are not in the Rust
   document (the row is skipped and the findings file says so); a Rust document that has such a heading itself explains nothing.
 
-The **verse number** flags (captain 2026-12-12: `verse_numbers_shown` of STET, `verse_label_as_written`, `segments_together`, `bridge_printed_once`, `cross_chapter_number`, `missing_verse_note`,
+The **verse number** flags (decision of 2026-12-12: `verse_numbers_shown` of STET, `verse_label_as_written`, `segments_together`, `bridge_printed_once`, `cross_chapter_number`, `missing_verse_note`,
 `notes_own_line`; on in the product default, off in Python) have three named allowances, which apply in a STET run and in a Passages run:
 
 * `verse-number-shown`: the Rust cell has, between the passage's words, a verse number Python's lacks (a STET cell has the number of each verse it prints: `16`, `4a`, `5-6`; a Passages
@@ -44,7 +44,7 @@ The **verse number** flags (captain 2026-12-12: `verse_numbers_shown` of STET, `
 and the note of a bridge or a missing verse moved to its own line (`notes_own_line`) changes only the paragraphs of the cell, so the cell's text is Python's once white space is set
 aside (`text-white-space`).
 
-The **note language** flag (captain 2026-12-12: `note_language_in_context`, Passages and STET; on in the product default, off in Python) has one named allowance, `note-language-in-context`: the
+The **note language** flag (decision of 2026-12-12: `note_language_in_context`, Passages and STET; on in the product default, off in Python) has one named allowance, `note-language-in-context`: the
 Rust cell has the note of a bridge in the words of the language of its column where Python's cell has the words of the source language in both columns of a STET document (Python writes
 `Texto de los versículos unidos 5-6.` in an English target column of a Spanish source). The sentence is a known wording of the catalog's `common_bridge_note` (English and every drafted
 language) on both sides and its label (`5-6`) is the same; everything else in the cell is compared as before. The other notes of the flag (the line of a passage with no text, the notice for
@@ -100,28 +100,28 @@ MORE_VERSES = TextAllowance(
 )
 BOOK_NAME = TextAllowance(
     "text-book-name-as-written",
-    "a cell whose text is Python's once letter case and white space are set aside: a book name is shown exactly as the source writes it (captain, 2026-12-08, K5), where Python's normalisation "
+    "a cell whose text is Python's once letter case and white space are set aside: a book name is shown exactly as the source writes it (decision of 2026-12-08, K5), where Python's normalisation "
     "writes the first letter upper case and the rest lower case (`Youê` against `youê`, `1Peter` against `1 Peter`, a roman numeral `I Juan` against Python's `1 Juan`). Only the letters' case, the white space or that numeral differ; a changed letter is never explained",
 )
 VERSE_NUMBER = TextAllowance(
     "verse-number-shown",
-    "the Rust cell has a verse number Python's lacks (flags verse_numbers_shown of STET and cross_chapter_number of Passages, captain 2026-12-12: a STET cell shows the number of each verse, with the "
+    "the Rust cell has a verse number Python's lacks (flags verse_numbers_shown of STET and cross_chapter_number of Passages, decision of 2026-12-12: a STET cell shows the number of each verse, with the "
     "source's own letters, `4a`, `5-6`; the first verse of a new chapter in a Passages cell shows `4:1`), or both segments of a verse (flag segments_together: `4a` and `4b`; Python prints one). "
     "The text inserted is a label (digits with letters, a dash, a comma or a colon) or, in a cell with both segments of a verse (`4a` and `4b`), the segment's text, never other text",
 )
 MISSING_NOTE = TextAllowance(
     "verse-missing-note",
-    "the Rust cell has the quiet note of the reader's language where a verse is not in this Bible (flag missing_verse_note, captain 2026-12-12, D4: the number of the verse and `not in this Bible`; "
+    "the Rust cell has the quiet note of the reader's language where a verse is not in this Bible (flag missing_verse_note, decision of 2026-12-12, D4: the number of the verse and `not in this Bible`; "
     "the words are the catalog's `common_verse_missing_note`, in English and in each drafted language). Python's cell has nothing there",
 )
 BRIDGE_ONCE = TextAllowance(
     "verse-bridge-printed-once",
-    "Python's cell has a bridge's text more than once, under each member verse asked, and the Rust cell has it once under the bridge's own label (flag bridge_printed_once, captain 2026-12-12, D2): "
+    "Python's cell has a bridge's text more than once, under each member verse asked, and the Rust cell has it once under the bridge's own label (flag bridge_printed_once, decision of 2026-12-12, D2): "
     "the text Python has and the Rust cell lacks is a copy of text the Rust cell has",
 )
 NOTE_LANGUAGE = TextAllowance(
     "note-language-in-context",
-    "the Rust cell has the note of a bridge in the words of the language of its column (flag note_language_in_context, captain 2026-12-12) where Python writes the source language's words in both "
+    "the Rust cell has the note of a bridge in the words of the language of its column (flag note_language_in_context, decision of 2026-12-12) where Python writes the source language's words in both "
     "columns: the sentence is a known wording of the catalog's `common_bridge_note` on both sides and its label is the same, everything else in the cell is Python's",
 )
 VERSE_NUMBERS: tuple[TextAllowance, ...] = (VERSE_NUMBER, MISSING_NOTE, BRIDGE_ONCE)
@@ -131,23 +131,23 @@ ROW_PLANNING = TextAllowance(
 )
 BADGE = TextAllowance(
     "stet-badge-counts-references",
-    "a reference cell whose text is Python's but for the occurrence badge `(i/n)` (flag badge_counts_references, S2, captain 2026-12-10): the total counts references like the running index "
+    "a reference cell whose text is Python's but for the occurrence badge `(i/n)` (flag badge_counts_references, S2, decision of 2026-12-10): the total counts references like the running index "
     "(Python adds a range's verses, so `John 3:16-17` once is `(1/2)`), and the note marker `(*)`, `(**)`, `(***)` is not part of a reference's identity (Python counts `X` and `X (*)` apart). "
     "The name and the passage in the cell are Python's",
 )
 NOTE_MARKER = TextAllowance(
     "stet-note-marker-book-name",
     "a reference cell with Python's passage and badge whose book name differs, in a row whose reference has a note marker of one to three asterisks or a range or a list (flag localize_any_tail, S5, "
-    "captain 2026-12-10): the book name is the language's, where Python keeps the source file's name for every tail but one verse with `(*)` or `(**)`",
+    "decision of 2026-12-10): the book name is the language's, where Python keeps the source file's name for every tail but one verse with `(*)` or `(**)`",
 )
 HEADING_WORDS = TextAllowance(
     "stet-heading-words",
-    "a word's heading that is Python's once commas and white space are set aside (flag heading_separator, S21, captain 2026-12-10): the words of an entry are joined with a comma and a space, "
+    "a word's heading that is Python's once commas and white space are set aside (flag heading_separator, S21, decision of 2026-12-10): the words of an entry are joined with a comma and a space, "
     "`love, loved`, where Python writes `loveloved` or `love,loved (G25)`. Only the separators differ",
 )
 EMPTY_ROW = TextAllowance(
     "stet-empty-row-skipped",
-    "the empty heading and the table with only its header row that Python makes of a completely empty row of the source table are not in the Rust document (flag skip_suspect_rows, S7, captain "
+    "the empty heading and the table with only its header row that Python makes of a completely empty row of the source table are not in the Rust document (flag skip_suspect_rows, S7, the product owner "
     "2026-12-10: the row is skipped and the findings file says so with `source_row_empty`); counted in entries. A Rust document with such a heading of its own explains nothing",
 )
 STET_READING: tuple[TextAllowance, ...] = (BADGE, NOTE_MARKER, HEADING_WORDS, EMPTY_ROW)

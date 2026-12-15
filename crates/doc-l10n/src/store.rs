@@ -4,7 +4,7 @@
 //! now in the source (an English change resets approval), it parses, and it uses exactly the placeholders the English one does. Everything else is skipped,
 //! never shown.
 //!
-//! **The chain for a language** (captain, rounds 13 and 15): the exact tag (`es-419`), its parents (`es`), the approved related gateway language (the table
+//! **The chain for a language** (the product owner, rounds 13 and 15): the exact tag (`es-419`), its parents (`es`), the approved related gateway language (the table
 //! in `catalog/gateways.json`, and its parents), English. A tag with a script subtag (`ur-deva`) is not a child of the plain language (`ur`): the script
 //! decides how it is written.
 //!
@@ -14,11 +14,11 @@
 //! explicit table, and before English ([`Store::chain_with`], [`Store::lookup_with`], [`Store::labels_with`]). A rule cannot invent a gateway: what it returns
 //! that is not a candidate is dropped.
 //!
-//! **The default rule is C** (captain, 2026-12-04) under the approval switch `required`, [`Store::curated_gateways`]: a language with one gateway uses it; a language with several uses them all, in the
+//! **The default rule is C** (decision of 2026-12-04) under the approval switch `required`, [`Store::curated_gateways`]: a language with one gateway uses it; a language with several uses them all, in the
 //! order of `catalog/gateway_curation.json` (key: the sorted gateways joined with `+`, such as `ar+arb`), so the first of them that has a whole approved label set
 //! answers. The curation file is today an **UNREVIEWED DRAFT** (ordered by content count, seeded by machine; it names a place for a reviewer). A combination the
 //! file does not name (the snapshot was refreshed and the list was not) falls back to the snapshot's stored order. **Under the switch `draft` the related gateway is the resolver's**
-//! ([`crate::resolve_gateway`], the captain's rule of the gateway-language round, 2026-12-05): one gateway, the first relation in ascending code order that is in the API's flagged set after the aliases,
+//! ([`crate::resolve_gateway`], the product rule of the gateway-language round, 2026-12-05): one gateway, the first relation in ascending code order that is in the API's flagged set after the aliases,
 //! unless the exceptions table says otherwise; `required` is rule C exactly as before. [`no_relative_gateway`] (none) is the rule that
 //! gives the chain as it was before the snapshot. Nothing outside this crate asks the store for a chain, labels or a lookup of a language other than STET's twelve
 //! (which are their own language, answered by the exact tag), so no document and no cache key changes (a test scans the workspace for it).
@@ -136,7 +136,7 @@ fn normalize(tag: &str) -> String {
 }
 
 /// The seven Bible version names that carry a native title and/or English descriptive words (`ayt`, `tbi`, `nav`, `blv`, `bpb`, `f10`, `cuv`). DOC gives them as they are in
-/// every language: they are never machine-drafted (captain's decision, docs/L10N.md "What is machine-drafted"), so they are not part of any label group's translation: no draft
+/// every language: they are never machine-drafted (product decision, docs/L10N.md "What is machine-drafted"), so they are not part of any label group's translation: no draft
 /// has them and the label set of every language shows the English catalog's text.
 pub const NEVER_DRAFTED: [&str; 7] = [
     "doc_resource_name_ayt",
@@ -298,7 +298,7 @@ impl Store {
         self.gateway_set.as_ref()
     }
 
-    /// The gateway language `lang` reads under the captain-approved rule of the gateway-language round ([`resolve_gateway`]): its exceptions, else its relations in ascending code order
+    /// The gateway language `lang` reads under the approved rule of the gateway-language round ([`resolve_gateway`]): its exceptions, else its relations in ascending code order
     /// through the aliases, the first in the set. The relations are the language's own row of the snapshot, else its nearest parent's (as [`Store::candidate_gateways`]).
     /// `None` when no set was read.
     pub fn resolve_gateway(&self, lang: &str) -> Option<Resolved> {
@@ -371,7 +371,7 @@ impl Store {
     }
 
     /// The languages to try for `lang`, in order, each with the step that it is; always ends with English. Relative gateways by rule C ([`Store::curated_gateways`]),
-    /// **except** with the approval switch `draft`, where they are the single gateway of the captain-approved resolver ([`Store::resolve_gateway`]).
+    /// **except** with the approval switch `draft`, where they are the single gateway of the approved resolver ([`Store::resolve_gateway`]).
     pub fn chain(&self, lang: &str) -> Vec<(String, Step)> {
         if self.uses_resolver() {
             self.chain_over(lang, &|tag| self.resolver_gateways(tag))

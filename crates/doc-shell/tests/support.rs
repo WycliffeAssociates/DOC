@@ -280,7 +280,7 @@ pub mod tempfile_dir {
     impl TempDir {
         pub fn new() -> TempDir {
             let base = std::env::var("DOC_P4_TEST_TMP").map(PathBuf::from).unwrap_or_else(|_| std::env::temp_dir());
-            let p = base.join(format!("doc-p4-test-{}-{}", std::process::id(), N.fetch_add(1, Ordering::SeqCst)));
+            let p = base.join(format!("doc-shell-test-{}-{}", std::process::id(), N.fetch_add(1, Ordering::SeqCst)));
             std::fs::create_dir_all(&p).unwrap();
             TempDir(p)
         }

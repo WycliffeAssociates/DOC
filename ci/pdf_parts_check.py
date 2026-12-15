@@ -1,4 +1,4 @@
-"""The look's HTML, the HTML the PDF is made from, checked for the class of bug that lost 625 of es-419's Translation Words entries in the Word file (data/doc-rs-tw-wrong-link-target/report.md).
+"""The look's HTML, the HTML the PDF is made from, checked for the class of bug that lost 625 of es-419's Translation Words entries in the Word file.
 
     python ci/pdf_parts_check.py LOOK.html [WEB.html]          # LOOK.html: `<key>.look.html` (or the parts joined), WEB.html: the web HTML of the same request, before the look
 

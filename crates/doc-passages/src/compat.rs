@@ -1,8 +1,8 @@
 //! The compatibility flags of Passages: the platform's `as_built`/`fixed` pattern (`doc_contract::Mode`), one boolean per register entry, a flag named
-//! for the **fixed** behaviour it switches on. **The product runs `Compat::fixed()`** (the captain's call: the platform never drops, reorders, glues together or
-//! inserts source text; `DOC_PASSAGES_MODE` unset is `fixed`). `Compat::as_built()` reproduces DOC's Python (flags off) except for the two things the captain
+//! for the **fixed** behaviour it switches on. **The product runs `Compat::fixed()`** (the product call: the platform never drops, reorders, glues together or
+//! inserts source text; `DOC_PASSAGES_MODE` unset is `fixed`). `Compat::as_built()` reproduces DOC's Python (flags off) except for the two things the product owner
 //! decided to change in both modes. It exists **only** in a build with the Cargo feature `python-parity` (the comparison with Python in CI and the tests; no product
-//! build has it, captain 2026-12-08): a product build refuses `DOC_PASSAGES_MODE=as_built`, and refuses a `-flag` in `DOC_PASSAGES_COMPAT`, because switching a
+//! build has it, decision of 2026-12-08): a product build refuses `DOC_PASSAGES_MODE=as_built`, and refuses a `-flag` in `DOC_PASSAGES_COMPAT`, because switching a
 //! correction off is Python's behaviour. The set of flags Python has (`baseline`) stays, private, as the reference the cache key and the findings describe a set against:
 //!
 //! * **Pairing** (register P1): the two languages' passages are paired by the identity of the reference, never by position, so lists of unequal length
@@ -25,12 +25,12 @@ pub struct Compat {
     pub tight_notes: bool,
     /// P12: the verse-list preset sorts verses by number (as built as strings: 19 before 2).
     pub numeric_verse_sort: bool,
-    /// P4, captain's option (a): a bridged verse shows the bridge's text under each member with a note. On in both presets.
+    /// P4, the product owner's option (a): a bridged verse shows the bridge's text under each member with a note. On in both presets.
     pub bridge_text_under_each_member: bool,
     /// A cross-chapter range ends each chapter at the last verse of the numbering scheme the language's Bible follows (kitchen's `canon`, found by sniffing the Bible or from the declared
     /// table); as built, at the last verse of DOC's English table (`BOOK_CHAPTER_VERSES`), which is the same for every Bible and wrong in three chapters.
     pub scheme_verse_counts: bool,
-    /// D1, D7, D9 (captain 2026-12-12): a verse's number is the **found** verse's own label as the source wrote it (`4a`, `7The`, `05`, `8,9`), its whole designator, and the text starts after
+    /// D1, D7, D9 (decision of 2026-12-12): a verse's number is the **found** verse's own label as the source wrote it (`4a`, `7The`, `05`, `8,9`), its whole designator, and the text starts after
     /// it. As built the number is the one the reference asked for and the rest of the designator is the start of the text. Looking a verse up by its number is the same either way.
     pub verse_label_as_written: bool,
     /// D6: a reference to `4` prints every verse the source writes with that number (`4a`, `4b`), each with its label. As built `4b` shadows `4a`.
@@ -45,12 +45,12 @@ pub struct Compat {
     /// R2, R3: the note of a bridge, like the note of a missing verse, stands on a line of its own after the verse text (as built it follows the text in the same line, which a right-to-left
     /// cell draws on the wrong side).
     pub notes_own_line: bool,
-    /// Captain, 2026-12-12: a note that sits inside one language's column is written in the language of that column (the bridge note, the quiet note of a missing verse, the line of a passage with no
+    /// Decision of 2026-12-12: a note that sits inside one language's column is written in the language of that column (the bridge note, the quiet note of a missing verse, the line of a passage with no
     /// text, the notice for a language with no verse text): the column's own language, its parent, its approved related gateway, the document's first language, English (`doc_l10n::Labeler::note_words`).
     /// As built every note is in the label language of the first column's set (the notice and the notes read outside the label group) or of its own column's set (the bridge note). The
     /// document-wide words (title, header, footer) stay in the first language's labels either way.
     pub note_language_in_context: bool,
-    /// Captain, 2026-12-15: a note whose language reads left to right (the English bridge note in an Arabic column) that stands in a right-to-left cell is fenced with a left-to-right mark
+    /// Decision of 2026-12-15: a note whose language reads left to right (the English bridge note in an Arabic column) that stands in a right-to-left cell is fenced with a left-to-right mark
     /// (U+200E) on each side in the Word file, so that LibreOffice (which makes the PDF) puts its full stop at the right end of the sentence as Word does. As built the note is the plain text
     /// (a short English sentence in a right-to-left paragraph shows its full stop at the left of the line in LibreOffice). Word reads both the same.
     pub note_ltr_fence: bool,
@@ -160,7 +160,7 @@ impl Compat {
         Ok(self)
     }
 
-    /// `DOC_PASSAGES_MODE` (`fixed` when unset: the captain's call; `as_built`, DOC's Python for the comparison with it, only in a `python-parity` build) and
+    /// `DOC_PASSAGES_MODE` (`fixed` when unset: the product call; `as_built`, DOC's Python for the comparison with it, only in a `python-parity` build) and
     /// `DOC_PASSAGES_COMPAT` (the individual flags on top of it; a `-flag` only in a `python-parity` build).
     pub fn from_env() -> Result<Compat, CompatError> {
         Compat::from_values(std::env::var("DOC_PASSAGES_MODE").ok().as_deref(), std::env::var("DOC_PASSAGES_COMPAT").ok().as_deref())

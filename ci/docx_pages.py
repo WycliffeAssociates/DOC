@@ -6,7 +6,7 @@ the pages' text by `locate_titles`), and, for the new header, the header line of
 
 `word_styleref` is Word's rule for the field the old header used, `STYLEREF "heading 1"` (Microsoft's documentation: the first paragraph in the style on
 the current page; if there is none, search from the top of the page BACKWARDS to the start of the document, then FORWARDS from the bottom of the
-page). That rule, applied to the real document's pagination, is the reproduction of the captain's observation; it is a model of Word, not Word.
+page). That rule, applied to the real document's pagination, is the reproduction of the product owner's observation; it is a model of Word, not Word.
 
 mypy --strict clean, no typing.Any.
 """

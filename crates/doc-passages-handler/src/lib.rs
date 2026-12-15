@@ -4,7 +4,7 @@
 //!
 //! **Output**: `passages_<key>.docx` (the name DOC's Python gives it) with `<key>.job.json` (the [`PassagesDocJob`]: paragraphs, runs, keep-together plan, the
 //! resolved flag set) and `<key>.findings.json`, all in the worker's output directory. The job's result string is the key, as for DOC's documents.
-//! **Cache**: a document younger than the caching period is served again, not rebuilt. **Email** (stage 3b, the captain's call; Python sent none on a cache hit):
+//! **Cache**: a document younger than the caching period is served again, not rebuilt. **Email** (stage 3b, the product call; Python sent none on a cache hit):
 //! it is sent whenever the request has an address, whether the document is made or served from the cache. It is DOC's task-idempotent step
 //! (`doc_jobs::email`): at most once per *task*, so a retry or a redelivery of one job never sends twice, while another request for the same cached document
 //! (another task) sends again, which is what the person asked for. A retry after a refused send finds the document (fresh) and goes through the same step.
@@ -136,7 +136,7 @@ fn parse_wanted(wanted: &[(String, String, RepoRef)], readers: &HashMap<String, 
         let source = doc_lookup::pytext::remove_xml_incompatible_chars(&source);
         let source = doc_canon::chapter_labels::remove_chapter_labels(&source);
         let source = doc_verse::source::for_compat(&source, &compat.verse()).into_owned();
-        // DOC does not repair USFM (captain, 2026-12-08): the book is parsed as the source has it; what is wrong with it is a finding
+        // DOC does not repair USFM (decision of 2026-12-08): the book is parsed as the source has it; what is wrong with it is a finding
         let model = doc_usfm::usfm::parse_book(&source);
         let ctx = doc_canon::source_findings::Context { lang, resource: &repo.resource_type, repo: Some(repo.url.as_str()), book };
         findings.extend(doc_canon::source_findings::findings_json(&source, &model, &ctx));

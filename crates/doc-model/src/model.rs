@@ -413,7 +413,7 @@ pub enum FindingCode {
 pub const PAGE_BREAK_CLASS: &str = "page-break-before";
 /// CSS class carried by every working cross-reference link (one selector switches them all).
 pub const XREF_CLASS: &str = "doc-xref";
-/// The print rule for cross-reference links (captain, 2026-11-25: printed links carry no
+/// The print rule for cross-reference links (decision of 2026-11-25: printed links carry no
 /// underline and no color; toner). It is in DOC's own HTML and in the PDF's look; in the docx the
 /// writer does not give these links the hyperlink character style.
 pub const XREF_PRINT_CSS: &str = "a.doc-xref, a.doc-xref:visited { color: inherit; text-decoration: none; }";

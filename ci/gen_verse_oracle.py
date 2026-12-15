@@ -1,5 +1,5 @@
 """Write fixtures/stet-passages/verse_oracle.json.gz and pins.json: the verse maps DOC's own Python left on the typed books of the core experiment's
-corpus (task doc-rust-core-stet-passages: `corpus/books/*.json`, `corpus/pins.json`), reduced to what the Rust `doc-verse` corpus test compares with.
+corpus (the core experiment: `corpus/books/*.json`, `corpus/pins.json`), reduced to what the Rust `doc-verse` corpus test compares with.
 
 Per typed book: which pinned repository it was read from (key in pins.json), its language, book code and resource type, and for each chapter the verse map as
 `split_into_verses` left it (label, the verse's `<span class="verse">` HTML). Nothing is computed here: the Python oracle's data is copied, so the file is
@@ -53,7 +53,7 @@ def main(argv: list[str]) -> int:
         per_book_chapters.append(chapters)
         books.append({"repo": repo_key(pins, lang, book), "lang": lang, "book": book, "resource_type": str(raw["resource_type_name"]), "chapters": chapters})
     OUT.mkdir(parents=True, exist_ok=True)
-    text = json.dumps({"source": "data/doc-rust-core-stet-passages/prototype/corpus.tar.gz (books/*.json, post clean_chapter_html + split_into_verses)", "books": books}, ensure_ascii=False, separators=(",", ":"))
+    text = json.dumps({"source": "the core experiment's corpus.tar.gz (books/*.json, post clean_chapter_html + split_into_verses)", "books": books}, ensure_ascii=False, separators=(",", ":"))
     with gzip.GzipFile(OUT / "verse_oracle.json.gz", "wb", mtime=0) as gz:
         gz.write(text.encode("utf-8"))
     (OUT / "pins.json").write_text(json.dumps(pins, indent=1, sort_keys=True) + "\n", encoding="utf-8")

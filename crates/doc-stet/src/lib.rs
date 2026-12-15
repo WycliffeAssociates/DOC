@@ -8,8 +8,8 @@
 //! request + flags                  --keys-->                 the cache key (DOC's in as_built)
 //! ```
 //!
-//! [`Compat`] is the compatibility switch (`DOC_STET_MODE`, `DOC_STET_COMPAT`): `as_built()` reproduces DOC's Python exactly (the captain's call: STET as DOC has always
-//! made it), `fixed()` repairs what the earlier reports registered, and single flags can be switched on top; the default set is [`Compat::product`]: the six text flags, the bridge text, [`Compat::bullet_styles`] and the four reading flags (S2 the occurrence badge, S5 the note marker, S7 the empty and header rows, S21 the heading words) on (the captain's calls, rounds 8, 9 and 101, and 2026-12-10); `as_built` is reachable only by naming it, for the comparison with Python. Where Python is silent (it logs, or drops without a word) the core reports a [`Finding`] in both modes.
+//! [`Compat`] is the compatibility switch (`DOC_STET_MODE`, `DOC_STET_COMPAT`): `as_built()` reproduces DOC's Python exactly (the product call: STET as DOC has always
+//! made it), `fixed()` repairs what the earlier reports registered, and single flags can be switched on top; the default set is [`Compat::product`]: the six text flags, the bridge text, [`Compat::bullet_styles`] and the four reading flags (S2 the occurrence badge, S5 the note marker, S7 the empty and header rows, S21 the heading words) on (the product owner's calls, rounds 8, 9 and 101, and 2026-12-10); `as_built` is reachable only by naming it, for the comparison with Python. Where Python is silent (it logs, or drops without a word) the core reports a [`Finding`] in both modes.
 
 pub mod build;
 pub mod compat;

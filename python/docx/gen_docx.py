@@ -54,7 +54,7 @@ FRAME = '<w:framePr w:dropCap="drop" w:lines="2" w:hSpace="72" w:wrap="around" w
 
 LINK_RPR = '<w:rStyle w:val="PlainHyperlinkChar0"/>'
 # a cross-reference link (a Translation Notes reference to another note, a Translation Words link in a note) is a real internal hyperlink with no character style
-# (captain: no underline and no colour on these in Word)
+# (the product owner: no underline and no colour on these in Word)
 XREF_CLASS = "doc-xref"
 # a footnote or cross reference of a Bible chapter: its paragraph (`p.doc-note`, style NoteText), its caller (`sup.doc-note-caller`, character style NoteCaller, in the text
 # and at the head of the note) and, inside a note's paragraph only, `b` (the reference at its head) and `i` (a quotation or alternate translation)

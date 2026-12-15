@@ -1,4 +1,4 @@
-//! Cross-reference links in the finished document (P3, captain's TN-links question; decided 2026-12-08: a link is written only when its target is in the
+//! Cross-reference links in the finished document (P3, the product owner's TN-links question; decided 2026-12-08: a link is written only when its target is in the
 //! document, otherwise it is plain text and a finding says so).
 //!
 //! The readers emit `<a class="doc-xref" href="#ID">text</a>` for a Translation Notes reference to another note (`ID` is the note's id,

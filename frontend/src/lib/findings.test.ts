@@ -1,4 +1,4 @@
-// DOC's tests of the shared findings logic (`$kit/findings`, the kit's copy; the original is platform-rs/frontend-kit/src/findings.ts). The findings of a generated document: the file's shape, the grouping by who can act, the severity order, the plain-language message of each code, and the silent
+// DOC's tests of the shared findings logic (`$kit/findings`, the kit's copy; the original is frontend-kit/src/findings.ts). The findings of a generated document: the file's shape, the grouping by who can act, the severity order, the plain-language message of each code, and the silent
 // degradation (the Python stack writes no findings file: a missing file, a failed request and a broken body all mean "nothing to show", never an error).
 import { describe, expect, it, vi } from 'vitest'
 import doc from '$catalog/common/en.json'
@@ -294,7 +294,7 @@ describe('the plain-language messages of the codes', () => {
     expect(english[OTHER_MESSAGE.explain]).toBeTruthy()
   })
 
-  it('the book name from the shared names list is no finding any more (captain, 2026-12-08): no code, no message', () => {
+  it('the book name from the shared names list is no finding any more (decision of 2026-12-08): no code, no message', () => {
     expect(FINDING_MESSAGES['name_from_kitchen']).toBeUndefined()
     expect(Object.keys(english).filter((id) => id.includes('name_from_kitchen'))).toEqual([])
   })

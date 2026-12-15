@@ -1,5 +1,5 @@
 """`ci/tw_survey.py`: the survey of the Translation Words repositories reads file names and titles and says what the entry-id rule has to handle. Built on directories made in code (no network):
-the shapes of es-419's real articles (`groan (3).md`), the HTML-special and markdown titles, two stems with one id, an article with no title. Run from platform-rs: `python -m pytest python/tests`.
+the shapes of es-419's real articles (`groan (3).md`), the HTML-special and markdown titles, two stems with one id, an article with no title. Run from the repository root: `python -m pytest python/tests`.
 mypy --strict clean, no typing.Any."""
 
 from __future__ import annotations

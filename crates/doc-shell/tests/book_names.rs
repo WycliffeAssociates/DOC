@@ -1,6 +1,6 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 //! The book-list API (the choose-books page and the basket that lists the chosen books' names read it) gives the same book name the document shows: the capital-case rule
-//! (captain, 2026-12-08) picks `\toc1`/`\toc2` when `\h` is all capitals and the toc has the same word in capital case; otherwise the name is as written. id_ayt Genesis is
+//! (decision of 2026-12-08) picks `\toc1`/`\toc2` when `\h` is all capitals and the toc has the same word in capital case; otherwise the name is as written. id_ayt Genesis is
 //! `KEJADIAN` in `\h` and `Kejadian` in `\toc1`; its New Testament books are in capitals in all three markers, so they stay as written.
 
 mod support;
@@ -44,7 +44,7 @@ async fn the_choose_books_list_and_the_basket_carry_the_toc_spelling() {
     assert_eq!(names(&body), want, "shared_book_codes");
 }
 
-/// Task doc-rs-ot-buttons-names-not-localized: the four OT Survey labels of Passages take their book names from this route, for the first CHOSEN language (not the interface
+/// The four OT Survey labels of Passages take their book names from this route, for the first CHOSEN language (not the interface
 /// language). es-419 has resources of its own: the route answers its own (Spanish) names. A language with only Translation Notes (pmy has no Bible text) still answers a list of
 /// the books of its notes, every name filled (kitchen's, else English), so the page has names to show.
 #[tokio::test]

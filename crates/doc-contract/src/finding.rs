@@ -1,4 +1,4 @@
-//! Findings: what the as-built code swallows, returned instead (captain: keep names as written
+//! Findings: what the as-built code swallows, returned instead (the product owner: keep names as written
 //! and return findings; nothing is ruled on defect flags until the content team rules).
 
 use serde::{Deserialize, Serialize};
@@ -7,7 +7,7 @@ use utoipa::ToSchema;
 // The doc comment of this type is the schema description of the OpenAPI document (utoipa), which a product build must not use to mention the parity mode: the notes are plain comments.
 // `as_built` reproduces DOC's FastAPI responses including its defects. It exists **only** in a build with the Cargo feature `python-parity` (the comparison with DOC's Python
 // in CI and the unit tests): without the feature there is no `AsBuilt` value, no emulation code behind it, and nothing a request, a header or an environment variable
-// could select (captain, 2026-12-08; guarded by `doc-jobs/tests/no_python_parity.rs`). No product manifest enables the feature.
+// could select (decision of 2026-12-08; guarded by `doc-jobs/tests/no_python_parity.rs`). No product manifest enables the feature.
 /// The platform's behaviour: `fixed` repairs the defects the earlier reports found, reports what it skipped or substituted as findings, and is the only mode of a product build.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "snake_case")]

@@ -47,7 +47,7 @@ pub struct VerseText {
     pub label: String,
     pub first: u16,
     pub last: u16,
-    /// The label **as the source wrote it** (`4a`, `8,9`, `7The`, `05`, `5-6`): what a verse number prints under [`Compat::label_as_written`] (captain D1, D7). Equal to `label` for an
+    /// The label **as the source wrote it** (`4a`, `8,9`, `7The`, `05`, `5-6`): what a verse number prints under [`Compat::label_as_written`] (the product owner D1, D7). Equal to `label` for an
     /// ordinary verse. `label` stays the key a reference finds the verse by (the leading number or range); nothing about the printed number depends on what was asked (D9).
     pub written: String,
     /// The verse number was glued to text in the source (`\v 14Ɖeka`): a finding is due.
@@ -86,7 +86,7 @@ impl VerseText {
     }
 
     /// The glued word is the verse's **only** text (`\v 7The` and nothing after it; a damaged source or a one-word verse): removing it from the text, as the printed label takes it, would leave
-    /// a verse without text and lose source content (captain 2026-12-15). Only a word counts: a lone segment letter (`4a`), a list (`8,9`) or a quotation mark (`8"`) stays part of the label.
+    /// a verse without text and lose source content (decision of 2026-12-15). Only a word counts: a lone segment letter (`4a`), a list (`8,9`) or a quotation mark (`8"`) stays part of the label.
     pub fn glued_word_only(&self) -> bool {
         let Some(bare) = &self.bare_lines else { return false };
         let word = self.written.strip_prefix(self.label.as_str()).unwrap_or("");
@@ -145,7 +145,7 @@ impl ChapterVerses {
 
     /// Every verse a reference to `verse_ref` finds, in source order. As [`ChapterVerses::lookup`] unless [`Compat::segments_together`] is on and the chapter has several verses whose
     /// label (the key) is `verse_ref` and which the source writes differently (`4a`, `4b` for `4`): then each of them, in the order of the source, one per written label (a later verse with
-    /// the same written label wins, as it always did). The number asked decides only which verses are found (captain D6, D9).
+    /// the same written label wins, as it always did). The number asked decides only which verses are found (the product owner D6, D9).
     pub fn lookup_all(&self, verse_ref: &str, compat: &Compat) -> Vec<&VerseText> {
         if compat.segments_together {
             let mut kept: Vec<&VerseText> = Vec::new();

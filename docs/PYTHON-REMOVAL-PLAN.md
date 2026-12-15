@@ -1,6 +1,6 @@
 # Removing the Python apps (Passages, STET): plan only, nothing here has been done
 
-Status after stage 8: the Rust stack serves Passages and STET by default (gateway `/passages`, `/stet`, kinds `passages.docx` and `stet.docx` on the `worker-apps` lane). DOC's Python app files and DOC's frontend files are untouched. This list says what a removal would touch. Do it only after the captain's Word check and a decision on fallback (see the last section).
+Status after stage 8: the Rust stack serves Passages and STET by default (gateway `/passages`, `/stet`, kinds `passages.docx` and `stet.docx` on the `worker-apps` lane). DOC's Python app files and DOC's frontend files are untouched. This list says what a removal would touch. Do it only after Word check and a decision on fallback (see the last section).
 
 ## What would move or go (Python side, `backend/`)
 
@@ -8,7 +8,7 @@ Status after stage 8: the Rust stack serves Passages and STET by default (gatewa
 |---|---|---|
 | `backend/passages/` (domain, entrypoints, reviewers_guide, utils, data) | Python Passages app | `backend/doc/entrypoints/app.py:10,73` mounts its router; `backend/doc/utils/url_utils.py:12` imports `passages.domain.survey_files.EN_RG_DIR`; 15 modules of passages and stet import `doc.*` |
 | `backend/stet/` (domain, entrypoints, utils, `stet_cli_client.py`, data) | Python STET app | `backend/doc/entrypoints/app.py:11,72` mounts its router |
-| `backend/passages/data`, `backend/stet/data` | **Data the Rust stack still reads**: `containers/core.Dockerfile` lines 58 and 59 copy them to `/app/data/{stet,passages}`; `core.Dockerfile.dockerignore` lines 7 and 8; `ci/wordread_oracle.py` defaults | Move these to `platform-rs/data/` first (a `git mv` with the Dockerfile edits in one commit); the Rust generators `ci/gen_stet_tables.py`, `ci/gen_header_metrics.py` read them too |
+| `backend/passages/data`, `backend/stet/data` | **Data the Rust stack still reads**: `containers/core.Dockerfile` lines 58 and 59 copy them to `/app/data/{stet,passages}`; `core.Dockerfile.dockerignore` lines 7 and 8; `ci/wordread_oracle.py` defaults | Move these to `data/` first (a `git mv` with the Dockerfile edits in one commit); the Rust generators `ci/gen_stet_tables.py`, `ci/gen_header_metrics.py` read them too |
 | `backend/stet/domain/strings.py` | source of the Rust `strings_gen.rs` (13 languages) | `ci/gen_stet_tables.py` (CI check that the generated file is current) |
 
 ## Imports and wiring to cut
@@ -36,7 +36,7 @@ These need the Python code at a **pinned ref**, not in the tree: either a `platf
 
 ## Order I would use
 
-1. Move the two `data/` directories into `platform-rs/` (one commit with the Dockerfile, dockerignore and oracle-default edits).
+1. Move the two `data/` directories into the repository root (one commit with the Dockerfile, dockerignore and oracle-default edits).
 2. Create the pinned Python reference (below) and point the oracles and L-C jobs at it.
 3. Remove the router mounts and the `url_utils` import in DOC's API; run DOC's own unit and e2e tests.
 4. Remove `backend/passages`, `backend/stet`, their unit tests, Makefile and Dockerfile lines.

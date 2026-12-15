@@ -1,5 +1,5 @@
 """Check that every `build:` entry of a compose file points at a directory and a Dockerfile that exist (the images are built in CI by file path,
-so a wrong `context` or `dockerfile` in the compose file, which `docker compose up --build` uses on the captain's machine, would only show up there).
+so a wrong `context` or `dockerfile` in the compose file, which `docker compose up --build` uses on the product owner's machine, would only show up there).
 
     python3 ci/check_build_paths.py docker-compose.yml
 

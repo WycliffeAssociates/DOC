@@ -1,20 +1,20 @@
-# P7 plan: the Rust build as a full end-to-end DOC backend replacement (task `doc-full-rs`)
+# P7 plan: the Rust build as a full end-to-end DOC backend replacement
 
 Written first (M0), before any code of this phase. Evidence tags used in this file and in the other documents: **RAN** (executed, output kept),
 **READ** (source or document read), **INFERRED** (reasoning only). DOC base commit `50de21cd3bab5c6f48961da64257118f6f0ead0e`
-(the fork's `doc-dev.walink.org`). Branch `exp/platform-rs` on the fork `linearcombination-ai/DOC` only. Nothing merged, no pull request.
+(the fork's `doc-dev.walink.org`).
 
 ## 1. Goal and the bar
 
-The captain can run `docker compose up` on their own machine, open one URL, and use DOC's real UI against a backend that is a Rust
+The product owner can run `docker compose up` on their own machine, open one URL, and use DOC's real UI against a backend that is a Rust
 core and shell with docx/PDF in a Python worker behind a seam. "Proved" means: **DOC's own tests, unmodified, run in GitHub Actions
 on the fork against this stack, with a per-test-file pass table next to the same tests on DOC's FastAPI stack in the same CI run.**
 The new look stays an option; the default HTML is DOC-markup-compatible so DOC's e2e tests can parse it.
 
-Standing rules carried (READ, `data/doc-architecture-decisions.md`): core is Rust; docx and PDF stay Python behind a seam (Prince
+Standing rules carried (READ, the architecture decisions): core is Rust; docx and PDF stay Python behind a seam (Prince
 preferred, WeasyPrint fallback); a request must end with a document (retry, self-heal, generous ceilings, clear logging, no bare
 error on a transient condition); names kept as written with findings returned; no `typing.Any` in Python; no merge, no pull request;
-the captain does the Word checks and the acceptance. STET and Passages are later (their tests are excluded and listed).
+the product owner does the Word checks and the acceptance. STET and Passages are later (their tests are excluded and listed).
 
 ## 2. Architecture of the container stack
 
@@ -36,30 +36,30 @@ the captain does the Word checks and the acceptance. STET and Passages are later
 * **One Rust image, two roles.** `doc-jobd` with `DOC_JOBD_ROLE=api` and `=worker` (same binary, same image, scaled separately).
 * **Prince**: installed in the Python worker image exactly as DOC's Dockerfile does (`prince_16.1-1_debian12_amd64.deb`),
   same base (`python:3.13-slim-bookworm`) and fonts; WeasyPrint is the fallback when Prince is missing or fails. Licence stays
-  as in the P6 comparison (the captain handles it; the unregistered Prince adds its notice to PDFs).
+  as in the P6 comparison (the product owner handles it; the unregistered Prince adds its notice to PDFs).
 
 ## 3. Milestones, ordered, each with the test that proves it
 
 | # | Milestone | Proved by (where) |
 |---|---|---|
-| M0 | This plan, branch `exp/platform-rs`, workspace in `platform-rs/`, checkpoint | file exists, first commit (local) |
+| M0 | This plan, the development branch, the workspace at the repository root, checkpoint | file exists, first commit (local) |
 | M1 | Container files: core, pyworker (+ HTTP seam in Rust and Python), gateway, valkey config, `docker-compose.yml`, e2e override; the workflow file | locally, no container engine: hadolint clean on every Dockerfile, compose files validate against the compose-spec JSON schema, `nginx -t` on the gateway config, `actionlint` on the workflow, `cargo test`, `mypy --strict`, **the whole stack as plain processes** (valkey, api, worker, python service, nginx gateway, the built frontend) answers a request end to end through the gateway |
 | M2 | First green CI: every image builds in Actions, the stack comes up, health checks pass through the gateway and the UI loads | Actions run URL, job `smoke` green, `docker compose ps` all healthy, image sizes and build times recorded |
 | M3 | Parity: every request shape the UI/API accept (per-chapter and per-book `reg` incl. Writer repos; resources outside the Primary catalog resolved as DOC does (`add_data_not_supplied_by_data_api`, non-primary lookups); TN chapter intros missing tolerated; status strings and result shapes the UI reads; 30-minute cache; email; DOC-markup HTML; docx; PDF through Prince in CI) | DOC's `tests/e2e/doc` files run in Actions against this stack and against DOC's FastAPI stack in the same run; per-file pass table; locally, the same tests against the plain-process stack for the fast loop |
 | M4 | The frontend end to end | DOC's Playwright tests (`frontend/tests/e2e/doc_test_*.ts`) against this stack in Actions (and against DOC's stack for classification); differences classified |
 | M5 | Operations in containers: P6 fault, soak and metrics work carried over where CI can do it; resource limits in compose; memory/CPU per container measured in CI; graceful shutdown on SIGTERM; restart policy; rollback story | CI job `ops`: kill-and-recover (worker, pyworker, valkey), SIGTERM drain, `docker stats` samples, short soak; numbers in COMPARISON |
-| M6 | Report and handover | `data/doc-full-rs/report.md`, README, RUNBOOK (container deployment), COMPARISON (P6 headings plus the three new), source copy |
+| M6 | Report and handover | the final report, README, RUNBOOK (container deployment), COMPARISON (P6 headings plus the three new), source copy |
 
 ## 4. The CI plan (workflow `.github/workflows/platform-rs.yml`, name "Platform RS")
 
-Triggers: `push` on `exp/platform-rs` and `exp/platform-rs/**`, and `workflow_dispatch` (inputs choose which job groups to run, so a
+Triggers: `push` on the development branches (the `on:` block of the workflow), and `workflow_dispatch` (inputs choose which job groups to run, so a
 fix does not rerun everything). DOC's own `docker-publish.yml` is switched to `workflow_dispatch` only on this branch (it pushes images
 and is red by design on the fork). **No registry push, no secrets**: images are built into the runner (`type=docker,dest=tar` plus the
 Actions cache for layers, as DOC's own workflow does), passed between jobs as artifacts.
 
 | Job | What | Artifacts |
 |---|---|---|
-| `rust` | fmt, clippy, `cargo test --workspace` against a real Valkey/Redis, `mypy --strict` over `platform-rs/python` and scripts, hadolint, compose schema check, `nginx -t` | test logs, timings |
+| `rust` | fmt, clippy, `cargo test --workspace` against a real Valkey/Redis, `mypy --strict` over `python` and scripts, hadolint, compose schema check, `nginx -t` | test logs, timings |
 | `images` (matrix: core, pyworker, frontend, gateway, doc-api, doc-usfmparser, doc-fileserver, doc-frontend-tests) | build each once; record size and wall time; save as tar | image tars (1 day), `images.json` |
 | `smoke` | load images, `compose up`, wait healthy, `curl` through the gateway (health, `chapters_in_books`, one document job), UI loads, `docker stats` | logs, `docker-stats.csv` |
 | `e2e-rs` (3 groups, same split as DOC's CI) | DOC's tests in a test-runner container (DOC's api image, unmodified tests, `-p e2e_remote` pointing at the gateway), marker expression `not all and not randomized and not english_randomized`, STET and Passages excluded | junit XML, logs |
@@ -68,7 +68,7 @@ Actions cache for layers, as DOC's own workflow does), passed between jobs as ar
 | `ops` | M5 fault/soak/stats in containers | logs, csv |
 | `table` | merge junit files into the per-file pass table | `pass-table.md` |
 
-Cost control: validate locally first; batch fixes; record every run URL and what it proved in `data/doc-full-rs/checkpoint.md`.
+Cost control: validate locally first; batch fixes; record every run URL and what it proved in the checkpoint file.
 The host never runs a container engine (a crash risk): every Docker step exists only in the workflow.
 
 ## 5. Local validation without a container engine (this host: 4 CPUs, 11 GB shared, `CARGO_BUILD_JOBS=2`)
@@ -76,7 +76,7 @@ The host never runs a container engine (a crash risk): every Docker step exists 
 hadolint and actionlint (static binaries), compose-spec JSON schema through `jsonschema`, nginx installed from the distribution package
 extracted into `scratch/` (or built), Valkey from source, `mypy --strict`, the Rust tests, the Python service run as a plain process, the
 frontend built with node, and DOC's e2e tests from DOC's own venv (Python 3.13.18) pointed at the plain-process stack by the P6 plugin.
-Everything heavy lives in `scratch/` inside the worktree (not `/tmp`). One heavy job at a time; a status line goes to firstmate before any
+Everything heavy lives in `scratch/` inside the worktree (not `/tmp`). One heavy job at a time; a note goes to the maintainers before any
 command that needs more than 3 GB.
 
 ## 6. Parity work list (M3), known at the start (READ: P6 report, `tests/e2e`, `resource_lookup.py`)
@@ -101,12 +101,12 @@ command that needs more than 3 GB.
 | Prince cannot be tested on this host | CI only; WeasyPrint fallback covers the case it is missing |
 | Memory on this host (11 GB shared) | one heavy job at a time, 2 jobs for cargo, frontend build measured, status line before > 3 GB |
 | The unchanged frontend reads build-time env (`$env/static/public`) in places | read at M1; runtime vars set in compose; differences classified in M4 |
-| Hand-written docx generator is not DOC's python-docx output | unchanged from P6 by decision; the captain's Word check is the acceptance |
+| Hand-written docx generator is not DOC's python-docx output | unchanged from P6 by decision; Word check is the acceptance |
 
 ## 8. Out of scope here
 
 STET and Passages (tests excluded and listed in the report), randomized suites, the Sefer/kitchen fork question, merging or a pull request,
-registry pushes, Kubernetes, opening anything in Word (the captain's check).
+registry pushes, Kubernetes, opening anything in Word (check).
 
 ## 9. Deviations from this plan, and why (written as they happened)
 

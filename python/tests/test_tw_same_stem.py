@@ -1,6 +1,6 @@
 """`docx_check.tw_same_stem_entries`: hi and ru have `forsaken` in two folders (`kt/forsaken.md` and `other/forsaken.md`, two words). The check asks that the two words have two entries and that each list link
 goes to the entry of its own word, in the HTML and in the Word file, and that it read at least the links a language is known to have (a check that reads nothing proves nothing).
-The Word file is made in code (headings, bookmarks, hyperlinks), the HTML the way the web HTML and the look write it. Run from platform-rs: `python -m pytest python/tests`. mypy --strict clean, no typing.Any."""
+The Word file is made in code (headings, bookmarks, hyperlinks), the HTML the way the web HTML and the look write it. Run from the repository root: `python -m pytest python/tests`. mypy --strict clean, no typing.Any."""
 
 from __future__ import annotations
 

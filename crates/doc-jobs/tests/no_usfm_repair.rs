@@ -1,5 +1,5 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
-//! DOC does NOT repair USFM, in any app (captain, 2026-12-08). The Python repair rules are a test-only oracle behind the Cargo feature `python-parity-oracle`: no product
+//! DOC does NOT repair USFM, in any app (decision of 2026-12-08). The Python repair rules are a test-only oracle behind the Cargo feature `python-parity-oracle`: no product
 //! crate may reach them, enable the feature, or read a setting that turns repair on. These checks read the sources and the manifests, so a later change that brings repair
 //! back into a product path fails here and not in a document.
 

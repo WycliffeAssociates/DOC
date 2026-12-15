@@ -12,7 +12,7 @@ use label_fixture::*;
 mod shipped;
 use shipped::{approved_languages, group_approved, reaches_approved_group};
 
-/// The languages whose STET labels the captain approved on 2026-12-04 (DLR's Word files): they stay approved; other messages of these languages may be approved later, and other
+/// The languages whose STET labels the product owner approved on 2026-12-04 (DLR's Word files): they stay approved; other messages of these languages may be approved later, and other
 /// languages may get approved text, so a test reads the directory (`tests/support/shipped.rs`) for everything else.
 const STET_12: [&str; 12] = ["bg", "ceb", "es-419", "fr", "gu", "id", "pt-br", "ru", "sw", "tl", "tpi", "vi"];
 

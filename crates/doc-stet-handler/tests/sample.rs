@@ -1,7 +1,7 @@
 //! The G2 samples: real STET documents from the real inputs, for a person to open in Word. Written to `DOC_STET_SAMPLES_OUT` (CI keeps them); with no variable the
 //! test still builds each one and checks it, into a temporary directory.
 //!
-//! Stage 7 (DOC's look): the samples are written in the look the captain asked for, with the default flag set (bridge text and bullet styles on).
+//! Stage 7 (DOC's look): the samples are written in the look the product owner asked for, with the default flag set (bridge text and bullet styles on).
 //!
 //! * `en-es-419`: the full document of the core experiment's `f3_en__es-419` (English words, Spanish target), and `en-es-419-double-spaced`: its first 12 words with
 //!   `use_increased_line_spacing` (the stage 6 sample was made from a crafted file whose first row is a header, which the reader takes for a word: see the report);
@@ -10,7 +10,7 @@
 //!   Indonesian files; the typed bullet `•` in front of a list item is stripped when on. No Gujarati or Indonesian USFM is in the fixtures, so their verse columns are
 //!   empty; the definitions are the sample;
 //! * `gu-script`: the first words of the real Gujarati file, to see the script display in Word; `scripts`: one word per script STET text can be in, to see every script;
-//! * `fonts-diagnostic`: for each script the same line in several candidate faces and three markups, labelled, for the captain to say which render on his machine;
+//! * `fonts-diagnostic`: for each script the same line in several candidate faces and three markups, labelled, for the product owner to say which render on his machine;
 //! * `bridge`: one small document that asks the same passages twice, without and with the bridge handling (es-419's Genesis 7:19-20 and Psalm 105:5-6).
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
@@ -131,7 +131,7 @@ fn the_g2_samples_are_written() {
             let dtos: Vec<WordEntryDto> = pick.iter().map(|i| set.dtos[*i].clone()).collect();
             let compat = if flag == "on" { Compat::parity() } else { Compat::parity().with_overrides("-bullet_styles").unwrap() };
             let (job, findings) = job_of(&req, &dtos, &[], &en_books, ty, &compat, &clock);
-            // the OFF documents are for the counts only; the sample the captain opens is the default (ON)
+            // the OFF documents are for the counts only; the sample the product owner opens is the default (ON)
             let docx = if flag == "on" { write(&dir, &format!("{lang}-bullets-on"), &job, json!({"bullet_styles": flag, "entries": pick.len(), "findings": findings, "verse_columns": "empty: no USFM for this language in the fixtures; the definitions are what the sample shows"}), &mut summary) } else { stet_docx(&job).unwrap() };
             let xml = document_xml(&docx);
             let typed = xml.matches('\u{2022}').count();
@@ -228,7 +228,7 @@ fn the_g2_samples_are_written() {
     let t = doc_docx::package::read_parts(&docx).unwrap().into_iter().find(|(n, _)| n == "word/fontTable.xml").map(|(_, b)| String::from_utf8(b).unwrap()).expect("the font table");
     summary.get_mut("scripts").unwrap()["faces_in_the_font_table"] = json!(t.matches("<w:font ").count());
 
-    // the font diagnostic: each script's line with each candidate face in three markups, labelled (the captain still sees empty boxes; this asks his machine which face and markup work)
+    // the font diagnostic: each script's line with each candidate face in three markups, labelled (the product owner still sees empty boxes; this asks his machine which face and markup work)
     let diagnostic = doc_wordtable::stet::write(&doc_wordtable::diagnostic::font_diagnostic()).unwrap();
     std::fs::write(dir.join("fonts-diagnostic.docx"), &diagnostic).unwrap();
     let odia = doc_wordtable::stet::write(&doc_wordtable::diagnostic::odia_diagnostic()).unwrap();

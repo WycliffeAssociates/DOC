@@ -1,4 +1,4 @@
-// Two real-stack checks, no stubs (task doc-rs-ot-labels-e2e, added scope; the rule of the file: drive the real UI, let the data be what it is, assert what really appears).
+// Two real-stack checks, no stubs (added scope; the rule of the file: drive the real UI, let the data be what it is, assert what really appears).
 //
 //   1. A Passages document for Gujarati, whose first Bible resource (the Unlocked Literal Bible) has no verse text for the New Testament survey books, so the product reads the next one
 //      (the Regular): the page does NOT show "A different Bible text was used" (the line is file-only, docs/RESOURCE-FALLBACK.md), and the findings file of the run (`<key>.findings.json`,

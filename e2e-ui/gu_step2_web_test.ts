@@ -1,4 +1,4 @@
-// DOC's wizard with Gujarati, on the real stack and the real data of the day: no stub, no fake (task doc-rs-ot-labels-e2e, added scope).
+// DOC's wizard with Gujarati, on the real stack and the real data of the day: no stub, no fake (added scope).
 //
 // gu is the language of the live catalog that has books with a repository and no chapters (Nahum, Lamentations, Ezekiel and Daniel were recorded 2026-12-13: 41 books listed, 37 with
 // text). The stubbed tests of step 2 (`step2_books_web_test.ts`) and step 3 (`offer_list_web_test.ts`) stay; these two drive the real UI and let the data be what it is:

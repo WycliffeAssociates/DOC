@@ -1,4 +1,4 @@
-//! The captain's one-off fix, in both modes: unequal lists never drop or misalign a verse, a bridge's text is shown under every member with a note, a missing verse is a finding.
+//! The product owner's one-off fix, in both modes: unequal lists never drop or misalign a verse, a bridge's text is shown under every member with a note, a missing verse is a finding.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod support;
 

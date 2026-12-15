@@ -3,7 +3,7 @@
     python ci/docx_xml_chars.py --api http://localhost:5005 --files http://localhost:8089 --out DIR [--cases hi+ru:luk,hi+ru:mat,ru:luk,hi:luk,en:luk]
 
 Why: a Hindi + Russian Luke document with every resource and the Translation Words of the words used could not be opened in Word ("illegal XML character, line 1, column 261802 of
-/word/document.xml") while the same request for Matthew opened (data/doc-rs-docx-illegal-xml-char/report.md). Word is strict about XML 1.0's `Char`: #x9, #xA, #xD, #x20-#xD7FF, #xE000-#xFFFD,
+/word/document.xml") while the same request for Matthew opened. Word is strict about XML 1.0's `Char`: #x9, #xA, #xD, #x20-#xD7FF, #xE000-#xFFFD,
 #x10000-#x10FFFF. This asks the platform for the same request (each language of a case with every resource type the catalogue offers it for the book, `tw_mode` include_used, the Word
 file), and reads every XML part of the file (`docx_check.illegal_xml_chars`); for each character found it says the code point, the part, the line and column, and which of the writer's
 inputs (the dumped job's parts, `DOC_JOBD_DUMP_PARTS`) holds that character, so the source is named. A case a language does not offer anything for is said and skipped, never counted as passed.

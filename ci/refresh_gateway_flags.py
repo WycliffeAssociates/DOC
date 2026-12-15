@@ -46,7 +46,7 @@ CONTENT_QUERY = (
 NOTE = (
     "The API's own gateway flag (a Boolean on each language; the API does not say who sets it or when). This is the SET of the gateway-language resolver, "
     "doc_l10n::resolve_gateway. `en` is the source language: the languages to draft words for are the flagged ones other than `en`. "
-    "Written by platform-rs/ci/refresh_gateway_flags.py; CI never calls the API."
+    "Written by ci/refresh_gateway_flags.py; CI never calls the API."
 )
 DEFINITION = (
     "languages that have at least one content row with status Primary and a git repository (DOC's own definition of `has content`, resource_lookup.fetch_source_data); "
@@ -150,7 +150,7 @@ def render_content(codes: list[str], date: str) -> str:
 def ask(query: str) -> str:
     """One request to the live API (curl); the raw response text."""
     done = subprocess.run(
-        ["curl", "-sS", "--fail", "-m", "180", "-H", "content-type: application/json", "-H", "User-Agent: doc-l10n-gateway-flags/1.0 (read-only snapshot, platform-rs/ci)", "--data", json.dumps({"query": query}), URL],
+        ["curl", "-sS", "--fail", "-m", "180", "-H", "content-type: application/json", "-H", "User-Agent: doc-l10n-gateway-flags/1.0 (read-only snapshot, ci)", "--data", json.dumps({"query": query}), URL],
         capture_output=True,
         text=True,
         check=False,

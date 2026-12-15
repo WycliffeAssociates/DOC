@@ -1,5 +1,5 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, dead_code)]
-//! The books of the note-language cases (captain 2026-12-12): what a document of two languages needs to show, in each column, a verse the other language has and this Bible does not, a
+//! The books of the note-language cases (decision of 2026-12-12): what a document of two languages needs to show, in each column, a verse the other language has and this Bible does not, a
 //! bridge, and a passage with no text. Synthetic books of English, Spanish (es-419) and Arabic (arb, the language of the catalog's Arabic machine drafts), our own words. Included by
 //! `#[path]` into the Passages and STET handlers' tests, next to `numbers_fixtures.rs`, so both documents are made from the very same books.
 

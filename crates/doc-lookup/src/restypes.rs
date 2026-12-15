@@ -67,8 +67,8 @@ pub enum Scope {
 /// A probe's key: the repository's directory name and what was looked at.
 pub type ProbeKey = (String, Scope);
 
-/// The deliberate difference from DOC (`restypes::get_resource_types` offers a USFM type when `find_usfm_files` finds files; see platform-rs/docs and the reports
-/// `doc-rs-offer-list-no-empty` and `doc-rs-offer-list-book-aware`): with a check, a USFM type is offered only if some cloned file of it has a verse with text.
+/// The deliberate difference from DOC (`restypes::get_resource_types` offers a USFM type when `find_usfm_files` finds files; see docs and the reports
+/// the language-wide and the book-aware offer lists): with a check, a USFM type is offered only if some cloned file of it has a verse with text.
 ///
 /// With `by_books` (the wizard asks for it) the check follows the books the person chose: a type is offered only if it has real text for at least one of the chosen
 /// books (a USFM type: a verse with text in a file of a chosen book; Notes, Questions, Notes Condensed and Commentary: a chosen book's directory that holds a file that
@@ -574,7 +574,7 @@ mod tests {
         }
     }
 
-    // ---- the check by the chosen books (`TextCheck::by_books`): one test per case of the scout's table (report doc-rs-stet-passages-findings-scout, E.2) ----
+    // ---- the check by the chosen books (`TextCheck::by_books`): one test per case of the scout's table (E.2) ----
 
     fn by_books() -> TextCheck {
         TextCheck { by_books: true, ..TextCheck::default() }

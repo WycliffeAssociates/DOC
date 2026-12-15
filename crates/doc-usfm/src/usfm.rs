@@ -40,7 +40,7 @@ pub struct VerseModel {
     pub text_doc: String,
     /// The designator carried more than a number or range (a finding is due).
     pub glued: bool,
-    /// P3b (captain: "at the object level headings and verses should be kept separate things"):
+    /// P3b (the product owner: "at the object level headings and verses should be kept separate things"):
     /// the section headings that follow this verse in the source, before the next `\v`. They are NOT
     /// part of `text` or `text_doc`. DOC's as-built path puts them inside the verse (defect D34);
     /// [`VerseModel::as_built_text`] reproduces that for the oracle comparison.

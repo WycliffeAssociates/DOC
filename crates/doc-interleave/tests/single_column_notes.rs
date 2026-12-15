@@ -1,5 +1,5 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
-//! Translation Notes, Translation Notes Commentary and Translation Questions are one column in every layout and every strategy (captain, 2026-12-08: the stakeholders
+//! Translation Notes, Translation Notes Commentary and Translation Questions are one column in every layout and every strategy (decision of 2026-12-08: the stakeholders
 //! rejected the two-column layout). The parts carry no CSS columns and no two-column flag, in `blo` as in `lbo`.
 
 use doc_interleave::run_json;

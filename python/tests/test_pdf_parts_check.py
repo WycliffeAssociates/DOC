@@ -1,6 +1,6 @@
 """`ci/pdf_parts_check.py`: the check of the look's HTML (the HTML the PDF is made from) for the bug that lost 625 of es-419's Translation Words entries in the Word file. It passes the look's
 well-formed Translation Words HTML and fails on the exact old shape (`<h2 id="es-419-groan>Gemido</h2>`: an id cut at the space of `groan (3)`), on a list link to an id that is defined twice or
-not at all or goes to another word, on an id with white space and on an entry of the web HTML the look lost. Run from platform-rs: `python -m pytest python/tests`. mypy --strict clean, no typing.Any."""
+not at all or goes to another word, on an id with white space and on an entry of the web HTML the look lost. Run from the repository root: `python -m pytest python/tests`. mypy --strict clean, no typing.Any."""
 
 from __future__ import annotations
 

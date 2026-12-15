@@ -1,4 +1,4 @@
-//! What is wrong with the source text, as findings (captain, 2026-12-08: DOC does NOT repair USFM, in any app; it only surfaces what is actually in the source).
+//! What is wrong with the source text, as findings (decision of 2026-12-08: DOC does NOT repair USFM, in any app; it only surfaces what is actually in the source).
 //!
 //! The text of a book reaches the parser as the source has it. Three kinds of observation are kept, each with its place (book, chapter, verse, line):
 //!
@@ -46,7 +46,7 @@ pub const SHIPPED: &[&str] = &[
 ];
 
 /// Every other kitchen code and why it is not reported (a test makes sure every code of the pinned kitchen is in one list or the other, so a kitchen upgrade that
-/// adds a code forces this decision). `silent by decision` = the captain's call: missing-verse and versification checks are silent by default.
+/// adds a code forces this decision). `silent by decision` = the product call: missing-verse and versification checks are silent by default.
 pub const NOT_SHIPPED: &[(&str, &str)] = &[
     ("verse-gap", "silent by decision: missing verses are not reported (modern Bibles omit verses on purpose, e.g. Matthew 17:21); the chapter shows the verses it has"),
     ("missing-verse-one", "silent by decision: a chapter that starts at verse 2 is a missing-verse check"),

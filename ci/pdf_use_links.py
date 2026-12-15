@@ -1,4 +1,4 @@
-"""The "Used in" links of the Translation Words definitions in a PDF: do the internal link annotations go to the right place? (task `doc-rs-tw-backlinks`)
+"""The "Used in" links of the Translation Words definitions in a PDF: do the internal link annotations go to the right place?
 
     python3 ci/pdf_use_links.py DOCUMENT.pdf LOOK.html            read one PDF against the HTML it was made from; exit 1 on a problem
 

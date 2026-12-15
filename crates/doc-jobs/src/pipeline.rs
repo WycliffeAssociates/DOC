@@ -522,7 +522,7 @@ pub fn parse(p: &Prepared, infos: &[RepoInfo], readers_by_segment: &HashMap<Stri
             };
             let (source, removed) = remove_xml_incompatible_chars_counted(&source);
             note_cleaned(&mut cleaned_files, &req.lang_code, &req.resource_type, &repo.url, &source_file, removed);
-            // DOC does not repair USFM (captain, 2026-12-08): the text is parsed as the source has it, and what is wrong with it is reported below as findings.
+            // DOC does not repair USFM (decision of 2026-12-08): the text is parsed as the source has it, and what is wrong with it is reported below as findings.
             // The `\cl` lines come out unless the request asks for chapter labels (Python's `ensure_no_chapter_labels`: a label, not a defect).
             let source = if p.valid.options.use_chapter_labels { source } else { doc_canon::chapter_labels::remove_chapter_labels(&source) };
             let model = doc_canon::usfm::parse_book(&source);
@@ -641,7 +641,7 @@ pub fn parse(p: &Prepared, infos: &[RepoInfo], readers_by_segment: &HashMap<Stri
     let rb = readers::read_books(&dtos, &reqs, &tree, &settings).map_err(|e| JobError::permanent("resource_unreadable", format!("{e:?}")))?;
     findings.extend(english_book_name_findings(&rb.english_refs));
     findings.extend(crate::xml_chars::findings(&cleaned_files));
-    // a language other than English whose book name is the English one because nothing names it: one warning per language and book (captain, 2026-12-08)
+    // a language other than English whose book name is the English one because nothing names it: one warning per language and book (decision of 2026-12-08)
     findings.extend(name_fallback_findings(&name_fell_back));
     findings.extend(rb.xref_dead.iter().map(|f| serde_json::to_value(f).unwrap_or(Value::Null)));
     let titles: Vec<TitleDto> = infos
@@ -754,7 +754,7 @@ fn own_names_for(dtos: &[Dto], book_names: &[(String, String, String)], kitchen:
     out
 }
 
-/// The findings file's report of the references the source text wrote with an English book name in a language that has its own (captain: DOC localizes what it
+/// The findings file's report of the references the source text wrote with an English book name in a language that has its own (the product owner: DOC localizes what it
 /// generates and leaves the source text as written, so a user who can edit the resource is told where it needs fixing). One info finding per (language, resource
 /// type, book) the readers counted: `code` `english_book_name_in_source`, `lang`, `resource` (`tn`, `tq` or `tw`), `book` (the note's book; absent for Translation
 /// Words, whose articles are not book-specific), `count`, `samples` (the first one or two distinct references as written) and the sentence in `message` and `detail`.
@@ -1536,7 +1536,7 @@ mod header_name_tests {
     }
 
     /// A language other than English whose book name is the English one because nothing names it raises one finding per language and book; a name from the language's scripture,
-    /// from the shared names list, or an English request raises none (captain, 2026-12-08). The name chosen is the same in every case.
+    /// from the shared names list, or an English request raises none (decision of 2026-12-08). The name chosen is the same in every case.
     #[test]
     fn the_english_name_fallback_is_reported_once_per_language_and_book() {
         let none = HashSet::new();

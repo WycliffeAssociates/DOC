@@ -1,6 +1,6 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 //! The offer list by the chosen books (`?for_books=true`), through the route, with fake clones that hold real files: DOC's wizard asks for it in step 3; a call without it keeps the
-//! language-wide offer (Passages, STET and the other callers). Task doc-rs-offer-list-book-aware.
+//! language-wide offer (Passages, STET and the other callers).
 
 mod support;
 

@@ -3,7 +3,7 @@
     python ci/docx_real.py --api http://localhost:5005 --files http://localhost:8089 --out DIR --old-src DIR_WITH_THE_OLD_GENERATOR
 
 What it does:
-  1. asks the API what resource types ceb and en offer for Luke, requests one docx with all of them (the captain's case for item 9);
+  1. asks the API what resource types ceb and en offer for Luke, requests one docx with all of them (the product owner's case for item 9);
   2. runs `docx_check` on the new docx (title page styles, no blank page, running headers, hyperlinks);
   3. reads the job the worker dumped for that docx (`<key>.docx-job.json`, written beside the served `<key>.docx` when DOC_JOBD_DUMP_PARTS is set: the
      writer's exact inputs), runs the generator of the commit before these changes (`--old-src`: an older copy of python/docx, CI only) over the SAME

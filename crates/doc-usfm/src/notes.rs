@@ -3,7 +3,7 @@
 //! Python's DOC prints them in the layouts that use whole chapters: a caller in the verse, the note text in a block after the chapter (the .NET sidecar writes
 //! `sup.caller` in the verse and `div.footnotes` after the chapter's `div`; DOC keeps that HTML as the chapter's content). In the verse layouts Python prints the
 //! caller and loses the note (the block is outside every verse span). DOC on this platform prints both: the caller where the note stood and, in a chapter layout, the
-//! notes after the chapter's text; in a verse layout, each verse's own notes under the verse (captain, 2026-12-08).
+//! notes after the chapter's text; in a verse layout, each verse's own notes under the verse (decision of 2026-12-08).
 //!
 //! **STET and Passages do not print notes** (settled): they read [`crate::usfm::VerseModel::text`], which has none; nothing here touches it.
 //!

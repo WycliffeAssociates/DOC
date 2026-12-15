@@ -31,7 +31,7 @@ for (const lang of Object.keys(flags).sort()) {
   rows[lang] = { resolved, ...(supported ? {} : { unsupported: true }), categories: cats };
 }
 const doc = {
-  _note: 'Written by platform-rs/ci/gen_plural_table.mjs. Per language: the cardinal plural category of 0..200 as one letter each (z zero, o one, t two, f few, m many, x other). `unsupported`: Node has no plural data for the tag; the row is `other` only.',
+  _note: 'Written by ci/gen_plural_table.mjs. Per language: the cardinal plural category of 0..200 as one letter each (z zero, o one, t two, f few, m many, x other). `unsupported`: Node has no plural data for the tag; the row is `other` only.',
   node: process.versions.node,
   icu: process.versions.icu,
   limit: LIMIT,

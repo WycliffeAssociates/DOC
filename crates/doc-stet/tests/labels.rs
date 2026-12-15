@@ -38,7 +38,7 @@ fn the_twelve_languages_and_english_read_from_the_catalog_equal_the_generated_ta
         assert_eq!((job.header_phrase.as_str(), job.footer_phrase.as_str()), (table.header, table.footer), "{lang}");
         assert_eq!(job.column_headers, table.columns.map(str::to_string), "{lang}");
         assert_eq!(job.bridge_note, table.bridge_note, "{lang}");
-        // the footer's time is ISO in every language, whatever Python's table has for the language (captain, 2026-12-08)
+        // the footer's time is ISO in every language, whatever Python's table has for the language (decision of 2026-12-08)
         assert_eq!(job.footer_text, format!("{} 2026-11-26 09:05:07", table.footer), "{lang}");
     }
 }

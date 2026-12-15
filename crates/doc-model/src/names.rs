@@ -3,7 +3,7 @@
 //! (`doc-canon`, the single place that imports scripture-kitchen); the core never names a
 //! kitchen type.
 //!
-//! Policy (captain): names are used as the resource provides them (keep-as-written);
+//! Policy (the product owner): names are used as the resource provides them (keep-as-written);
 //! kitchen is the fallback; every decision is returned as a finding.
 
 use crate::model::BookCode;

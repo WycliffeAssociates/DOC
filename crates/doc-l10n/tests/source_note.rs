@@ -1,5 +1,5 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
-//! The sentences of the in-document note about a chapter whose source text has a problem a reader can see (task `doc-rs-findings-notes-doc`): the captain's English wording,
+//! The sentences of the in-document note about a chapter whose source text has a problem a reader can see: the product owner's English wording,
 //! read outside every label group, a machine draft only under the approval switch `draft`, never a tool's name, and a version that follows the words (the cache key).
 
 use std::fs;
@@ -37,7 +37,7 @@ fn draft_languages() -> Vec<String> {
 }
 
 #[test]
-fn the_english_words_are_the_captains_wording_and_name_no_tool() {
+fn the_english_words_are_the_approved_wording_and_name_no_tool() {
     let en = off().source_note_words("en");
     assert_eq!((en.general.as_str(), en.run_together.as_str(), en.no_verse_numbers.as_str(), en.irregular.as_str(), en.unclosed_note.as_str()), (GENERAL, RUN_TOGETHER, NO_NUMBERS, IRREGULAR, UNCLOSED));
     assert!(!en.draft && en.language == "en");
@@ -61,7 +61,7 @@ fn the_english_words_are_the_captains_wording_and_name_no_tool() {
 }
 
 #[test]
-fn the_note_is_the_general_sentence_and_one_sentence_per_effect_in_the_order_of_the_captain() {
+fn the_note_is_the_general_sentence_and_one_sentence_per_effect_in_the_order_of_the_decision() {
     let w = off().source_note_words("en");
     assert_eq!(w.note(false, false, false, false), None);
     assert_eq!(w.note(true, false, false, false).unwrap(), format!("{GENERAL} {RUN_TOGETHER}"));

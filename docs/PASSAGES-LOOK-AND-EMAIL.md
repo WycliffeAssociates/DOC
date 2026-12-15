@@ -1,6 +1,6 @@
 # Passages Word document: look, footer and email (stage 3b)
 
-What changed after the captain's Word check of the stage 3 sample, and the rule each change keeps. Short on purpose; `WORDTABLE-HELPERS.md` has the crate surface.
+What changed after Word check of the stage 3 sample, and the rule each change keeps. Short on purpose; `WORDTABLE-HELPERS.md` has the crate surface.
 
 ## Look: DOC's
 
@@ -8,9 +8,9 @@ What changed after the captain's Word check of the stage 3 sample, and the rule 
 (`styles_xml`: 12 pt Noto Sans, 4 pt after, single spacing, headings, `Header`, `Footer`, `VerseNumber`, ...), `numbering.xml`, DOC's `settings.xml`, and the page (A4, 1 inch margins,
 header and footer 0.5 inch). What stays Passages' own: the borderless fixed table (columns share the page's usable width in the planner's proportions), the empty first paragraph of
 every cell, the reference styles (`AvailableReference`, `UnavailableReference` italic `C8C8C8`), the keep-together properties, `Normal` cell paragraphs
-(DOC's paragraph rules are not applied to the table: captain's Q7). Verse numbers are runs of DOC's `VerseNumber` style. Header text, page number and the footer's time carry no colour of their own: DOC's text colour, as in DOC's own header and footer (no grey chrome; the 10 pt size of the time stays). STET is not touched (`Look::PythonDocx` keeps the python-docx look).
+(DOC's paragraph rules are not applied to the table: the product owner's Q7). Verse numbers are runs of DOC's `VerseNumber` style. Header text, page number and the footer's time carry no colour of their own: DOC's text colour, as in DOC's own header and footer (no grey chrome; the 10 pt size of the time stays). STET is not touched (`Look::PythonDocx` keeps the python-docx look).
 
-The planner (`doc-passages`, keep-together estimates) plans on the page the writer really lays (stage 5, the captain's call after the Word check). Until stage 4 it estimated row heights
+The planner (`doc-passages`, keep-together estimates) plans on the page the writer really lays (stage 5, the product call after the Word check). Until stage 4 it estimated row heights
 for Python's A4 columns (54 pt margins, 9746 twips of text, two columns of 4873); DOC's look has 1 inch margins (9026 twips, columns of 4513), 7.4 % narrower, so a row's real height was
 about 7 % more than estimated. `planner::Page` now names the two: `Page::DOC_LOOK` (what `build_job` uses: the writer's columns and the 13958-twip text height) and `Page::PYTHON` (kept for the
 comparison with Python's own decisions, `build_job_on`). On the 89 rows of the 15 oracle requests the summed estimate grows 8.7 %; the `cantSplit` of 14 rows changes (10 by the width alone, 4

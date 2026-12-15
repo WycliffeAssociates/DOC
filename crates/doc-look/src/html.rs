@@ -349,7 +349,7 @@ pub fn rtl_label_language(tag: &str) -> Option<&'static str> {
 
 /// The font rule of Arabic-script text in the PDF: the engines fall back per glyph from Noto Sans (which has no Arabic) to whatever the system offers, so the document names
 /// its faces (the ones `containers/core.Dockerfile` installs with `fonts-noto`): Noto Naskh Arabic for Arabic and Persian (Noto Sans Arabic after it, then Noto Sans for the
-/// Latin and digits), **Noto Nastaliq Urdu for Urdu** (decision G3: the PDF is Nastaliq, Word keeps its default face until the captain confirms Nastaliq on a machine), and a taller
+/// Latin and digits), **Noto Nastaliq Urdu for Urdu** (decision G3: the PDF is Nastaliq, Word keeps its default face until the product owner confirms Nastaliq on a machine), and a taller
 /// line for Nastaliq, whose letters stand high above and low below the line. `lang` is `ar`, `fa` or `ur`; anything else: no rule.
 ///
 /// **Where it applies** (measured with Prince 17, `crates/doc-look/examples/rtl_label_pdf.rs`): to the document's right-to-left parts (`div.rtl`, with the part's own `lang` or the

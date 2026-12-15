@@ -63,7 +63,7 @@ def test_pdf_indents_sizes_and_fonts_are_the_docx_styles(tmp_path: Path) -> None
     docx, pdf = _docx_and_pdf(tmp_path)
     report = pdfcheck.check(docx, pdf)
     assert report.problems == []
-    # the blocks the captain looked at: the notes' and the commentary's headings and paragraphs sit 0.2 in (14.4 pt) in from the margin, as in Word
+    # the blocks the product owner looked at: the notes' and the commentary's headings and paragraphs sit 0.2 in (14.4 pt) in from the margin, as in Word
     for style in ("Heading4", "IndentedDefinitionText"):
         res = report.styles[style]
         assert res.found >= 2 and set(res.observed_x) == {14.4}, (style, res.observed_x)

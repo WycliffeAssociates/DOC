@@ -1,4 +1,4 @@
-//! A verse whose only text is the word glued to its number (`\v 7The` and nothing after it; captain 2026-12-15): the number is `7` and the word is the text, not left out; the normal glued verse is as it was.
+//! A verse whose only text is the word glued to its number (`\v 7The` and nothing after it; decision of 2026-12-15): the number is `7` and the word is the text, not left out; the normal glued verse is as it was.
 
 use doc_usfm::usfm::parse_book;
 use doc_verse::{BookVerses, Compat};

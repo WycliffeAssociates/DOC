@@ -32,7 +32,7 @@ pub struct Shared {
 type State_ = State<Arc<Shared>>;
 
 /// The request header that picks the mode: a TEST AND CI hook of a `python-parity` build (the comparison with DOC's Python asks for `as_built` with it). A product build
-/// does not read it, does not document it and answers every request in `fixed` (captain, 2026-12-08).
+/// does not read it, does not document it and answers every request in `fixed` (decision of 2026-12-08).
 #[cfg(feature = "python-parity")]
 const MODE_HEADER: &str = "x-doc-mode";
 

@@ -2,7 +2,7 @@
 //! DOC's wizard step 3 (resource types) for languages `gu` and `en` and a book gu has a repository for but no chapters (Nahum, Lamentations, Ezekiel, Daniel), through the routes
 //! with fake clones that hold real files. Step 2 lists the book (en has text for it); step 3 asks each language on its own: gu answers an empty list at once, en its offers. The
 //! route must answer, for each language, promptly and without error; what the page does with an empty list is proved by `frontend/src/lib/resourceTypeOffers.test.ts` and
-//! `e2e-ui/offer_list_web_test.ts`. Task doc-rs-step2-missing-book-hang.
+//! `e2e-ui/offer_list_web_test.ts`.
 
 mod support;
 

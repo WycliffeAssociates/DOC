@@ -1,7 +1,7 @@
 """Approve reviewed machine drafts: move messages from draft to approved in the catalog (docs/L10N.md, "Approving a reviewed sheet").
 
-The captain's process: native-speaker reviewers fill a review sheet (a `.csv`: message id, where it appears, English source, machine draft, notes for reviewer, approve?,
-and the optional column `corrected text`); the captain collects the sheets and decides; this script then moves the approved rows of a sheet from the language's drafts
+The product process: native-speaker reviewers fill a review sheet (a `.csv`: message id, where it appears, English source, machine draft, notes for reviewer, approve?,
+and the optional column `corrected text`); the product owner collects the sheets and decides; this script then moves the approved rows of a sheet from the language's drafts
 to its approved text, in one safe step. Nothing else changes: the platform picks the approved text up by itself (`crates/doc-l10n/build.rs` lists the approved catalogs from
 the directories, so no Rust file is edited).
 
@@ -14,7 +14,7 @@ the directories, so no Rust file is edited).
 **The marker.** A row is approved when its `approve?` cell holds `yes` (any case, spaces ignored). `no` and an empty cell leave the message a draft. Any other word is left
 a draft too and is listed as not understood. **A corrected text.** When the sheet has the column `corrected text` and the cell of an approved row is not empty, that text
 becomes the approved text instead of the draft; otherwise the draft is. (The older instruction "Better: ..." in the notes column is not read: a row with `no` and a
-better wording is listed so the captain can move the wording to `corrected text` and the answer to `yes` after the reviewer agrees.)
+better wording is listed so the product owner can move the wording to `corrected text` and the answer to `yes` after the reviewer agrees.)
 
 **Messages.** A row's id is a document label (`catalog/en.json`) or a web message (`catalog/web/<area>/en.json`; the area is the id's own). Approving a label writes it to
 `catalog/<lang>.json` and `catalog/<lang>.states.json` (state `approved`, the hash of the English text it was made from), and removes it from `catalog/draft/<lang>.json`

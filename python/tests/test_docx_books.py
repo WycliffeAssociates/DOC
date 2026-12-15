@@ -1,4 +1,4 @@
-"""Tests of the running header's left text: the book as each language writes it (the captain's Word check of luke-core.docx). Parts may carry `book_name`;
+"""Tests of the running header's left text: the book as each language writes it (Word check of luke-core.docx). Parts may carry `book_name`;
 the header of a page names the book of the part it lands on. mypy --strict clean, no typing.Any."""
 
 from __future__ import annotations

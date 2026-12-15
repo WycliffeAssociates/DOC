@@ -1,7 +1,7 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
-//! The words of a note that sits inside one language's column (captain, 2026-12-12): the order is the column's own language, its parent, its approved related gateway, the document's
+//! The words of a note that sits inside one language's column (decision of 2026-12-12): the order is the column's own language, its parent, its approved related gateway, the document's
 //! first language, English; approved text always, a machine draft only under the approval switch `draft`; an English column is English. Tested on a store of private-use languages
-//! (never in the shipped catalog), under both values of the switch, and on the shipped catalog for the case the captain's hand test found (es-419 second, English first).
+//! (never in the shipped catalog), under both values of the switch, and on the shipped catalog for the case hand test found (es-419 second, English first).
 
 use doc_l10n::{shipped_store, source_hash, Approval, Catalog, DocumentNotes, Labeler, NoteStep, Store, COLUMN_NOTE_IDS, EN_JSON};
 use serde_json::{json, Map, Value};
@@ -200,7 +200,7 @@ fn the_key_follows_the_language_the_words_and_the_draft_mark_of_each_note() {
     assert!(d.findings(&["qap"]).is_empty(), "a language the label set already said is not said again");
 }
 
-/// The captain's hand test: a Passages document with English first and es-419 second said "not in this Bible" in the es-419 column. With the shipped catalog, the switch `draft`, and
+/// hand test: a Passages document with English first and es-419 second said "not in this Bible" in the es-419 column. With the shipped catalog, the switch `draft`, and
 /// es-419 as the column, the note is the es-419 draft; the English column is English; under `required` the note is English until a reviewer has approved it (`ci/approve_labels.py`
 /// moves it into `catalog/es-419.json`: then it is es-419 under both values of the switch, and not a draft). The catalog files say which; the text is the draft's literal only while it is one.
 #[test]

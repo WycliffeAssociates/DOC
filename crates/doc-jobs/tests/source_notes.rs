@@ -1,6 +1,6 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
-//! The in-document notes about the chapters whose source text has a problem a reader can see (task `doc-rs-findings-notes-doc`, captain, 2026-12-08): the right note in the
-//! right chapter (one note per chapter, effects in the captain's order, none for cosmetic findings), none for a clean Bible, none and no change at all with the findings
+//! The in-document notes about the chapters whose source text has a problem a reader can see (decision of 2026-12-08): the right note in the
+//! right chapter (one note per chapter, effects in the product owner's order, none for cosmetic findings), none for a clean Bible, none and no change at all with the findings
 //! setting off, the same note in the Word document, the PDF's HTML and DOC's own HTML, and its place in a right-to-left document and a right-to-left label set.
 
 use std::collections::{BTreeMap, HashMap};
@@ -100,7 +100,7 @@ fn a_defective_sample_gets_the_right_note_in_the_right_chapter() {
             (5, want(Some(format!("{GENERAL} {NO_NUMBERS}")))), // bare verse numbers
             (6, want(Some(format!("{GENERAL} {IRREGULAR}")))), // the chapter repeated (HTML and the conflict lines are cosmetic)
             (6, want(Some(format!("{GENERAL} {IRREGULAR}")))),
-            (7, want(Some(format!("{GENERAL} {RUN_TOGETHER} {IRREGULAR}")))), // two effects: a second sentence, in the captain's order
+            (7, want(Some(format!("{GENERAL} {RUN_TOGETHER} {IRREGULAR}")))), // two effects: a second sentence, in the product owner's order
             (8, None),
         ],
         "{got:#?}"

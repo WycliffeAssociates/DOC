@@ -22,7 +22,7 @@ tests_output.log
 /dotnet/USFMParserApi/bin/
 /dotnet/USFMParserApi/obj/
 /scratch/
-# the Rust platform (was platform-rs/.gitignore): the kitchen checkout, build output and caches, scratch space
+# the Rust platform (was .gitignore): the kitchen checkout, build output and caches, scratch space
 _exp/
 target/
 .cache/

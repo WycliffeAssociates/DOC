@@ -3,9 +3,9 @@ language (Arabic, Persian, Urdu) mirrors the page by itself (docs/L10N.md, "Dire
 
 Scope (every `.svelte`, `.pcss`, `.css`, `.html` file; comments are not read):
 
-* `platform-rs/frontend-kit/src`, `platform-rs/frontend-passages/src`, `platform-rs/frontend-stet/src`;
+* `frontend-kit/src`, `frontend-passages/src`, `frontend-stet/src`;
 * DOC's own `frontend/src` **without** the copies the Python stack keeps (`routes/passages`, `routes/stet`, `lib/passages`, `lib/stet`: the gateway sends `/passages` and
-  `/stet` to the new apps and `PUBLIC_L10N_WEB` is unset in the Python image, so those copies never leave left to right; decision G9 of the plan: leave them alone), and
+  `/stet` to the separate apps and `PUBLIC_L10N_WEB` is unset in the Python image, so those copies never leave left to right; decision G9 of the plan: leave them alone), and
   without `lib/kit` and `lib/catalog` (byte-identical copies of the kit and of the catalogs, kept so by a doc-l10n test).
 
 Forbidden, with the logical form each has (`--fix` rewrites the ones marked *auto*):

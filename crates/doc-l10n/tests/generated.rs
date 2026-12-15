@@ -1,6 +1,6 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 //! The "Generated on ..." line of a DOC document: the catalog message in the label language, the time in UTC with Western digits, ISO (`YYYY-MM-DD HH:MM:SS`, 24 hour)
-//! in every language (captain, 2026-12-08), the one function DOC, STET and Passages share.
+//! in every language (decision of 2026-12-08), the one function DOC, STET and Passages share.
 
 use doc_l10n::{shipped_store, Approval, Labeler, Moment};
 

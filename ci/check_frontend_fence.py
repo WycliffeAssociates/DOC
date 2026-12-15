@@ -17,13 +17,13 @@ the baseline (the fence holds) and on a baseline entry that no longer occurs (th
     python ci/check_frontend_fence.py --report   what stage 4 and 7 need: the shared files each app uses, the environment variables, the fetch call sites
     python ci/check_frontend_fence.py --self-test  the rules fire on synthetic files
 
-**The packages (stage 4).** `platform-rs/frontend-passages/src` and `platform-rs/frontend-kit/src` are checked on their own, with no baseline (they start clean and stay clean):
+**The packages (stage 4).** `frontend-passages/src` and `frontend-kit/src` are checked on their own, with no baseline (they start clean and stay clean):
 
 * a file of the Passages package imports only: its own files (`$lib/...`, relative paths that stay inside `src`), the kit (`$kit/<file>` that exists), SvelteKit's own
   (`$app/*`, `$env/*`), `svelte`, `svelte/*`, `logrocket` and `zod`; never DOC's frontend, DOC's stores (`$lib/stores/*`), another app (`$lib/stet*`), nor a path outside
   `src`; and a `$lib` or `$kit` import must name a file that exists;
 * a file of the kit is presentational: relative imports inside the kit, `$app/*`, `svelte`, `svelte/*`; no `$lib`, `$kit`, `$env`, no store and no `fetch(`, with two named exceptions: `findingsLoad.ts` (the one fetch of the findings list for the DOC, STET and Passages pages, kept apart from the pure `findings.ts`; it imports only `svelte/store` and `findings.ts`) and `noBible.ts` (the early warning for a language with no Bible
-  text, one fetch helper and its stores for the STET and Passages pages, written once because the captain's rule is one implementation of what the apps share; the route is a
+  text, one fetch helper and its stores for the STET and Passages pages, written once because the product rule is one implementation of what the apps share; the route is a
   parameter, the file imports only `svelte/store`).
 
 The same rules are enforced in the package by ESLint (`no-restricted-imports`, `npm run lint:fence`).

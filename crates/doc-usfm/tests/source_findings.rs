@@ -1,5 +1,5 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
-//! What the platform says about the source text of a book (captain, 2026-12-08: DOC does not repair USFM, it reports what is in the source):
+//! What the platform says about the source text of a book (decision of 2026-12-08: DOC does not repair USFM, it reports what is in the source):
 //! a clean Bible gives no finding; a defective one is reported with the right place (chapter, verse, line) and its text is not changed.
 
 use doc_usfm::source_findings::{self, findings_json, groups, hits, Context, Producer, SourceSeverity};

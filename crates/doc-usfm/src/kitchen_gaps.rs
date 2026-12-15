@@ -1,4 +1,4 @@
-//! KITCHEN-GAP ADAPTER (P3b, captain 2026-11-25: "no issues to the kitchen team yet; a thin adapter in
+//! KITCHEN-GAP ADAPTER (P3b, decision of 2026-11-25: "no issues to the kitchen team yet; a thin adapter in
 //! DOC to address those we can until fixes land").
 //!
 //! Everything in this file is a **workaround for a gap in scripture-kitchen v0.1.29**. Each one is
@@ -49,7 +49,7 @@ impl Gaps {
 // KITCHEN-GAP[G2] -------------------------------------------------------------------------------
 /// The mask filter for verse text: onion's `verse_text` recipe, plus `\qa` removed when `gaps.qa_heading`.
 /// A Psalm 119 acrostic heading (the Hebrew letter name) is a heading; DOC's HTML keeps it outside the
-/// verse (`span.acrostic-heading`), and the captain's rule is that headings and verses are separate
+/// verse (`span.acrostic-heading`), and the product rule is that headings and verses are separate
 /// things. Remove when kitchen's `Filter::verse_text` does this itself.
 pub fn verse_filter(gaps: &Gaps) -> Filter {
     let mut f = Filter::verse_text();

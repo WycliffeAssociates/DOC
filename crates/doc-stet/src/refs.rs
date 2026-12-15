@@ -37,7 +37,7 @@ fn regexes() -> &'static Regexes {
         // the passage of a reference with the note marker already taken off: one verse, a range or a list; group 1 is the tail (the white space after it is not part of it).
         // A tail with any other comment (`(cf. 4:2)`) does not end in a passage: the source's book name is kept.
         tail_any: Regex::new(r"(\d+:\d+(?:-\d+)?(?:,\s*\d+(?:-\d+)?)*)\s*$").expect("static pattern"),
-        // the note marker (captain, 2026-12-10): exactly one to three asterisks in parentheses at the end, optionally preceded by spaces
+        // the note marker (decision of 2026-12-10): exactly one to three asterisks in parentheses at the end, optionally preceded by spaces
         star_marker: Regex::new(r"\s*\(\*{1,3}\)\s*$").expect("static pattern"),
     })
 }
@@ -56,7 +56,7 @@ pub fn extract_chapter_and_beyond(text: &str, compat: &Compat) -> Option<String>
 }
 
 /// The passage of a source reference without its note marker, and the marker: `John 3:16-17 (***)` is `("John 3:16-17", Some("(***)"))`. The marker is exactly one to three
-/// asterisks in parentheses at the end, optionally preceded by spaces (the captain, 2026-12-10: it is the nomenclature of a class of comment on the reference, not a part of
+/// asterisks in parentheses at the end, optionally preceded by spaces (decision of 2026-12-10: it is the nomenclature of a class of comment on the reference, not a part of
 /// it); anything else at the end stays with the passage. The passage has no white space at its end.
 pub fn split_star_marker(reference: &str) -> (&str, Option<&str>) {
     match regexes().star_marker.find(reference) {

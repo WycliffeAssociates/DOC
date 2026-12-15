@@ -1,9 +1,9 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
-//! The verse numbers of Passages (captain 2026-12-12, decisions D1-D9 of the scout `doc-rs-verse-numbering-scout`): the cases C01-C15 and R1-R5 through the real core, the real job and the
+//! The verse numbers of Passages (decision of 2026-12-12, decisions D1-D9 of the verse-numbering scout): the cases C01-C15 and R1-R5 through the real core, the real job and the
 //! real Word writer, with the product's flags and with every one of the new flags off (what the document was before).
 //!
 //! `tests/golden/passages_verse_numbers.txt` holds the text of every cell (a number as `[16]`, a note as `{...}`, a paragraph on each line); `UPDATE_GOLDEN=1` rewrites it. The documents
-//! themselves are written to `DOC_VERSE_NUMBERS_OUT` when it is set (the captain's Word files).
+//! themselves are written to `DOC_VERSE_NUMBERS_OUT` when it is set (Word files).
 
 #[path = "numbers_fixtures.rs"]
 mod fixtures;
@@ -132,8 +132,8 @@ fn every_case_matches_the_golden_text() {
 }
 
 /// The keep-together planner (`cant_split`, `page_break_before`, the estimated height) plans the rows from the characters of each paragraph. The verse numbers (a few characters in a paragraph
-/// that is already measured as text) change no plan: the scout measured 0 of the 18 case rows with the numbers alone (`doc-rs-verse-numbering-scout`, `analysis/planner_run.txt`). The note of a bridge or of a missing
-/// verse on its own line (the captain's R2, R3) is one more paragraph, so a row that has one is estimated one line taller: those rows are listed here (`cant_split` and `page_break_before` do
+/// that is already measured as text) change no plan: the scout measured 0 of the 18 case rows with the numbers alone (the verse-numbering scout's planner run). The note of a bridge or of a missing
+/// verse on its own line (the product owner's R2, R3) is one more paragraph, so a row that has one is estimated one line taller: those rows are listed here (`cant_split` and `page_break_before` do
 /// not change in any row).
 #[test]
 fn the_planner_plans_the_rows_as_before_but_for_the_rows_that_have_a_note_on_its_own_line() {
@@ -167,7 +167,7 @@ const PLAN_CHANGES: [&str; 7] = [
 ];
 
 /// DOC's default Bible look (the real HTML of `doc_canon::look` and the real writer `doc_docx::build_docx`) of the Arabic and English books: DOC's output must not change (decision of the
-/// captain: the verse number code is shared, DOC's bytes are not touched).
+/// the product owner: the verse number code is shared, DOC's bytes are not touched).
 fn doc_reference(usfm: &str, rtl: bool, title: &str) -> Vec<u8> {
     let model = doc_usfm::usfm::parse_book(usfm);
     let mut parts: Vec<String> = vec![format!("<h1 class=\"resource-title\">{title}</h1>")];
@@ -185,7 +185,7 @@ fn sha256(bytes: &[u8]) -> String {
     Sha256::digest(bytes).iter().map(|b| format!("{b:02x}")).collect()
 }
 
-/// The six sample documents of the scout (`doc-rs-verse-numbering-scout`, made by the code before this change): the Passages document and its right-to-left variant with the new flags off, and
+/// The six sample documents of the scout (made by the code before this change): the Passages document and its right-to-left variant with the new flags off, and
 /// DOC's two documents, are the same bytes as before. (The STET pair is checked in the STET handler's tests.)
 #[test]
 fn the_passages_and_doc_sample_documents_are_byte_identical_with_the_flags_off() {
@@ -205,7 +205,7 @@ fn the_passages_and_doc_sample_documents_are_byte_identical_with_the_flags_off()
     }
 }
 
-/// The Word files of the cases, for the captain's hand test in Word.
+/// The Word files of the cases, for hand test in Word.
 #[test]
 fn the_documents_are_written_when_asked() {
     let Ok(dir) = std::env::var("DOC_VERSE_NUMBERS_OUT") else { return };
@@ -229,7 +229,7 @@ fn the_number_runs_are_verse_number_runs_and_only_a_right_to_left_column_fences_
     assert!(rtl.contains("<w:rtl/>"));
 }
 
-/// The sections of the glued word that is the only text of its verse (`7The`, `7كانت`; captain 2026-12-15): product and before, left to right and right to left.
+/// The sections of the glued word that is the only text of its verse (`7The`, `7كانت`; decision of 2026-12-15): product and before, left to right and right to left.
 fn glued_only_sections() -> Vec<(String, PassagesDocJob, Vec<String>, bool)> {
     let en = lang("en", &[("jhn", fixtures::JHN_EN_GLUED_ONLY)]);
     let es = lang("es-419", &[("jhn", fixtures::JHN_ES_GLUED_ONLY)]);

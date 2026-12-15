@@ -1,6 +1,6 @@
 //! DOC's own detectors of source defects: only the ones kitchen's lint does not report (`docs/L10N.md`, "Findings of the source text"), and only the ones a reader of
 //! the document can see. They read the text as the parser was given it and change nothing. Conservative on purpose: a clean Bible must give no hit (the tests and the
-//! measurement in `data/doc-rs-usfm-repair-off-lint/report.md`), so each rule asks for the whole shape of the defect, not for a resemblance.
+//! measurement of the repair rules on the pinned sources), so each rule asks for the whole shape of the defect, not for a resemblance.
 //!
 //! | code | what it finds |
 //! |---|---|

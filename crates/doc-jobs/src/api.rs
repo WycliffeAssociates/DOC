@@ -46,7 +46,7 @@ pub struct JobsApi<S: JobStore> {
 #[derive(Clone, Debug)]
 pub struct RequestId(pub String);
 
-/// The answer of `GET /stet/languages_without_bible` and `GET /passages/languages_without_bible`, one function for both services (the captain's rule: one implementation of what the
+/// The answer of `GET /stet/languages_without_bible` and `GET /passages/languages_without_bible`, one function for both services (the product rule: one implementation of what the
 /// apps share): `{"lang_codes": ["pmy", ...]}`, the languages the catalog lists with no Bible text (sorted), for the early warning the STET and Passages pages show at selection. It reads
 /// the catalog only (no clone), so it costs no more than the language list; a client may cache it for a few minutes. The caller maps the error as it maps every other (503 for the catalog).
 pub async fn languages_without_bible<C: Catalog, A: Acquirer>(app: &App<C, A>) -> Result<Response, AppError> {

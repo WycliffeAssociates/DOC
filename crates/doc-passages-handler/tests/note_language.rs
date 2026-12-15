@@ -1,11 +1,11 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
-//! The notes inside a Passages column are in the language of that column (flag `note_language_in_context`, captain 2026-12-12): a document of two languages, through the real core, the real job
+//! The notes inside a Passages column are in the language of that column (flag `note_language_in_context`, decision of 2026-12-12): a document of two languages, through the real core, the real job
 //! and the real Word writer. English + es-419 and es-419 + English, and a right-to-left pair (Arabic `arb`, the language of the catalog's Arabic machine drafts), each with a verse the other
 //! language has and this Bible does not, a bridge, and a passage with no text; with the machine drafts allowed (the approval switch `draft`, what the demo runs with) and not (`required`,
 //! where no approved text of these notes exists, so nothing changes visibly).
 //!
 //! `tests/golden/passages_note_language.txt` holds the text of every cell (a number as `[16]`, a note as `{...}`, the line of a passage with no text in parentheses); `UPDATE_GOLDEN=1` rewrites
-//! it. The documents themselves, and their `before` (flag off), are written to `DOC_NOTE_LANGUAGE_OUT` when it is set (the captain's Word files; run with `DOC_L10N_APPROVAL=draft`).
+//! it. The documents themselves, and their `before` (flag off), are written to `DOC_NOTE_LANGUAGE_OUT` when it is set (Word files; run with `DOC_L10N_APPROVAL=draft`).
 
 #[path = "numbers_fixtures.rs"]
 mod fixtures;
@@ -129,7 +129,7 @@ fn every_section_matches_the_golden_text() {
     assert_eq!(got, want, "tests/golden/passages_note_language.txt differs (UPDATE_GOLDEN=1 rewrites it)");
 }
 
-/// The captain's hand test: English first, es-419 second, the switch `draft`: the es-419 column's note reads the es-419 draft, the English column's stays English.
+/// hand test: English first, es-419 second, the switch `draft`: the es-419 column's note reads the es-419 draft, the English column's stays English.
 #[test]
 fn the_es_419_column_reads_no_esta_en_esta_biblia_and_the_english_column_not_in_this_bible() {
     let (en, es, ..) = langs();
@@ -160,7 +160,7 @@ fn with_the_flag_off_the_documents_are_what_they_were() {
     assert_eq!(x, y);
 }
 
-/// The Word files of the cases, for the captain's hand test in Word: each document with the flag on and, as `-before`, with it off.
+/// The Word files of the cases, for hand test in Word: each document with the flag on and, as `-before`, with it off.
 #[test]
 fn the_documents_are_written_when_asked() {
     let Ok(dir) = std::env::var("DOC_NOTE_LANGUAGE_OUT") else { return };

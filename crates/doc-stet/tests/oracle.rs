@@ -241,7 +241,7 @@ fn bullet_styles_off_reads_them_as_plain_and_on_as_list_items() {
         eprintln!("{lang}: {by_style} paragraphs in a ...Bullet style; list lines off {} on {}", bullet_lines(&off.dtos), bullet_lines(&on.dtos));
         assert_eq!(by_style, bullets, "{lang}: the number of paragraphs the flag changes");
         assert_eq!(bullet_lines(&on.dtos) - bullet_lines(&off.dtos), bullets);
-        // the sample the captain asked for: the same entries each way (written when DOC_STET_SAMPLE_OUT names a directory; CI publishes it)
+        // the sample the product owner asked for: the same entries each way (written when DOC_STET_SAMPLE_OUT names a directory; CI publishes it)
         if let Ok(out) = std::env::var("DOC_STET_SAMPLE_OUT") {
             let differing: Vec<Value> = off.dtos.iter().zip(&on.dtos).filter(|(a, b)| a.definition != b.definition).take(3).map(|(a, b)| serde_json::json!({"words": a.words, "definition_bullet_styles_off": a.definition, "definition_bullet_styles_on": b.definition})).collect();
             let sample = serde_json::json!({"lang": lang, "paragraphs_in_a_bullet_style": by_style, "entries_changed": off.dtos.iter().zip(&on.dtos).filter(|(a, b)| a.definition != b.definition).count(), "first_three": differing});
@@ -335,7 +335,7 @@ fn entries_of(oracle: &Value, doc: &Value, books: &std::collections::HashMap<(St
     build_entries(&BuildInput { lang0: &req.lang0_code, lang1: &req.lang1_code, lang0_type: &p.lang0_type, lang1_type: &p.lang1_type, dtos: &dtos, source_books: &loaded(doc, "lang0", books), target_books: &loaded(doc, "lang1", books) }, compat).unwrap().entries
 }
 
-/// How many passages of the 11 documents the captain's default (round 8: the text of a bridge under every member verse, `bridge_aware_lookup`) changes against
+/// How many passages of the 11 documents the product owner's default (round 8: the text of a bridge under every member verse, `bridge_aware_lookup`) changes against
 /// Python's, as pinned by this test; the list is in `stet_bridge_changes.json` (`DOC_STET_SAMPLE_OUT`), which CI keeps.
 const BRIDGE_PASSAGES_CHANGED: usize = 0;
 

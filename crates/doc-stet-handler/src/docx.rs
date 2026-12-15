@@ -11,7 +11,7 @@
 //! * the **target** column is stripped, each paragraph's text its own run, with nothing between them (as built);
 //! * a section break and a closing page of tab lines with a right leader stop at the margin for note taking.
 //!
-//! **The look is DOC's** (the captain's call, round 9: STET adopts the look and feel Passages has; `doc-wordtable`'s `stet` writer takes the styles table, numbering and
+//! **The look is DOC's** (the product call, round 9: STET adopts the look and feel Passages has; `doc-wordtable`'s `stet` writer takes the styles table, numbering and
 //! page of `doc-look`): A4 with 1 inch margins, Noto Sans 12 pt, the word as `Heading 2` (left aligned, bold, black), the same `Header` and `Footer` styles and the same
 //! header and footer paragraphs as the Passages document: no colour of their own, the page number centred and the "Generated on" time at the right margin (the
 //! style's stops are the margins', so they are right for A4; Python's EMU-in-twips footer stops are gone). Differences from Python that are the look, each listed by
@@ -565,7 +565,7 @@ fn table(job: &StetDocJob, entry: &JobEntry, lay: &Layout) -> w::Table {
 }
 
 /// The notice under the header for a language with no verse text: the bridge note's quiet look (9 pt, grey) in italic, one paragraph, before the first word. In a
-/// right-to-left label language it is upright (Arabic script has no italic: decision of the captain, the plan `doc-rs-rtl-zh-plan`) and right to left.
+/// right-to-left label language it is upright (Arabic script has no italic: product decision) and right to left.
 fn verse_notice_paragraph(text: &str, lay: &Layout, col: Option<Col>) -> w::Paragraph {
     let italic = !lay.note_upright(col, text);
     let fenced;

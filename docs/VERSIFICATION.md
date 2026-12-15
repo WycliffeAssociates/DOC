@@ -1,6 +1,6 @@
 # Verse numbering (versification): `doc-scheme`, slice A (detect and flag)
 
-Task `doc-rs-versification-slice-a` (captain, 2026-12-11). kitchen's `canon` (pin v0.1.29, `KITCHEN_REF`) is the one versification engine for DOC, STET and Passages. This slice
+Decision of 2026-12-11. kitchen's `canon` (pin v0.1.29, `KITCHEN_REF`) is the one versification engine for DOC, STET and Passages. This slice
 **detects and flags**: no cell, Word or PDF output of any app changes on a real input; the numbering of each Bible is found and written as findings, and Passages' cross-chapter
 range reads a chapter's last verse from the Bible's own scheme instead of DOC's English table. Applying a mapping to cells (the notes "Asked 3:1; this Bible numbers it 2:28." and
 "Not numbered in this Bible.") is a later slice. There is no versification option in DOC's page.

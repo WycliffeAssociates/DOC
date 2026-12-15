@@ -1,5 +1,5 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
-//! The four reading flags of STET, on in the product default since the captain's call of 2026-12-10 and off in `as_built` (Python's behaviour, the test oracle):
+//! The four reading flags of STET, on in the product default since the product call of 2026-12-10 and off in `as_built` (Python's behaviour, the test oracle):
 //! S2 `badge_counts_references` (the occurrence badge counts references on both sides; the note marker is not part of a reference's identity), S5 `localize_any_tail`
 //! (one to three asterisks in parentheses at the end are a note marker, taken off first; the book name is the language's), S7 `skip_suspect_rows` (a completely
 //! empty row is skipped and said; a probable header row is kept and named by a warning), S21 `heading_separator` (a comma and a space between the words of a heading).

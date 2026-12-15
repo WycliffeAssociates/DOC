@@ -1,6 +1,6 @@
-//! The font diagnostic sample (round 10): the captain's Word on Windows, with Noto Sans installed, still drew empty boxes for Gujarati and for many other scripts. The
+//! The font diagnostic sample (round 10): Word on Windows, with Noto Sans installed, still drew empty boxes for Gujarati and for many other scripts. The
 //! writer cannot see which font file a machine has, so the document asks the machine: for each script it lists the same line several times, once per candidate face, each
-//! time in three markups of the run (`FontMarkup`), labelled with the face's name. The captain reads off which rows show letters and tells which face and which markup to
+//! time in three markups of the run (`FontMarkup`), labelled with the face's name. The product owner reads off which rows show letters and tells which face and which markup to
 //! use. A face the machine does not have is replaced by Word with another (a row that looks like the Noto Sans control row, or like another face's, is a missing face).
 //!
 //! Pure, like the rest of the crate: no I/O. Only a sample document; nothing in the product writes it.
@@ -96,7 +96,7 @@ pub fn font_diagnostic() -> StetDocument {
     }
 }
 
-/// Round 14: the captain's Windows Word showed empty boxes in every face row for every probe of round 12 except the word without the wa, so the cause is not one letter in one face.
+/// Round 14: the product owner's Windows Word showed empty boxes in every face row for every probe of round 12 except the word without the wa, so the cause is not one letter in one face.
 /// This sample asks per code point: one row for every assigned code point of the Odia block (U+0B01 to U+0B77), one column per candidate face (all in the markup of the real
 /// documents: four slots, hint, `w:cs`, bidi or-IN), the Noto Sans control, one column with no face named at all (Word's own choice), and one in the document's own markup
 /// (`script.rs`, what a real document writes today). A dependent sign (a vowel sign, the virama, the candrabindu) cannot stand alone, so its cell is KA ( କ) followed by the sign.

@@ -1,4 +1,4 @@
-//! The gateway-language resolver (`resolve_gateway`, the captain's rule of 2026-12-05): the data files, the rule on small cases, the outcomes over the whole relation snapshot
+//! The gateway-language resolver (`resolve_gateway`, the product rule of 2026-12-05): the data files, the rule on small cases, the outcomes over the whole relation snapshot
 //! (the gateway scout's table, section 2.4), and the label chain that uses it **only** under the approval switch `draft` (`required` is rule C exactly as before).
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
@@ -45,7 +45,7 @@ fn mini(flags: &[&str], aliases: &str, exceptions: &str) -> Result<GatewaySet, d
 fn the_set_is_the_api_flag_of_2026_12_05_and_dutch_with_english_the_source() {
     let s = set();
     assert_eq!((s.flagged(), s.date()), (37, "2026-12-05"));
-    assert_eq!(s.added().collect::<Vec<_>>(), ["nl"], "Dutch, added by the captain on 2026-12-05; the API does not flag it");
+    assert_eq!(s.added().collect::<Vec<_>>(), ["nl"], "Dutch, added by the product owner on 2026-12-05; the API does not flag it");
     assert_eq!(s.members().count(), 38, "37 flagged + nl");
     assert!(s.contains("en") && s.contains("EN"));
     assert_eq!(s.targets().count(), 37, "the languages to draft are the members other than English (36 flagged + nl; nl already has label files, so nothing new is drafted for it)");
@@ -65,7 +65,7 @@ fn the_set_is_the_api_flag_of_2026_12_05_and_dutch_with_english_the_source() {
 }
 
 #[test]
-fn the_alias_table_is_the_captains_ten_and_the_exceptions_are_an_unreviewed_draft_with_no_owner() {
+fn the_alias_table_is_the_approved_ten_and_the_exceptions_are_an_unreviewed_draft_with_no_owner() {
     let s = set();
     let aliases: Vec<(&str, &str)> = s.aliases().iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
     assert_eq!(
@@ -74,7 +74,7 @@ fn the_alias_table_is_the_captains_ten_and_the_exceptions_are_an_unreviewed_draf
         "pt->pt-br, es->es-419, ar->arb, swh and swc->sw, id-x-dcv->id, cmn->zh, mg->plt, npi->ne, fil->tl"
     );
     for unmapped in ["ms", "zlm", "bi", "bem", "bg", "abs"] {
-        assert_eq!(s.alias(unmapped), unmapped, "{unmapped} stays unmapped (captain)");
+        assert_eq!(s.alias(unmapped), unmapped, "{unmapped} stays unmapped (the product owner)");
     }
     assert_eq!(s.exceptions_review(), ("UNREVIEWED DRAFT", ""), "marked as an unreviewed draft curation, the owner field left empty");
     let e = s.exceptions();
@@ -177,7 +177,7 @@ fn no_relation_and_no_relation_in_the_set_are_no_gateway() {
     let s = set();
     assert_eq!(resolve_gateway("zz", &[], &s), Resolved::NoRelation);
     assert_eq!(resolve_gateway("zz", &[], &s).gateway(), None);
-    // Malay, Bislama, Bemba, Bulgarian and Ambonese Malay stay unmapped (captain): their heart languages stay English
+    // Malay, Bislama, Bemba, Bulgarian and Ambonese Malay stay unmapped (the product owner): their heart languages stay English
     for g in ["ms", "zlm", "bi", "bem", "bg", "abs"] {
         assert_eq!(resolve_gateway("zz", &[g], &s), Resolved::NotInSet, "{g}");
     }
@@ -278,7 +278,7 @@ fn over_all_8641_dependents_the_outcomes_are_these_and_a_refresh_that_moves_them
         BTreeMap::from([("a language to draft", 5690), ("English", 1738), ("waiting (right to left or Chinese)", 719), ("no gateway of the set", 414), ("exception: none", 17), ("Dutch (labels exist)", 25), ("itself pt, es or ar", 1)]),
         "{c:?}"
     );
-    // against 2026-12-05 before the captain's four calls (5,691 / 1,739 / 719 / 439 / 17): the 25 that name only nl moved from "no gateway of the set" to Dutch (439 to 414); nl itself left the
+    // against 2026-12-05 before the product owner's four calls (5,691 / 1,739 / 719 / 439 / 17): the 25 that name only nl moved from "no gateway of the set" to Dutch (439 to 414); nl itself left the
     // heart languages (English 1,739 to 1,738: it named en); one language that is itself pt, es or ar reads its alias target directly (a language to draft, 5,691 to 5,690)
     // every dependent has a relation, so there is no `no relation` here; the 160 languages with no row at all are the ones the API does not list as dependents
     assert!(!c.contains_key("no relation"));

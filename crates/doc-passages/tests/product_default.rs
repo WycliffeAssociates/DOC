@@ -1,4 +1,4 @@
-//! The product default of Passages (the captain's call: the platform never drops, reorders, glues together or inserts source text): every one of the five text flags
+//! The product default of Passages (the product call: the platform never drops, reorders, glues together or inserts source text): every one of the five text flags
 //! is on when nothing is set, each one visible in the built passages, and each case where the source text cannot be used in full is a finding, not a silent gap.
 //! The same inputs under `as_built` (Python's text, reachable only by naming it) show what each flag changes.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]

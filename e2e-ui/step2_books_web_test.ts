@@ -1,4 +1,4 @@
-// DOC's book step (wizard step 2) does not list a book the chosen language has no text for (task doc-rs-step2-hide-empty-books; platform-rs/docs/COMPARISON.md, "The book list
+// DOC's book step (wizard step 2) does not list a book the chosen language has no text for (docs/COMPARISON.md, "The book list
 // without the books that have no text").
 //
 // The page (`frontend/src/routes/books`) asks `GET /book_codes_for_lang/<lang>?with_text=true` (`/shared_book_codes/<l0>/<l1>?with_text=true` for two languages) and shows exactly

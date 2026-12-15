@@ -49,7 +49,7 @@ pub const GATEWAY_CURATION_JSON: &str = include_str!("../catalog/gateway_curatio
 
 /// The API's own gateway flag, a dated snapshot (`catalog/gateway_flags.json`, written by `ci/refresh_gateway_flags.py`): the SET of the gateway-language resolver.
 pub const GATEWAY_FLAGS_JSON: &str = include_str!("../catalog/gateway_flags.json");
-/// The alias table of the resolver (`catalog/gateway_aliases.json`): a relation to `pt` is read as `pt-br`, and so on. Captain-approved.
+/// The alias table of the resolver (`catalog/gateway_aliases.json`): a relation to `pt` is read as `pt-br`, and so on. The product owner-approved.
 pub const GATEWAY_ALIASES_JSON: &str = include_str!("../catalog/gateway_aliases.json");
 /// The reviewer's exceptions to the resolver (`catalog/gateway_exceptions.json`): heart code to a gateway or `none`. An UNREVIEWED DRAFT with no owner yet.
 pub const GATEWAY_EXCEPTIONS_JSON: &str = include_str!("../catalog/gateway_exceptions.json");
@@ -215,7 +215,7 @@ pub fn no_passage_text_note(label_language: &str) -> String {
         .unwrap_or_else(|| text("common_no_passage_text").to_string())
 }
 
-/// The quiet note after the number of a verse the other language prints and this Bible does not have (`common_verse_missing_note`, "not in this Bible"; captain D4): the approved
+/// The quiet note after the number of a verse the other language prints and this Bible does not have (`common_verse_missing_note`, "not in this Bible"; the product owner D4): the approved
 /// message of `label_language` when the catalog has one (none is yet; a draft is read only under the approval switch), else English. Read outside every label group, like
 /// [`no_passage_text_note`] (a language must not lose its approved labels for it).
 pub fn verse_missing_note(label_language: &str) -> String {

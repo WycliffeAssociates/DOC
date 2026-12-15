@@ -1,4 +1,4 @@
-//! Single-flight without locks on the file system (the captain: the file-lock approach did not
+//! Single-flight without locks on the file system (the product owner: the file-lock approach did not
 //! work well). Concurrent callers with the same key share one execution. The execution is a
 //! spawned task: if every waiter times out or disconnects it still finishes, so its result (a
 //! clone on disk, a cache entry) is there for the next request (self-heal).

@@ -1,5 +1,5 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
-//! The finding `name_fell_back_to_english` of a document (captain, 2026-12-08): a language other than English whose book name is the English one because no resource of the
+//! The finding `name_fell_back_to_english` of a document (decision of 2026-12-08): a language other than English whose book name is the English one because no resource of the
 //! language names the book and the shared names list (kitchen) has nothing for it raises one warning, carrying the language and the book, once however many resources ask for
 //! the book. A name from the language's own USFM, from kitchen (`ur-deva`), or an English request raises none. Which name is shown is not changed.
 //! Made-up languages (`qxr`) have no kitchen names; `fa` and `ur` are languages kitchen holds no Jude name for.

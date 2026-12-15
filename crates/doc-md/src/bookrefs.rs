@@ -1,6 +1,6 @@
 //! Book names inside the text of notes, questions and words: `Rom 12:18`, `(Jude 1:8)`, `1 John 3:4`.
 //!
-//! Captain's rule: DOC localizes what it generates itself (verse headings, running headers, the title page,
+//! Product rule: DOC localizes what it generates itself (verse headings, running headers, the title page,
 //! references it inserts) and leaves every reference that came from the source text exactly as written. This
 //! module therefore only **finds** them: [`find_english_refs`] reads the visible text of a piece of html and returns
 //! the references that start with an English book name, abbreviation or USFM code followed by `chapter:verse`

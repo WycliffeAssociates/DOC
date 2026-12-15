@@ -47,7 +47,7 @@ GROUP_IDS = (
     "common_source_note_verses_irregular",
     "common_source_note_unclosed_note",
 )
-# The seven Bible version names with a native title and/or English descriptive words are never machine-drafted (captain's decision; docs/L10N.md "What is machine-drafted"): they
+# The seven Bible version names with a native title and/or English descriptive words are never machine-drafted (product decision; docs/L10N.md "What is machine-drafted"): they
 # stay as DOC gives them (the English catalog's text) in every language, so no draft has them and the check refuses one that does.
 NEVER_DRAFTED = tuple(f"doc_resource_name_{c}" for c in ("ayt", "tbi", "nav", "blv", "bpb", "f10", "cuv"))
 PLACEHOLDER = re.compile(r"\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*[,}]")

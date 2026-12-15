@@ -4,7 +4,7 @@
 //! words answered, the chain step that answered, the catalog version of those words, and the ICU source of every label of the document's group. Nothing in a
 //! `LabelSet` needs the store afterwards, so it can be handed to a writer, a child process or the interleaver as data (it is `Serialize`/`Deserialize`).
 //!
-//! **Rules** (captain, rounds 13 to 21; the mechanics are [`Store::labels`]):
+//! **Rules** (the product owner, rounds 13 to 21; the mechanics are [`Store::labels`]):
 //!
 //! * Only approved text is read. The chain is the exact tag, its parents, the approved related gateway language (rule C, the default), English.
 //! * The set is whole or nothing: a language answers only when *every* label of the document's group is readable in it ([`Group`]); otherwise the next step of

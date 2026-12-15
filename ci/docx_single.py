@@ -9,7 +9,7 @@ not offer is listed as not offered, not as a failure. The title page (its Title 
 header or title page shows another name than the list's, or when no type was checked at all.
 
 A language kitchen holds no name table for (`--kitchen-gap`, default `id`) cannot show its own name in a document with no scripture of the language: the header and the title show the
-English name, and the document must say so: its findings file must carry the warning `name_fell_back_to_english` for that language and book, once (captain, 2026-12-08). That case is
+English name, and the document must say so: its findings file must carry the warning `name_fell_back_to_english` for that language and book, once (decision of 2026-12-08). That case is
 asserted here, not reported as a gap: no finding, a second one, or another name than the English one is a failure; a language with a name must not carry the finding.
 mypy --strict clean, no typing.Any.
 """
@@ -31,7 +31,7 @@ ALL_TYPES = ("ulb", "tn", "tn-condensed", "tq", "bc", "tw")
 
 
 def raised_name_from_kitchen(files: str, key: str) -> bool:
-    """Whether the document's findings file still carries the removed finding `name_from_kitchen` (captain, 2026-12-08: no finding says where a header name came from)."""
+    """Whether the document's findings file still carries the removed finding `name_from_kitchen` (decision of 2026-12-08: no finding says where a header name came from)."""
     try:
         raw = json.loads(docx_real.http(f"{files}/{key}.findings.json", timeout=60))
     except (OSError, ValueError):

@@ -1,6 +1,6 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 //! A source file with a character a Word file cannot hold (a Russian note with a form feed between two lines made a Luke document Word refused to open,
-//! data/doc-rs-docx-illegal-xml-char/report.md): the text is read without it, so the Word file, the PDF and the web page are made from the same text, and one info finding
+//! the Luke document Word refused): the text is read without it, so the Word file, the PDF and the web page are made from the same text, and one info finding
 //! `xml_character_removed` per file names the file and the character. Nothing else of the text changes; a clean source gives no finding.
 
 use std::collections::HashMap;

@@ -1,6 +1,6 @@
 # STET Word document: DOC's look, the flush-left table, the footer and the fonts of non-Latin scripts (stage 7, part A)
 
-What changed after the captain's Word check of the stage 6 samples (round 9), and the rule each change keeps. `WORDTABLE-HELPERS.md` has the crate surface.
+What changed after Word check of the stage 6 samples (round 9), and the rule each change keeps. `WORDTABLE-HELPERS.md` has the crate surface.
 
 ## Look: DOC's, as Passages has it
 
@@ -14,12 +14,12 @@ Cause of the stage 6 defect: python-docx's table was 6.77 inches wide, centred, 
 the cell text three quarters of a cell margin outside the heading. Now the table is as wide as the text column plus one cell margin (108 twips) on each side (9242 twips, columns
 4159 / 4159 / 924), left aligned with `tblInd` -108, and the settings set Word's compatibility mode 15 (in which `tblInd` places the outline; older modes put the text there): the
 **cell text of the first column starts at the left margin**, where the heading and the definition start, and the last column's text ends at the right margin. The grid's outline
-stands one cell margin (0.075 inch) outside it, as in Word 2010's tables. If the captain prefers the outline on the margin and the text 0.075 inch inside, it is `CELL_MARGIN`
+stands one cell margin (0.075 inch) outside it, as in Word 2010's tables. If the product owner prefers the outline on the margin and the text 0.075 inch inside, it is `CELL_MARGIN`
 and `tblInd` 0 in `docx.rs`.
 
 ## The Status header fits its column (stage 8)
 
-Cause of the defect the captain saw in round 10 ("Statu" / "s" in en-es-419, tpi-en and the double-spaced sample): the third column was 10 % of the table, 924 twips, 708 of
+Cause of the defect the product owner saw in round 10 ("Statu" / "s" in en-es-419, tpi-en and the double-spaced sample): the third column was 10 % of the table, 924 twips, 708 of
 text between the cell margins, and the word "Status" in bold 12 pt Noto Sans is 761 twips wide (Word breaks a word only when the word alone is wider than the cell). Now the
 third column is 10 % **or as wide as the widest word of its two cells (the status header and the OK) needs, whichever is more**, and the first two columns share the rest: English
 (and Indonesian, Portuguese) 1070 twips, Cebuano ("Kahimtang", the widest) 1700. The measure is `doc-stet-handler/src/header_fit.rs`: the bold advance widths of Noto Sans Bold
@@ -38,7 +38,7 @@ of the text column (4513 and 9026 twips on A4), so the page number is centred an
 ## The beginning of the double-spaced sample
 
 The stage 6 sample was made from a crafted source whose first table row is a column header (`Terms (Strongs) | Definition`). A row with no reference and no bold list is read as a word by
-Python and, until 2026-12-10, by the default set (`skip_suspect_rows`, S7: the captain then made it a default, so such a row is still an entry but a `source_header_row` warning names it), so the document began with a word "Terms (Strongs)", the definition "Definition" and a table
+Python and, until 2026-12-10, by the default set (`skip_suspect_rows`, S7: the product owner then made it a default, so such a row is still an entry but a `source_header_row` warning names it), so the document began with a word "Terms (Strongs)", the definition "Definition" and a table
 with only its header row, then the next word's heading without space above it (Python's `reduce_spacing_around_tables` zeroed the heading's space). Not a writer defect and not the
 double spacing. The stage 7 sample is the real English file; the writer no longer zeroes spacing around tables and the word's heading has 18 pt above it.
 
@@ -62,11 +62,11 @@ re-exports): body runs, titles and running headers; the Python generator is unto
 line): `tests/golden.rs` removes what the mechanism adds (the script elements in run properties, the font table part with its content type and relationship) and joins the runs it splits
 before comparing, and asserts that every other fixture has nothing to remove.
 
-**Round 10, markup change.** The captain's Word still drew boxes with the `cs` slot only. Word reads the `cs` face for a character it counts as complex-script, and whether it counts an
+**Round 10, markup change.** Word still drew boxes with the `cs` slot only. Word reads the `cs` face for a character it counts as complex-script, and whether it counts an
 Indic character as complex depends on the editing languages enabled in the installation; when it does not, it reads the `hAnsi` face (Noto Sans: no Gujarati). A script run now names
 its face in **all four slots** (`ascii`, `hAnsi`, `eastAsia`, `cs`) with the hint, and complex scripts carry the `w:cs` flag; so a piece of a script is a run of its own (Latin letters
 beside it keep the default font). `fonts-diagnostic.docx` lists each script's line in several candidate faces and in the three markups (A: the stage 7 markup, B: all slots, C: all
-slots and the flag) for the captain to say which render. This is the likely cause; it is unverified until the captain's Word check.
+slots and the flag) for the product owner to say which render. This is the likely cause; it is unverified until Word check.
 
 ## abu, 1 Thessalonians 1:10: diagnosed, a deliberate difference (stage 8)
 
@@ -81,5 +81,5 @@ In the L-C comparison with DOC's FastAPI stack the real en to abu document diffe
 ## Open items
 
 * **Right-to-left paragraph direction** (`w:bidi`) and Han variants (Traditional Chinese and Japanese Han use the Simplified-Chinese face): not done.
-* **Word rendering** of every sample is unseen: LibreOffice crashes on the build host, so the XML was checked and the captain's Word check is the first look.
+* **Word rendering** of every sample is unseen: LibreOffice crashes on the build host, so the XML was checked and Word check is the first look.
 * **DOC's own e2e test `test_send_email_with_es_419_ulb_jud_pdf`** failed once on DOC's own stack ("No verses found in HTML"): a content fetch of that run, not STET.

@@ -1,4 +1,4 @@
-// The Translation Words definitions in the document (task doc-rs-tw-definitions-page-look; platform-rs/docs/COMPARISON.md, "Translation Words definitions"): the settings page of DOC
+// The Translation Words definitions in the document (docs/COMPARISON.md, "Translation Words definitions"): the settings page of DOC
 // offers three choices when Translation Words is among the chosen resource types, and a request that asks for the definitions returns a document that has them.
 //
 //   * the choice (a fieldset with a legend, three radios, the link to the definitions online chosen) is on the page with Translation Words chosen and not without it; the request carries

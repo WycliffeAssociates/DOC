@@ -1,7 +1,7 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
-//! The note of a left-to-right language in a right-to-left cell (flag `note_ltr_fence`, captain 2026-12-15): the English "Text of the bridge 5-6." on its own line in the Arabic column of R2
+//! The note of a left-to-right language in a right-to-left cell (flag `note_ltr_fence`, decision of 2026-12-15): the English "Text of the bridge 5-6." on its own line in the Arabic column of R2
 //! is fenced with a left-to-right mark (U+200E) on each side, so LibreOffice's PDF ends the sentence with its full stop on the right as Word does. Decided by the note's language: an Arabic
-//! note in an Arabic cell, and every note of a left-to-right document, is written as before. The documents are written to `DOC_RTL_NOTE_OUT` when it is set (the captain's samples).
+//! note in an Arabic cell, and every note of a left-to-right document, is written as before. The documents are written to `DOC_RTL_NOTE_OUT` when it is set (the product owner's samples).
 
 #[path = "numbers_fixtures.rs"]
 mod fixtures;
@@ -114,7 +114,7 @@ fn request_samples(l0: &Lang, l1: &Lang, samples: &[notes::Sample]) -> PassagesR
     PassagesRequest { lang0_code: l0.code.into(), lang0_name: l0.code.into(), lang1_code: Some(l1.code.into()), lang1_name: Some(l1.code.into()), bible_references: refs }
 }
 
-/// The Word files for the captain's hand test: R1-R5 with the flag on and, as `-before`, with it off (the document as it was).
+/// The Word files for hand test: R1-R5 with the flag on and, as `-before`, with it off (the document as it was).
 #[test]
 fn the_documents_are_written_when_asked() {
     let Ok(dir) = std::env::var("DOC_RTL_NOTE_OUT") else { return };

@@ -209,7 +209,7 @@ impl WebStore {
     /// nothing changes for approved mode). The browser asks for the language it speaks, a heart language such as Batanga; the answer is, in this order:
     ///
     /// 1. the language itself when its words, or its parent's, can be read (`step` `exact` or `parent`: `fr-CA` is answered by `fr`);
-    /// 2. else the words of its gateway language, resolved by [`Store::resolve_gateway`] (the captain's rule: exceptions, then the first relation in ascending code order that is in the
+    /// 2. else the words of its gateway language, resolved by [`Store::resolve_gateway`] (the product rule: exceptions, then the first relation in ascending code order that is in the
     ///    flagged set after the aliases) when that language has words to serve (`step` `gateway`; `language` says which language answered, `requested` stays the tag asked for);
     /// 3. else English (`step` `english`, no messages).
     ///

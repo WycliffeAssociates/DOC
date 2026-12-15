@@ -4,7 +4,7 @@
 //!   `canon::locale_for` and the `ulb` scheme.
 //! * [`Overrides`] is a TEMPORARY BRIDGE (`bridge/doc_book_name_corrections.TEMPORARY-BRIDGE.tsv`):
 //!   DOC's hand corrections, consulted before kitchen only until kitchen carries them. Per the
-//!   captain they are upstreamed to kitchen for review, not kept as a DOC file.
+//!   the product owner they are upstreamed to kitchen for review, not kept as a DOC file.
 //! * Kitchen's English-of-last-resort answer is reported as `is_fallback`, never as a name.
 //!
 //! Kitchen surface used (the conformance suite in `tests/conformance.rs` pins it):
@@ -153,9 +153,9 @@ impl doc_model::text::WordRule for KitchenWords {
 
 
 // ---------------------------------------------------------------------------------------------
-// The shell entry point with kitchen's word rule as the default (captain, 2026-11-25).
+// The shell entry point with kitchen's word rule as the default (decision of 2026-11-25).
 
-/// `doc_interleave::run_json` with the Translation Words rule the captain chose: kitchen's `words/1`
+/// `doc_interleave::run_json` with the Translation Words rule the product owner chose: kitchen's `words/1`
 /// ("do it the kitchen way"). Precedence: an explicit `tw_word_rule` in the input (`python`, `uax29`,
 /// `kitchen`); otherwise Python's `\b` when the input asks for `bug_compat: "as_built"` or sets the
 /// `tw_python_word_boundary` flag (so the oracle comparisons stay exact); otherwise kitchen's rule.

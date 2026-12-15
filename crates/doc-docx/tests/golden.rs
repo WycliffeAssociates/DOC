@@ -262,7 +262,7 @@ fn the_copyright_year_is_the_one_given_and_the_author_is_doc() {
     }
 }
 
-/// The script-font mechanism in DOC's own document (round 10, the captain's point d): a run of Gujarati, Arabic or Japanese text names a face Word has for it, in the body,
+/// The script-font mechanism in DOC's own document (round 10, the product owner's point d): a run of Gujarati, Arabic or Japanese text names a face Word has for it, in the body,
 /// in a title and in a running header; the Latin text around it, and a document with none, are as before.
 #[test]
 fn text_of_a_script_the_latin_face_lacks_names_a_face_for_it() {

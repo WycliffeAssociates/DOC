@@ -1,5 +1,5 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
-//! The flag `bold_terms_per_line` (captain, 2026-12-12; on in the product default, off in `as_built`, Python's reading): the words to bold in the fourth column may be written one
+//! The flag `bold_terms_per_line` (decision of 2026-12-12; on in the product default, off in `as_built`, Python's reading): the words to bold in the fourth column may be written one
 //! term to a paragraph. The Divine Familial Terms file lists them that way and one term has a comma in it (`God, and Father`), which a comma list cannot hold.
 //! `the_13_bundled_files_have_the_terms_they_always_had` is the proof that no bundled word list reads differently.
 
@@ -99,7 +99,7 @@ fn the_reader_of_the_core_follows_the_flag() {
     assert_eq!(off.dtos[2].bolded_phrases, on.dtos[2].bolded_phrases);
 }
 
-/// The proof the captain asked for: every fourth cell of the 13 bundled word lists gives the same term list with the flag on and off, so no bundled list reads differently
+/// The proof the product owner asked for: every fourth cell of the 13 bundled word lists gives the same term list with the flag on and off, so no bundled list reads differently
 /// (and, the terms being equal, the order in which the writer tries them is the same too), with one exception, named: the two rows of the Divine Familial Terms that
 /// upstream's updated `stet_en.docx` carries (Father, Son), one term to a paragraph, the shape the flag is for. With the flag on they read as the lists of their paragraphs;
 /// with it off, as DOC's Python reads them. No other cell of any bundled file differs.

@@ -12,11 +12,11 @@ import stet from '$catalog/stet/en.json'
 const english = { ...common, ...stet } as Record<string, string>
 const t = translator(english, null, 'en')
 
-/** The failure the worker wrote for the captain's request: source vi, target pmy (the log's code, message and retryable). */
+/** The failure the worker wrote for the product owner's request: source vi, target pmy (the log's code, message and retryable). */
 const PMY = { code: 'no_usfm_resource', message: 'pmy has no USFM resource type for these books; DOC fails this document with a KeyError', retryable: false }
 
 describe('a job that failed', () => {
-  it('says in words that the language has no Bible text, naming the language, for the failure the captain met (vi to pmy)', () => {
+  it('says in words that the language has no Bible text, naming the language, for the failure the product owner met (vi to pmy)', () => {
     const { text, reference } = failureWords(jobFailure(PMY, 'req-1'), t, { source: ['vi', 'Tiếng Việt'], target: ['pmy', 'Papuan Malay'] })
     expect(text).toBe('Papuan Malay has no Bible text in our catalog, so a STET document cannot be made with it. Please choose another language.')
     expect(reference).toBe('Reference for support: req-1')

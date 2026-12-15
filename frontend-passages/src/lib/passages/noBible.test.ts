@@ -9,7 +9,7 @@ import generatePage from '../../routes/passages/settings/GenerateDocument.svelte
 import warningComponent from './NoBibleWarning.svelte?raw'
 import passages from '../../../../crates/doc-l10n/catalog/web/passages/en.json'
 
-// what the API answered for the captain's catalog: Papuan Malay has only tn, tq and tw
+// what the API answered for the product owner's catalog: Papuan Malay has only tn, tq and tw
 const WITHOUT_BIBLE = ['pmy']
 
 describe('the stores of the page', () => {

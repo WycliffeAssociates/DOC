@@ -1178,7 +1178,7 @@ pub fn build_with_labels(req: &ValidRequest, books: &Books, compat: BugCompat, r
         link_out_pages(&mut ctx, &mut parts);
     }
     if rule.name() != "python_b" {
-        // captain 2026-11-25: the kitchen rule is applied to every script; for the scripts without
+        // decision of 2026-11-25: the kitchen rule is applied to every script; for the scripts without
         // spaces between words it carries a finding (no rule is right there without a dictionary)
         for tw_book in &books.tw {
             if tw::is_no_space_lang(&tw_book.lang_code) {

@@ -1,5 +1,5 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
-//! The notes inside a STET column are in the language of that column (flag `note_language_in_context`, captain 2026-12-12): the source column's in the source language, the target column's
+//! The notes inside a STET column are in the language of that column (flag `note_language_in_context`, decision of 2026-12-12): the source column's in the source language, the target column's
 //! in the target language, the notice for a language with no verse text in the language it names; the header, footer and column titles stay in the source language. The order is the
 //! column's own language, its parent, its approved gateway, the first language (the source), English; approved text always, a machine draft only under the approval switch `draft`.
 

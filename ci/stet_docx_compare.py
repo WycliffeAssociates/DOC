@@ -14,7 +14,7 @@ row that repeats, the reference row and the text row, the rows that cannot split
 white space at the edges of a run (adjacent runs with the same properties are merged, `w:br` and `w:tab` count as characters), empty runs, an empty `w:pPr`, the order of the
 children of `w:pPr`, `w:fldSimple` inside a run (Python) or around one (Rust), the text a field shows until Word updates it.
 
-**The accepted differences** are the explicit allow-list `ALLOWANCES` below, each with its reason. Anything else is a failure. They are the look the captain asked for (round 9),
+**The accepted differences** are the explicit allow-list `ALLOWANCES` below, each with its reason. Anything else is a failure. They are the look the product owner asked for (round 9),
 the fonts of non-Latin scripts and the white space of the source column. `rust_problems` checks the Rust side of each allowance: exactly A4 with 1 inch margins in both sections,
 the table placed with its cell text on the margin, the styles the body names exist, the Header and Footer stops are the margins' and the font table names a face for every
 non-Latin script the text holds.
@@ -61,7 +61,7 @@ class Allowance:
 
 
 ALLOWANCES: tuple[Allowance, ...] = (
-    Allowance("page-setup", "the page is A4 exactly with DOC's 1 inch margins in both sections (the captain's calls, rounds 6 and 9); Python's is A4 (8.27 x 11.69 in, 3 twips wider and 4 shorter) with 1 inch margins on the words and 0.75 inch on the ruled page"),
+    Allowance("page-setup", "the page is A4 exactly with DOC's 1 inch margins in both sections (the product owner's calls, rounds 6 and 9); Python's is A4 (8.27 x 11.69 in, 3 twips wider and 4 shorter) with 1 inch margins on the words and 0.75 inch on the ruled page"),
     Allowance("column-widths", "the table is the text column of DOC's page and a cell margin each side, not Python's 6.77 inches; its first two columns are equal and the third (status and OK) is 10 % of it, or wider when a header word of its language does not fit 10 % (round 10: 'Status' broke after 'Statu' at 10 %; the width is measured per language, `header_fit`). Widths are not compared; `rust_problems` checks them"),
     Allowance("table-placement", "the table is as wide as its grid, left aligned, its outline one cell margin outside the text column so the cell text starts on the margin like the heading (round 9: flush left); Python centres a table wider than the text column"),
     Allowance("heading-style", "the word's heading is DOC's Heading 2 (left aligned, bold, black); Python's is the template's Heading 1 (blue 14 pt)"),

@@ -1,7 +1,7 @@
 //! TEST-ONLY ORACLE (Cargo feature `python-parity-oracle`, off in every product build): DOC's Python on-the-fly USFM repairs
 //! (`usfm_error_detection_and_fixes.py`, applied by `parsing.split_usfm_by_chapters`), ported rule for rule.
 //!
-//! **DOC does not repair USFM** (captain's decision, 2026-12-08: Sefer does that; DOC only reports what is in the source, see `source_findings`). No product
+//! **DOC does not repair USFM** (product decision, 2026-12-08: Sefer does that; DOC only reports what is in the source, see `source_findings`). No product
 //! crate calls this module and it is not compiled without the feature, so no mode, setting, header or environment variable can turn repair on. It stays
 //! only so the tests that compare the verse model with what Python's own repaired text gave can still feed the parser the text Python fed it
 //! (`doc-verse`, `doc-passages` and the two handlers' test support), and so the census of what the old rules did stays reproducible.

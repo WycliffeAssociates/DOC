@@ -1,4 +1,4 @@
-// The findings note on the STET and Passages result pages (task doc-rs-findings-common; platform-rs/docs/L10N.md, "Findings for STET and Passages"). The note is the kit's, the same
+// The findings note on the STET and Passages result pages (docs/L10N.md, "Findings for STET and Passages"). The note is the kit's, the same
 // component as DOC's (DOC's own tests are in l10n_web_test.ts, "the findings note on the result page"): under the download link, "N notes about this document" only for a warning or a
 // problem (a quiet "Details about this document" when there is only information), opening into three plain groups (what you provided, the Bible text, the source resources), a count
 // and a few places for what happened many times, the backend's own English under "Technical detail", and nothing at all when there is no file.

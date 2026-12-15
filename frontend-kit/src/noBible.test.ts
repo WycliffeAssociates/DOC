@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { get, writable } from 'svelte/store'
 import { createNoBible, getLanguagesWithoutBible, lackingBible } from './noBible'
 
-// what the API answered for the captain's catalog: Papuan Malay has only tn, tq and tw
+// what the API answered for the product owner's catalog: Papuan Malay has only tn, tq and tw
 const WITHOUT_BIBLE = ['pmy']
 
 describe('which of the chosen languages have no Bible text', () => {

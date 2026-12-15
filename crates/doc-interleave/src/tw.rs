@@ -455,7 +455,7 @@ pub fn is_no_space_lang(lang: &str) -> bool {
 }
 
 /// The rule `compat` asks for when the caller supplies none. The shell's default is kitchen's
-/// `words/1` (captain, 2026-11-25: "do it the kitchen way"), supplied by `doc-canon::run_json`;
+/// `words/1` (decision of 2026-11-25: "do it the kitchen way"), supplied by `doc-canon::run_json`;
 /// this crate cannot name kitchen, so without a caller-supplied rule `fixed` falls back to UAX #29.
 pub fn default_rule(python_boundary: bool) -> Box<dyn WordRule> {
     if python_boundary {

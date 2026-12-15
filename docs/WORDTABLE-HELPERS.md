@@ -1,6 +1,6 @@
 # doc-wordtable: the helper surface it takes from doc-docx, what it owns, and the dependency direction
 
-Stage 3 of the STET and Passages conversion (captain's call Q2: a new crate `doc-wordtable`, the `doc-docx` helper surface agreed first). Written before the writer, so
+Stage 3 of the STET and Passages conversion (product call Q2: a new crate `doc-wordtable`, the `doc-docx` helper surface agreed first). Written before the writer, so
 the check and the cut exist before anything depends on them. Short on purpose.
 
 ## What `doc-wordtable` is
@@ -10,9 +10,9 @@ character styles, keep-together properties. `fn write(&Document) -> Result<Vec<u
 Passages mapping from `PassagesDocJob` lives in `doc-passages-handler`, section 3); STET (stage 6) extends it (`Table Grid`, header row repeat, a second section).
 
 It is **not** DOC's writer: DOC's HTML-parts-to-docx path (`doc-docx::body`, the interleaver's output) is not used, and DOC's paragraph rules are not applied to the table
-(captain's Q7). **The look is a choice of the document** (`Document::look`, stage 3b):
+(the product owner's Q7). **The look is a choice of the document** (`Document::look`, stage 3b):
 
-* `Look::Doc`: DOC's look, from `doc-look`. Passages uses it (the captain's call after the stage 3 Word check: Passages mimics DOC, from "Proposed DOC format.docx").
+* `Look::Doc`: DOC's look, from `doc-look`. Passages uses it (the product call after the stage 3 Word check: Passages mimics DOC, from "Proposed DOC format.docx").
   `styles.xml` is `doc_look::docx::styles_xml(&LOOK)`, the function DOC's own writer calls (document defaults 12 pt Noto Sans, 4 pt after, single spacing; the 29 styles
   with their fonts, sizes and colours: headings, `Header`, `Footer`, `VerseNumber`, ...), the caller's character styles appended; `numbering.xml` is
   `doc_look::docx::numbering_xml()` (the list styles point at it); `settings.xml` is DOC's; the page is `LOOK.page` (A4, 1 inch margins, header and footer 0.5 inch: usable width 9026 twips).
@@ -66,7 +66,7 @@ fields, and its own typed error. Nothing of it is shared back into `doc-docx`.
 
 ## 2b. The STET writer (stage 6, DOC's look since stage 7): `doc_wordtable::stet`, and `script`
 
-A second, pure writer beside the Passages one: `StetDocument` to the bytes of a `.docx` (`parts` and `write`). Since stage 7 (the captain's call, round 9) it has **DOC's look**,
+A second, pure writer beside the Passages one: `StetDocument` to the bytes of a `.docx` (`parts` and `write`). Since stage 7 (the product call, round 9) it has **DOC's look**,
 like the Passages document: the styles table, numbering, settings base and A4 page of `doc-look`, the same `Header` and `Footer` styles, a word as `Heading 2`, `List Bullet`,
 `Table Grid` (one table per word, borders; the style is the one addition to DOC's table), a repeating header row (`tblHeader`), `cantSplit` text rows, a vertically centred
 checkbox cell, runs with explicit bold or not-bold, a section break to a ruled closing page. The table is `tblW` its grid, `tblInd` one cell margin outside the margin, with

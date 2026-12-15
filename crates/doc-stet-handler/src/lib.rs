@@ -6,7 +6,7 @@
 //! **Output**: `<key>.docx` (the name DOC's Python gives it: `docx_filepath(key)`, the key itself holds `_stet_`; DOC's UI links `<key>.docx` and its e2e test reads it) with `<key>.job.json` (the [`StetDocJob`]: entries with definition blocks, passages and badges, the
 //! strings of the source language, the resolved flag set) and `<key>.findings.json`, all in the worker's output directory. The job's result string is the key, as for
 //! DOC's documents; the key is DOC's in `as_built`, with `_c<8 hex>` of the flag differences otherwise (the product's set has eight).
-//! **Cache**: a document younger than the caching period is served again, not rebuilt. **Email** (the captain's call, round 5 and 8): sent whenever the request has an
+//! **Cache**: a document younger than the caching period is served again, not rebuilt. **Email** (the product call, round 5 and 8): sent whenever the request has an
 //! address, whether the document is made or served from the cache. It is DOC's task-idempotent step (`doc_jobs::email`), exactly as Passages does it: at most once per
 //! *task*, so a retry or a redelivery of one job never sends twice, while another request for the same cached document (another task) sends again. A retry after a
 //! refused send finds the document (fresh) and goes through the same step; a failed send is the finding `email_not_sent` and the document is still delivered.
@@ -143,7 +143,7 @@ fn read_book(item: &(String, String, RepoRef), readers: &HashMap<String, Arc<dyn
     findings.extend(name_findings.iter().map(|f| serde_json::to_value(f).unwrap_or(Value::Null)));
     let national_book_name = if national.is_empty() { booklist::english_name(book).unwrap_or(book).to_string() } else { national };
     let text = doc_verse::source::for_compat(&text, &compat.verse()).into_owned();
-    // DOC does not repair USFM (captain, 2026-12-08): the book is parsed as the source has it; what is wrong with it is a finding
+    // DOC does not repair USFM (decision of 2026-12-08): the book is parsed as the source has it; what is wrong with it is a finding
     let model = doc_usfm::usfm::parse_book(&text);
     let ctx = doc_canon::source_findings::Context { lang, resource: &repo.resource_type, repo: Some(repo.url.as_str()), book };
     findings.extend(doc_canon::source_findings::findings_json(&text, &model, &ctx));
@@ -193,9 +193,9 @@ impl<C: Catalog, A: Acquirer, S: JobStore> StetHandler<C, A, S> {
     }
 
     /// One language's `(code, name)` book list, USFM resources only (`book_codes_for_lang_from_usfm_only`), in the platform's corrected mode (`Mode::Fixed`, the
-    /// captain's call, as for the rest of the platform): one repository or book code that cannot be used is a finding and the language still gets its list
+    /// product call, as for the rest of the platform): one repository or book code that cannot be used is a finding and the language still gets its list
     /// (DOC's Python returns an empty list for the whole language, and STET then prints the source language's book names). An empty list is still a finding. The names are
-    /// as the source writes them (captain, 2026-12-08, K5), the names the document shows: a reference of the source file resolves to a book by that name. Only a Python-parity
+    /// as the source writes them (decision of 2026-12-08, K5), the names the document shows: a reference of the source file resolves to a book by that name. Only a Python-parity
     /// build (the comparison with DOC's Python) reads them by DOC's rule (`NameRule::Doc`, `1 Juan`).
     async fn book_list(&self, lang: &str, findings: &mut Vec<Value>) -> Result<Vec<(String, String)>, JobError> {
         #[cfg(feature = "python-parity")]

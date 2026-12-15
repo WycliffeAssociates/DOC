@@ -47,7 +47,7 @@ impl Catalog for FakeCatalog {
     }
 }
 
-/// en and vi with a Bible (`ulb`), pmy (Papuan Malay) with only the translation helps (`tn`, `tq`, `tw`): the catalogue of the captain's request (the same as the STET service's test).
+/// en and vi with a Bible (`ulb`), pmy (Papuan Malay) with only the translation helps (`tn`, `tq`, `tw`): the catalogue of the product owner's request (the same as the STET service's test).
 struct NoBibleCatalog;
 impl Catalog for NoBibleCatalog {
     fn snapshot(&self, query: Query, _deadline: Deadline) -> impl Future<Output = Result<Arc<CatalogSnapshot>, CatalogError>> + Send {

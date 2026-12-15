@@ -1,4 +1,4 @@
-// The early warning for a language that has no Bible text in the catalog, one implementation for the STET and Passages pages (the captain's rule: what the apps share is written
+// The early warning for a language that has no Bible text in the catalog, one implementation for the STET and Passages pages (the product rule: what the apps share is written
 // once, in the kit). The API lists those languages once (`GET /stet/languages_without_bible`, `GET /passages/languages_without_bible`: the same function answers both, from the
 // catalog, no clone); the page keeps the list and checks a selection against it, so a person learns when they choose the language and not after waiting. Each app gives the kit
 // the path of its route and the store of what is selected; the rest (the fetch, the check, the once-per-load ask, the stores) is here. No Svelte component, no `$app` import.

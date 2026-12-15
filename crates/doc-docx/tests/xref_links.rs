@@ -1,5 +1,5 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
-//! The cross-reference links of the notes in Word (captain, 2026-12-08): a link whose target is in the document is a real internal hyperlink to a bookmark at the target
+//! The cross-reference links of the notes in Word (decision of 2026-12-08): a link whose target is in the document is a real internal hyperlink to a bookmark at the target
 //! and carries NO character style (no underline, no colour: the print stays clean); a link whose target is not in the document is plain text, no hyperlink; a link of the
 //! document that is not a cross-reference keeps the hyperlink style it always had.
 

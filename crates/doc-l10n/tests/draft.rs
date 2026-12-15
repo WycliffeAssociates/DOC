@@ -40,7 +40,7 @@ fn off() -> Labeler {
     Labeler::with_store(shipped_store(Approval::Required))
 }
 
-/// The seven Bible version names that carry a native title and/or English descriptive words. DOC gives them as they are in every language: they are never drafted (captain's decision,
+/// The seven Bible version names that carry a native title and/or English descriptive words. DOC gives them as they are in every language: they are never drafted (product decision,
 /// docs/L10N.md "What is machine-drafted"), so no draft file has them and a document in any language shows the English catalog's text.
 const NEVER_DRAFTED: [&str; 7] = ["ayt", "tbi", "nav", "blv", "bpb", "f10", "cuv"];
 
@@ -291,7 +291,7 @@ fn an_explicit_request_for_traditional_chinese_is_not_answered_with_the_simplifi
     assert_eq!(WebStore::new(Approval::Draft).served("zh-SG").language, "zh");
 }
 
-/// The two messages of an empty column and an empty cell: English words as the captain's wording (no Bible text *available in the source catalog*), read outside every group
+/// The two messages of an empty column and an empty cell: English words as the product owner's wording (no Bible text *available in the source catalog*), read outside every group
 /// (a language does not lose its labels for them), a draft only under the switch, and the draft moves the label set's version (so the cache key follows the text).
 #[test]
 fn the_notice_and_the_line_of_a_passage_with_no_text_are_read_outside_the_group_and_only_as_drafts() {
@@ -381,7 +381,7 @@ fn skip_in_order() -> Vec<String> {
 
 #[test]
 fn the_draft_finding_says_which_words_are_machine_drafted_in_the_approved_sentence() {
-    // captain's approved wording (2026-12-08); {language} is the language whose words the document used
+    // the product owner's approved wording (2026-12-08); {language} is the language whose words the document used
     for lang in ["fr", "zh", "ur"] {
         if !uses_draft(lang, Group::Doc) {
             continue; // every word is approved: there is no finding to word

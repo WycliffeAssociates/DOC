@@ -6,7 +6,7 @@ import { languagesLackingBibleStore, loadNoBibleLanguages, noBibleLanguagesStore
 import { lang0CodeAndNameStore, lang1CodeAndNameStore } from './stores/LanguagesStore'
 import stet from '../../../../crates/doc-l10n/catalog/web/stet/en.json'
 
-// what the API answered for the captain's catalog: Papuan Malay has only tn, tq and tw
+// what the API answered for the product owner's catalog: Papuan Malay has only tn, tq and tw
 const WITHOUT_BIBLE = ['pmy']
 
 describe('the store of the page', () => {

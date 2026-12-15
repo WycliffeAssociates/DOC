@@ -1,4 +1,4 @@
-"""What docker-compose.yml turns into when the host sets the old product's names (task doc-rs-env-vars-fixes). Needs the `docker compose` command (no container is started).
+"""What docker-compose.yml turns into when the host sets the old product's names. Needs the `docker compose` command (no container is started).
 
     python3 ci/check_compose_resolved.py [docker-compose.yml]      runs `docker compose config --format json` three times with different host variables
     python3 ci/check_compose_resolved.py --self-test               checks the assertions on hand-made answers (no docker needed)

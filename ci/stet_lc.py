@@ -12,7 +12,7 @@ fetched from each file server (`<result>.docx`) and compared in content with `ci
 clock is rewritten to one fixed value in both copies). Exit 1 on any difference that is not allowed. CI only (Python is the reference here); standard library only.
 
 Two ways to run it. The default compares **Python's text**: the Rust stack is started with `DOC_STET_MODE=as_built`, because the product's default is the corrected text set (the
-captain's call: no source text dropped, glued together or inserted). With `--product-default` the Rust stack runs with the product's default and the differences of the
+product call: no source text dropped, glued together or inserted). With `--product-default` the Rust stack runs with the product's default and the differences of the
 corrected flags are **named allowances** (`ci/text_allowances.py`, each with its reason and its count of cells); anything else still fails.
 """
 

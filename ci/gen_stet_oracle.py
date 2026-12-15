@@ -1,5 +1,5 @@
 """Write fixtures/stet-passages/stet_oracle.json.gz and the two crafted STET source files: what DOC's own Python left for STET in the core experiment
-(task doc-rust-core-stet-passages: `corpus/oracle/{f1,f2,stet}`, `corpus/books/*.json`, `corpus/sources/stet_crafted`), reduced to what `crates/doc-stet/tests` compares with.
+(the core experiment: `corpus/oracle/{f1,f2,stet}`, `corpus/books/*.json`, `corpus/sources/stet_crafted`), reduced to what `crates/doc-stet/tests` compares with.
 
 * `f1`: for each of the 13 bundled source files, `get_word_entry_dtos(lang, "en"-or-the-experiment's-target)`: the parsed entries (1,324 in all) and the
   accumulated `(code, name)` pairs, with the book lists the parser was given (`book_codes_for_lang_from_usfm_only`);
@@ -83,7 +83,7 @@ def main(argv: list[str]) -> int:
         else:
             doc["dtos"] = d["dtos"]
         docs[name] = doc
-    out: Json = {"source": "data/doc-rust-core-stet-passages/prototype/corpus.tar.gz (oracle/f1, oracle/f2.json, oracle/stet/*.json, books/*.json)", "f1": f1, "f2": f2, "docs": docs}
+    out: Json = {"source": "the core experiment's corpus.tar.gz (oracle/f1, oracle/f2.json, oracle/stet/*.json, books/*.json)", "f1": f1, "f2": f2, "docs": docs}
     OUT.mkdir(parents=True, exist_ok=True)
     text = json.dumps(out, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
     with gzip.GzipFile(OUT / "stet_oracle.json.gz", "wb", mtime=0) as gz:

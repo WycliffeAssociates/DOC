@@ -11,7 +11,7 @@ flags depends on how many real verses are in the classes the detector does not f
 
 What is read: the repositories of the catalogue (`Primary` rows, as `ci/tw_survey.py` reads it) whose resource type is one the product reads as USFM (`doc_lookup::tables_gen::USFM_RESOURCE_TYPES`: avd ayt bpb blv cuv f10 nav reg tbi ugnt uhb ulb usfm),
 every `**/*.usfm` of the clone (when there is none: the `.txt` files, as `find_usfm_files` does; their count is kept apart). Every `\\v` marker is taken the way the detector takes it (`\\\\v\\s*(\\d+)([^\\s\\\\]*)`): the number, and
-the tail written straight after it with no white space. The tail is classified (the classes are the captain's, a to h, with sub-classes; see `classify`):
+the tail written straight after it with no white space. The tail is classified (the classes are the product owner's, a to h, with sub-classes; see `classify`):
 
   a  nothing, or a clean designator: `5`, `5a` to `5c`, `5-6`, `5,6`, `5a-6b`, `1-2,4-6` (ASCII separators)
   b  one other letter: `5d`, and a one-letter WORD (`5I`, `5A`, pt/es/fr `5a`): a segment letter cannot be told from a one-letter word by the white space (a space follows both:

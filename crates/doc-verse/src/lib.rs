@@ -7,7 +7,7 @@
 //! as what both apps need from it, **lines**, and reproduces the Python apps' reading of it:
 //!
 //! * [`VerseText`]: a verse's body lines in source order (prose and poetry, each with its marker and level) and the section
-//!   headings that follow it, kept apart (captain: headings and verses are separate objects). The as-built path glues the
+//!   headings that follow it, kept apart (the product owner: headings and verses are separate objects). The as-built path glues the
 //!   headings into the verse (defect D34); [`VerseText::paragraphs`] does that or not by [`Compat::headings_apart`].
 //! * [`BookVerses::lookup`]: DOC's `lookup_verse_text` (exact label, last duplicate wins) or, in `fixed`, bridge-aware.
 //! * [`range`]: Passages' cross-chapter reference (`verse_text_html`): the last verse of a chapter is the Bible's own numbering scheme's ([`Compat::scheme_counts`]; DOC's Python

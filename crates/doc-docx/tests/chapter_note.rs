@@ -1,5 +1,5 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
-//! The note about a chapter whose source text has a problem (task `doc-rs-findings-notes-doc`): a `p.verse-notice` paragraph in a part of its own, after the section's heading and
+//! The note about a chapter whose source text has a problem: a `p.verse-notice` paragraph in a part of its own, after the section's heading and
 //! before the chapter's drop-cap number. The Word writer already styles that class (the notice for a language with no verse text), so the note needs no new style: it is a Normal
 //! paragraph with the quiet look on its runs, the chapter's drop cap still sits directly before its text, a document without the note is what it was, and the direction follows the
 //! part (a right-to-left chapter) and the label set (an Arabic, Persian or Urdu label language writes it upright).

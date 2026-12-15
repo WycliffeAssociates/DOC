@@ -1,5 +1,5 @@
 """The two docx checks of `ci/docx_check.py` that `ci/docx_looks.py` runs on real documents: the look of the Translation Notes (`tn_look`) and the page of a document of
-Translation Words only (`tw_link_page`). Documents are built from parts in code (the Python generator, the twin of the Rust writer); run from platform-rs: `python -m pytest python/tests`.
+Translation Words only (`tw_link_page`). Documents are built from parts in code (the Python generator, the twin of the Rust writer); run from the repository root: `python -m pytest python/tests`.
 mypy --strict clean, no typing.Any."""
 
 from __future__ import annotations

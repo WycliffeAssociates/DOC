@@ -1,9 +1,9 @@
-# Verse numbers in STET and Passages (task `doc-rs-verse-numbering-build`, captain, 2026-12-11/12)
+# Verse numbers in STET and Passages (decision of 2026-12-11/12)
 
 Stet and Passages print the verse number the source writes, DOC's look: a raised number (Word character style `VerseNumber`), in a right-to-left column fenced with U+200F like DOC.
 Nothing here changes DOC's output or options (`doc_look::verse_number` is the one piece of code the three apps share; DOC's HTML and Word runs through it and stays byte for byte as it was).
 
-## The decisions (the captain's D1 to D9) and where each is
+## The decisions (the product owner's D1 to D9) and where each is
 
 | # | Decision | Where | Flag (Passages / STET) |
 |---|---|---|---|
@@ -40,7 +40,7 @@ not a plain number: ...` (`finding_verse_label_not_plain` in `catalog/en.json`, 
 with the plain message `common_finding_verse_label_title` / `_explain` (English in `catalog/web/common/en.json`, machine drafts for the drafted languages, none approved; see `docs/L10N.md`) and up to ten
 places as examples (`doc_jobs::findings_summary`). Kitchen will add its own lint later; this finding is the product's, for the person who is surprised by what is raised.
 
-## A glued word that is the only text of its verse (`verse_glued_word_kept`, info; captain 2026-12-15)
+## A glued word that is the only text of its verse (`verse_glued_word_kept`, info; decision of 2026-12-15)
 
 A glued label such as `7The` normally puts the whole label in the raised number and removes the glued word from the text (it is not shown twice). When that word is the verse's **only** text (`\v 7The` and nothing
 after it: a damaged source or a one-word verse) the verse used to be left out as a verse without text, which lost source content. Now `doc_verse::VerseText::glued_word_only` is true for it, and under

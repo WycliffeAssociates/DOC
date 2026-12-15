@@ -1,5 +1,5 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
-//! The Python-parity (`as_built`) behaviour is for the comparison with DOC's Python in CI and for tests, never for a product (captain, 2026-12-08). It lives behind the Cargo
+//! The Python-parity (`as_built`) behaviour is for the comparison with DOC's Python in CI and for tests, never for a product (decision of 2026-12-08). It lives behind the Cargo
 //! feature `python-parity`: no `Mode::AsBuilt`, no emulation of DOC's process-wide state (`polluted`, the failure memory), no `X-Doc-Mode` header, no `DOC_SHELL_MODE=as_built`,
 //! `DOC_PASSAGES_MODE=as_built`, `DOC_STET_MODE=as_built` or `DOC_BOOK_NAME_RULE=doc` exists in a build without it. These checks read the manifests, the Dockerfile, the compose
 //! files, the workflow and the checked-in contract, so a later change that lets a product build enable the feature, or documents the header again, fails here and not in
@@ -103,7 +103,7 @@ fn the_header_and_the_settings_that_choose_as_built_are_behind_the_feature() {
 }
 
 /// DOC's book-name normalisation (`1 Mamat` for `IMAMAT`) exists only in a parity build: the function, the `NameRule::Doc` value, and the STET handler's use of it are behind the feature,
-/// and the document path asks for the name as written (captain, 2026-12-08, K5).
+/// and the document path asks for the name as written (decision of 2026-12-08, K5).
 #[test]
 fn the_book_name_normaliser_is_behind_the_feature() {
     let pytext = read_rel("crates/doc-lookup/src/pytext.rs");
@@ -165,7 +165,7 @@ fn the_product_images_and_stacks_do_not_build_with_the_feature() {
     }
 }
 
-/// K6 (captain, 2026-12-08): the job passes the corrected compat sets to the interleaver and the reader, never DOC's defective ones. The as-built sets (`BugCompat::as_built()`,
+/// K6 (decision of 2026-12-08): the job passes the corrected compat sets to the interleaver and the reader, never DOC's defective ones. The as-built sets (`BugCompat::as_built()`,
 /// `ReaderCompat::as_built()`, the compat name `as_built`) are the oracle's: only tests and the oracle binaries name them.
 #[test]
 fn the_job_passes_the_fixed_compat_sets_and_names_no_as_built_one() {

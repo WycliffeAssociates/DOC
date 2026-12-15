@@ -1,7 +1,7 @@
 """Write (or with --check, verify) the DRAFT curation file `crates/doc-l10n/catalog/gateway_curation.json`: for every set of gateways that some language has together
 (`ar+arb`, `pt+pt-br`, ...), the order in which the label chain tries them.
 
-Rule C of the localization plan (captain, 2026-12-04): an explicit curation list for the several-gateway languages. The list is seeded here, by machine, as an
+Rule C of the localization plan (decision of 2026-12-04): an explicit curation list for the several-gateway languages. The list is seeded here, by machine, as an
 **UNREVIEWED DRAFT**: each combination is ordered by the gateway's content count (the API's `language.contents_aggregate.count`, largest first, ties by code).
 The file says so in `_status`, and has `_reviewed_by` / `_reviewed_on` for the reviewer (the curators are meant to be the language approvers; still to be decided).
 

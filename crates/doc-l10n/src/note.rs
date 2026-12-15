@@ -1,4 +1,4 @@
-//! The words of a note that sits inside one language's text (captain, 2026-12-12, after a hand test of a two-language Passages document: the Spanish part said "not in this Bible"
+//! The words of a note that sits inside one language's text (decision of 2026-12-12, after a hand test of a two-language Passages document: the Spanish part said "not in this Bible"
 //! in English).
 //!
 //! A note inside a language's column or text is written **in the language of that column**: the bridge note (`common_bridge_note`), the quiet note after a verse the other language

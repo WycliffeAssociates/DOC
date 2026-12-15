@@ -20,7 +20,7 @@ compared is what legitimately differs between two writers or two runs, and is li
 * in the style definitions: `rsid`, `uiPriority`, `semiHidden`, `unhideWhenUsed`, `qFormat`, `link`, and the order of a style's children (python-docx writes
   `basedOn` before `name`).
 
-**The look (stage 3b).** The captain's call: Passages takes DOC's look (`doc-look`), so fonts, sizes, page, the verse-number style and the footer's tab stops
+**The look (stage 3b).** The product call: Passages takes DOC's look (`doc-look`), so fonts, sizes, page, the verse-number style and the footer's tab stops
 now differ from Python's *on purpose*. Those differences are the explicit allow-list `ALLOWANCES` below, each with its reason; nothing else is allowed to differ,
 so the table, the keep-together properties (`cantSplit`, `pageBreakBefore`, `keepNext`, `keepLines`), the paragraphs, the runs and the reference styles stay
 proven identical. An allowance is not a blanket: the Rust side must have exactly what DOC's look says (read from `crates/doc-look/tests/golden/look.json`, the

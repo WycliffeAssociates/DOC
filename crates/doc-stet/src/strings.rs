@@ -94,7 +94,7 @@ pub struct StetLabels {
     pub set: LabelSet,
 }
 
-/// The language whose labels a STET document is written in: **the source language** (`lang0`), as STET has always had it (captain, round 13: tentative). This is the one
+/// The language whose labels a STET document is written in: **the source language** (`lang0`), as STET has always had it (the product owner, round 13: tentative). This is the one
 /// switch: to make STET follow the target language, return `lang1_code` here.
 pub fn label_language(req: &crate::model::StetRequest) -> &str {
     &req.lang0_code
@@ -183,7 +183,7 @@ mod tests {
         assert_eq!(en.header, doc_l10n::text("stet_header"));
     }
 
-    /// The twelve other languages' header, footer and column titles are approved in the catalog (`doc-l10n/catalog/<lang>.json` with its states file; captain,
+    /// The twelve other languages' header, footer and column titles are approved in the catalog (`doc-l10n/catalog/<lang>.json` with its states file; the product owner,
     /// 2026-12-04; source: DLR's Word files) and are read through the store; their bridge notes are drafts (`catalog/draft/<lang>.json`), not read. The generated table and
     /// `BRIDGE_NOTES` still supply the bytes: this holds the approved text and the drafts equal to them, so output is unchanged and the two cannot drift.
     #[test]

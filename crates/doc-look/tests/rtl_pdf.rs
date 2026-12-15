@@ -94,7 +94,7 @@ fn the_font_rule_is_for_the_right_to_left_parts_and_the_title_not_for_every_elem
     assert!(doc.contains(&rtl_font_css("ur")));
 }
 
-/// Header and page-box sides (decision of the captain after the first look at right-to-left PDFs): in a right-to-left document the start edge, the right, carries the book name
+/// Header and page-box sides (product decision after the first look at right-to-left PDFs): in a right-to-left document the start edge, the right, carries the book name
 /// and the logo, and the chapter is at the left; a left-to-right document's margin boxes are byte for byte what they were.
 #[test]
 fn the_margin_boxes_of_a_right_to_left_document_are_mirrored_and_a_left_to_right_one_is_not() {

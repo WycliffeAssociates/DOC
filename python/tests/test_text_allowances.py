@@ -270,7 +270,7 @@ def test_a_name_in_another_letter_case_with_a_badge_that_differs_is_both_allowan
     assert diffs, "a changed letter is not the case of a letter"
 
 
-# --- the verse numbers (captain 2026-12-12): three named allowances, in a STET run and in a Passages run ---------------------------------------------------------------
+# --- the verse numbers (decision of 2026-12-12): three named allowances, in a STET run and in a Passages run ---------------------------------------------------------------
 
 
 def test_a_verse_number_the_rust_cell_shows_and_python_does_not_is_the_verse_number_allowance(tmp_path: Path) -> None:

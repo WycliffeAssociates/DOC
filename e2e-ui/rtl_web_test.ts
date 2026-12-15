@@ -1,4 +1,4 @@
-// Right to left on the web pages (plan: data/doc-rs-rtl-zh-plan, section A.4; platform-rs/docs/L10N.md, "Direction"), through the real stack and **no Arabic-script language file**:
+// Right to left on the web pages (plan section A.4; docs/L10N.md, "Direction"), through the real stack and **no Arabic-script language file**:
 // the page asks the API for `GET /l10n/web/languages` and `GET /l10n/web/catalog/arb`, and here both answers are made up by the test (`stubRtl`): a list of English and Arabic, and a
 // catalog of a handful of Arabic strings (a test fixture, not a draft: it is nowhere in the catalog directories, so it cannot be served by any stack). The pages then run exactly
 // as they will for a real right-to-left language, in a real browser, at 360, 640 and 1200 px.
@@ -11,7 +11,7 @@
 //   * the STET switch: the thumb starts at the other end of the track, moves to the other end, and stays inside the track in both states;
 //   * the modal's close button is at the mirrored place; Latin words and numbers in an Arabic sentence (the isolates of decision G8) show in the right order of the text;
 //   * English comes back (a left-to-right page after a right-to-left one is what it was: `dir=ltr`, the mirror undone).
-// Screenshots of each page in each width go to RTL_SHOTS_DIR (the CI job uploads them as an artifact for the captain's test round).
+// Screenshots of each page in each width go to RTL_SHOTS_DIR (the CI job uploads them as an artifact for the product owner's test round).
 //
 // RTL_STUB_BACKEND=1 (not set in CI) also answers the pages' own data calls with a few made-up languages, so the test can run against `vite dev` alone, without the stack.
 import { expect, test } from '@playwright/test'

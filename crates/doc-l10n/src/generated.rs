@@ -4,7 +4,7 @@
 //! setting), resolved with the document's label set like every other DOC label.
 //!
 //! **The time** is the document's generation time in UTC (the clock the job daemon reads, `DOC_JOBD_FIXED_CLOCK_UNIX` in tests), printed by [`iso_timestamp`]: ISO,
-//! `YYYY-MM-DD HH:MM:SS`, 24 hour, Western digits, in every language (captain, 2026-12-08). It is the one function the three apps share (DOC, STET and Passages): the
+//! `YYYY-MM-DD HH:MM:SS`, 24 hour, Western digits, in every language (decision of 2026-12-08). It is the one function the three apps share (DOC, STET and Passages): the
 //! language never changes the shape of the time.
 
 use crate::LabelSet;

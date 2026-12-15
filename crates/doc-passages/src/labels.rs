@@ -1,10 +1,10 @@
 //! The labels of a Passages document: which language's words it is written in.
 //!
-//! Captain's rule (round 13): a document of several languages writes each language's sections in that language, a single-language document in its language. A Passages
+//! Product rule (round 13): a document of several languages writes each language's sections in that language, a single-language document in its language. A Passages
 //! document has two columns, one per language: **the bridge note of a cell is in the language of the column it stands in**. The document's own words (the title in the
 //! file's properties, the header line, the footer) belong to no column and are in the **first language's** labels (the language the request names first).
 //!
-//! **Notes inside a column** (flag `note_language_in_context`, the product default, captain 2026-12-12): every note that sits inside a language's text (the bridge note, the note of a missing
+//! **Notes inside a column** (flag `note_language_in_context`, the product default, decision of 2026-12-12): every note that sits inside a language's text (the bridge note, the note of a missing
 //! verse, the line of a passage with no text, the notice for a language with no verse text) is in the language of its column, by the order of [`doc_l10n::Labeler::note_words`]; see
 //! [`DocLabels::notes`].
 //!

@@ -129,7 +129,7 @@ pub struct Body {
     link_start: Option<usize>,
     link_target: String,
     /// the link being read is a cross-reference link (`class="doc-xref"`: a Translation Notes reference to another note, a Translation Words link in a note): a real
-    /// internal hyperlink with no character style (captain: no underline and no colour on these in Word, the print stays clean)
+    /// internal hyperlink with no character style (the product owner: no underline and no colour on these in Word, the print stays clean)
     link_plain: bool,
     /// the id of an internal link that has no bookmark to go to
     link_dead: String,

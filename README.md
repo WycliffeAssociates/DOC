@@ -1,11 +1,8 @@
-# DOC platform experiment, P7: the Rust build as a full system
+# DOC: the Rust platform
 
-An experiment, not a pull request: nothing here replaces DOC's code. DOC's own backend, frontend and compose files in the repository root are untouched; this directory is a second, complete backend (a Rust shell and core with a job runner; the docx is written in-process by Rust, the PDF by Prince or WeasyPrint's command line run by the worker; no Python service) that runs **instead of** DOC's FastAPI + Celery + .NET sidecar in its own compose file, behind DOC's own UI. The other build (a TypeScript shell around the same Rust core) lives on branch `exp/platform-ts`; the shell choice stays open until you have compared both.
+A complete DOC backend: a Rust shell and core with a job runner. The docx is written in-process by Rust, the PDF by Prince or WeasyPrint's command line run by the worker, and no Python service takes part. It runs in its own compose file behind DOC's own UI, and serves Passages and STET as two separate apps (their own services and front ends) next to DOC's document generation.
 
-> **Layout (branch `rs-default`).** The files of the Rust platform, which were in `platform-rs/` on `exp/platform-rs`, are at the top of the repository; DOC's Python platform is not in the tree.
-> It is kept for archive by the tag `platform-python-upstream-2026-12-14` (upstream's `doc-dev.walink.org` tip) and, for the comparisons CI runs against DOC's own FastAPI + Celery stack, by the
-> last commit that carried it on this branch's history: `bash ci/fetch-python-platform.sh` extracts that commit into `python-platform/` (gitignored). The text below still says `platform-rs/`, "DOC's code"
-> and "the repository root" in places; those words are the previous layout's and are not corrected yet.
+DOC's Python platform is not in the tree. It is archived by the tag `platform-python-upstream-2026-12-14` (the tip of upstream's `doc-dev.walink.org`); for the comparisons CI runs against DOC's own FastAPI + Celery stack, `bash ci/fetch-python-platform.sh` extracts the last commit that carried it into `python-platform/` (gitignored).
 
 ## Run it (shortest path)
 
@@ -33,7 +30,7 @@ Optional settings (environment or a `.env` file next to `docker-compose.yml`, se
 
 ## Rust on your own machine: a fresh clone
 
-You need `rustup` (any recent one) and, for the stack, Docker. Nothing else. `rust-toolchain.toml` pins Rust **1.95.0**, the oldest version that builds the whole workspace (`rust-version = "1.95"`; scripture-kitchen v0.1.24 does not compile on 1.94 or older). `doc-e2e` alone needs only **1.88** (its own `rust-version`). 1.83 (the version of the first failing run) is below both; rustup installs it the first time you run cargo in `platform-rs/`. The Docker images build with 1.100.0 and do not read that file.
+You need `rustup` (any recent one) and, for the stack, Docker. Nothing else. `rust-toolchain.toml` pins Rust **1.95.0**, the oldest version that builds the whole workspace (`rust-version = "1.95"`; scripture-kitchen v0.1.24 does not compile on 1.94 or older). `doc-e2e` alone needs only **1.88** (its own `rust-version`). 1.83 (the version of the first failing run) is below both; rustup installs it the first time you run cargo in this repository. The Docker images build with 1.100.0 and do not read that file.
 
 **The native end-to-end suite** (`crates/doc-e2e`) talks HTTP to a running stack and is its own cargo workspace: it needs no other setup, in particular not the kitchen checkout below.
 
@@ -77,9 +74,9 @@ CI proves both on a clean checkout with only the pinned toolchain (commit marker
 | `docs/COMPARISON.md` | evidence tables, same headings as the TypeScript build's file |
 | `README.p6.md` | the P6 readme (running the shell without containers) |
 
-## The captain's second round (branch `exp/platform-rs`, task doc-fb-rs)
+## Feedback items from the second round of testing
 
-Ten items of feedback after trying this build; what was done for each, how to run it, and the CI run that proves it are in the report (`data/doc-fb-rs/report.md`). The parts you can run yourself:
+Ten items of feedback after trying this build; what was done for each and how to run it. The parts you can run yourself:
 
 | Item | Where | Run it |
 |---|---|---|
@@ -92,18 +89,18 @@ Ten items of feedback after trying this build; what was done for each, how to ru
 
 Items 5 (semicolon-free TypeScript) and the TypeScript side of 6 belong to the other build.
 
-## The captain's third round (task doc-fb2-rs): items 11 and 12
+## Feedback items from the third round of testing: items 11 and 12
 
 | Item | Where | Run it |
 |---|---|---|
 | 11. no table of contents in the docx | `python/docx/base_docx.py`, tests `python/tests/test_docx_items.py` | `python -m pytest python/tests`; CI job `docx` |
 | 12. the PDF has the docx's look (indents of the notes and commentary blocks, fonts, sizes, spacing, header, footer) | `python/docx/style_table.py` (`css()`: one table, docx styles and PDF CSS), `python/pdf_look.py` (the oracle), `crates/doc-jobs/src/pipeline.rs` (`pdf_look_parts`), setting `DOC_PDF_LOOK` (`docx` default, `doc` = the old PDF) | `python -m pytest python/tests`; CI job `pdf-look` (marker `[pdf]`): ceb and en Luke, docx + PDF by WeasyPrint and by Prince, `python/pdfcheck.py` reads indents, sizes, bold and fonts from the PDF's glyphs and compares them with the docx's own styles; the files and page images are the artifact `pdf-look` |
 
-What was done, the evidence and what has no PDF equivalent: `docs/FEEDBACK-ROUND-2.md` and `data/doc-fb2-rs/report.md`.
+What was done, the evidence and what has no PDF equivalent: `docs/FEEDBACK-ROUND-2.md`.
 
 ## Evidence
 
-CI runs on the fork (`linearcombination-ai/DOC`, workflow `platform-rs`, branch `exp/platform-rs`): images are built on the runner (never pushed), the stack is brought up with `docker compose`, and DOC's own tests run against it next to the same tests on DOC's FastAPI + Celery stack, in the same run:
+CI runs as the workflow `platform-rs` (`.github/workflows/platform-rs.yml`): images are built on the runner (never pushed), the stack is brought up with `docker compose`, and DOC's own tests run against it next to the same tests on DOC's FastAPI + Celery stack, in the same run:
 
 | DOC's own tests | this build | DOC's FastAPI stack |
 |---|---|---|

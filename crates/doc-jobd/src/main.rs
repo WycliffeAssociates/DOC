@@ -151,7 +151,7 @@ async fn run<S: JobStore>(store: Arc<S>, store_kind: &'static str, cfg: JobdConf
         }
     };
     info!(flags = ?passages_compat.on(), "passages flag set resolved");
-    // the STET flag set, resolved once as well (DOC_STET_MODE unset: as built plus the bridge text, the captain's call; as_built: Python exactly; DOC_STET_COMPAT: single flags on top, e.g. bullet_styles)
+    // the STET flag set, resolved once as well (DOC_STET_MODE unset: as built plus the bridge text, the product call; as_built: Python exactly; DOC_STET_COMPAT: single flags on top, e.g. bullet_styles)
     let stet_compat = match doc_stet::Compat::from_env() {
         Ok(c) => c,
         Err(e) => {

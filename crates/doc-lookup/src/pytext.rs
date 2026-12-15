@@ -221,7 +221,7 @@ fn same_word_ignoring_case(a: &str, b: &str) -> bool {
     fold(&normalize_spaces(a)) == fold(&normalize_spaces(b))
 }
 
-/// The capital-case rule (captain, 2026-12-08): when `\h` is entirely upper case and `\toc1`, else `\toc2`, is the same word ignoring case but is not entirely upper case
+/// The capital-case rule (decision of 2026-12-08): when `\h` is entirely upper case and `\toc1`, else `\toc2`, is the same word ignoring case but is not entirely upper case
 /// itself, that spelling is the book's name. It only chooses between two spellings the source provides; DOC does not change any capitalisation.
 pub fn toc_spelling(h: &str, toc1: Option<&str>, toc2: Option<&str>) -> Option<(String, &'static str)> {
     if h.is_empty() || !is_all_upper(h) {

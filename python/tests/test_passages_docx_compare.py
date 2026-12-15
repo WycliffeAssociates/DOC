@@ -202,7 +202,7 @@ def test_wrong_font_page_or_widths_are_look_problems(tmp_path: Path) -> None:
 
 
 def test_grey_chrome_in_the_rust_document_is_a_look_problem(tmp_path: Path) -> None:
-    # the captain's call after the second Word check: header, page number and time take DOC's text colour, no grey of their own
+    # the product call after the second Word check: header, page number and time take DOC's text colour, no grey of their own
     grey = tmp_path / "g.docx"
     rust = rust_like(tmp_path / "r.docx")
     with zipfile.ZipFile(rust) as z:

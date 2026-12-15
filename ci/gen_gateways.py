@@ -1,7 +1,7 @@
 """Write (or with --check, verify) `crates/doc-l10n/catalog/gateways.json`: the set of gateway languages of the localization fallback chain.
 
 The set is DOC's own list, `GATEWAY_LANGUAGES` in `backend/doc/domain/constants.py` (read with `ast`, literals only; nothing of DOC is imported), plus the gateways
-of the API snapshot (`catalog/gateway_relations.json`) that the captain named as needed although DOC's list lacks them (`API_ONLY`: `arb`, which the `pt`/`ar`
+of the API snapshot (`catalog/gateway_relations.json`) that the product owner named as needed although DOC's list lacks them (`API_ONLY`: `arb`, which the `pt`/`ar`
 curation depends on, and `hy`). Each member maps to itself (the table says which languages are gateways; which language depends on which comes from the API snapshot).
 The file marks the additions (`_api_only`) and the DOC code the API does not have as a gateway (`_not_in_api`: `aju`).
 
@@ -86,7 +86,7 @@ def render(doc: list[str], api: set[str]) -> str:
     not_in_api = sorted(set(doc) - api)
     lines = [
         "{",
-        f'  "_source": {json.dumps(f"DOC backend/doc/domain/constants.py GATEWAY_LANGUAGES ({len(set(doc))} codes) plus the API-only gateways named in _api_only; written by platform-rs/ci/gen_gateways.py")},',
+        f'  "_source": {json.dumps(f"DOC backend/doc/domain/constants.py GATEWAY_LANGUAGES ({len(set(doc))} codes) plus the API-only gateways named in _api_only; written by ci/gen_gateways.py")},',
         '  "_note": "The set of gateway languages. Each maps to itself: which language depends on which gateway is in gateway_relations.json (DOC\'s language API), not here.",',
         f'  "_api_only": {json.dumps(list(API_ONLY))},',
         f'  "_not_in_api": {json.dumps(not_in_api)},',

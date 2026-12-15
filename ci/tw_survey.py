@@ -3,7 +3,7 @@
     python ci/tw_survey.py --out DIR [--catalog-json FILE | --languages-json FILE] [--from-dir DIR] [--workers 4] [--also pt-br,fr,ru,hi] [--max-languages N]
 
 Why: es-419's Translation Words has articles with a space and brackets in the file name (`groan (3).md`); the entry id is `{lang}-{file stem}`, the id was cut at the space, the quote never closed
-and the Word writer lost 625 of 1,059 entries (data/doc-rs-tw-wrong-link-target/report.md). The always-on docx job checks three languages. This reads the file names and the titles of every language's
+and the Word writer lost 625 of 1,059 entries. The always-on docx job checks three languages. This reads the file names and the titles of every language's
 repository, which is cheap (one shallow clone each, no document is built), so any other language with odd articles is found now and not by a reader.
 
 Where the languages come from: the catalogue DOC uses (the data API, `Primary` content rows, the query of `crates/doc-catalog`, resource type `tw`); with `--catalog-json` a saved answer of it; when

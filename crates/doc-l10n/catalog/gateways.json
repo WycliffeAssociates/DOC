@@ -1,5 +1,5 @@
 {
-  "_source": "DOC backend/doc/domain/constants.py GATEWAY_LANGUAGES (96 codes) plus the API-only gateways named in _api_only; written by platform-rs/ci/gen_gateways.py",
+  "_source": "DOC backend/doc/domain/constants.py GATEWAY_LANGUAGES (96 codes) plus the API-only gateways named in _api_only; written by ci/gen_gateways.py",
   "_note": "The set of gateway languages. Each maps to itself: which language depends on which gateway is in gateway_relations.json (DOC's language API), not here.",
   "_api_only": ["arb", "hy"],
   "_not_in_api": ["aju"],

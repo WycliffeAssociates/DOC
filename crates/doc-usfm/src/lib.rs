@@ -6,7 +6,7 @@
 //!
 //! Stage 1 moved `stitch` (a Writer repository to one book's USFM) here too.
 //!
-//! **DOC does not repair USFM** (captain, 2026-12-08). The text a product path feeds the parser is the text the source has; what is wrong with it is reported by
+//! **DOC does not repair USFM** (decision of 2026-12-08). The text a product path feeds the parser is the text the source has; what is wrong with it is reported by
 //! [`source_findings`]. The Python-parity repair rules (`usfm_fixes`) exist only behind the Cargo feature `python-parity-oracle`, which no product crate enables.
 //!
 //! Only this crate (with `doc-canon`) names onion types.

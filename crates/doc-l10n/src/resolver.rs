@@ -1,11 +1,11 @@
-//! Which gateway language a heart language reads its words from: the captain-approved rule of the gateway-language round (2026-12-05), as a pure function.
+//! Which gateway language a heart language reads its words from: the approved rule of the gateway-language round (2026-12-05), as a pure function.
 //!
 //! **The rule.** For a heart language:
 //!
 //! 1. the reviewer's **exceptions table** (`catalog/gateway_exceptions.json`) wins over the data: it gives a gateway language or `none` (the words stay English). The lookup is by the
 //!    heart language's tag, then its parents, as every lookup here is;
 //! 2. otherwise a heart language that **is itself** one of the aliased languages `pt`, `es` or `ar` (the alias table's `heart_aliases`) reads the alias target directly
-//!    (`pt-br`, `es-419`, `arb`), as do its dialect tags (`es-ES`); it does not go through its own relations (captain, 2026-12-05);
+//!    (`pt-br`, `es-419`, `arb`), as do its dialect tags (`es-ES`); it does not go through its own relations (decision of 2026-12-05);
 //! 3. otherwise its **relations** (the API's `gateway_language_to_dependent_language`, the snapshot `catalog/gateway_relations.json`) are taken in **ascending code order**
 //!    (byte order of the lower-cased code: the API has no order of its own), each read through the **alias table** (`catalog/gateway_aliases.json`: `pt` to `pt-br`, `es` to
 //!    `es-419`, `ar` to `arb`, ...), and the **first one that is in the set** is the answer ("first relation" means this);
@@ -13,7 +13,7 @@
 //!    reads it as English.
 //!
 //! **The set** is the languages the API itself flags as gateways (`catalog/gateway_flags.json`, a dated snapshot written by `ci/refresh_gateway_flags.py`): 37 on 2026-12-05, English
-//! among them, **plus the languages the captain added by hand** (`members_added` in `catalog/gateway_aliases.json`: Dutch, `nl`, 2026-12-05, which the API does not flag but which has
+//! among them, **plus the languages the product owner added by hand** (`members_added` in `catalog/gateway_aliases.json`: Dutch, `nl`, 2026-12-05, which the API does not flag but which has
 //! label files of its own). 38 members in all; `flagged()` stays the API's 37. It is not DOC's own list of 96 (`catalog/gateways.json`), which says only which tab of the language page a language is on and which the chain's explicit step
 //! still reads in `required` mode.
 //!
@@ -103,7 +103,7 @@ impl GatewaySet {
             return Err(shape("gateway flags", &format!("the header says {count} flagged languages, the data has {} ({} distinct)", flags.len(), members.len())));
         }
         let a = top(aliases_json, "gateway aliases")?;
-        // languages the captain added to the set by hand: not API flags, so a flagged one named here is a mistake, and so is a repeat
+        // languages the product owner added to the set by hand: not API flags, so a flagged one named here is a mistake, and so is a repeat
         let mut added = BTreeSet::new();
         if let Some(value) = a.get("members_added") {
             let serde_json::Value::Object(extra) = value else { return Err(shape("gateway aliases", "`members_added` is not an object (language to the reason it was added)")) };
@@ -220,7 +220,7 @@ impl GatewaySet {
     }
 }
 
-/// The captain-approved rule, as a pure function: see the module doc. `relations` is the heart language's relation codes as the data lists them, **in any order** (they are put in
+/// The approved rule, as a pure function: see the module doc. `relations` is the heart language's relation codes as the data lists them, **in any order** (they are put in
 /// ascending code order here), or empty when it has none. The heart tag is looked up in the exceptions table (and its parents) first.
 pub fn resolve_gateway(heart: &str, relations: &[&str], set: &GatewaySet) -> Resolved {
     let mut tag = Some(norm(heart));

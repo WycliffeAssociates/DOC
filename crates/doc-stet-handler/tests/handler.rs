@@ -502,7 +502,7 @@ async fn no_address_no_email() {
     assert!(got.lock().unwrap().is_empty(), "a request with no address sends nothing");
 }
 
-// The notice for a language with no verse text (the captain's request after the gu/en document: the empty column said nothing).
+// The notice for a language with no verse text (the product owner's request after the gu/en document: the empty column said nothing).
 
 /// Like [`FakeGit`], but the books of the listed languages (by the start of the repository's name) have every verse empty: the resource and its books are there, the
 /// verse text is not (the shape of a language whose published text has no usable verses). A language with no USFM at all fails the document (DOC's `KeyError`), so the

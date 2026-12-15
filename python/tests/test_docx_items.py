@@ -1,5 +1,5 @@
-"""Tests of the docx writer for the captain's items 2, 8, 9 and 10 (title page, blank page, running header, links). They build documents
-from `docx_fixture` and inspect the XML with `ci/docx_check.py`; run from platform-rs: `python -m pytest python/tests`.
+"""Tests of the docx writer for the product owner's items 2, 8, 9 and 10 (title page, blank page, running header, links). They build documents
+from `docx_fixture` and inspect the XML with `ci/docx_check.py`; run from the repository root: `python -m pytest python/tests`.
 mypy --strict clean, no typing.Any."""
 
 from __future__ import annotations
@@ -321,7 +321,7 @@ def test_many_dead_links_give_a_few_warnings_not_one_per_id(tmp_path: Path) -> N
 
 
 def test_a_cross_reference_link_has_no_character_style_and_a_plain_link_keeps_it(tmp_path: Path) -> None:
-    # captain's decision 2026-12-08: the note links (class `doc-xref`) are real hyperlinks with no underline and no colour; every other link keeps the hyperlink style
+    # product decision 2026-12-08: the note links (class `doc-xref`) are real hyperlinks with no underline and no colour; every other link keeps the hyperlink style
     html = '<h4 id="en-065-ch-001-v-004">Jude 1:4</h4><p>see <a class="doc-xref" href="#en-065-ch-001-v-004">Jude 1:4</a> and <a class="doc-xref" href="#en-065-ch-001-v-099">Jude 1:99</a> and <a href="#en-065-ch-001-v-004">again</a></p>'
     doc, warnings = _doc_of([_p(html)], tmp_path)
     assert warnings == ["internal link to #en-065-ch-001-v-099 has no target in the document; left as text"]

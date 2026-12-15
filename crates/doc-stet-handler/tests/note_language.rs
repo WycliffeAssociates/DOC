@@ -1,11 +1,11 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
-//! The notes inside a STET column are in the language of that column (flag `note_language_in_context`, captain 2026-12-12): a document of two languages through the real core, the real job and
+//! The notes inside a STET column are in the language of that column (flag `note_language_in_context`, decision of 2026-12-12): a document of two languages through the real core, the real job and
 //! the real Word writer. English source + es-419 target, es-419 source + English target, and a right-to-left target (Arabic `arb`, the language of the catalog's Arabic machine drafts; STET has no
 //! source Word file for Arabic, so Arabic is a target here), each with a verse the other language has and this Bible does not, a bridge, and a passage with no text; with the machine drafts
 //! allowed (the approval switch `draft`, what the demo runs with) and not (`required`).
 //!
 //! `tests/golden/stet_note_language.txt` holds the text of every table (a number as `[16]`, a note as `{...}`, a paragraph on each line); `UPDATE_GOLDEN=1` rewrites it. The documents themselves, and
-//! their `before` (flag off), are written to `DOC_NOTE_LANGUAGE_OUT` when it is set (the captain's Word files; run with `DOC_L10N_APPROVAL=draft`).
+//! their `before` (flag off), are written to `DOC_NOTE_LANGUAGE_OUT` when it is set (Word files; run with `DOC_L10N_APPROVAL=draft`).
 
 #[path = "../../doc-passages-handler/tests/numbers_fixtures.rs"]
 mod fixtures;
@@ -216,7 +216,7 @@ fn with_the_switch_required_the_flag_changes_no_byte_of_the_document_but_the_sou
     assert!(!changed.is_empty() && changed.iter().all(|(a, b)| a.starts_with("      target: {Text of the bridge") && b.starts_with("      target: {Texto de los vers\u{ed}culos unidos")), "{changed:?}");
 }
 
-/// The Word files of the cases, for the captain's hand test in Word: each document with the flag on and, as `-before`, with it off.
+/// The Word files of the cases, for hand test in Word: each document with the flag on and, as `-before`, with it off.
 #[test]
 fn the_documents_are_written_when_asked() {
     let Ok(dir) = std::env::var("DOC_NOTE_LANGUAGE_OUT") else { return };

@@ -1,7 +1,7 @@
 """`docx_check.illegal_xml_chars`: a Word file must open, so every XML part of it may hold only XML 1.0 characters (#x9, #xA, #xD, #x20-#xD7FF, #xE000-#xFFFD, #x10000-#x10FFFF).
 A control character (U+000C was the real one: a form feed in a Russian note), U+FFFE and U+FFFF are said with their code point, part, line and column, the way Word says it; a lone surrogate
 cannot be written in UTF-8 and shows as a part that is not UTF-8; a part that is not well formed is said. A clean file, with every kind of allowed character, passes.
-Run from platform-rs: `python -m pytest python/tests`. mypy --strict clean, no typing.Any."""
+Run from the repository root: `python -m pytest python/tests`. mypy --strict clean, no typing.Any."""
 
 from __future__ import annotations
 

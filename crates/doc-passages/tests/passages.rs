@@ -1,6 +1,6 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 //! The passage builder, the pairing, the keep-together plan and the job against DOC's Python (`passages_oracle.json.gz`: the 18 requests of the core experiment,
-//! 17 crafted and the NT survey in en + es-419) over the verse maps Python left (`verse_oracle.json.gz`). The comparison is **as built** except where the captain
+//! 17 crafted and the NT survey in en + es-419) over the verse maps Python left (`verse_oracle.json.gz`). The comparison is **as built** except where the product owner
 //! decided otherwise (pairing by identity, bridges under every member): those requests are asserted against what the decision says, not against Python.
 
 mod support;
@@ -103,7 +103,7 @@ fn now(clock: &str) -> NowParts {
     NowParts { year: dp[0] as i32, month: dp[1], day: dp[2], hour: tp[0], minute: tp[1], second: tp[2] }
 }
 
-/// The requests Python builds and the decisions leave unchanged: 15 of the 18 (the others: 2 where the captain's decisions differ from Python, 1 where
+/// The requests Python builds and the decisions leave unchanged: 15 of the 18 (the others: 2 where the product decisions differ from Python, 1 where
 /// Python raises before building).
 const DECIDED_DIFFERENT: [&str; 4] = ["f8_unequal", "f8_unsorted_equal", "f8_bridge", "f8_unknown_book"];
 
@@ -147,7 +147,7 @@ fn eighteen_requests_as_built() {
             match (err, &built.out) {
                 ("ValueError", Err(BuildError::Passage(PyError("ValueError")))) => raised += 1,
                 ("AssertionError", Ok(b)) => {
-                    // Python's `assert len(lang0) == len(lang1)`: the captain's pairing fix builds the document instead
+                    // Python's `assert len(lang0) == len(lang1)`: the product owner's pairing fix builds the document instead
                     assert!(!b.rows.is_empty(), "{}", c.name);
                     deliberate += 1;
                 }
@@ -249,7 +249,7 @@ fn eighteen_requests_as_built() {
         }
         identical += 1;
     }
-    println!("18 requests: {identical} identical to Python in content and plan; {deliberate} where the captain's decisions differ from Python or Python raised before building; {raised} where Python raised ValueError and Rust agrees");
+    println!("18 requests: {identical} identical to Python in content and plan; {deliberate} where the product decisions differ from Python or Python raised before building; {raised} where Python raised ValueError and Rust agrees");
     println!("cells (paragraph lists vs html4docx's): {cells} compared, {cells_exact} exact, {cells_ws} equal but for white space, {cells_structure} same text cut into paragraphs elsewhere, {cells_other} other");
     println!("rows of the 4 requests decided differently from Python: {decided_rows}, plan decisions equal in {decided_same}");
     println!("keep-together plan: {rows} rows; cantSplit {cs_ok}/{rows}, pageBreakBefore {pb_ok}/{rows}; paragraph lengths exact in {len_rows_ok}/{rows} rows");

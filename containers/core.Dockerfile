@@ -17,28 +17,28 @@ ARG KITCHEN_REF=v0.1.29
 
 # hadolint ignore=DL3006
 FROM ${CHEF_IMAGE} AS chef
-WORKDIR /build/platform-rs
+WORKDIR /build/doc
 
 FROM chef AS kitchen
 ARG KITCHEN_REPO
 ARG KITCHEN_REF
-RUN git clone --depth 1 --branch "${KITCHEN_REF}" "${KITCHEN_REPO}" /build/platform-rs/_exp/kitchen \
- && git -C /build/platform-rs/_exp/kitchen rev-parse HEAD > /kitchen.rev \
- && rm -rf /build/platform-rs/_exp/kitchen/.git
+RUN git clone --depth 1 --branch "${KITCHEN_REF}" "${KITCHEN_REPO}" /build/doc/_exp/kitchen \
+ && git -C /build/doc/_exp/kitchen rev-parse HEAD > /kitchen.rev \
+ && rm -rf /build/doc/_exp/kitchen/.git
 
 FROM chef AS planner
 COPY Cargo.toml Cargo.lock ./
 COPY crates ./crates
-COPY --from=kitchen /build/platform-rs/_exp ./_exp
+COPY --from=kitchen /build/doc/_exp ./_exp
 RUN cargo chef prepare --recipe-path recipe.json
 
 FROM chef AS builder
 ENV CARGO_TERM_COLOR=never CARGO_INCREMENTAL=0
 # The Cargo features of the build. EMPTY for every product image (the default, and the only value any product compose file or product job uses). The comparison jobs of CI
-# (workflow job `build-parity`) pass the Python-parity feature here to build the image they compare with DOC's Python, tagged `:parity`; see the parity compose overlay of platform-rs.
+# (workflow job `build-parity`) pass the Python-parity feature here to build the image they compare with DOC's Python, tagged `:parity`; see the parity compose overlay (docker-compose.python-parity.yml).
 ARG CARGO_FEATURES=""
-COPY --from=planner /build/platform-rs/recipe.json recipe.json
-COPY --from=kitchen /build/platform-rs/_exp ./_exp
+COPY --from=planner /build/doc/recipe.json recipe.json
+COPY --from=kitchen /build/doc/_exp ./_exp
 RUN cargo chef cook --release --recipe-path recipe.json
 COPY Cargo.toml Cargo.lock ./
 COPY crates ./crates
@@ -54,7 +54,7 @@ RUN apt-get update \
  && useradd --system --uid 10001 --gid 10001 --home-dir /app --shell /usr/sbin/nologin doc \
  && mkdir -p /app/document_output /app/assets_download /app/templates \
  && chown -R doc:doc /app
-COPY --from=builder /build/platform-rs/target/release/doc-jobd /usr/local/bin/doc-jobd
+COPY --from=builder /build/doc/target/release/doc-jobd /usr/local/bin/doc-jobd
 COPY --from=kitchen /kitchen.rev /app/kitchen.rev
 COPY --chown=doc:doc backend/templates/html /app/templates/html
 # the STET word lists and the Reviewer's Guide files: data, read at run time (never compiled in); they stay where they are in the repository until the last stage

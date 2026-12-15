@@ -1,5 +1,5 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
-//! The fixtures of the verse number cases C01-C15 and R1-R5 (captain 2026-12-12; the cases of the scout `doc-rs-verse-numbering-scout`): synthetic books of English, Spanish and Arabic
+//! The fixtures of the verse number cases C01-C15 and R1-R5 (decision of 2026-12-12; the cases of the verse-numbering scout): synthetic books of English, Spanish and Arabic
 //! whose verse structure is what each case needs (bridges, segments, glued designators, a verse missing in one language, a cross-chapter reference). The texts are our own words. Included by
 //! `#[path]` into the Passages and STET handlers' tests, so both documents are made from the very same books.
 #![allow(dead_code)]
@@ -275,7 +275,7 @@ pub fn rtl_cases() -> Vec<Case> {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------
-// The glued word that is the only text of its verse (captain 2026-12-15): `\v 7The` and nothing after it. Separate from the books above, so the sample documents (made from those) do not change.
+// The glued word that is the only text of its verse (decision of 2026-12-15): `\v 7The` and nothing after it. Separate from the books above, so the sample documents (made from those) do not change.
 // ---------------------------------------------------------------------------------------------------------------------------------------------
 
 pub const JHN_EN_GLUED_ONLY: &str = r#"\id JHN

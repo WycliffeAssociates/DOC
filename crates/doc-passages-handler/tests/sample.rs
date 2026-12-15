@@ -1,9 +1,9 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
-//! The sample Passages documents for the captain's Word check (gate G1): one request that has what the document has to show (a prose passage, a short poem,
+//! The sample Passages documents for Word check (gate G1): one request that has what the document has to show (a prose passage, a short poem,
 //! a cross-chapter range, a bridged verse in Spanish, a passage one language does not have available, a long chapter, Psalm 119 that is taller than a page),
 //! built from the real USFM of the pinned repositories (`DOC_VERSE_PINS`, CI) through the core, the job and the Rust writer, in three flag sets:
 //!
-//! * `as_built`: the default (Python's behaviour, with the captain's two decisions: pairing by identity and the bridge's text under every member);
+//! * `as_built`: the default (Python's behaviour, with the product owner's two decisions: pairing by identity and the bridge's text under every member);
 //! * `fixed`: every registered repair on (middle chapters of a cross-chapter range, headings apart, numeric verse order, tight word markup and notes);
 //! * `as_built-python-bridge`: as built with the bridge rule off (`-bridge_text_under_each_member`): the empty cell DOC's Python leaves for a bridged verse.
 //!
@@ -64,7 +64,7 @@ fn request() -> PassagesRequest {
 }
 
 #[test]
-fn sample_documents_for_the_captains_word_check() {
+fn sample_documents_for_the_word_check() {
     let (Ok(pins), Ok(out)) = (std::env::var("DOC_VERSE_PINS"), std::env::var("DOC_PASSAGES_SAMPLE_OUT")) else {
         eprintln!("DOC_VERSE_PINS or DOC_PASSAGES_SAMPLE_OUT not set: skipped");
         return;

@@ -136,7 +136,7 @@ fn every_list_link_goes_to_the_entry_of_its_own_word_and_a_word_with_no_heading_
         // the article that does not start with its title has no heading to carry an id: its word is text, not a link to nowhere
         assert!(list.contains("<span>Sin título</span>"), "{mode}: {list}");
         assert!(!list.contains("sin-titulo") && !list.contains("untitled"), "{mode}: no link and no id for it: {list}");
-        // the entries named in the captain's hand test are in the document, each once
+        // the entries named in hand test are in the document, each once
         for id in ["es-419-name", "es-419-time", "es-419-pagan", "es-419-guilt", "es-419-groan", "es-419-groan--3-"] {
             assert_eq!(entries.iter().filter(|(i, _)| i == id).count(), 1, "{mode}: entry {id}");
         }

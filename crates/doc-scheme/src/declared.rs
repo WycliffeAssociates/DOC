@@ -1,6 +1,6 @@
 //! The declared schemes (`data/declared.tsv`) and the one rule that combines them with the sniff.
 //!
-//! **Where a Bible's scheme comes from** (captain, 2026-12-11): kitchen's sniff on the whole Bible, plus a small table we maintain for the repositories that cannot be sniffed (a
+//! **Where a Bible's scheme comes from** (decision of 2026-12-11): kitchen's sniff on the whole Bible, plus a small table we maintain for the repositories that cannot be sniffed (a
 //! single book, a New Testament alone: Abu's Writer repositories). The manifests are no source: all seven real repositories say `versification: ufw`, six of which number like
 //! `eng`. The table is keyed by the **resource** (language plus Bible type), not by language: the French `f10` and `ulb` Bibles of one language number differently.
 //!

@@ -1,5 +1,5 @@
 """`ci/verse_designator_scan.py`: the classes of what stands straight after a verse number, the port of the detector and of the display split, and a scan of a directory made in code (no network). Run from
-platform-rs: `python -m pytest python/tests`. The port is checked against the real Rust functions by `--compare-rust` (the scratch crate of the report data/doc-rs-verse-designator-scan runs them on `--emit-fixture`).
+platform-rs: `python -m pytest python/tests`. The port is checked against the real Rust functions by `--compare-rust` (the scratch crate of the verse-designator scan report runs them on `--emit-fixture`).
 mypy --strict clean, no typing.Any."""
 
 from __future__ import annotations

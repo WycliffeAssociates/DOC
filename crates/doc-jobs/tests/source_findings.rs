@@ -1,5 +1,5 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
-//! DOC does not repair USFM (captain, 2026-12-08): the document is made from the text the source has, and what is wrong with it is a finding in the document's findings
+//! DOC does not repair USFM (decision of 2026-12-08): the document is made from the text the source has, and what is wrong with it is a finding in the document's findings
 //! file, with its place. The test runs the job's parse stage on resources of languages the old list of "known defective" resources named (`gwg`), and on a language it
 //! did not name (`en`): the same text, the same result, no `usfm_repaired`.
 

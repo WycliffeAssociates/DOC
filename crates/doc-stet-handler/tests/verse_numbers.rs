@@ -1,10 +1,10 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
-//! The verse numbers of STET (captain 2026-12-12, decisions D1-D9 of the scout `doc-rs-verse-numbering-scout`): the cases C01-C14 and R1-R5 through the real core, the real job and the real
+//! The verse numbers of STET (decision of 2026-12-12, decisions D1-D9 of the verse-numbering scout): the cases C01-C14 and R1-R5 through the real core, the real job and the real
 //! Word writer, with the product's flags and with the five new flags off (what the document was before: flat text, no number). The cross-chapter case C15 is a Passages case (STET's
 //! reference grammar has one chapter).
 //!
 //! `tests/golden/stet_verse_numbers.txt` holds the text of every table of the document (a number as `[16]`, a bold keyword as `*...*`, a paragraph on each line); `UPDATE_GOLDEN=1` rewrites it.
-//! The documents are written to `DOC_VERSE_NUMBERS_OUT` when it is set (the captain's Word files).
+//! The documents are written to `DOC_VERSE_NUMBERS_OUT` when it is set (Word files).
 
 #[path = "../../doc-passages-handler/tests/numbers_fixtures.rs"]
 mod fixtures;
@@ -170,7 +170,7 @@ fn sha256(bytes: &[u8]) -> String {
     Sha256::digest(bytes).iter().map(|b| format!("{b:02x}")).collect()
 }
 
-/// The STET sample document and its right-to-left variant of the scout (`doc-rs-verse-numbering-scout`, made by the code before this change) are the same bytes with the new flags off.
+/// The STET sample document and its right-to-left variant of the scout (made by the code before this change) are the same bytes with the new flags off.
 #[test]
 fn the_stet_sample_documents_are_byte_identical_with_the_flags_off() {
     let sections = sections();
@@ -182,7 +182,7 @@ fn the_stet_sample_documents_are_byte_identical_with_the_flags_off() {
     }
 }
 
-/// The Word files of the cases, for the captain's hand test in Word.
+/// The Word files of the cases, for hand test in Word.
 #[test]
 fn the_documents_are_written_when_asked() {
     let Ok(dir) = std::env::var("DOC_VERSE_NUMBERS_OUT") else { return };
@@ -205,7 +205,7 @@ fn the_number_runs_are_verse_number_runs_and_only_a_right_to_left_column_fences_
     assert!(!ltr_before.contains("VerseNumber") && !rtl_before.contains("VerseNumber\"/>"), "the document before has no number run");
 }
 
-/// The sections of the glued word that is the only text of its verse (`7The`, `7كانت`; captain 2026-12-15): product and before, left to right and right to left.
+/// The sections of the glued word that is the only text of its verse (`7The`, `7كانت`; decision of 2026-12-15): product and before, left to right and right to left.
 fn glued_only_sections() -> Vec<(String, StetDocJob, Vec<String>)> {
     let en = lang("en", &[("jhn", fixtures::JHN_EN_GLUED_ONLY)]);
     let es = lang("es-419", &[("jhn", fixtures::JHN_ES_GLUED_ONLY)]);

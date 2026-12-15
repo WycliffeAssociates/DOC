@@ -1,5 +1,5 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
-//! The capital-case book name rule through the real core (captain, 2026-12-08): the source's `\h` is all capitals and `\toc1` is the same word in capital case, so the
+//! The capital-case book name rule through the real core (decision of 2026-12-08): the source's `\h` is all capitals and `\toc1` is the same word in capital case, so the
 //! title page, the running header (the parts' `book_name`), the book headings and the verse headings of notes and questions carry the `\toc1` spelling, exactly as written, and
 //! one info record says so. When the rule does not fire there is no record and the name is `\h`, as written (no `1 Mamat`).
 

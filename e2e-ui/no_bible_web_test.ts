@@ -1,4 +1,4 @@
-// The early warning for a language that has no Bible text in the catalog (task doc-rs-passages-no-bible-warning; platform-rs/docs/L10N.md, "The early warning"). One alert component
+// The early warning for a language that has no Bible text in the catalog (docs/L10N.md, "The early warning"). One alert component
 // (the kit's `NoBibleWarning`) and one fetch serve the STET and Passages pages; each app has its own route and its own words:
 //
 //   * Passages: a quiet note (role `status`) names the language on the language step and above the Generate button, and **Generate stays enabled**: the document is still made, with

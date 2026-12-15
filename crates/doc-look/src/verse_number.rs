@@ -1,4 +1,4 @@
-//! What a verse's number says in print: the one implementation DOC, Passages and STET share (captain 2026-12-12, decisions D1, D3, D8, D9 of the verse numbering scout).
+//! What a verse's number says in print: the one implementation DOC, Passages and STET share (decision of 2026-12-12, decisions D1, D3, D8, D9 of the verse numbering scout).
 //!
 //! The text of a number is decided by the **core** (pure data, no I/O) and written by the **writer**:
 //!
@@ -70,7 +70,7 @@ pub fn not_plain_message(lang: &str, label: &str) -> String {
 }
 
 /// The finding code for a verse whose only text is the word glued to its number (`\v 7The` and nothing else): the number is printed raised (`7`) and the word is kept as the verse's text, so
-/// the source is shown as parsed and nothing is lost (captain 2026-12-15). Severity `info`, one record per printed label, the place of the cell in `location`/`reference`.
+/// the source is shown as parsed and nothing is lost (decision of 2026-12-15). Severity `info`, one record per printed label, the place of the cell in `location`/`reference`.
 pub const GLUED_WORD_KEPT_CODE: &str = "verse_glued_word_kept";
 
 /// The English text of [`GLUED_WORD_KEPT_CODE`] for the verse `number` (the printed number) of the text of `lang`, whose source label is `written`.

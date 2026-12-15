@@ -1,4 +1,4 @@
-//! The product default of STET (the captain's call: STET never drops, glues together or inserts source text): the six text flags (`accumulate_verses`,
+//! The product default of STET (the product call: STET never drops, glues together or inserts source text): the six text flags (`accumulate_verses`,
 //! `spaced_flat_text`, `headings_apart`, `tight_word_markup`, `tight_notes`, `lenient_verse_grammar`) and, since 2026-12-10, the four reading flags
 //! (`badge_counts_references`, `heading_separator`, `localize_any_tail`, `skip_suspect_rows`; `reading_fixes.rs` tests them) are on when nothing is set, and a
 //! reference whose verses cannot all be used is a finding. The same inputs under `as_built` (Python's text, reachable only by naming it) show what each flag changes.

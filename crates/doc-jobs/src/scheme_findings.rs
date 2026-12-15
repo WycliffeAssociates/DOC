@@ -1,4 +1,4 @@
-//! The numbering of each Bible a STET or Passages document reads, and the findings about it (slice A of the versification adoption, captain 2026-12-11: **detect and flag**).
+//! The numbering of each Bible a STET or Passages document reads, and the findings about it (slice A of the versification adoption, decision of 2026-12-11: **detect and flag**).
 //!
 //! Which verses a Bible numbers, and where its chapters end, differs between traditions: the English ULB ends Acts 19 at 40 and 2 Corinthians at 13, every other real Bible at
 //! 41 and 14; the French `f10` has 14 verses in 3 John and 17 in Revelation 12. The manifests say nothing true about it (`versification: ufw` on all of them), so kitchen's

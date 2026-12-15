@@ -1,5 +1,5 @@
 """Write fixtures/stet-passages/passages_oracle.json.gz and rg_oracle.json.gz: what DOC's own Python produced for Passages in the core experiment
-(task doc-rust-core-stet-passages: `corpus/oracle/passages/*.json`, `corpus/oracle/f5.json`, `f6.json`, `f6_pure.json`), reduced to what the Rust `doc-passages`
+(the core experiment: `corpus/oracle/passages/*.json`, `corpus/oracle/f5.json`, `f6.json`, `f6_pure.json`), reduced to what the Rust `doc-passages`
 tests compare with. Nothing is computed here: the Python oracle's data is copied, so the files are evidence of what DOC does, defects included.
 
 * `passages_oracle.json.gz`: the 18 requests (the NT survey in en + es-419 and 17 crafted ones): request, the resource types the language offered, the typed
@@ -71,7 +71,7 @@ def request_record(rec: Json) -> Json:
 def main(argv: list[str]) -> int:
     corpus = Path(argv[1])
     requests = [request_record(load(p)) for p in sorted((corpus / "oracle" / "passages").glob("*.json"))]
-    n = write_gz("passages_oracle.json.gz", {"source": "data/doc-rust-core-stet-passages/prototype/corpus.tar.gz (oracle/passages/*.json)", "requests": requests})
+    n = write_gz("passages_oracle.json.gz", {"source": "the core experiment's corpus.tar.gz (oracle/passages/*.json)", "requests": requests})
     print(f"passages_oracle: {len(requests)} requests, {n} bytes of JSON")
     f5, f6, f6_pure = load(corpus / "oracle" / "f5.json"), load(corpus / "oracle" / "f6.json"), load(corpus / "oracle" / "f6_pure.json")
     f5_files: list[object] = []
@@ -81,7 +81,7 @@ def main(argv: list[str]) -> int:
     n = write_gz(
         "rg_oracle.json.gz",
         {
-            "source": "data/doc-rust-core-stet-passages/prototype/corpus.tar.gz (oracle/f5.json, f6.json, f6_pure.json)",
+            "source": "the core experiment's corpus.tar.gz (oracle/f5.json, f6.json, f6_pure.json)",
             "f5": {"files": f5_files, "edges": f5["edges"], "localized": f5["localized"]},
             "f6_pure": {"blocks": f6_pure["blocks"], "lines": f6_pure["lines"], "edges": f6_pure["edges"]},
             "f6": {"lists": f6["lists"]},

@@ -1,4 +1,4 @@
-# DOC platform experiment, Rust build (branch exp/platform-rs on the fork). Builds the images on the runner only (no registry push, no secrets),
+# DOC Rust platform: build, test and comparison jobs. Builds the images on the runner only (no registry push, no secrets),
 # runs the Rust and Python checks, brings the compose stack up and proves it, then runs DOC's own end-to-end tests against it and against DOC's
 # FastAPI + Celery stack in the same run (see docs/P7-PLAN.md, section 4).
 #
@@ -8,7 +8,7 @@
 # `jobs` input instead (it only works for a workflow file on the default branch, so on this experiment branch the markers are the way).
 #
 # The CI scripts under ci (wait-healthy, smoke, ops, loadgen, e2e_table, stats) and the shape of the end-to-end jobs follow the
-# TypeScript build's (data/doc-full-ts), which found the volume-ownership and Calibre problems first; what was taken is listed in the report.
+# TypeScript build's, which found the volume-ownership and Calibre problems first; what was taken is listed in the report.
 name: platform-rs
 
 on:
@@ -409,7 +409,7 @@ jobs:
           python ci/passages_docx_compare.py "$RUNNER_TEMP/rs-docx-rtl" "$RUNNER_TEMP/py-docx" --expect-identical 15 --rtl-markup | tee ci-out/passages-docx-compare-rtl.txt
           cp "$RUNNER_TEMP"/rs-docx/*.docx ci-out/docx/rust/
           cp "$RUNNER_TEMP"/py-docx/*.docx ci-out/docx/python/
-      - name: "Passages sample documents for the captain's Word check (the real USFM of the pins through the core, the job and the Rust writer: as_built, fixed, and as built with Python's bridge)"
+      - name: "Passages sample documents for Word check (the real USFM of the pins through the core, the job and the Rust writer: as_built, fixed, and as built with Python's bridge)"
         shell: bash
         run: |
           mkdir -p ci-out/sample
@@ -434,7 +434,7 @@ jobs:
           cp "$RUNNER_TEMP"/rs-stet-docx/*.docx ci-out/stet-docx/rust/
           cp "$RUNNER_TEMP"/rs-stet-docx-as-python/*.docx ci-out/stet-docx/rust-as-python/
           cp "$RUNNER_TEMP"/py-stet-docx/*.docx ci-out/stet-docx/python/
-      - name: "STET sample documents for the captain's Word check (en-es-419, tpi with both fourth-column shapes, gu and id with the bullet flag off and on, a bridge with and without the default)"
+      - name: "STET sample documents for Word check (en-es-419, tpi with both fourth-column shapes, gu and id with the bullet flag off and on, a bridge with and without the default)"
         shell: bash
         run: |
           mkdir -p ci-out/stet-samples
@@ -532,7 +532,7 @@ jobs:
   # ---------------------------------------------------------------------------------------------------------------------------------------------
   # The PARITY images: the same core.Dockerfile, built with the Cargo feature that compiles DOC's Python behaviour (`as_built`, DOC's book-name rule, the X-Doc-Mode header), tagged
   # `:parity`. Only the comparison with DOC's Python uses them (passages-lc, stet-lc, and the step of e2e-ui-passages that pins DOC's book-name rule, through
-  # docker-compose.python-parity.yml). Every other job, and every product image, uses the images of the `build` job, which have no such code (captain, 2026-12-08; the guard
+  # docker-compose.python-parity.yml). Every other job, and every product image, uses the images of the `build` job, which have no such code (decision of 2026-12-08; the guard
   # test crates/doc-jobs/tests/no_python_parity.rs names the jobs that may use these). The artifacts are `parityimage-*` with tar files named `parity-*.tar` (a download that merges both kinds must not overwrite `core.tar`), so the product jobs' `image-*` download never loads them.
   # ---------------------------------------------------------------------------------------------------------------------------------------------
   build-parity:
@@ -628,7 +628,7 @@ jobs:
           set -o pipefail
           OUT=ci-out bash ci/default-engine-proof.sh 2>&1 | tee ci-out/default-engine-proof.txt
           { echo '### Default engine proof'; echo '```'; cat ci-out/default-engine-proof.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-      # The product image has no Python behaviour in it (captain, 2026-12-08): the request header that used to choose it is ignored, and the settings that ask for it are refused at start.
+      # The product image has no Python behaviour in it (decision of 2026-12-08): the request header that used to choose it is ignored, and the settings that ask for it are refused at start.
       - name: The product image runs no Python behaviour (X-Doc-Mode ignored, as_built and DOC's book-name rule refused)
         run: |
           set -u
@@ -958,10 +958,10 @@ jobs:
           retention-days: 14
 
   # The Passages UI (its own package, behind the gateway's UI edge) and DOC's Playwright Passages tests (frontend/tests/e2e/passages_test*.ts, unchanged) on the Rust stack.
-  # Two tests read book names that DOC normalises ("Song of songs", "Matius"); the platform keeps names as written (the captain's standing rule), so they run in a second
+  # Two tests read book names that DOC normalises ("Song of songs", "Matius"); the platform keeps names as written (the standing rule), so they run in a second
   # pass on a stack with DOC_BOOK_NAME_RULE=doc, which proves the rule is their only cause. The skipped tests of DOC's files stay skipped (see docs/PASSAGES-SVC-AND-UI.md).
   e2e-ui-passages:
-    name: DOC's Passages Playwright tests on the Rust stack (the new UI and service)
+    name: DOC's Passages Playwright tests on the Rust stack (its own UI and service)
     needs: [plan, build, build-parity, build-ui-tests]
     if: ${{ always() && needs.build.result == 'success' && needs.build-parity.result == 'success' && needs.build-ui-tests.result == 'success' && needs.plan.outputs.e2e_ui == 'true' }}
     runs-on: ubuntu-24.04
@@ -1017,7 +1017,7 @@ jobs:
   # The STET UI (its own package, behind the gateway's UI edge) and DOC's Playwright STET tests (frontend/tests/e2e/stet_test.ts and stet_test_2.ts, unchanged: 10 tests, among them
   # the production filter) on the Rust stack.
   e2e-ui-stet:
-    name: DOC's STET Playwright tests on the Rust stack (the new UI and service)
+    name: DOC's STET Playwright tests on the Rust stack (its own UI and service)
     needs: [plan, build, build-ui-tests]
     if: ${{ always() && needs.build.result == 'success' && needs.build-ui-tests.result == 'success' && needs.plan.outputs.e2e_ui == 'true' }}
     runs-on: ubuntu-24.04
@@ -1454,7 +1454,7 @@ jobs:
       - name: Start the Rust stack (ports 5005 and 8089)
         run: |
           mkdir -p ci-out
-          # The product's default is the corrected set (the captain's call: no source text dropped, glued or inserted); this comparison needs Python's text, so it pins the
+          # The product's default is the corrected set (the product call: no source text dropped, glued or inserted); this comparison needs Python's text, so it pins the
           # as_built set explicitly (DOC_PASSAGES_MODE=as_built). Python has no bridge feature (a verse inside a bridge is an empty cell) and the bridge text is on in both
           # modes (P4), so that one flag is switched off as well: what then differs is only what the registers say (P1, the pairing)
           # as_built exists only in the parity image (build-parity, docker-compose.python-parity.yml); a product image refuses it.
@@ -2174,7 +2174,7 @@ jobs:
   # ---------------------------------------------------------------------------------------------------------------------------------------------
   # Fresh clone proofs (marker [e2e-fresh]); no images, no stack, no Docker.
   # e2e-fresh: a clean checkout and only the toolchain that rust-toolchain.toml pins (the minimum, 1.88.0) build and run doc-e2e. Nothing
-  #   here creates platform-rs/_exp/kitchen and the step "No kitchen" fails the job if it exists. This is the captain's `docker compose up` +
+  #   here creates _exp/kitchen and the step "No kitchen" fails the job if it exists. This is the product owner's `docker compose up` +
   #   `cargo e2e run ...` on a machine that has only rustup.
   # workspace-minimum: the same pinned toolchain checks the WHOLE workspace after scripts/fetch-kitchen.sh (so it also proves that script and
   #   that rust-version is not understated).
@@ -2188,7 +2188,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        which: [pinned, crate-minimum]   # pinned: rust-toolchain.toml (what rustup installs for the captain); crate-minimum: rust-version of crates/doc-e2e
+        which: [pinned, crate-minimum]   # pinned: rust-toolchain.toml (what rustup installs for the product owner); crate-minimum: rust-version of crates/doc-e2e
     steps:
       - uses: actions/checkout@v4
       - name: Install only that toolchain
@@ -2206,8 +2206,8 @@ jobs:
           rustup toolchain list
       - name: No kitchen
         run: |
-          test ! -e _exp || { echo "platform-rs/_exp exists in a clean checkout"; ls -la _exp; exit 1; }
-          echo "no platform-rs/_exp (the gitignored kitchen checkout): good"
+          test ! -e _exp || { echo "_exp exists in a clean checkout"; ls -la _exp; exit 1; }
+          echo "no _exp (the gitignored kitchen checkout): good"
       - name: cargo e2e --help (the alias of README.md; same as cargo run --release --manifest-path crates/doc-e2e/Cargo.toml -- --help)
         run: |
           cargo e2e --help
@@ -2225,7 +2225,7 @@ jobs:
           echo "exit=$code"
           [ "$code" = 1 ] && grep -q test_bjz_reg_eph_lbo_1c_chapter "$RUNNER_TEMP/subset.txt"
       - name: No kitchen, again (nothing above created it)
-        run: test ! -e _exp && echo "still no platform-rs/_exp"
+        run: test ! -e _exp && echo "still no _exp"
 
   workspace-minimum:
     name: Fresh clone, pinned toolchain, fetch-kitchen.sh, whole workspace checks
@@ -2256,7 +2256,7 @@ jobs:
           grep -m3 -E "^error|-->" "$RUNNER_TEMP/older.log"
 
   # ---------------------------------------------------------------------------------------------------------------------------------------------
-  # The shell benchmark (marker [bench], never started by [all]): the same harness file on exp/platform-ts and exp/platform-rs (platform-X/bench/bench.py) drives
+  # The shell benchmark (marker [bench], never started by [all]): the same harness file (bench/bench.py) of the Rust and the TypeScript build drives
   # this branch's compose stack over its public HTTP API on the same runner type, one matrix entry per group of cases (each under 30 minutes). It measures only;
   # no shell code is touched. Results: the artifact bench-<group> (results.jsonl, env.json, series/, logs/, plans/).
   # ---------------------------------------------------------------------------------------------------------------------------------------------

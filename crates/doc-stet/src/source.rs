@@ -113,7 +113,7 @@ pub fn read_source(table: &SourceTable, ctx: &RefContext, compat: &Compat) -> Re
             dto.words = words.split(',').map(|w| py_strip(w).to_string()).collect();
             dto.strongs_numbers = py_strip(strongs).to_string();
             dto.definition = build_definition(row, compat);
-            // the third cell is ignored for a row whose fourth is marked up (captain, verified in tpi): never both in one row
+            // the third cell is ignored for a row whose fourth is marked up (the product owner, verified in tpi): never both in one row
             if !row.column3_ignored() {
                 let col3 = row.cells.get(2).map(String::as_str).unwrap_or("");
                 for line in col3.split('\n') {

@@ -3,7 +3,7 @@
 //! What `stet/domain/parser.py` takes from it: every table of the body (`doc.tables`), every row (`table.rows`), each row's cells' text (`cell.text`: the
 //! paragraphs of the cell joined by a newline), and the paragraphs of the second cell with their paragraph style names.
 //!
-//! The optional fourth cell has two shapes, never both in one row (the captain, verified in `stet_tpi.docx`): a comma-delimited list of words or phrases to bold,
+//! The optional fourth cell has two shapes, never both in one row (the product owner, verified in `stet_tpi.docx`): a comma-delimited list of words or phrases to bold,
 //! or fully marked-up `<r>reference</r><v>verse text with <b>bold</b> words</v>` blocks, and then the third cell (the verse list) is ignored for that row.
 //! Both shapes can be in one document, row by row. [`Row::column4`] says which a row has.
 

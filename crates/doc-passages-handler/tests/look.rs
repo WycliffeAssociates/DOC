@@ -1,5 +1,5 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
-//! The look of the Passages document (stage 3b): DOC's look from `doc-look` (font, sizes, page, styles), and the footer the captain asked for, the page number
+//! The look of the Passages document (stage 3b): DOC's look from `doc-look` (font, sizes, page, styles), and the footer the product owner asked for, the page number
 //! on the centre tab stop and the "Generated on" time on the right one. The 16 keep-together tests and the writer's own tests prove the rest.
 
 mod support;

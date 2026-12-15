@@ -28,7 +28,7 @@ def test_the_old_header_names_a_resource_early_on_the_pages_before_the_first_tit
 
 
 def test_the_old_header_names_the_second_languages_notes_while_the_first_languages_pages_continue() -> None:
-    # when the first title of a language is a notes title, the pages before it show it (the captain's case: Translation Notes on early ceb pages)
+    # when the first title of a language is a notes title, the pages before it show it (the product owner's case: Translation Notes on early ceb pages)
     titles = ["Translation Notes", "Unlocked Literal Bible"]
     shown = dp.word_styleref(titles, [3, 5], 7)
     assert shown[0] == "Translation Notes" and shown[2] == "Translation Notes"

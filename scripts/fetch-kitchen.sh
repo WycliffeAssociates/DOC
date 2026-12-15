@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Clone scripture-kitchen at the pinned tag into platform-rs/_exp/kitchen: the gitignored path dependency of doc-kitchen, doc-canon
+# Clone scripture-kitchen at the pinned tag into _exp/kitchen: the gitignored path dependency of doc-kitchen, doc-canon
 # and everything above them (doc-jobd, doc-shell). Needed to build or test the WHOLE workspace; NOT needed for doc-e2e, which is its own
 # workspace (crates/doc-e2e). The Docker build does the same clone (containers/core.Dockerfile). Safe to re-run: it checks the pin.
 # Pin: tag v0.1.29 = commit c1e0125053cd4aadbffc6ae023901dc8a6b1b5a2 (KITCHEN_REF and KITCHEN_REPO override, for experiments only).

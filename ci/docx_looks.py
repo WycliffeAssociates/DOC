@@ -114,19 +114,19 @@ def words_link_targets(a: argparse.Namespace, out: Path, record: Callable[[str, 
         record(lang, what, "the HTML check read list links", [f"the web HTML has {entries_read} entries and no list link the check could read"])
 
 
-def captain_case(a: argparse.Namespace, out: Path, record: Callable[[str, str, str, list[str]], None], langs: list[str]) -> None:
-    """The request the captain tested by hand: several languages, the Bible, the notes, the Translation Words with every definition, the commentary or the questions each
+def sample_case(a: argparse.Namespace, out: Path, record: Callable[[str, str, str, list[str]], None], langs: list[str]) -> None:
+    """The request the product owner tested by hand: several languages, the Bible, the notes, the Translation Words with every definition, the commentary or the questions each
     language offers, interleaved by chapter, as a Word file (and its HTML)."""
     wanted = {"ulb": 0, "tn": 1, "tw": 2, "bc": 3, "tq": 4}
     requests: list[docx_real.JsonValue] = []
     for lang in langs:
-        offered = docx_real.resource_types(a.api, lang, a.captain_book)
-        print(f"  {lang} offers {offered} for {a.captain_book}", flush=True)
+        offered = docx_real.resource_types(a.api, lang, a.sample_book)
+        print(f"  {lang} offers {offered} for {a.sample_book}", flush=True)
         for t in sorted((t for t in offered if t in wanted), key=lambda t: wanted[t]):
-            requests.append({"lang_code": lang, "resource_type": t, "book_code": a.captain_book})
+            requests.append({"lang_code": lang, "resource_type": t, "book_code": a.sample_book})
     request: dict[str, docx_real.JsonValue] = {"email_address": None, "assembly_strategy_kind": "blo", "assembly_layout_kind": "1c", "generate_pdf": False, "generate_epub": False, "generate_docx": True,
                                                "resource_requests": requests, "tw_mode": "include"}
-    words_link_targets(a, out, record, "+".join(langs), "captain-" + "+".join(langs), request, f"{a.captain_book}: ulb, tn, tw, bc or tq, by chapter, every definition")
+    words_link_targets(a, out, record, "+".join(langs), "sample-" + "+".join(langs), request, f"{a.sample_book}: ulb, tn, tw, bc or tq, by chapter, every definition")
 
 
 def main() -> int:
@@ -136,8 +136,8 @@ def main() -> int:
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--langs", default="en,ceb,es-419")
     ap.add_argument("--book", default="luk")
-    ap.add_argument("--captain-langs", default="en,es-419", help="the languages of the one request of several (the captain's hand test: two languages, the Translation Words with every definition, interleaved by chapter); empty: none")
-    ap.add_argument("--captain-book", default="mat")
+    ap.add_argument("--sample-langs", default="en,es-419", help="the languages of the one request of several (hand test: two languages, the Translation Words with every definition, interleaved by chapter); empty: none")
+    ap.add_argument("--sample-book", default="mat")
     ap.add_argument("--pdf-langs", default="en", help="the languages whose Translation Words requests are also made as PDFs, by both engines (empty: none)")
     a = ap.parse_args()
     out: Path = a.out
@@ -207,9 +207,9 @@ def main() -> int:
                 record(lang, "ulb + tw, include_used", "chapter_field", docx_check.chapter_field(doc))
                 record(lang, "ulb + tw, include_used", "tw_link_targets", docx_check.tw_link_targets(doc))
                 words_link_targets(a, out, record, lang, f"{lang}-ulb+tw-include", body(lang, a.book, ["ulb", "tw"], tw_mode="include"), "ulb + tw, include")
-    langs = [x for x in a.captain_langs.split(",") if x]
+    langs = [x for x in a.sample_langs.split(",") if x]
     if langs:
-        captain_case(a, out, record, langs)
+        sample_case(a, out, record, langs)
     (out / "summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"{checked} checks, {failures} failed")
     return 1 if failures or not checked else 0

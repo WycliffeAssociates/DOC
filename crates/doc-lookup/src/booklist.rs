@@ -24,7 +24,7 @@ use crate::reader::Workspace;
 use crate::tables_gen::{BOOK_NAMES, USFM_RESOURCE_TYPES};
 use crate::{Abort, Outcome};
 
-/// How the book list treats the names translators wrote (`Fixed` mode): `Written` keeps them exactly as the source writes them (the captain's rule K5, the only rule of a product
+/// How the book list treats the names translators wrote (`Fixed` mode): `Written` keeps them exactly as the source writes them (the product rule K5, the only rule of a product
 /// build, and the default). `Doc` applies DOC's normalisation (`2ኛ ቆሮንቶስ` becomes `2 ኛ ቆሮንቶስ`), which DOC's own UI test reads; it exists only in a Python-parity build, for
 /// the comparison jobs of CI.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
@@ -235,7 +235,7 @@ fn title_file_name(ws: &Workspace, dir: &str, mode: Mode, repo: &str, findings: 
 /// The name DOC shows for a USFM book in a document (`get_localized_book_name` then `maybe_correct_book_name`, `parsing.py:591`): the
 /// book's own markers (`source` is its USFM, stitched for a Writer repository), else the repository's manifest, else `front/title.txt` of a
 /// repository whose name has more than two parts. Empty when none gives a name; the caller then uses the English name of the book code.
-/// The name is as the source writes it (captain, 2026-12-08, K5): DOC's normalisation, which made `IMAMAT` into `1 Mamat`, is not applied (unless `python_names`, which only a Python-parity build honours); what could not be read comes back as findings.
+/// The name is as the source writes it (decision of 2026-12-08, K5): DOC's normalisation, which made `IMAMAT` into `1 Mamat`, is not applied (unless `python_names`, which only a Python-parity build honours); what could not be read comes back as findings.
 pub fn usfm_book_name(ws: &Workspace, repo: &RepoRef, lang: &str, book: &str, source: &str, python_names: bool, names: &dyn NameProvider) -> (String, Vec<Finding>) {
     let (name, mut findings, choice) = usfm_book_name_choice(ws, repo, lang, book, source, python_names, names);
     if let Some(c) = choice {
@@ -682,7 +682,7 @@ mod tests {
         usfm_book_name(&ws, &refs[0], lang, "gen", source, false, &Files).0
     }
 
-    /// Book names appear in a document exactly as the source writes them (captain, 2026-12-08, K5): DOC's normaliser turned the all-capitals `IMAMAT` into `1 Mamat`,
+    /// Book names appear in a document exactly as the source writes them (decision of 2026-12-08, K5): DOC's normaliser turned the all-capitals `IMAMAT` into `1 Mamat`,
     /// `IBRANI` into `1 Brani` and `ISAIAH` into `1 Saiah`, and made `matayo` into `Matayo`; none of that happens in the document path any more.
     #[test]
     fn the_document_path_shows_the_name_as_written() {
@@ -704,7 +704,7 @@ mod tests {
         }
     }
 
-    /// The captain's rule keeps what translators wrote; DOC's own UI test reads DOC's normalised form (`2 ኛ ቆሮንቶስ`, with a space), so a switch applies
+    /// The product rule keeps what translators wrote; DOC's own UI test reads DOC's normalised form (`2 ኛ ቆሮንቶስ`, with a space), so a switch applies
     /// DOC's rule and the finding keeps the written form.
     #[test]
     fn the_doc_rule_normalises_and_reports_what_was_written() {

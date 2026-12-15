@@ -85,7 +85,7 @@ pub enum Source {
     BielUi,
 }
 
-/// Translation Words are a user choice (captain, 2026-11-24): link out or include.
+/// Translation Words are a user choice (decision of 2026-11-24): link out or include.
 /// DOC has no such request field today; it is the process-wide
 /// `LINK_RATHER_THAN_INCLUDE_TW_DEFINITIONS` setting.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Default)]

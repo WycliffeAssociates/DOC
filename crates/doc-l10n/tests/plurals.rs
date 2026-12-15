@@ -12,7 +12,7 @@ use serde_json::Value;
 
 /// (language, why): differences between the Rust side and the browser table that were found and are understood. Only a difference of CLDR data versions is left.
 const KNOWN: &[(&str, &str)] = &[
-    ("vi", "ICU4X 2.4 (newer CLDR) gives Vietnamese `one` for 0 and 1; Node 18 (CLDR 42) gives `other`. A data-version difference, not a tag one (captain, 2026-12-05: leave it noted). The table was written with Node 18.19 (ICU 74); a newer Node may agree with ICU4X here: regenerate with `node ci/gen_plural_table.mjs` on a current Node and re-examine this entry (not wired into CI, whose Node 22 would move the table without anyone reading the difference)"),
+    ("vi", "ICU4X 2.4 (newer CLDR) gives Vietnamese `one` for 0 and 1; Node 18 (CLDR 42) gives `other`. A data-version difference, not a tag one (decision of 2026-12-05: leave it noted). The table was written with Node 18.19 (ICU 74); a newer Node may agree with ICU4X here: regenerate with `node ci/gen_plural_table.mjs` on a current Node and re-examine this entry (not wired into CI, whose Node 22 would move the table without anyone reading the difference)"),
 ];
 
 fn table() -> Value {

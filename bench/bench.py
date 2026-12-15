@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""DOC shell benchmark harness. ONE file, identical on exp/platform-ts and exp/platform-rs; it drives a running docker compose stack of either build
+"""DOC shell benchmark harness. ONE file, shared by the Rust and the TypeScript build; it drives a running docker compose stack of either build
 over DOC's public HTTP API only (nothing in either shell is touched) and samples the containers from the host (cgroup v2 files and /proc), so the same
 code measures both. Python standard library only.
 

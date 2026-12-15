@@ -584,7 +584,7 @@ fn payload_two_books() -> String {
     json!({"bible_references": [r("my", "jud", "Jude", "1-2"), r("es-419", "jud", "Jude", "1-2"), r("my", "mat", "Matthew", "1"), r("es-419", "mat", "Matthew", "1")], "lang0_code": "my", "lang0_name": "my", "lang1_code": "es-419", "lang1_name": "es-419"}).to_string()
 }
 
-/// DOC does not repair USFM (captain's decision): a defect in the source is shown as the source has it, and the finding says where it is.
+/// DOC does not repair USFM (product decision): a defect in the source is shown as the source has it, and the finding says where it is.
 #[tokio::test]
 async fn a_defect_in_the_source_is_reported_with_its_place_and_the_text_is_not_repaired() {
     let dir = tempfile::tempdir().unwrap();

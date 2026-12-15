@@ -1,4 +1,4 @@
-//! The all-66-books test (captain's item 1): add every book of the Bible for each language (default `ceb` and `en`), with every resource type
+//! The all-66-books test (the product owner's item 1): add every book of the Bible for each language (default `ceb` and `en`), with every resource type
 //! each language offers for each book, as one document request, and assert a valid document with every book present.
 //!
 //! It mirrors what the wizard does: the books a language has (`/book_codes_for_lang/{lang}`), then the resource types for each of those books

@@ -329,6 +329,15 @@ fn find_book<'a>(books: &'a [BookVerses], code: &str) -> Option<&'a BookVerses> 
     books.iter().rev().find(|b| b.book.eq_ignore_ascii_case(code))
 }
 
+/// What is wrong with a reference that could not be read, in words for the reader (the Python exception name that stands for it is not one).
+fn reference_error_hint(e: PyError) -> &'static str {
+    match e.0 {
+        "ValueError" => "a chapter or verse number is not a number",
+        "KeyError" => "the book or chapter is not known",
+        _ => "its shape is not one that is understood",
+    }
+}
+
 /// `get_passages` for one language, with the findings Python's silence is replaced by.
 pub fn get_passages(lang: &str, refs: &[BibleReferenceWithAvailability], input: &LangInput<'_>, compat: &Compat, findings: &mut Vec<Finding>) -> Result<Vec<Passage>, PyError> {
     let mut out = Vec::with_capacity(refs.len());
@@ -338,7 +347,16 @@ pub fn get_passages(lang: &str, refs: &[BibleReferenceWithAvailability], input: 
         let localized = format!("{} {}", reference.book_name, reference_suffix(reference));
         let book = find_book(input.books, &reference.book_code);
         let verses = if book.is_some() || !input.usfm_type.is_empty() || !r.is_available {
-            let c = verses_of(reference, book, compat, input.scheme)?;
+            let c = match verses_of(reference, book, compat, input.scheme) {
+                Ok(c) => c,
+                // a reference that cannot be read (`3-x`, an unknown book in a verse list) is a finding and an empty passage; the rest of the document is made (as built: the whole document fails)
+                Err(e) if compat.bad_reference_is_finding => {
+                    findings.push(Finding::new("verse_reference_not_understood", Severity::Warning, format!("the reference {localized} in {lang} could not be read ({}), so its passage is empty; check the chapter and verse numbers of the reference", reference_error_hint(e))).for_reference(lang, &localized));
+                    out.push(Passage { reference: reference.clone(), localized_reference: localized, is_available: r.is_available, verses: Vec::new() });
+                    continue;
+                }
+                Err(e) => return Err(e),
+            };
             if r.is_available {
                 for (marker, a, b) in &c.hidden {
                     findings.push(Finding::new("bridged_verse_empty", Severity::Warning, format!("verse {marker} is part of the bridge {a}-{b} in {lang}'s text and prints nothing (the bridge rule is off)")).for_reference(lang, &localized));

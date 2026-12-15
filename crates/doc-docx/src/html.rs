@@ -172,7 +172,7 @@ pub fn tokenize_checked(html: &str) -> (Vec<Tok>, Vec<String>) {
             let Some(end) = tag_end(html, i) else {
                 let rest = &html[i + 1..];
                 let name = rest.find(|c: char| is_ws(c) || c == '/' || c == '>' || c == '\0').unwrap_or(rest.len());
-                suspect.push(format!("<{}> is never closed before the end of the part (the rest of the part is read as text): {}", rest[..name].to_lowercase(), excerpt(&html[i..])));
+                suspect.push(format!("<{}> is not closed before the end of the part (the rest of the part is read as text): {}", rest[..name].to_lowercase(), excerpt(&html[i..])));
                 out.push(Tok::Data(html[i..].to_string()));
                 break;
             };
@@ -180,7 +180,7 @@ pub fn tokenize_checked(html: &str) -> (Vec<Tok>, Vec<String>) {
             let name_end = inner.find(|c: char| is_ws(c) || c == '/' || c == '\0').unwrap_or(inner.len());
             let tag = inner[..name_end].to_lowercase();
             if let Some(why) = value_problem(&inner[name_end..]) {
-                suspect.push(format!("<{tag}> has an attribute value with {why}: a quote was probably never closed, and the text up to the next quote is read as the tag's attributes: <{}", excerpt(inner)));
+                suspect.push(format!("<{tag}> has an attribute value with {why}: a quote was probably not closed, and the text up to the next quote is read as the tag's attributes: <{}", excerpt(inner)));
             }
             let (attrs, self_close) = parse_attrs(&inner[name_end..]);
             if (tag == "script" || tag == "style") && !self_close {

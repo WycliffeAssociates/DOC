@@ -182,6 +182,18 @@ impl Body {
         }
         // a part is one `add_html_to_document` call of DOC's Python: the paragraph that text outside a block opened does not run on into the next part
         self.close_implicit();
+        // a block the part never closed (`<p>Hello` at the end of the part) is written with the text it has: the text is the source's
+        self.close_open_block();
+    }
+
+    /// Writes the block that is still open (an end tag that did not come, or came for another block: `<h2>Title</h3>`) with what it holds, so a block that starts inside it, or
+    /// the end of the part, does not lose its text. A well-formed part has no open block at either place and is written as before.
+    fn close_open_block(&mut self) {
+        if self.cur.is_some() {
+            self.end_link();
+            self.emit();
+            self.cur = None;
+        }
     }
 
     /// Text outside any block (the verse layouts' `<span class="verse"><span class="verse">text</span></span>` is a part of its own) opens a Normal paragraph, as html4docx
@@ -240,6 +252,7 @@ impl Body {
             }
         } else if BLOCKS.contains(&tag) {
             self.close_implicit();
+            self.close_open_block();
             let first = cls.split(doc_look::is_py_space).find(|w| !w.is_empty()).unwrap_or("");
             self.cur = Some((tag.to_string(), first.to_string()));
             self.page_break = cls.split(doc_look::is_py_space).any(|w| w == PAGE_BREAK_CLASS);
@@ -508,7 +521,7 @@ const MAX_SUSPECT_TAG_WARNINGS: usize = 3;
 fn suspect_tag_warnings(suspect: &[String]) -> Vec<String> {
     let mut out: Vec<String> = suspect.iter().take(MAX_SUSPECT_TAG_WARNINGS).cloned().collect();
     if suspect.len() > MAX_SUSPECT_TAG_WARNINGS {
-        out.push(format!("{} more tags like these were read with a quote or a bracket that never closed", suspect.len() - MAX_SUSPECT_TAG_WARNINGS));
+        out.push(format!("{} more tags like these were read with a quote or a bracket that was not closed", suspect.len() - MAX_SUSPECT_TAG_WARNINGS));
     }
     out
 }

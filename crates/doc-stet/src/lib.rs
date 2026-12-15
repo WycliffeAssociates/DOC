@@ -24,7 +24,7 @@ pub mod strings;
 #[allow(clippy::unreadable_literal)]
 mod strings_gen;
 
-pub use build::{build_entries, plan, resolve_resource_type, AcquisitionPlan, BuildError, BuildInput, BuildOutput, LoadedBook};
+pub use build::{build_entries, plan, plan_with, resolve_resource_type, AcquisitionPlan, BuildError, BuildInput, BuildOutput, LoadedBook};
 pub use compat::{Compat, CompatError, FLAG_NAMES};
 pub use job::{build_job, build_job_named, build_job_with, empty_verse_columns, source_has_text, target_has_text, JobEntry, NowParts, RtlColumn, RtlLayout, StetDocJob, TargetNotes};
 pub use keys::{python_key, stet_key, stet_key_with};

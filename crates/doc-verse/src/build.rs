@@ -1,7 +1,8 @@
 //! Filling the verse model from the USFM model (the kitchen's onion): the chapter's paragraph blocks, cut at verse numbers.
 
-use doc_usfm::usfm::{doc_interior, ChapterModel, UsfmModel};
+use doc_usfm::usfm::{doc_interior_with, ChapterModel, UsfmModel};
 
+use crate::compat::Compat;
 use crate::source::NOTE_GAP;
 use crate::model::{BookVerses, ChapterVerses, Line, LineKind, VerseText};
 
@@ -22,7 +23,10 @@ fn new_line(marker: &str) -> Line {
 }
 
 /// The lines of one verse, `rest` (the designator's remainder, empty for none) at the start of the first.
-fn lines_of(v: &doc_usfm::usfm::VerseModel, rest: &str) -> Vec<Line> {
+///
+/// What the sidecar's cleaning does to the text is done only as built: the verse is cut at the note gaps (`source::NOTE_GAP`, which the source pre-pass puts in only
+/// when `tight_notes` is off, so a U+E000 the source itself has is text and stays) and a space after an apostrophe is dropped (`tight_word_markup` off).
+fn lines_of(v: &doc_usfm::usfm::VerseModel, rest: &str, compat: &Compat) -> Vec<Line> {
     let mut lines: Vec<Line> = Vec::new();
     for (i, seg) in v.segments.iter().filter(|s| s.marker != "qa").enumerate() {
         let mut line = new_line(&seg.marker);
@@ -32,7 +36,12 @@ fn lines_of(v: &doc_usfm::usfm::VerseModel, rest: &str) -> Vec<Line> {
         }
         line.text.push_str(&seg.text);
         // DOC's cleaning cuts the verse where a note caller was and normalises each piece alone (`source::NOTE_GAP`)
-        line.text = line.text.split(NOTE_GAP).map(|p| doc_interior(p).trim().to_string()).filter(|p| !p.is_empty()).collect::<Vec<_>>().join(" ");
+        let tighten_apostrophes = !compat.tight_word_markup;
+        line.text = if compat.tight_notes {
+            doc_interior_with(&line.text, tighten_apostrophes).trim().to_string()
+        } else {
+            line.text.split(NOTE_GAP).map(|p| doc_interior_with(p, tighten_apostrophes).trim().to_string()).filter(|p| !p.is_empty()).collect::<Vec<_>>().join(" ")
+        };
         if !line.text.is_empty() {
             lines.push(line);
         }
@@ -49,7 +58,7 @@ fn lines_of(v: &doc_usfm::usfm::VerseModel, rest: &str) -> Vec<Line> {
 /// text as the mask reads it, so the spaces between character-styled words stay), each normalised the way DOC's
 /// `_normalize_verse_interior` does. `\qa` pieces (the acrostic headings of Psalm 119, `ALEPH`) are not part of the verse. The headings
 /// the model attached to a verse stay apart as `headings`.
-pub fn chapter_from_usfm(ch: &ChapterModel) -> ChapterVerses {
+pub fn chapter_from_usfm(ch: &ChapterModel, compat: &Compat) -> ChapterVerses {
     let verses = ch
         .verses
         .iter()
@@ -57,8 +66,8 @@ pub fn chapter_from_usfm(ch: &ChapterModel) -> ChapterVerses {
             // the designator's remainder (`14Ɖeka`) goes in front of the verse text, as DOC's path has it
             let rest = v.text_doc.strip_suffix(v.text.as_str()).unwrap_or("").trim();
             // the lines with the designator's remainder in front (DOC's path) and, for a verse that has one, without it (the label is then printed as written)
-            let lines = lines_of(v, rest);
-            let bare_lines = (!rest.is_empty()).then(|| lines_of(v, ""));
+            let lines = lines_of(v, rest, compat);
+            let bare_lines = (!rest.is_empty()).then(|| lines_of(v, "", compat));
             VerseText { label: v.label_doc.clone(), written: v.label.clone(), first: v.first, last: v.last, glued: v.glued, lines, bare_lines, headings: v.headings_after.clone() }
         })
         .collect();
@@ -66,8 +75,8 @@ pub fn chapter_from_usfm(ch: &ChapterModel) -> ChapterVerses {
 }
 
 impl BookVerses {
-    /// The verses of a whole book from its USFM model.
-    pub fn from_usfm(model: &UsfmModel) -> BookVerses {
-        BookVerses { book: model.book.clone(), chapters: model.chapters.iter().map(chapter_from_usfm).collect() }
+    /// The verses of a whole book from its USFM model, read under the `compat` the source was prepared with (`source::for_compat`).
+    pub fn from_usfm(model: &UsfmModel, compat: &Compat) -> BookVerses {
+        BookVerses { book: model.book.clone(), chapters: model.chapters.iter().map(|c| chapter_from_usfm(c, compat)).collect() }
     }
 }

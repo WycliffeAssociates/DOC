@@ -20,7 +20,7 @@ fn as_built() -> Compat {
 /// A book as the job reads it under `compat` (the source transform of the two tight flags, then the parse).
 fn book(usfm: &str, compat: &Compat) -> BookVerses {
     let source = doc_verse::source::for_compat(usfm, &compat.verse()).into_owned();
-    BookVerses::from_usfm(&doc_usfm::usfm::parse_book(&source))
+    BookVerses::from_usfm(&doc_usfm::usfm::parse_book(&source), &compat.verse())
 }
 
 fn request(book_code: &str, start_chapter: i64, start: &str, end_chapter: Option<i64>, end: Option<&str>) -> PassagesRequest {
@@ -110,4 +110,33 @@ fn the_verse_list_is_in_numeric_order() {
     assert_eq!(ours, doc_passages::verse_list::exhaustive_verse_list(&text, "en", &[], &Compat::fixed()).unwrap());
     let n = |r: &doc_passages::BibleReference| r.start_chapter_verse_ref.parse::<i64>().unwrap_or(0);
     assert!(ours.windows(2).all(|w| w[0].book_code != w[1].book_code || w[0].start_chapter != w[1].start_chapter || n(&w[0]) <= n(&w[1])));
+}
+
+/// A request with several references of John (chapter, verse part).
+fn request_of(refs: &[(i64, &str)]) -> PassagesRequest {
+    let refs: Vec<_> = refs
+        .iter()
+        .map(|(c, v)| json!({"is_available": true, "reference": {"book_code": "jhn", "book_name": "jhn", "end_chapter": null, "end_chapter_verse_ref": null, "lang_code": "en", "start_chapter": c, "start_chapter_verse_ref": v}}))
+        .collect();
+    serde_json::from_value(json!({"bible_references": refs, "lang0_code": "en", "lang0_name": "English", "lang1_code": null, "lang1_name": null})).unwrap()
+}
+
+#[test]
+fn a_reference_that_cannot_be_read_is_a_finding_and_an_empty_passage_and_the_rest_of_the_document_is_made() {
+    // `3-x` is not a verse range: as built Python raises a ValueError and the whole document fails; the product says so in a finding and builds the other passages
+    let req = request_of(&[(3, "35"), (3, "3-x"), (4, "1")]);
+    let b = built(JOHN, &req, &product());
+    assert_eq!(b.rows.len(), 3, "one row for each reference, the unreadable one empty");
+    let lang0: Vec<&doc_passages::Passage> = b.rows.iter().filter_map(|r| r.lang0.as_ref()).collect();
+    assert!(lang0[0].verses.iter().any(|v| v.paragraphs.join(" ").contains("The Father loves the Son.")), "{:?}", lang0[0].verses);
+    assert!(lang0[1].verses.is_empty(), "the unreadable reference has no passage");
+    assert!(lang0[2].verses.iter().any(|v| v.paragraphs.join(" ").contains("Chapter four, verse one.")), "the reference after it is still made");
+    let f: Vec<_> = b.findings.iter().filter(|f| f.code == "verse_reference_not_understood").collect();
+    assert_eq!(f.len(), 1, "{:?}", codes(&b));
+    assert_eq!(f[0].severity, doc_passages::Severity::Warning);
+    assert!(f[0].message.contains("3-x") || f[0].message.contains("jhn"), "{}", f[0].message);
+    // as built the Python behaviour stays reachable for the comparison: the document fails
+    let none = LangInput { usfm_type: "ulb", books: &[], scheme: None };
+    let a = build(&req, &LangInput { usfm_type: "ulb", books: &[book(JOHN, &as_built())], scheme: None }, &none, &as_built());
+    assert!(a.is_err(), "as built a reference that cannot be read fails the document");
 }

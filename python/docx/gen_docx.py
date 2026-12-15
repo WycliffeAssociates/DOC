@@ -122,6 +122,7 @@ class Body(HTMLParser):
                 self.next_num_id += 1
         elif tag in BLOCKS:
             self.end_implicit()
+            self.close_open_block()
             self.cur = (tag, cls.split()[0] if cls else "")
             self.page_break = PAGE_BREAK_CLASS in cls.split()
             self.runs = []
@@ -210,6 +211,15 @@ class Body(HTMLParser):
         over, and the paragraph that text outside a block opened ends; html4docx writes it stripped, so the white space the part has around the text is not in it."""
         self.close()
         self.end_implicit()
+        self.close_open_block()
+
+    def close_open_block(self) -> None:
+        """Writes the block that is still open (an end tag that did not come, or came for another block: `<h2>Title</h3>`) with what it holds, so a block that starts inside
+        it, or the end of the part, does not lose its text (the text is the source's). A well-formed part has no open block at either place and is written as before."""
+        if self.cur is not None:
+            self._end_link()
+            self._emit()
+            self.cur = None
 
     def end_implicit(self) -> None:
         if not self.implicit:

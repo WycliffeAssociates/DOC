@@ -260,7 +260,7 @@ pub struct Lang {
 }
 
 pub fn lang(code: &'static str, texts: &[(&'static str, &str)]) -> Lang {
-    Lang { code, books: texts.iter().map(|(b, t)| (*b, BookVerses::from_usfm(&parse_book(t)))).collect() }
+    Lang { code, books: texts.iter().map(|(b, t)| (*b, BookVerses::from_usfm(&parse_book(t), &doc_verse::Compat::fixed()))).collect() }
 }
 
 /// The right-to-left cases (R1-R5): Arabic first, English second.

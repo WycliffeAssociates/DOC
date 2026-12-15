@@ -209,6 +209,21 @@ async fn a_language_with_no_strings_no_source_file_or_no_usfm_resource_fails_per
     assert!(!no_usfm.retryable(), "{no_usfm}");
 }
 
+#[tokio::test]
+async fn a_language_with_no_bible_is_a_finding_and_the_document_is_made_with_empty_cells() {
+    let dir = tempfile::tempdir().unwrap();
+    // the product's set: `sw` has no USFM resource in the catalog, which as built is DOC's KeyError at the first passage (the test above); the product makes the document
+    let h = handler(dir.path(), Compat::product(), FakeGit(Arc::new(AtomicUsize::new(0))));
+    let key = h.make(noop, &payload("en", "sw"), &run()).await.unwrap();
+    let (job, findings) = read(dir.path(), &key);
+    let f = findings.iter().find(|f| f["code"] == "no_usfm_resource").unwrap_or_else(|| panic!("{findings:?}"));
+    assert_eq!(f["severity"], "warning");
+    assert_eq!(f["lang"], "sw");
+    assert!(f["message"].as_str().unwrap().contains("empty"), "{f}");
+    assert!(!job["entries"].as_array().unwrap().is_empty(), "the entries of the word list are in the document");
+    assert!(std::fs::metadata(docx_path(&Dirs::new(dir.path().join("out")), &key)).is_ok(), "the Word document is written");
+}
+
 // The Word document: its structure from the crafted source, the default flag set, the cache on its freshness.
 
 fn xml(docx: &[u8], part: &str) -> String {

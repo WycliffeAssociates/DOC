@@ -640,6 +640,7 @@ pub fn parse(p: &Prepared, infos: &[RepoInfo], readers_by_segment: &HashMap<Stri
     };
     let rb = readers::read_books(&dtos, &reqs, &tree, &settings).map_err(|e| JobError::permanent("resource_unreadable", format!("{e:?}")))?;
     findings.extend(english_book_name_findings(&rb.english_refs));
+    findings.extend(unread_file_findings(&rb.unread));
     findings.extend(crate::xml_chars::findings(&cleaned_files));
     // a language other than English whose book name is the English one because nothing names it: one warning per language and book (decision of 2026-12-08)
     findings.extend(name_fallback_findings(&name_fell_back));
@@ -769,6 +770,38 @@ pub fn english_book_name_findings(found: &[readers::EnglishRefs]) -> Vec<Value> 
             let mut f = json!({"code": "english_book_name_in_source", "severity": "info", "lang": e.lang, "resource": e.resource_type, "count": e.count, "samples": e.samples, "message": message, "detail": message});
             if let (Some(book), Some(o)) = (&e.book, f.as_object_mut()) {
                 o.insert("book".into(), json!(book));
+            }
+            f
+        })
+        .collect()
+}
+
+/// The files of a note, question or word resource that could not be read and are left out of the document (a verse file named `01-02.md`, a text a pattern gives up on): one warning per
+/// (language, resource type, book), `code` `resource_file_not_read`, with `count`, up to three `samples` (the path and why) and the sentence in `message` and `detail`. The rest of the resource is read;
+/// the person who keeps the resource renames or fixes the file.
+pub fn unread_file_findings(unread: &[readers::UnreadFile]) -> Vec<Value> {
+    let mut groups: Vec<(&readers::UnreadFile, Vec<&readers::UnreadFile>)> = Vec::new();
+    for u in unread {
+        match groups.iter_mut().find(|(k, _)| k.lang == u.lang && k.resource_type == u.resource_type && k.book == u.book) {
+            Some((_, v)) => v.push(u),
+            None => groups.push((u, vec![u])),
+        }
+    }
+    groups
+        .into_iter()
+        .map(|(k, files)| {
+            let samples: Vec<String> = files.iter().take(3).map(|u| format!("{} ({})", u.path, u.why)).collect();
+            let message = format!(
+                "{} file(s) of the {} of {}{} could not be read and are left out of the document (for example {}); the rest of the resource is in it. Rename or correct the file in the resource's repository",
+                files.len(),
+                k.resource_type,
+                k.lang,
+                if k.book.is_empty() { String::new() } else { format!(" for {}", k.book) },
+                samples.join("; ")
+            );
+            let mut f = json!({"code": "resource_file_not_read", "severity": "warning", "lang": k.lang, "resource": k.resource_type, "count": files.len(), "samples": samples, "message": message, "detail": message});
+            if let (false, Some(o)) = (k.book.is_empty(), f.as_object_mut()) {
+                o.insert("book".into(), json!(k.book));
             }
             f
         })

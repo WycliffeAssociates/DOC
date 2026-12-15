@@ -270,7 +270,7 @@ fn eighteen_requests_from_the_pinned_usfm() {
     for b in oracle["books"].as_array().unwrap() {
         let (repo, lang, book) = (b["repo"].as_str().unwrap(), b["lang"].as_str().unwrap(), b["book"].as_str().unwrap());
         let Some(src) = support::usfm::read_usfm_source(&std::path::PathBuf::from(&pins).join(repo), repo, lang, book) else { continue };
-        books.insert((lang.to_string(), book.to_string()), BookVerses::from_usfm(&doc_usfm::usfm::parse_book(&src)));
+        books.insert((lang.to_string(), book.to_string()), BookVerses::from_usfm(&doc_usfm::usfm::parse_book(&src), &doc_verse::Compat::as_built()));
     }
     let (mut passages, mut same_text, mut rows, mut same_plan) = (0usize, 0usize, 0usize, 0usize);
     let mut problems = Vec::new();

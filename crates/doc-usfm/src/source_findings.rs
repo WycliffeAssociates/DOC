@@ -103,7 +103,11 @@ pub const NOT_SHIPPED: &[(&str, &str)] = &[
 ];
 
 /// The codes of DOC's own detectors (`source_detect.rs`), in kitchen's naming style, so that a later merge of any of them into kitchen renames nothing.
-pub const DOC_CODES: &[&str] = &["verse-number-glued", "verse-number-bare", "chapter-without-verse-markers", "html-in-text", "merge-conflict-marker"];
+pub const DOC_CODES: &[&str] = &["verse-number-glued", "verse-number-bare", "chapter-without-verse-markers", "html-in-text", "merge-conflict-marker", STRUCTURE_NOT_READ];
+
+/// The book's markup could not be read into notes, headings and paragraphs (nesting deeper than the reader takes, or a structure that is not valid): the verse text is shown,
+/// the rest is not. Written by `usfm.rs` where the structure is read, not by a detector over the text.
+pub const STRUCTURE_NOT_READ: &str = "book-structure-not-read";
 
 /// Kitchen's `unknown-marker` fires for every marker it does not know, and most of them are harmless: unfoldingWord's chunk marker `\s5` alone is 102,281 hits in
 /// 528 of the 660 books of ten clean Bibles. It is reported only for the markers that swallow the start of a verse, which is the effect a reader sees (the verse's

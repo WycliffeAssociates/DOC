@@ -45,6 +45,8 @@ pub struct ReadBooks {
     /// plain text), one `xref_dead_in_output` finding per language and resource type with a count and samples (only when `xref_links` is on). The
     /// interleaver adds the links whose target the finished document lacks, and the pipeline merges the two.
     pub xref_dead: Vec<Finding>,
+    /// Files that could not be read and are left out (`ReaderCompat::abort_on_unreadable_file` off), in reading order; the pipeline reports them as `resource_file_not_read`.
+    pub unread: Vec<UnreadFile>,
     /// References written with an English book name in the source text of a non-English tn, tq or tw, one entry per
     /// (language, resource type, book), in reading order. The text itself is never changed, see [`EnglishRefs`].
     pub english_refs: Vec<EnglishRefs>,
@@ -64,6 +66,18 @@ pub struct EnglishRefs {
     pub count: usize,
     /// The first (at most [`MAX_SAMPLES`]) distinct references as written, each cut to [`SAMPLE_CHARS`] characters.
     pub samples: Vec<String>,
+}
+
+/// A file of a resource that could not be read: where it is and why, in words for the reader (the Python exception that stood for it is not one).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct UnreadFile {
+    pub lang: String,
+    pub resource_type: String,
+    /// The book of the request, lower case; empty for a resource that is not book-specific (Translation Words).
+    pub book: String,
+    /// The path relative to the assets root.
+    pub path: String,
+    pub why: String,
 }
 
 pub const MAX_SAMPLES: usize = 2;
@@ -214,6 +228,7 @@ struct Ctx<'a> {
     english_refs: std::cell::RefCell<Vec<EnglishRefs>>,
     /// Translation Words directories already looked at: every request of a language reads the same articles, which are counted once.
     tw_scanned: std::cell::RefCell<std::collections::BTreeSet<String>>,
+    unread: std::cell::RefCell<Vec<UnreadFile>>,
 }
 
 impl<'a> Ctx<'a> {
@@ -235,6 +250,26 @@ impl<'a> Ctx<'a> {
         let mut env = self.env(tw_words);
         env.count_dead = true;
         env
+    }
+
+    /// Reads one file of a resource with `f`. When it fails (a name that is not a number, a pattern that gives up on the text, a file that is not there) the file is left out and noted in
+    /// [`ReadBooks::unread`], and the rest is read; as built the failure ends the whole read.
+    fn file<T>(&self, lang: &str, resource: &str, book: &str, path: &str, f: impl FnOnce() -> Res<T>) -> Res<Option<T>> {
+        match f() {
+            Ok(v) => Ok(Some(v)),
+            Err(e) if !self.settings.compat.abort_on_unreadable_file => {
+                let why = match e.kind {
+                    "ValueError" => "its name is not a number",
+                    "KeyError" => "its book is not one that is known",
+                    "FileNotFoundError" => "it is not there",
+                    "UnicodeDecodeError" => "it is not text in UTF-8",
+                    _ => "a pattern could not be applied to its text",
+                };
+                self.unread.borrow_mut().push(UnreadFile { lang: lang.to_string(), resource_type: resource.to_string(), book: book.to_lowercase(), path: path.to_string(), why: why.to_string() });
+                Ok(None)
+            }
+            Err(e) => Err(e),
+        }
     }
 
     fn read(&self, path: &str) -> Res<String> {
@@ -459,21 +494,24 @@ fn tn_verses_html(cx: &Ctx<'_>, chapter_dir: &str, resource: &str, lang: &str, b
     let env = cx.note_env(tw);
     let mut verses: Vec<Verse> = Vec::new();
     for path in paths {
-        let verse_ref = path_stem(&path).to_string();
-        let md = cx.read(&path)?;
-        let md = transform_ta_and_tn_links(&md, lang, &env)?;
-        let html = cx.note_html(&md, lang);
-        cx.note_refs(&html, lang, resource, Some(book));
-        let html = sub_heading(&html, "h1", "h5", cx.settings.compat);
-        let chapter_num = py_int(path_stem(chapter_dir))?;
-        let verse_num = py_int(&verse_ref)?;
-        let id = if target && cx.settings.xref_links {
-            format!(" id=\"{}\"", links::note_anchor_id(lang, book, path_stem(chapter_dir), &verse_ref)?)
-        } else {
-            String::new()
-        };
-        let formatted = format!("<h4{}>{} {}:{}</h4>\n{}", id, heading_name(cx, lang, book)?, chapter_num, verse_num, html);
-        verse_set(&mut verses, verse_ref, formatted);
+        cx.file(lang, resource, book, &path, || {
+            let verse_ref = path_stem(&path).to_string();
+            let md = cx.read(&path)?;
+            let md = transform_ta_and_tn_links(&md, lang, &env)?;
+            let html = cx.note_html(&md, lang);
+            cx.note_refs(&html, lang, resource, Some(book));
+            let html = sub_heading(&html, "h1", "h5", cx.settings.compat);
+            let chapter_num = py_int(path_stem(chapter_dir))?;
+            let verse_num = py_int(&verse_ref)?;
+            let id = if target && cx.settings.xref_links {
+                format!(" id=\"{}\"", links::note_anchor_id(lang, book, path_stem(chapter_dir), &verse_ref)?)
+            } else {
+                String::new()
+            };
+            let formatted = format!("<h4{}>{} {}:{}</h4>\n{}", id, heading_name(cx, lang, book)?, chapter_num, verse_num, html);
+            verse_set(&mut verses, verse_ref, formatted);
+            Ok(())
+        })?;
     }
     Ok(verses)
 }
@@ -483,16 +521,19 @@ fn tn_chapters(cx: &Ctx<'_>, dir: &str, resource: &str, lang: &str, book: &str, 
     let tw_dir = cx.tw_resource_dir(lang);
     let tw = cx.translation_words_dict(tw_dir.as_deref());
     for chapter_dir in cx.glob_chapter_dirs(dir, book) {
-        let chapter_num = to_u32(py_int(path_name(&chapter_dir))?);
-        let intro = cx.first_text(&format!("{chapter_dir}/*intro.md"), &format!("{chapter_dir}/*intro.txt"))?;
-        let mut intro_html = String::new();
-        if let Some(raw) = intro.filter(|s| !s.is_empty()) {
-            let md = cx.intro_markdown(&raw, lang, &tw)?;
-            intro_html = links::remove_pagination_symbols(&cx.note_html(&md, lang));
-            cx.note_refs(&intro_html, lang, resource, Some(book));
-        }
-        let verses = tn_verses_html(cx, &chapter_dir, resource, lang, book, target, &tw)?;
-        dict_set(&mut chapters, chapter_num, NoteChapter { intro_html, verses });
+        cx.file(lang, resource, book, &chapter_dir, || {
+            let chapter_num = to_u32(py_int(path_name(&chapter_dir))?);
+            let intro = cx.first_text(&format!("{chapter_dir}/*intro.md"), &format!("{chapter_dir}/*intro.txt"))?;
+            let mut intro_html = String::new();
+            if let Some(raw) = intro.filter(|s| !s.is_empty()) {
+                let md = cx.intro_markdown(&raw, lang, &tw)?;
+                intro_html = links::remove_pagination_symbols(&cx.note_html(&md, lang));
+                cx.note_refs(&intro_html, lang, resource, Some(book));
+            }
+            let verses = tn_verses_html(cx, &chapter_dir, resource, lang, book, target, &tw)?;
+            dict_set(&mut chapters, chapter_num, NoteChapter { intro_html, verses });
+            Ok(())
+        })?;
     }
     Ok(Chapters(chapters))
 }
@@ -537,20 +578,23 @@ fn tq_book(cx: &Ctx<'_>, dto: &Dto) -> Res<NoteBook> {
     let tw = cx.translation_words_dict(tw_dir.as_deref());
     let env = cx.env(&tw);
     for chapter_dir in cx.glob_chapter_dirs(&dto.dir, book) {
-        let chapter_num = to_u32(py_int(path_name(&chapter_dir))?);
+        let Some(chapter_num) = cx.file(lang, &dto.resource_type, book, &chapter_dir, || Ok(to_u32(py_int(path_name(&chapter_dir))?)))? else { continue };
         let mut verses: Vec<Verse> = Vec::new();
         for path in cx.tree.glob(&format!("{chapter_dir}/*[0-9]*.md")) {
-            let verse_ref = clean_numeric_string(path_stem(&path));
-            let md = cx.read(&path)?;
-            let md = transform_ta_and_tn_links(&md, lang, &env)?;
-            let html = cx.html(&md);
-            cx.note_refs(&html, lang, &dto.resource_type, Some(book));
-            let html = sub_heading(&html, "h1", "h5", cx.settings.compat);
-            let formatted = format!("<h4>{} {}:{}</h4>\n{}", heading_name(cx, lang, book)?, chapter_num, py_int(&verse_ref)?, html);
-            verse_set(&mut verses, verse_ref, formatted);
-            // as built: the chapter entry is (re)assigned inside the verse loop, so a
-            // chapter directory without verse files produces no chapter at all
-            dict_set(&mut chapters, chapter_num, NoteChapter { intro_html: String::new(), verses: verses.clone() });
+            cx.file(lang, &dto.resource_type, book, &path, || {
+                let verse_ref = clean_numeric_string(path_stem(&path));
+                let md = cx.read(&path)?;
+                let md = transform_ta_and_tn_links(&md, lang, &env)?;
+                let html = cx.html(&md);
+                cx.note_refs(&html, lang, &dto.resource_type, Some(book));
+                let html = sub_heading(&html, "h1", "h5", cx.settings.compat);
+                let formatted = format!("<h4>{} {}:{}</h4>\n{}", heading_name(cx, lang, book)?, chapter_num, py_int(&verse_ref)?, html);
+                verse_set(&mut verses, verse_ref, formatted);
+                // as built: the chapter entry is (re)assigned inside the verse loop, so a
+                // chapter directory without verse files produces no chapter at all
+                dict_set(&mut chapters, chapter_num, NoteChapter { intro_html: String::new(), verses: verses.clone() });
+                Ok(())
+            })?;
         }
     }
     note_book(dto, Chapters(chapters), String::new())
@@ -701,7 +745,7 @@ pub fn read_books(dtos: &[Dto], requests: &[Req], tree: &Tree, settings: &Reader
     for ((lang, book), name) in &settings.own_names {
         own_names.entry(lang.clone()).or_default().insert(book.clone(), name.clone());
     }
-    let cx = Ctx { tree, settings, requests, dirs: &dirs, dead: Default::default(), own_names, english_refs: Default::default(), tw_scanned: Default::default() };
+    let cx = Ctx { tree, settings, requests, dirs: &dirs, dead: Default::default(), own_names, english_refs: Default::default(), tw_scanned: Default::default(), unread: Default::default() };
     let mut out = ReadBooks::default();
     for dto in dtos {
         match dto.resource_type.as_str() {
@@ -728,5 +772,6 @@ pub fn read_books(dtos: &[Dto], requests: &[Req], tree: &Tree, settings: &Reader
     }
     out.xref_dead = cx.dead.take().findings();
     out.english_refs = cx.english_refs.take();
+    out.unread = cx.unread.take();
     Ok(out)
 }

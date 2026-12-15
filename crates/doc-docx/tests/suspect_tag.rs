@@ -33,7 +33,7 @@ fn an_unclosed_quote_that_swallows_entries_is_a_warning_with_the_element_and_a_s
     let suspect: Vec<&String> = warnings.iter().filter(|w| w.starts_with("<h2>")).collect();
     assert_eq!(suspect.len(), 1, "{warnings:?}");
     let w = suspect[0];
-    assert!(w.contains("has an attribute value with") && w.contains("a quote was probably never closed"), "{w}");
+    assert!(w.contains("has an attribute value with") && w.contains("a quote was probably not closed"), "{w}");
     assert!(w.contains("<h2 id=\"es-419-groan>Gemido</h2>"), "the excerpt shows where it starts: {w}");
     assert!(w.len() < 400, "an excerpt, not what the quote swallowed ({} bytes): {w}", w.len());
     assert!(!w.contains("Tiempo") && !w.contains('\n'), "{w}");
@@ -65,7 +65,7 @@ fn a_tag_that_is_never_closed_is_a_warning_and_the_rest_is_text() {
     let (xml, warnings) = build(&[NEVER_CLOSED]);
     let suspect: Vec<&String> = warnings.iter().filter(|w| w.starts_with("<h2>")).collect();
     assert_eq!(suspect.len(), 1, "{warnings:?}");
-    assert!(suspect[0].contains("never closed before the end of the part") && suspect[0].contains("<h2 id=\"es-419-groan>Gemido</h2>") && suspect[0].len() < 300, "{}", suspect[0]);
+    assert!(suspect[0].contains("not closed before the end of the part") && suspect[0].contains("<h2 id=\"es-419-groan>Gemido</h2>") && suspect[0].len() < 300, "{}", suspect[0]);
     assert_eq!(headings(&xml), 0, "the swallow itself is unchanged");
 }
 
@@ -80,7 +80,7 @@ fn a_new_line_in_a_value_a_value_far_too_long_and_a_tag_never_closed_are_each_a_
     assert!(suspect[0].contains("more characters") && suspect[0].len() < 300, "{}", suspect[0].len());
     let (tokens, suspect) = tokenize_checked("<p>x</p><a href=\"u");
     assert_eq!(suspect.len(), 1, "{suspect:?}");
-    assert!(suspect[0].starts_with("<a> is never closed before the end of the part"), "{suspect:?}");
+    assert!(suspect[0].starts_with("<a> is not closed before the end of the part"), "{suspect:?}");
     assert_eq!(tokens.last(), Some(&Tok::Data("<a href=\"u".to_string())));
 }
 

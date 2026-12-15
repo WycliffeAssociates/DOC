@@ -6,7 +6,7 @@ use doc_verse::{BookVerses, Compat};
 const USFM: &str = "\\id JHN\n\\c 1\n\\p\n\\v 6 Verse six.\n\\v 7The\n\\v 8The eighth verse has text after the glued word.\n\\v 9a A segment letter and text.\n\\v 10b\n\\v 11 \n";
 
 fn verses() -> doc_verse::ChapterVerses {
-    BookVerses::from_usfm(&parse_book(USFM)).chapters.remove(0)
+    BookVerses::from_usfm(&parse_book(USFM), &Compat::fixed()).chapters.remove(0)
 }
 
 #[test]

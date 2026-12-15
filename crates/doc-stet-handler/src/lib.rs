@@ -37,7 +37,7 @@ use doc_lookup::booklist;
 use doc_lookup::locator::{self, RepoRef};
 use doc_lookup::reader::{RepoReader, Workspace};
 use doc_ports::{Acquirer, Catalog, Deadline, RepoRequest};
-use doc_stet::{build_entries, build_job_named, labels_for, plan, read_source, reader_findings, stet_key_with, BuildInput, BuildError, Compat, Finding, LoadedBook, NowParts, RefContext, Severity, StetRequest};
+use doc_stet::{build_entries, build_job_named, labels_for, plan_with, read_source, reader_findings, stet_key_with, BuildInput, BuildError, Compat, Finding, LoadedBook, NowParts, RefContext, Severity, StetRequest};
 use doc_verse::BookVerses;
 use serde_json::{json, Value};
 use tracing::info;
@@ -148,7 +148,7 @@ fn read_book(item: &(String, String, RepoRef), readers: &HashMap<String, Arc<dyn
     let ctx = doc_canon::source_findings::Context { lang, resource: &repo.resource_type, repo: Some(repo.url.as_str()), book };
     findings.extend(doc_canon::source_findings::findings_json(&text, &model, &ctx));
     let resource_type_name = doc_l10n::resource_type_name(type_code).map(str::to_string).unwrap_or_default();
-    Ok(Some(LoadedBook { lang: lang.clone(), resource_type_name, national_book_name, verses: BookVerses::from_usfm(&model) }))
+    Ok(Some(LoadedBook { lang: lang.clone(), resource_type_name, national_book_name, verses: BookVerses::from_usfm(&model, &compat.verse()) }))
 }
 
 impl<C: Catalog, A: Acquirer, S: JobStore> StetHandler<C, A, S> {
@@ -264,7 +264,7 @@ impl<C: Catalog, A: Acquirer, S: JobStore> StetHandler<C, A, S> {
             types.insert(lang.clone(), t.value.into_iter().map(|t| t.0).collect());
         }
         let empty = Vec::new();
-        let acquisition = plan(&req.lang0_code, &req.lang1_code, types.get(&req.lang0_code).unwrap_or(&empty), types.get(&req.lang1_code).unwrap_or(&empty), &source.lang0_book_codes_and_names);
+        let acquisition = plan_with(&req.lang0_code, &req.lang1_code, types.get(&req.lang0_code).unwrap_or(&empty), types.get(&req.lang1_code).unwrap_or(&empty), &source.lang0_book_codes_and_names, compat.no_bible_is_finding);
         findings.extend(acquisition.findings.iter().map(finding_json));
 
         // the repository of each book, in each language

@@ -256,3 +256,37 @@ fn html_and_merge_conflict_lines_are_found_only_in_their_exact_shape() {
     // too short, too long, text after the run of marks
     assert!(doc_codes("\\id JUD\n\\c 1\n\\p\n\\v 1 One\n======\n========\n<<<<<<<<\n=======x\n").is_empty());
 }
+
+// ---- a book whose markup the reader does not read (LKP-9): said in a finding, the verse text is kept ----
+
+/// A word with `\+w` nested `depth` levels deep: deeper than the 128 levels serde_json reads, so onion's USJ of it is not read.
+fn deeply_nested(depth: usize) -> String {
+    let mut s = String::from("\\id JUD Jude\n\\c 1\n\\p\n\\v 1 Before \\w one ");
+    s.push_str(&"\\+w deep ".repeat(depth));
+    s.push_str(&"\\+w*".repeat(depth));
+    s.push_str("\\w* and after.\n\\v 2 Second verse.\n");
+    s
+}
+
+#[test]
+fn markup_nested_too_deeply_to_read_is_a_finding_and_the_verse_text_is_kept() {
+    let source = deeply_nested(200);
+    let model = parse_book(&source);
+    let records = found(&source);
+    let record = records.iter().find(|r| r["code"] == "book-structure-not-read").unwrap_or_else(|| panic!("{records:?}"));
+    assert_eq!(record["origin"], "source");
+    assert_eq!(record["severity"], "warning");
+    assert_eq!(record["producer"], "doc/usfm");
+    assert!(record["message"].as_str().unwrap().contains("could not be read"), "{record}");
+    // the text is the source's: both verses are there
+    let verses = &model.chapters[0].verses;
+    assert_eq!(verses.len(), 2);
+    assert!(verses[0].text.contains("Before") && verses[0].text.contains("and after."), "{:?}", verses[0].text);
+    assert_eq!(verses[1].text, "Second verse.");
+}
+
+#[test]
+fn a_book_that_is_read_has_no_such_finding() {
+    let source = deeply_nested(3);
+    assert!(!codes(&source).iter().any(|c| c == "book-structure-not-read"), "{:?}", codes(&source));
+}

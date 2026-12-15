@@ -140,7 +140,7 @@ fn parse_wanted(wanted: &[(String, String, RepoRef)], readers: &HashMap<String, 
         let model = doc_usfm::usfm::parse_book(&source);
         let ctx = doc_canon::source_findings::Context { lang, resource: &repo.resource_type, repo: Some(repo.url.as_str()), book };
         findings.extend(doc_canon::source_findings::findings_json(&source, &model, &ctx));
-        out.push((lang.clone(), BookVerses::from_usfm(&model)));
+        out.push((lang.clone(), BookVerses::from_usfm(&model, &compat.verse())));
     }
     Ok(out)
 }

@@ -292,8 +292,9 @@ fn respace_runs(blocks: &mut [Block], verses: &[VerseModel]) {
     }
 }
 
-/// The chapter blocks from onion's USJ, one entry per `\c` in source order.
-fn usj_blocks(bytes: &[u8], tokens: &[usfm_onion::Token], tree: &usfm_onion::cst::Cst) -> Vec<Vec<Block>> {
+/// The chapter blocks from onion's USJ, one entry per `\c` in source order; `None` when the USJ is not read (serde_json stops at 128 levels of nesting, so a book with
+/// character markers nested deeper than that is not read, and a USJ that is not JSON is not either): the caller says so in a finding and keeps the verse text.
+fn usj_blocks(bytes: &[u8], tokens: &[usfm_onion::Token], tree: &usfm_onion::cst::Cst) -> Option<Vec<Vec<Block>>> {
     use serde_json::Value;
     /// The text of a USJ node and everything inside it, in order.
     fn flat(node: &Value, out: &mut String) {
@@ -354,7 +355,7 @@ fn usj_blocks(bytes: &[u8], tokens: &[usfm_onion::Token], tree: &usfm_onion::cst
             _ => {}
         }
     }
-    let Ok(Value::Object(root)) = serde_json::from_str::<Value>(&usj(bytes, tokens, tree)) else { return Vec::new() };
+    let Ok(Value::Object(root)) = serde_json::from_str::<Value>(&usj(bytes, tokens, tree)) else { return None };
     let mut chapters: Vec<Vec<Block>> = Vec::new();
     let mut seen_chapter = false;
     if let Some(Value::Array(content)) = root.get("content") {
@@ -411,7 +412,7 @@ fn usj_blocks(bytes: &[u8], tokens: &[usfm_onion::Token], tree: &usfm_onion::cst
             }
         }
     }
-    chapters
+    Some(chapters)
 }
 
 /// Parse one book's USFM text, with the kitchen-gap workarounds chosen by `gaps`.
@@ -422,10 +423,26 @@ pub fn parse_book_with(source: &str, gaps: &Gaps) -> UsfmModel {
     let table = toc(bytes, &tokens);
     let masked = mask(bytes, &tokens, &tree, &kitchen_gaps::verse_filter(gaps));
     let masked_text = masked.text(bytes);
-    let mut blocks_by_chapter = usj_blocks(bytes, &tokens, &tree).into_iter();
+    let usj = usj_blocks(bytes, &tokens, &tree);
+    let structure_read = usj.is_some();
+    let mut blocks_by_chapter = usj.unwrap_or_default().into_iter();
 
     let mut model = UsfmModel { bytes: bytes.len(), ..Default::default() };
     model.book = String::from_utf8_lossy(&table.book).trim_matches('\0').to_string();
+    if !structure_read {
+        // the verse text comes from the mask, not from the USJ, so it is shown as the source has it; what is lost are the notes, the headings and the paragraph breaks (the blocks)
+        model.lint_hits.push(Hit {
+            code: crate::source_findings::STRUCTURE_NOT_READ.to_string(),
+            producer: Producer::Doc,
+            source_severity: SourceSeverity::Warning,
+            chapter: 0,
+            first: 0,
+            last: 0,
+            line: 0,
+            byte: 0,
+            message: "the notes, headings and paragraph breaks of this book could not be read, probably because character markers (such as \\+w or \\+nd) are nested very deeply, so the verse text is shown without them; check the nesting of the markers".to_string(),
+        });
+    }
 
     // front matter: chapter row 0
     if let Some(row0) = table.chapters.first() {
@@ -672,7 +689,7 @@ fn space_after_comma(s: &str) -> String {
 }
 
 /// `re.sub(r"'\s*", "'", s)`
-fn tighten_apostrophes(s: &str) -> String {
+fn tighten_apostrophes_in(s: &str) -> String {
     let cs: Vec<char> = s.chars().collect();
     let mut out = String::with_capacity(s.len());
     let mut i = 0;
@@ -692,6 +709,12 @@ fn tighten_apostrophes(s: &str) -> String {
 
 /// DOC's `_normalize_verse_interior` for one caller-free run of text (`parsing.py:1459-1476`).
 pub fn doc_interior(text: &str) -> String {
+    doc_interior_with(text, true)
+}
+
+/// [`doc_interior`] with the last of its steps, `'\s*` to `'` (no white space after an apostrophe), switched by `tighten_apostrophes`. Left off, a space after an
+/// apostrophe stays where the source has it (`'hello' to me`), which is the text as written; the other steps are the same.
+pub fn doc_interior_with(text: &str, tighten_apostrophes: bool) -> String {
     // `\n+` to space, strip, `  +` to one space (Python `str.strip()` strips whitespace)
     let mut s = String::with_capacity(text.len());
     let mut prev_nl = false;
@@ -723,7 +746,11 @@ pub fn doc_interior(text: &str) -> String {
     let s = tighten_hyphens(&collapsed);
     let s = no_space_before_punct(&s);
     let s = space_after_comma(&s);
-    tighten_apostrophes(&s)
+    if tighten_apostrophes {
+        tighten_apostrophes_in(&s)
+    } else {
+        s
+    }
 }
 
 pub(crate) fn escape(s: &str) -> String {

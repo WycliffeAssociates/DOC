@@ -217,7 +217,7 @@ impl<S: JobStore, H: Handler> Runner<S, H> {
         metrics::incr(&*self.store, "doc_job_attempts_total", &[]).await;
         if claim.attempt > self.cfg.max_attempts.saturating_add(2) {
             // Delivered over and over without ever finishing: it takes workers down. Stop it.
-            let f = JobFailure { code: "worker_lost_repeatedly".into(), message: format!("the job was started {} times and never finished", claim.attempt), retryable: false };
+            let f = JobFailure { code: "worker_lost_repeatedly".into(), message: format!("the job was started {} times and did not finish", claim.attempt), retryable: false };
             error!(request_id = %claim.request_id, task_id = %task_id, attempt = claim.attempt, "poison job; failing it");
             metrics::incr(&*self.store, "doc_jobs_total", &[("outcome", "failed")]).await;
             metrics::incr(&*self.store, "doc_job_failures_total", &[("code", "worker_lost_repeatedly"), ("kind", "permanent")]).await;

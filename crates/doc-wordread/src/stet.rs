@@ -3,7 +3,7 @@
 //! What `stet/domain/parser.py` takes from it: every table of the body (`doc.tables`), every row (`table.rows`), each row's cells' text (`cell.text`: the
 //! paragraphs of the cell joined by a newline), and the paragraphs of the second cell with their paragraph style names.
 //!
-//! The optional fourth cell has two shapes, never both in one row (the product owner, verified in `stet_tpi.docx`): a comma-delimited list of words or phrases to bold,
+//! The optional fourth cell has two shapes, not both in one row (the product owner, verified in `stet_tpi.docx`): a comma-delimited list of words or phrases to bold,
 //! or fully marked-up `<r>reference</r><v>verse text with <b>bold</b> words</v>` blocks, and then the third cell (the verse list) is ignored for that row.
 //! Both shapes can be in one document, row by row. [`Row::column4`] says which a row has.
 
@@ -283,8 +283,10 @@ pub fn read_stet(bytes: &[u8]) -> Result<Read<SourceTable>, ReadError> {
             "tbl" => {
                 let t = tables.len() + 1;
                 let mut rows = Vec::new();
+                unread_children(child, &["tr", "tblPr", "tblGrid", "tblPrEx"], &format!("table {t}"), "row", &mut ctx.findings);
                 for (ri, tr) in child.children().filter(|n| is_w(*n, "tr")).enumerate() {
                     let location = format!("table {t}, row {}", ri + 1);
+                    unread_children(tr, &["tc", "trPr", "tblPrEx"], &location, "cell", &mut ctx.findings);
                     let cells_tc = row_cells(tr, &mut ctx.findings, &location);
                     let mut cells = Vec::new();
                     let mut cell_paras: Vec<Vec<Node<'_, '_>>> = Vec::new();
@@ -379,6 +381,30 @@ pub fn read_stet(bytes: &[u8]) -> Result<Read<SourceTable>, ReadError> {
     Ok(Read { value: SourceTable { tables }, findings: ctx.findings })
 }
 
+/// What sits where a table has rows or a row has cells and is neither (a content control `w:sdt`, `w:customXml`, a tracked change): python-docx does not read it, and the rows or cells inside
+/// it are not in the word list. Said once per parent, with how many such elements and how much text is in them (`keep` are the children that belong there; bookmarks and the like carry no text).
+fn unread_children(parent: Node<'_, '_>, keep: &[&str], location: &str, what: &str, findings: &mut Vec<Finding>) {
+    const MARKS: [&str; 7] = ["bookmarkStart", "bookmarkEnd", "proofErr", "permStart", "permEnd", "commentRangeStart", "commentRangeEnd"];
+    let (mut n, mut chars) = (0usize, 0usize);
+    for c in parent.children().filter(Node::is_element) {
+        let name = c.tag_name().name();
+        let in_w = c.tag_name().namespace() == Some(crate::xml::W);
+        if in_w && (keep.contains(&name) || MARKS.contains(&name)) {
+            continue;
+        }
+        n += 1;
+        chars += all_text_len(c);
+    }
+    if n > 0 {
+        findings.push(Finding::new(
+            "table_element_not_read",
+            Severity::Warning,
+            format!("{n} element(s) around the {what}s of the table (a content control or custom markup) are not read ({chars} characters of text), so the {what}s in them are not in the word list; in Word, remove the content control so they are plain table {what}s"),
+            Some(location.to_string()),
+        ));
+    }
+}
+
 /// The paragraphs of a cell already counted (a cell repeated by a column span): no second round of findings.
 fn cell_paragraphs_quiet<'a>(tc: Node<'a, 'a>) -> Vec<Node<'a, 'a>> {
     tc.children().filter(|n| is_w(*n, "p")).collect()
@@ -394,6 +420,6 @@ fn column4_findings(row: &Row, location: &str, findings: &mut Vec<Finding>) {
             findings.push(Finding::new("column4_unmatched_text", Severity::Warning, format!("text of the fourth cell outside any <r>…</r><v>…</v> block is dropped: {:?}", rest.trim().chars().take(60).collect::<String>()), Some(location.to_string())));
         }
     } else if text.contains("<r>") || text.contains("<v>") {
-        findings.push(Finding::new("column4_mixed_shapes", Severity::Warning, "the fourth cell does not start with <r> but contains marked-up blocks: it is read as a comma list of words to bold (the two shapes are never both in one row)", Some(location.to_string())));
+        findings.push(Finding::new("column4_mixed_shapes", Severity::Warning, "the fourth cell does not start with <r> but contains marked-up blocks: it is read as a comma list of words to bold (the two shapes are not both in one row)", Some(location.to_string())));
     }
 }

@@ -56,13 +56,21 @@ pub struct ReaderCompat {
     pub nested_clone_layout: bool,
     /// D24: `re.sub("h1", "h5", html)` rewrites the substring `h1` anywhere, not only tags.
     pub heading_substring_replace: bool,
+    /// A file that cannot be read (a verse file named `01-02.md`, a pattern that gives up on its text, a file that is not there) ends the whole read, and so the document (`ValueError`,
+    /// `KeyError`, `FileNotFoundError`, `re.error`). Fixed: the file is left out and `ReadBooks::unread` says which and why; the rest is read.
+    #[serde(default)]
+    pub abort_on_unreadable_file: bool,
+    /// A Translation Words link `[[rc://...]]` is replaced through a pattern made of its own URL, unescaped (`\q` in it is an error, `a|b` an alternation that replaces other text). Fixed: the
+    /// link is replaced as the literal text it is.
+    #[serde(default)]
+    pub wiki_link_as_pattern: bool,
 }
 impl ReaderCompat {
     pub fn as_built() -> ReaderCompat {
-        ReaderCompat { nested_clone_layout: true, heading_substring_replace: true }
+        ReaderCompat { nested_clone_layout: true, heading_substring_replace: true, abort_on_unreadable_file: true, wiki_link_as_pattern: true }
     }
     pub fn fixed() -> ReaderCompat {
-        ReaderCompat { nested_clone_layout: false, heading_substring_replace: false }
+        ReaderCompat { nested_clone_layout: false, heading_substring_replace: false, abort_on_unreadable_file: false, wiki_link_as_pattern: false }
     }
 }
 
@@ -334,10 +342,15 @@ fn transform_tw_rc_link(url: &str, source: &str, lang_code: &str, env: &LinkEnv<
             None => stem.to_string(),
         };
         let new_url = url.replace(m.whole(), &replacement);
-        // regexp = r"\[\[{}\]\]".format(wikilink.url): the URL is used as a pattern, unescaped
-        let dynamic = PyRegex::new(&format!(r"\[\[{url}\]\]"), false)?;
-        for m2 in dynamic.finditer(&source.clone())? {
-            source = replace_all(&source, m2.whole(), &new_url);
+        if env.compat.wiki_link_as_pattern {
+            // regexp = r"\[\[{}\]\]".format(wikilink.url): the URL is used as a pattern, unescaped
+            let dynamic = PyRegex::new(&format!(r"\[\[{url}\]\]"), false)?;
+            for m2 in dynamic.finditer(&source.clone())? {
+                source = replace_all(&source, m2.whole(), &new_url);
+            }
+        } else {
+            // the link as the literal text it is
+            source = replace_all(&source, &format!("[[{url}]]"), &new_url);
         }
     }
     Ok(source)

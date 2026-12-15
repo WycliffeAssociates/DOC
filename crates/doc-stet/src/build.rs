@@ -47,11 +47,27 @@ pub struct AcquisitionPlan {
 /// Decide the resource types and the books. As built, if either language has no USFM type no book is loaded for either (DOC then fails at its first passage:
 /// [`BuildError::NoUsfmResource`]).
 pub fn plan(lang0: &str, lang1: &str, lang0_types: &[String], lang1_types: &[String], book_pairs: &[(String, String)]) -> AcquisitionPlan {
+    plan_with(lang0, lang1, lang0_types, lang1_types, book_pairs, false)
+}
+
+/// [`plan`] under the flag `no_bible_is_finding`: a language with no USFM type is a warning finding and has no books, and the other language's books are loaded and the document is made.
+pub fn plan_with(lang0: &str, lang1: &str, lang0_types: &[String], lang1_types: &[String], book_pairs: &[(String, String)], no_bible_is_finding: bool) -> AcquisitionPlan {
     let lang0_type = resolve_resource_type(lang0, lang0_types);
     let lang1_type = resolve_resource_type(lang1, lang1_types);
     let mut findings = Vec::new();
     let mut books: Vec<String> = Vec::new();
-    if !lang0_type.is_empty() && !lang1_type.is_empty() {
+    if no_bible_is_finding {
+        // the books of the languages that have a Bible are read; a language without one has an empty cell and a finding (the handler reads books only for a language with a type)
+        if !lang0_type.is_empty() || !lang1_type.is_empty() {
+            let unique: BTreeSet<&String> = book_pairs.iter().map(|(c, _)| c).collect();
+            books = unique.into_iter().cloned().collect();
+        }
+        for (lang, t) in [(lang0, &lang0_type), (lang1, &lang1_type)] {
+            if t.is_empty() {
+                findings.push(Finding::new("no_usfm_resource", Severity::Warning, format!("{lang} has no scripture resource in the catalog for these books; its verse cells are empty")).for_lang(lang));
+            }
+        }
+    } else if !lang0_type.is_empty() && !lang1_type.is_empty() {
         let unique: BTreeSet<&String> = book_pairs.iter().map(|(c, _)| c).collect();
         books = unique.into_iter().cloned().collect();
     } else {
@@ -219,14 +235,23 @@ pub fn build_entries(input: &BuildInput, compat: &Compat) -> Result<BuildOutput,
         definition_blocks.push(blocks);
         for p in &dto.passage_ref_dtos {
             // DOC looks the type names up for every passage (a KeyError for a language without a USFM type)
-            let source_type = type_name(input.lang0_type).map_err(|e| match e {
-                BuildError::NoUsfmResource { .. } => BuildError::NoUsfmResource { lang: input.lang0.to_string() },
-                other => other,
-            })?;
-            let target_type = type_name(input.lang1_type).map_err(|e| match e {
-                BuildError::NoUsfmResource { .. } => BuildError::NoUsfmResource { lang: input.lang1.to_string() },
-                other => other,
-            })?;
+            // (with `no_bible_is_finding` a language with no USFM type has no type name and no book: its cells are empty and the plan has said why)
+            let source_type = if compat.no_bible_is_finding && input.lang0_type.is_empty() {
+                ""
+            } else {
+                type_name(input.lang0_type).map_err(|e| match e {
+                    BuildError::NoUsfmResource { .. } => BuildError::NoUsfmResource { lang: input.lang0.to_string() },
+                    other => other,
+                })?
+            };
+            let target_type = if compat.no_bible_is_finding && input.lang1_type.is_empty() {
+                ""
+            } else {
+                type_name(input.lang1_type).map_err(|e| match e {
+                    BuildError::NoUsfmResource { .. } => BuildError::NoUsfmResource { lang: input.lang1.to_string() },
+                    other => other,
+                })?
+            };
             let src_book = select(input.source_books, input.lang0, &p.book_code, source_type);
             let tgt_book = select(input.target_books, input.lang1, &p.book_code, target_type);
             if !p.book_code.is_empty() {

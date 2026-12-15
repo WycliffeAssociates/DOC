@@ -79,7 +79,7 @@ fn sample_documents_for_the_word_check() {
             continue;
         }
         let Some(src) = read_usfm_source(&PathBuf::from(&pins).join(repo), repo, lang, book) else { continue };
-        books.entry(lang.to_string()).or_default().push(BookVerses::from_usfm(&doc_usfm::usfm::parse_book(&src)));
+        books.entry(lang.to_string()).or_default().push(BookVerses::from_usfm(&doc_usfm::usfm::parse_book(&src), &doc_verse::Compat::as_built()));
     }
     let req = request();
     let types = |lang: &str| -> Vec<String> { if lang == "en" { vec!["tn-condensed".into(), "tn".into(), "tw".into(), "ulb".into()] } else { vec!["tn".into(), "tq".into(), "tw".into(), "ulb".into()] } };

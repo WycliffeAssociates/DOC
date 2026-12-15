@@ -57,7 +57,7 @@ fn the_chinese_union_version_matches_the_verse_tables_but_for_the_known_differen
         let source = doc_lookup::pytext::remove_xml_incompatible_chars(&source);
         let source = doc_canon::chapter_labels::remove_chapter_labels(&source);
         let source = doc_verse::source::for_compat(&source, &compat).into_owned();
-        let bv: BookVerses = BookVerses::from_usfm(&doc_usfm::usfm::parse_book(&source));
+        let bv: BookVerses = BookVerses::from_usfm(&doc_usfm::usfm::parse_book(&source), &compat);
         assert!(bv.has_text(), "{code}: no text");
         assert_eq!(bv.chapters.len(), counts.len(), "{code}: chapters in the file against the table");
         for (i, count) in counts.iter().enumerate() {

@@ -22,10 +22,12 @@ pub struct Compat {
     /// The text of a `\w` word (and of nothing else) is taken as written, with no space around it. As built the sidecar sets every
     /// `\w` word in spaces (`<span class="word-entry"> word </span>`): a `\w*` that is followed at once by `:` or `!` (French
     /// `\w nôtre|strong="G2257"\w*:`) comes out `nôtre :`, an apostrophe after a word `qu 'il`. See [`crate::source::for_compat`].
+    /// The same flag decides what the verse text does with a space after an apostrophe: on, it is the source's (`'hello' to me`); as built DOC's `_normalize_verse_interior` drops it (`'hello'to me`).
     pub tight_word_markup: bool,
     /// A footnote or cross reference leaves no gap in the text: `Pai\f + ...\f*.` reads `Pai.`. As built DOC's cleaning splits the
     /// verse at every note caller and joins the pieces with a line break, so the text reads `Pai .` (a space before the punctuation,
     /// which the cleaning's own `\s+([,;.])` never gets to remove). See [`crate::source::NOTE_GAP`].
+    /// The same flag decides what the verse text does with a U+E000 the source has: on, it is text and stays; as built it is taken for a note gap and the verse is cut there.
     pub tight_notes: bool,
     /// A cross-chapter range ends each chapter at the last verse of the numbering scheme the Bible follows (kitchen's `canon`, found by `doc-scheme`: sniffed, or declared in its table).
     /// As built the last verse comes from DOC's English table `BOOK_CHAPTER_VERSES`, which is neither `eng` (Revelation 12 has 17 verses in it, 18 in `eng` and in every real Bible) nor

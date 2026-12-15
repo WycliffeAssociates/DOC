@@ -126,7 +126,7 @@ fn the_model_against_the_verse_maps_does_python_left() {
             continue;
         };
         let model = doc_usfm::usfm::parse_book(&source);
-        let bv = BookVerses::from_usfm(&model);
+        let bv = BookVerses::from_usfm(&model, &Compat::as_built());
         // the offer list's plain scan (doc-lookup, which may not depend on this crate) must give the model's answer on every real book
         if doc_lookup::verse_text::has_verse_text(&source) != bv.has_text() {
             scan_disagreements.push(format!("{} {} (model: {})", ob.repo, ob.book, bv.has_text()));

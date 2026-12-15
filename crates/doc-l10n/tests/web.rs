@@ -772,6 +772,8 @@ fn every_finding_code_of_the_platform_has_a_group_and_a_message_in_the_page_tabl
         assert!(detect.contains(&format!("\"{code}\"")), "{code} is still written by DOC's detectors");
         codes.insert(code.to_string());
     }
+    assert!(usfm.contains("\"book-structure-not-read\""), "book-structure-not-read is still written where DOC reads a book's structure");
+    codes.insert("book-structure-not-read".to_string());
     for (file, handler_codes) in [
         ("crates/doc-passages/src/build.rs", ["cross_chapter_middle_included", "cross_chapter_middle_skipped", "chapter_not_found"].as_slice()),
         ("crates/doc-stet/src/build.rs", ["range_verses_not_found", "verse_reference_not_understood"].as_slice()),

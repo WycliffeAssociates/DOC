@@ -326,6 +326,11 @@ export const FINDING_MESSAGES: Record<string, FindingMessage> = {
     'common_finding_repo_unavailable_explain'
   ),
   repo_served_stale: M('source', 'common_finding_repo_stale_title', 'common_finding_repo_stale_explain'),
+  resource_file_not_read: M(
+    'source',
+    'common_finding_file_unreadable_title',
+    'common_finding_file_unreadable_explain'
+  ),
   repo_unreadable: M(
     'source',
     'common_finding_file_unreadable_title',
@@ -426,6 +431,11 @@ export const FINDING_MESSAGES: Record<string, FindingMessage> = {
     'common_finding_src_merge_title',
     'common_finding_src_merge_explain'
   ),
+  'book-structure-not-read': M(
+    'source',
+    'common_finding_source_defects_title',
+    'common_finding_source_defects_explain'
+  ),
   // ── What the person provided, and the Bible text it was matched against (the STET and Passages handlers write these) ──
   // the STET input file: what could not be read or was skipped
   source_row_empty: M('input', 'common_finding_row_empty_title', 'common_finding_row_empty_explain'),
@@ -441,6 +451,7 @@ export const FINDING_MESSAGES: Record<string, FindingMessage> = {
   body_text_outside_table: FILE_LOST,
   body_element_not_read: FILE_LOST,
   nested_table_not_read: FILE_LOST,
+  table_element_not_read: FILE_LOST,
   table_not_read: FILE_LOST,
   cell_content_control_not_read: FILE_LOST,
   content_control_not_read: FILE_LOST,

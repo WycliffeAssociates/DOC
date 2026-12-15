@@ -323,36 +323,38 @@ fn decode_entities(s: &str) -> String {
 
 /// A marked-up reference (`<b>` around the words to bold, no other markup in the files): the runs `html4docx` makes of it, each with its bold set explicitly.
 pub fn marked_up_runs(markup: &str) -> Vec<w::Inline> {
-    let mut out = Vec::new();
-    let (mut bold, mut rest) = (false, markup);
-    while !rest.is_empty() {
-        match rest.find('<') {
-            None => {
-                out.push((rest.to_string(), bold));
-                break;
+    let mut out: Vec<(String, bool)> = Vec::new();
+    let (mut bold, mut text, mut rest) = (false, String::new(), markup);
+    while let Some(at) = rest.find('<') {
+        text.push_str(&rest[..at]);
+        let tail = &rest[at..];
+        let Some(close) = tail.find('>') else {
+            // a `<` with no `>` after it is text
+            text.push_str(tail);
+            rest = "";
+            break;
+        };
+        // (a tag has no white space after its `<`: `< b >` is text, as in HTML)
+        let known = match tail[1..close].trim_end().to_ascii_lowercase().as_str() {
+            "b" | "strong" => Some(true),
+            "/b" | "/strong" => Some(false),
+            _ => None,
+        };
+        match known {
+            Some(on) => {
+                out.push((std::mem::take(&mut text), bold));
+                bold = on;
+                rest = &tail[close + 1..];
             }
-            Some(at) => {
-                if at > 0 {
-                    out.push((rest[..at].to_string(), bold));
-                }
-                let tail = &rest[at..];
-                match tail.find('>') {
-                    None => {
-                        out.push((tail.to_string(), bold));
-                        break;
-                    }
-                    Some(close) => {
-                        match tail[1..close].trim().to_ascii_lowercase().as_str() {
-                            "b" | "strong" => bold = true,
-                            "/b" | "/strong" => bold = false,
-                            _ => {}
-                        }
-                        rest = &tail[close + 1..];
-                    }
-                }
+            None => {
+                // not a tag of the bold markup (`a < b > c`, `<i>`): the text is the source's, so the `<` stays and the reading goes on after it (a tag may start inside what follows)
+                text.push('<');
+                rest = &tail[1..];
             }
         }
     }
+    text.push_str(rest);
+    out.push((text, bold));
     out.into_iter().filter(|(t, _)| !t.is_empty()).map(|(t, b)| run(&decode_entities(&t), props(Some(b), false))).collect()
 }
 
@@ -691,6 +693,16 @@ mod tests {
         let runs = marked_up_runs("Jisas i tokim, \"Yu go! Wanem yu <b>bilip</b> long en.\" Na");
         let texts: Vec<(&str, Option<bool>)> = runs.iter().map(|r| match r { w::Inline::Text(t, p) => (t.as_str(), p.bold), _ => ("?", None) }).collect();
         assert_eq!(texts, vec![("Jisas i tokim, \"Yu go! Wanem yu ", Some(false)), ("bilip", Some(true)), (" long en.\" Na", Some(false))]);
+    }
+
+    #[test]
+    fn text_between_a_less_than_and_a_greater_than_that_is_not_a_bold_tag_is_kept() {
+        let texts = |m: &str| -> Vec<(String, Option<bool>)> { marked_up_runs(m).iter().map(|r| match r { w::Inline::Text(t, p) => (t.clone(), p.bold), _ => ("?".into(), None) }).collect() };
+        assert_eq!(texts("a < b > c"), vec![("a < b > c".to_string(), Some(false))]);
+        assert_eq!(texts("x <i>y</i> z"), vec![("x <i>y</i> z".to_string(), Some(false))]);
+        // a real tag after a stray `<` is still read, and one with no `>` after it is text
+        assert_eq!(texts("a < b <b>c</b> d"), vec![("a < b ".to_string(), Some(false)), ("c".to_string(), Some(true)), (" d".to_string(), Some(false))]);
+        assert_eq!(texts("a < b"), vec![("a < b".to_string(), Some(false))]);
     }
 
     #[test]

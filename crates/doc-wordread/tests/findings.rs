@@ -133,6 +133,36 @@ fn text_outside_the_table_a_nested_table_and_a_content_control_are_findings() {
 }
 
 #[test]
+fn rows_and_cells_inside_a_content_control_are_a_finding_not_a_silent_loss() {
+    // a row wrapped in a content control: python-docx does not read it; the reader says how much text is in it, and where
+    let wrapped_row = format!("<w:sdt><w:sdtContent>{}</w:sdtContent></w:sdt>", row3("hidden", "def", "Gen 1:1"));
+    let r = stet(&tbl(&[row3("a", "b", "c"), wrapped_row]));
+    assert_eq!(r.value.tables[0].rows.len(), 1, "python-docx's rows are the direct tr children");
+    let f: Vec<_> = r.findings.iter().filter(|x| x.code == "table_element_not_read").collect();
+    assert_eq!(f.len(), 1, "{:?}", r.findings);
+    assert_eq!(f[0].location.as_deref(), Some("table 1"));
+    assert!(f[0].message.contains("1 element(s)") && f[0].message.contains("(") && f[0].message.contains("not read"), "{}", f[0].message);
+    assert_eq!(f[0].severity, Severity::Warning);
+    // a cell wrapped in a content control, in a row of its own
+    let wrapped_cell = tr(&[tc(&p("w")), format!("<w:sdt><w:sdtContent>{}</w:sdtContent></w:sdt>", tc(&p("def"))), tc(&p("v"))]);
+    let r = stet(&tbl(&[wrapped_cell]));
+    let f: Vec<_> = r.findings.iter().filter(|x| x.code == "table_element_not_read").collect();
+    assert_eq!(f.len(), 1, "{:?}", r.findings);
+    assert_eq!(f[0].location.as_deref(), Some("table 1, row 1"));
+    // a table with only wrapped rows is still a table (no `no_table`), and the finding is what says its rows are missing
+    let r = stet(&tbl(&[format!("<w:sdt><w:sdtContent>{}</w:sdtContent></w:sdt>", row3("x", "y", "z"))]));
+    assert!(has(&r.findings, "table_element_not_read") && r.value.tables[0].rows.is_empty());
+}
+
+#[test]
+fn a_plain_table_with_its_properties_and_bookmarks_has_no_such_finding() {
+    let row = format!("<w:tr><w:trPr><w:cantSplit/></w:trPr><w:bookmarkStart w:id=\"1\" w:name=\"b\"/>{}<w:bookmarkEnd w:id=\"1\"/></w:tr>", [tc(&p("a")), tc(&p("b")), tc(&p("c"))].concat());
+    let r = stet(&format!("<w:tbl><w:tblPr/><w:tblGrid/>{row}</w:tbl>"));
+    assert!(!has(&r.findings, "table_element_not_read"), "{:?}", r.findings);
+    assert_eq!(r.value.tables[0].rows.len(), 1);
+}
+
+#[test]
 fn an_empty_paragraph_after_the_table_is_not_a_finding() {
     let r = stet(&format!("{}<w:p/>", tbl(&[row3("a", "b", "c")])));
     assert!(!has(&r.findings, "body_text_outside_table"));

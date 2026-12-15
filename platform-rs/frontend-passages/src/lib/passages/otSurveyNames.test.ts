@@ -68,7 +68,7 @@ describe('the four labels', () => {
     const labels = IDS.map((id) => label(id, 'en', null, ES, 'es-419'))
     expect(labels[0]).toBe(`Add OT Survey RG1 Passages only (${FSI}Génesis${PDI} to ${FSI}Deuteronomio${PDI})`)
     expect(labels[1]).toBe(`Add OT Survey RG2 Passages only (${FSI}Josué${PDI} to ${FSI}Ester${PDI})`)
-    expect(labels[2]).toBe(`Add OT Survey RG3 Passages only (${FSI}Job${PDI} to ${FSI}Cantares${PDI})`)
+    expect(labels[2]).toBe(`Add OT Survey RG3 Passages only (Job to ${FSI}Cantares${PDI})`)
     expect(labels[3]).toBe(`Add OT Survey RG4 Passages only (${FSI}Isaías${PDI} to ${FSI}Malaquías${PDI})`)
   })
 

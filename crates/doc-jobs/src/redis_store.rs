@@ -168,10 +168,6 @@ impl RedisStore {
         std::iter::once(self.k("stream")).chain(APP_KINDS.iter().map(|k| self.stream_for(k))).collect()
     }
 
-    /// A handle for the pieces that share this Redis (the clone lock).
-    pub fn connection(&self) -> ConnectionManager {
-        self.conn.clone()
-    }
     pub fn namespace(&self) -> &str {
         &self.ns
     }

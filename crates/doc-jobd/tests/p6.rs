@@ -76,13 +76,50 @@ fn events(d: &Daemon) -> Vec<(String, Value)> {
 }
 
 // ============================================================================= A: single flight across processes
+//
+// The clone lock is a file lock in the cache directory the processes share (`doc-acquire`). These tests make the
+// processes overlap on purpose, not by luck: the fake git can be held (it stays half built until released), and each
+// daemon runs one job at a time, so with two jobs queued each of the two processes is stuck inside one job's clones.
+
+const WAITING: &str = "waiting for another process's clone of this repository";
+
+fn waits(d: &Daemon) -> usize {
+    events(d).iter().filter(|(m, _)| m == WAITING).count()
+}
+
+fn jobs_started(d: &Daemon) -> usize {
+    events(d).iter().filter(|(m, _)| m == "attempt started").count()
+}
+
+/// The unfinished clones in the cache (`<cache>/<repository>/tmp-*`).
+fn tmp_dirs(cache: &Path) -> Vec<std::path::PathBuf> {
+    let mut v = Vec::new();
+    for repo in std::fs::read_dir(cache).into_iter().flatten().flatten().filter(|e| e.path().is_dir()) {
+        for e in std::fs::read_dir(repo.path()).into_iter().flatten().flatten() {
+            if e.file_name().to_string_lossy().starts_with("tmp-") {
+                v.push(e.path());
+            }
+        }
+    }
+    v.sort();
+    v
+}
+
+/// Whether a file of this name exists anywhere below `dir`.
+fn has_file_named(dir: &Path, name: &str) -> bool {
+    std::fs::read_dir(dir).into_iter().flatten().flatten().any(|e| {
+        let p = e.path();
+        e.file_name().to_string_lossy() == name || (p.is_dir() && !p.is_symlink() && has_file_named(&p, name))
+    })
+}
 
 #[tokio::test(flavor = "multi_thread")]
 async fn two_worker_processes_clone_each_repository_once() {
     let rig = Rig::new("sf2").await;
-    std::fs::write(rig.git.state.join("delay"), "1.5").unwrap();
-    let a = rig.daemon("a", &[("DOC_JOBD_CONCURRENCY", "4")]).await;
-    let b = rig.daemon("b", &[("DOC_JOBD_CONCURRENCY", "4")]).await;
+    rig.git.hold();
+    let one_at_a_time = [("DOC_JOBD_CONCURRENCY", "1")];
+    let a = rig.daemon("a", &one_at_a_time).await;
+    let b = rig.daemon("b", &one_at_a_time).await;
     let mut ids = Vec::new();
     for i in 0..6 {
         let d = if i % 2 == 0 { &a } else { &b };
@@ -90,54 +127,70 @@ async fn two_worker_processes_clone_each_repository_once() {
     }
     let unique: std::collections::HashSet<_> = ids.iter().collect();
     assert_eq!(unique.len(), 6, "six distinct jobs");
+    // every clone is held, so both processes are inside a job and each repository is being cloned by one of them
+    // while the other waits for it: two clones started, two waits (one per repository)
+    wait_for("both processes on a job, two clones started, two waits", Duration::from_secs(60), || jobs_started(&a) >= 1 && jobs_started(&b) >= 1 && rig.git.calls() == 2 && waits(&a) + waits(&b) == 2).await;
+    rig.git.release();
     for id in &ids {
         rig.done(&a, id).await;
     }
     let calls = rig.git.calls();
     println!("6 jobs on 2 worker processes, git invocations: {calls}");
     assert_eq!(calls, 2, "en_ulb and en_tn cloned exactly once each across both processes");
-    let ran = |d: &Daemon| events(d).iter().filter(|(m, _)| m == "attempt started").count();
-    assert!(ran(&a) >= 1 && ran(&b) >= 1, "both processes ran jobs: a={} b={}", ran(&a), ran(&b));
+    assert!(tmp_dirs(&rig.setup().cache).is_empty(), "no unfinished clone left behind");
 }
 
+/// The control: the same overlap with the lock off. Each process clones both repositories, every time: neither
+/// clone can finish before all four have started.
 #[tokio::test(flavor = "multi_thread")]
 async fn control_without_the_lock_two_processes_clone_twice() {
     let rig = Rig::new("sf2off").await;
-    std::fs::write(rig.git.state.join("delay"), "1.5").unwrap();
-    let off = [("DOC_JOBD_CLONE_LOCK", "false"), ("DOC_JOBD_CONCURRENCY", "4")];
+    rig.git.hold();
+    let off = [("DOC_JOBD_CLONE_LOCK", "false"), ("DOC_JOBD_CONCURRENCY", "1")];
     let a = rig.daemon("a", &off).await;
     let b = rig.daemon("b", &off).await;
     let ia = rig.submit(&a, &variant(0)).await;
     let ib = rig.submit(&b, &variant(1)).await;
+    wait_for("both processes cloning both repositories", Duration::from_secs(60), || jobs_started(&a) >= 1 && jobs_started(&b) >= 1 && rig.git.calls() == 4).await;
+    assert_eq!(waits(&a) + waits(&b), 0, "nobody waits without the lock");
+    rig.git.release();
     rig.done(&a, &ia).await;
     rig.done(&b, &ib).await;
     let calls = rig.git.calls();
     println!("control (lock off) git invocations: {calls}");
-    assert!(calls > 2, "without the lock the processes race and clone more than once ({calls})");
+    assert_eq!(calls, 4, "without the lock the processes race and each clones both repositories (4, not 2)");
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_killed_lock_holder_is_replaced_when_its_lease_expires() {
+async fn a_killed_lock_holder_is_replaced_at_once_and_no_half_built_clone_is_served() {
     let rig = Rig::new("lockdie").await;
-    std::fs::write(rig.git.state.join("delay"), "4").unwrap();
-    let env = [("DOC_SHELL_CLONE_LOCK_LEASE_SECS", "2")];
-    let mut a = rig.daemon("a", &env).await;
+    rig.git.hold();
+    let cache = rig.setup().cache;
+    let mut a = rig.daemon("a", &[]).await;
     let id = rig.submit(&a, &jude_request(json!({}))).await;
-    wait_for("both clones to start", Duration::from_secs(20), || rig.git.calls() >= 2).await;
-    a.sigkill(); // the lock holder dies with the leases held
-    let b = rig.daemon("b", &env).await;
+    wait_for("both of the holder's clones to be half built", Duration::from_secs(30), || rig.git.calls() == 2 && rig.git.held_pids().len() == 2 && tmp_dirs(&cache).len() == 2).await;
+    let dead = tmp_dirs(&cache);
+    assert!(dead.iter().all(|d| d.join("HALF-BUILT").exists()), "the clones are unfinished");
+    a.sigkill(); // the lock holder dies with its clones half built, and takes its git processes with it
+    for pid in rig.git.held_pids() {
+        let _ = nix::sys::signal::kill(nix::unistd::Pid::from_raw(pid), nix::sys::signal::Signal::SIGKILL);
+    }
+    assert!(dead.iter().all(|d| d.exists()), "the dead holder's half-built clones are still on disk");
+    assert!(!has_file_named(&cache, "current"), "nothing is served from a half-built clone");
+    let b = rig.daemon("b", &[]).await;
+    // the job is redelivered (its lease expires); the new process gets the locks at once, with no lease to wait out
+    wait_for("the new process to start its own two clones", Duration::from_secs(60), || rig.git.calls() == 4).await;
+    assert_eq!(waits(&b), 0, "the kernel released the dead holder's locks: nothing to wait for");
+    assert!(dead.iter().all(|d| !d.exists()), "the new holder removed the dead one's unfinished clones");
+    assert!(!has_file_named(&cache, "current"), "still nothing served while the clones are unfinished");
+    rig.git.release();
     let last = rig.done(&b, &id).await;
     assert_eq!(rig.hget(&id, "attempt").await.as_deref(), Some("2"));
-    let calls = rig.git.calls();
-    assert_eq!(calls, 4, "the dead holder's two clones were repeated by the new holder once its lease expired");
+    assert_eq!(rig.git.calls(), 4, "the dead holder's two clones were repeated once");
     let key = last["result"].as_str().unwrap();
     assert_eq!(check_docx(&rig.out().join(format!("{key}.docx")))["ok"], true);
-    let mut c = rig.redis.conn().await;
-    let fences: Vec<String> = redis::cmd("KEYS").arg("t:fence:*").query_async(&mut c).await.unwrap();
-    for f in fences {
-        let n: u64 = redis::cmd("GET").arg(&f).query_async(&mut c).await.unwrap();
-        assert!(n >= 2, "{f}: the fencing token grew with the second grant ({n})");
-    }
+    assert!(tmp_dirs(&cache).is_empty(), "no unfinished clone is left");
+    assert!(!has_file_named(&cache, "HALF-BUILT"), "no half-built clone was ever published");
 }
 
 // ============================================================================= A: the core is killable

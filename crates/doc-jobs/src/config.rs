@@ -65,7 +65,7 @@ pub struct JobdConfig {
     pub janitor_every: Duration,
     /// Where a worker-only process serves `/metrics` and `/health/status` (the API role serves them itself).
     pub ops_addr: Option<String>,
-    /// Share clones between worker processes through the store's lock (default on; off is the test control).
+    /// Serialise clones of one repository across the processes that share the cache directory (default on; off is the test control).
     pub clone_lock: bool,
     /// `DOC_JOBD_KINDS`: the job kinds this worker claims (`None`: DOC's kinds, `docx` and `html`; the apps' kinds are served by naming them). A typo is a start-up error.
     pub kinds: Option<Vec<String>>,

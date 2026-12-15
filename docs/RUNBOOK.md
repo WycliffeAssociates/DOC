@@ -85,8 +85,26 @@ writer, `doc-docx`, in the worker process) or *html* -> placement of the file in
 
 ```
 client -> [API] -> Redis stream -> [worker] -> catalog, git, core child, docx writer (in process) -> output dir -> fileserver
-                       ^ counters, leases, locks, email records, process registry
+                       ^ counters, leases, email records, process registry
 ```
+
+### The repository cache and the clone lock
+
+Repositories are cloned into the `assets` volume, one directory per repository URL: `v-<id>/` working trees, a `current` symlink to the live one,
+and a lock file `<key>.lock` beside it. A clone goes into `tmp-<id>/` and is renamed to `v-<id>/` only when git has finished and the tree is
+complete; `current` is then switched with one atomic rename. A reader follows `current`, so an unfinished clone is not served, whatever happens
+to the process cloning it.
+
+The processes that share the volume (api, workers, the shell, containers on one host) do not clone the same repository at once. Before a clone a
+process takes an advisory file lock (`flock`) on `<key>.lock`: the one that gets it clones, the others wait (the log says so), then find the
+finished copy and use it. The kernel releases the lock when its holder dies (kill, out of memory, container stop), so a crash costs no waiting
+time; the next process takes the lock, removes the dead one's unfinished `tmp-*` directory and clones again. Nothing about the lock is stored in
+Redis.
+
+What it needs: the processes must see the same `assets` directory on one host (a named volume or a bind mount; both are what the compose files
+use). A cache on a network file system (NFS) is not what the lock is designed for: file locks there depend on the server, and a lost lock
+means a duplicate clone, not a wrong copy (the atomic rename still holds). If a process waits longer than `DOC_SHELL_CLONE_LOCK_WAIT_SECS`
+(above the longest a holder takes, `fetch_ceiling`), it logs that and clones itself.
 
 ### The two app kinds: Passages and STET (stages 1 to 8 of the conversion)
 
@@ -248,7 +266,7 @@ What changes for a devops flow written for the old product:
 | `DOC_JOBD_MAX_BODY_BYTES` | `262144` | Larger request bodies get 413. |
 | `DOC_JOBD_MAX_RESOURCES` | `800` (the product decision; the wizard's largest request from the real catalogue is 660, its theoretical largest, two languages x 66 books x the six types it offers, 792) | Most resource requests per document request (a resource is one language, one book and one resource type); a request above it is refused with a typed 422 whose message names the limit and the count. Language codes are 1 to 35 letters, digits, hyphens (422 otherwise). |
 | `DOC_JOBD_MIN_FREE_MB` | `512` | Below this much free space on the output filesystem new requests get a typed 503 `disk_space_low` and running jobs fail transiently (retried). |
-| `DOC_SHELL_CLONE_LOCK_LEASE_SECS` / `..._WAIT_SECS` | 30 / 660 | The cross-process clone lock. `DOC_JOBD_CLONE_LOCK=false` turns it off (a test control). |
+| `DOC_SHELL_CLONE_LOCK_WAIT_SECS` | 660 | How long a process waits for another process's clone of the same repository (see "The repository cache and the clone lock"); after that it clones itself. `DOC_JOBD_CLONE_LOCK=false` turns the lock off (a test control). |
 | `SEND_EMAIL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_TLS` (`none`/`starttls`/`tls`), `SMTP_USER`, `SMTP_PASSWORD[_FILE]`, `FROM_EMAIL_ADDRESS`, `EMAIL_SEND_SUBJECT`, `SMTP_CA_FILE` | disabled | The email step. The login name is `SMTP_USER`; when a password is set and `SMTP_USER` is not, it is `FROM_EMAIL_ADDRESS`, which is what DOC's Python does (`email_utils.py`: `login(sender, password)`), so the old three names (`SEND_EMAIL`, `FROM_EMAIL_ADDRESS`, `SMTP_PASSWORD`) are enough. `SMTP_USER` without a password is refused at start. Credentials with `SMTP_TLS=none` are refused at start. |
 | `DOC_TEMPLATES_DIR` | `../../../data/templates/html` relative to the binary | DOC's own template files for the HTML header (checked at start). |
 | `DOC_JOBD_OPS_ADDR` | none | A `worker`-only process serves `/health/status` and `/metrics` here. |
@@ -353,7 +371,9 @@ Follow one request: `grep '"request_id":"<id>"' log`.
 | `stalled jobs (worker lost) queued again` | The reaper found jobs whose worker died; counted in `doc_stalled_recoveries_total`. |
 | `core stage killed (process group)` | A hung or runaway core child was killed at its deadline; the attempt is retried. |
 | `repository fetched` / `clone attempt failed, will retry` / `clone failed, giving up` | One line per clone attempt. |
-| `clone lock unavailable; cloning without it` | Redis could not grant the lock; the clone proceeds (a duplicate clone is only wasted work). |
+| `waiting for another process's clone of this repository` / `clone lock acquired after waiting` | Another process is cloning the same repository; this one waits, then reuses the finished copy. Repeated every 30 s while waiting. |
+| `clone lock file unavailable; cloning without it` / `clone lock unavailable on this file system; cloning without it` / `another process held the clone lock for the whole wait; cloning anyway` | The cache directory cannot hold a lock file, or the wait ran out; the clone proceeds (a duplicate clone is only wasted work). |
+| `removing what an earlier clone left behind` | A process died mid-clone; the next one removed its unfinished `tmp-*` directory. |
 | `catalog refreshed` / `catalog attempt failed, will retry` / `serving the stale catalog` | Data API health. |
 | `email sent` / `email not sent` / `the email may or may not have been delivered...` | The email step (section 7). |
 | `janitor removed files` | Expired outputs or dead scratch removed. |
@@ -379,7 +399,7 @@ Counters live in Redis, so any API node shows the cluster's totals. Suggested al
 | `rate(doc_jobs_total{outcome="failed"}[15m])` | Any sustained rate: users are getting FAILURE. |
 | `doc_stalled_recoveries_total` | Any increase: a worker died mid-job (OOM, SIGKILL, host loss). |
 | `doc_stage_duration_seconds` (p95 by `stage`) | A stage far above its norm (docx: seconds; locate and provision: tens of seconds cold). |
-| `doc_repo_clones_total` | A rate much higher than the number of distinct repositories per `ASSET_CACHING_PERIOD`: the clone lock is off or failing (`clone lock unavailable`). |
+| `doc_repo_clones_total` | A rate much higher than the number of distinct repositories per `ASSET_CACHING_PERIOD`: the clone lock is off or failing (`clone lock ... unavailable` in the log). |
 | `doc_catalog_refresh_failures_total`, `doc_catalog_last_success_timestamp_seconds` | `time() - last_success > 900`: the data API has been unreachable for 15 min. |
 | `doc_email_total{outcome="failed"\|"in_doubt"}` | SMTP trouble; the documents were delivered regardless. |
 | `doc_cache_hits_total{kind}` | Informational (hit ratio). |

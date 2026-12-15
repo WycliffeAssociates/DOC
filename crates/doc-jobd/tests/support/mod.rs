@@ -198,6 +198,13 @@ state="{state}"; content="{content}"
 url="${{@: -2:1}}"; dest="${{@: -1}}"
 echo "$(date +%s.%N) $url" >> "$state/calls.log"
 base=$(basename "$url")
+# the barrier: while `hold` exists the clone is half built (a marker file) and does not finish, so every process that
+# starts a clone stays inside it until the test removes the file
+if [ -f "$state/hold" ]; then
+  mkdir -p "$dest/.git/objects"; echo half > "$dest/HALF-BUILT"
+  echo $$ >> "$state/held.pids"
+  while [ -f "$state/hold" ]; do sleep 0.05; done
+fi
 [ -f "$state/delay" ] && sleep "$(cat "$state/delay")"
 mode=$(cat "$state/mode" 2>/dev/null || echo ok)
 case "$mode" in
@@ -206,7 +213,7 @@ case "$mode" in
   flaky) n=$(cat "$state/flaky" 2>/dev/null || echo 0)
          if [ "$n" -gt 0 ]; then echo $((n-1)) > "$state/flaky"; echo "fatal: transient failure" >&2; exit 128; fi;;
 esac
-mkdir -p "$dest/.git/objects"; cp -r "$content/$base/." "$dest/"
+mkdir -p "$dest/.git/objects"; cp -r "$content/$base/." "$dest/"; rm -f "$dest/HALF-BUILT"
 echo "[core]" > "$dest/.git/config"; echo "ref: refs/heads/master" > "$dest/.git/HEAD"
 exit 0
 "#,
@@ -217,6 +224,17 @@ exit 0
         use std::os::unix::fs::PermissionsExt;
         std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o755)).unwrap();
         FakeGit { bin, state }
+    }
+    /// From now on every clone stays half built until [`FakeGit::release`] (the barrier that makes processes overlap).
+    pub fn hold(&self) {
+        std::fs::write(self.state.join("hold"), "").unwrap();
+    }
+    pub fn release(&self) {
+        let _ = std::fs::remove_file(self.state.join("hold"));
+    }
+    /// The processes of the clones that started while held (to be killed with the process that started them).
+    pub fn held_pids(&self) -> Vec<i32> {
+        std::fs::read_to_string(self.state.join("held.pids")).map(|s| s.lines().filter_map(|l| l.trim().parse().ok()).collect()).unwrap_or_default()
     }
     pub fn mode(&self, m: &str) {
         std::fs::write(self.state.join("mode"), m).unwrap();

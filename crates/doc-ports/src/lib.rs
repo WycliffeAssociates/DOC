@@ -9,7 +9,6 @@
 
 use std::future::Future;
 use std::path::PathBuf;
-use std::pin::Pin;
 use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
@@ -225,32 +224,3 @@ pub trait Acquirer: Send + Sync + 'static {
     fn acquire(&self, repos: &[RepoRequest], deadline: Deadline) -> impl Future<Output = Acquisition> + Send;
 }
 
-
-// ---------------------------------------------------------------- cross-process lock
-
-/// A held lock. `fence` grows with every grant of the same key: a holder whose fence is older than the
-/// current one has lost the lock and must not publish what it made.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct LockGuard {
-    pub key: String,
-    /// Identifies this grant (owner and fence); only the holder can renew or release it.
-    pub token: String,
-    pub fence: u64,
-}
-
-pub type LockFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
-
-/// A lock shared by every process that clones into the same cache: one clone per repository, not one per
-/// worker. A lease bounds a dead holder; correctness never depends on it (the swap is atomic and a second
-/// clone is only wasted work), so a backend that is down is not an error for the caller (`Err` = proceed
-/// without the lock).
-pub trait RepoLock: Send + Sync + 'static {
-    /// Wait up to `wait` for the lock. `Ok(None)`: someone else still holds it after `wait`.
-    fn acquire<'a>(&'a self, key: &'a str, wait: Duration) -> LockFuture<'a, Result<Option<LockGuard>, String>>;
-    /// Extend the lease. `false`: the lock is no longer this guard's.
-    fn renew<'a>(&'a self, guard: &'a LockGuard) -> LockFuture<'a, bool>;
-    /// Remove the lock only if this guard still holds it (compare and delete).
-    fn release<'a>(&'a self, guard: &'a LockGuard) -> LockFuture<'a, ()>;
-    /// Whether this guard still holds the lock (the fencing check before publishing).
-    fn holds<'a>(&'a self, guard: &'a LockGuard) -> LockFuture<'a, bool>;
-}

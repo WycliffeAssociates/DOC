@@ -133,7 +133,6 @@ impl Config {
         git.max_attempts = e.parse("DOC_SHELL_CLONE_ATTEMPTS", git.max_attempts);
         git.max_parallel_clones = e.parse("DOC_SHELL_CLONE_PARALLEL", git.max_parallel_clones);
         git.fetch_ceiling = e.secs("DOC_SHELL_FETCH_CEILING_SECS", git.fetch_ceiling.as_secs());
-        git.lock_lease = e.secs("DOC_SHELL_CLONE_LOCK_LEASE_SECS", git.lock_lease.as_secs());
         git.lock_wait = e.secs("DOC_SHELL_CLONE_LOCK_WAIT_SECS", git.lock_wait.as_secs());
         let app = AppConfig {
             default_mode: mode,

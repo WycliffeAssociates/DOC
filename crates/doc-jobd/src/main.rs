@@ -16,7 +16,6 @@ use doc_catalog::{CatalogStats, HttpCatalog};
 use doc_jobs::dispatch::{Dispatch, NotServed};
 use doc_jobs::api::{ops_routes, request_id_mw, routes, JobsApi};
 use doc_jobs::config::{JobdConfig, Role, StoreKind};
-use doc_jobs::lock::{MemLock, RedisLock};
 use doc_jobs::mem_store::MemStore;
 use doc_jobs::metrics;
 use doc_jobs::pipeline::DocPipeline;
@@ -24,7 +23,6 @@ use doc_jobs::redis_store::{redact, RedisStore};
 use doc_jobs::runner::Runner;
 use doc_jobs::store::JobStore;
 use doc_kitchen::KitchenCanon;
-use doc_ports::RepoLock;
 use doc_shell::config::Config;
 use doc_shell::{build_with, Shared};
 use serde_json::json;
@@ -122,7 +120,7 @@ async fn serve(router: axum::Router, addr: &str, mut sd: watch::Receiver<bool>, 
     }))
 }
 
-async fn run<S: JobStore>(store: Arc<S>, store_kind: &'static str, cfg: JobdConfig, config: Config, lock: Option<Arc<dyn RepoLock>>) -> std::process::ExitCode {
+async fn run<S: JobStore>(store: Arc<S>, store_kind: &'static str, cfg: JobdConfig, config: Config) -> std::process::ExitCode {
     let catalog = match HttpCatalog::new(config.catalog.clone()) {
         Ok(c) => c,
         Err(err) => {
@@ -131,10 +129,10 @@ async fn run<S: JobStore>(store: Arc<S>, store_kind: &'static str, cfg: JobdConf
         }
     };
     let catalog_stats = catalog.stats();
-    let acquirer = match lock {
-        Some(l) => GitAcquirer::with_lock(config.git.clone(), l),
-        None => GitAcquirer::new(config.git.clone()),
-    };
+    // the clone lock is a file lock in the cache directory, so it covers every process that shares the volume; `DOC_JOBD_CLONE_LOCK=false` is the test control
+    let mut git = config.git.clone();
+    git.cross_process_lock = cfg.clone_lock;
+    let acquirer = GitAcquirer::new(git);
     let clones = acquirer.clones_run();
     let app = Arc::new(App::new(catalog, acquirer, Arc::new(KitchenCanon), config.app.clone()));
     let (sd_tx, sd_rx) = watch::channel(false);
@@ -510,7 +508,7 @@ fn main() -> std::process::ExitCode {
             warn!(count = leftover.len(), variables = %leftover.join(", "), "each of these environment variables no longer does anything and is ignored (the docx is made in-process, the PDF by the engine command; the Rust platform does not use Celery, gunicorn or USFM repair; the queue store is set with DOC_JOBD_REDIS_URL): remove them from the environment");
         }
         match cfg.store {
-            StoreKind::Memory => run(Arc::new(match &cfg.kinds { Some(k) => MemStore::new().with_kinds(k), None => MemStore::new() }), "memory", cfg.clone(), config, Some(MemLock::new(Duration::from_secs(30)) as Arc<dyn RepoLock>)).await,
+            StoreKind::Memory => run(Arc::new(match &cfg.kinds { Some(k) => MemStore::new().with_kinds(k), None => MemStore::new() }), "memory", cfg.clone(), config).await,
             StoreKind::Redis => {
                 // Redis may be down when the process starts (a deploy order, a restart): wait, do not die.
                 let mut n = 0u32;
@@ -533,8 +531,7 @@ fn main() -> std::process::ExitCode {
                         }
                     }
                 };
-                let lock: Option<Arc<dyn RepoLock>> = cfg.clone_lock.then(|| Arc::new(RedisLock::new(store.connection(), &cfg.namespace, &format!("{}.{}", cfg.runner.worker_id, std::process::id()), config.git.lock_lease)) as Arc<dyn RepoLock>);
-                run(Arc::new(store), "redis", cfg.clone(), config, lock).await
+                run(Arc::new(store), "redis", cfg.clone(), config).await
             }
         }
     })

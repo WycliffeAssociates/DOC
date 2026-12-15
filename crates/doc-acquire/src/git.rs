@@ -6,13 +6,14 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime};
 
 use doc_flight::SingleFlight;
-use doc_ports::{Acquired, Acquirer, Acquisition, Deadline, FailKind, FailedRepo, Freshness, RepoLock, RepoRequest};
+use doc_ports::{Acquired, Acquirer, Acquisition, Deadline, FailKind, FailedRepo, Freshness, RepoRequest};
 use sha2::{Digest, Sha256};
 use tokio::process::Command;
 use tokio::sync::Semaphore;
 use tracing::{debug, info, warn};
 
 use crate::disk::DiskRepo;
+use crate::lock::{CloneLock, LockFile};
 
 #[derive(Clone, Debug)]
 pub struct GitConfig {
@@ -36,9 +37,9 @@ pub struct GitConfig {
     pub max_parallel_clones: usize,
     /// Old versions are removed this long after a swap (readers may still hold them).
     pub gc_grace: Duration,
-    /// Lease of the cross-process clone lock; renewed while a clone runs.
-    pub lock_lease: Duration,
-    /// How long a worker waits for another worker's clone of the same repository before cloning itself.
+    /// Serialise clones of one repository across every process that shares `cache_dir` (a file lock there). Off only as a test control.
+    pub cross_process_lock: bool,
+    /// How long a process waits for another process's clone of the same repository (above the holder's own `fetch_ceiling`), then clones itself.
     pub lock_wait: Duration,
 }
 
@@ -59,7 +60,7 @@ impl GitConfig {
             fetch_ceiling: Duration::from_secs(600),
             max_parallel_clones: 8,
             gc_grace: Duration::from_secs(600),
-            lock_lease: Duration::from_secs(30),
+            cross_process_lock: true,
             lock_wait: Duration::from_secs(660),
         }
     }
@@ -90,10 +91,10 @@ struct Inner {
     cfg: GitConfig,
     clones: Semaphore,
     counter: AtomicU64,
-    /// Shared by every process that uses the same cache directory (None: one process only).
-    lock: Option<Arc<dyn RepoLock>>,
     /// Clones this process actually ran (a counter for the metrics and for tests).
     clones_run: AtomicU64,
+    /// Times this process had to wait for another process's clone (a counter for tests).
+    lock_waits: AtomicU64,
 }
 
 pub struct GitAcquirer {
@@ -123,18 +124,7 @@ impl GitAcquirer {
     pub fn new(cfg: GitConfig) -> GitAcquirer {
         let parallel = cfg.max_parallel_clones.max(1);
         GitAcquirer {
-            inner: Arc::new(Inner { cfg, clones: Semaphore::new(parallel), counter: AtomicU64::new(0), lock: None, clones_run: AtomicU64::new(0) }),
-            flight: SingleFlight::new(),
-            readers: Mutex::new(HashMap::new()),
-        }
-    }
-
-    /// Share clones with other processes through `lock`: only the holder clones a repository; the others
-    /// wait, then find the fresh copy on disk.
-    pub fn with_lock(cfg: GitConfig, lock: Arc<dyn RepoLock>) -> GitAcquirer {
-        let parallel = cfg.max_parallel_clones.max(1);
-        GitAcquirer {
-            inner: Arc::new(Inner { cfg, clones: Semaphore::new(parallel), counter: AtomicU64::new(0), lock: Some(lock), clones_run: AtomicU64::new(0) }),
+            inner: Arc::new(Inner { cfg, clones: Semaphore::new(parallel), counter: AtomicU64::new(0), clones_run: AtomicU64::new(0), lock_waits: AtomicU64::new(0) }),
             flight: SingleFlight::new(),
             readers: Mutex::new(HashMap::new()),
         }
@@ -144,6 +134,12 @@ impl GitAcquirer {
     pub fn clones_run(&self) -> Arc<dyn Fn() -> u64 + Send + Sync> {
         let inner = self.inner.clone();
         Arc::new(move || inner.clones_run.load(Ordering::SeqCst))
+    }
+
+    /// Times this process found another process cloning a repository and waited for it.
+    pub fn lock_waits(&self) -> Arc<dyn Fn() -> u64 + Send + Sync> {
+        let inner = self.inner.clone();
+        Arc::new(move || inner.lock_waits.load(Ordering::SeqCst))
     }
 
     fn reader_for(&self, repo_dir: &Path, live_dir: &Path) -> Arc<DiskRepo> {
@@ -238,47 +234,63 @@ impl Inner {
 
     /// Clone with retries into a temp dir and swap it in. Runs inside the single-flight.
     async fn refresh(self: Arc<Self>, url: String, repo_dir: PathBuf) -> FlightValue {
-        let Some(lock) = self.lock.clone() else {
-            return self.refresh_locked(url, repo_dir, None).await;
-        };
-        // Cross-process single flight: one worker clones, the others wait and then find the fresh copy.
-        let key = format!("clone:{}", key_of(&url));
-        let guard = match lock.acquire(&key, self.cfg.lock_wait).await {
-            Ok(Some(g)) => Some(g),
-            Ok(None) => {
-                warn!(repo = %url, wait_s = self.cfg.lock_wait.as_secs(), "another worker held the clone lock for the whole wait; cloning anyway");
-                None
-            }
-            Err(e) => {
-                warn!(repo = %url, error = %e, "clone lock unavailable; cloning without it");
-                None
-            }
-        };
-        // keep the lease alive while the clone runs
-        let renewer = guard.clone().map(|g| {
-            let lock = lock.clone();
-            let every = (self.cfg.lock_lease / 3).max(Duration::from_millis(100));
-            tokio::spawn(async move {
-                loop {
-                    tokio::time::sleep(every).await;
-                    if !lock.renew(&g).await {
-                        warn!(key = %g.key, "clone lock lease lost while cloning");
-                        return;
-                    }
-                }
-            })
-        });
-        let out = self.refresh_locked(url, repo_dir, guard.clone().map(|g| (lock.clone(), g))).await;
-        if let Some(r) = renewer {
-            r.abort();
+        // Cross-process single flight: one process clones, the others wait on the file lock and then find the fresh copy
+        // (`refresh_locked` looks at the cache first). The lock is held until this function returns.
+        let lock = if self.cfg.cross_process_lock { self.lock_repo(&url, &repo_dir).await } else { None };
+        if lock.is_some() {
+            // only a dead holder can have left these: nobody else clones this repository while we hold the lock
+            remove_leftovers(&repo_dir).await;
         }
-        if let Some(g) = guard {
-            lock.release(&g).await;
-        }
+        let out = self.refresh_locked(url, repo_dir).await;
+        drop(lock);
         out
     }
 
-    async fn refresh_locked(self: Arc<Self>, url: String, repo_dir: PathBuf, held: Option<(Arc<dyn RepoLock>, doc_ports::LockGuard)>) -> FlightValue {
+    /// Wait for the repository's file lock. `None`: the wait ran out or the cache directory cannot lock; the caller
+    /// clones anyway, which is safe because publishing a clone is one atomic rename (the cost is a duplicate clone).
+    async fn lock_repo(&self, url: &str, repo_dir: &Path) -> Option<CloneLock> {
+        let name = repo_dir.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        let path = self.cfg.cache_dir.join(format!("{name}.lock"));
+        let mut file = match LockFile::open(&path) {
+            Ok(f) => f,
+            Err(e) => {
+                warn!(repo = %url, lock = %path.display(), error = %e, "clone lock file unavailable; cloning without it");
+                return None;
+            }
+        };
+        let started = Instant::now();
+        let mut next_report = Duration::ZERO;
+        loop {
+            match file.try_lock() {
+                Ok(Ok(lock)) => {
+                    if next_report > Duration::ZERO {
+                        info!(repo = %url, waited_ms = started.elapsed().as_millis() as u64, "clone lock acquired after waiting");
+                    }
+                    return Some(lock);
+                }
+                Ok(Err(back)) => file = back,
+                Err(e) => {
+                    warn!(repo = %url, lock = %path.display(), error = %e, "clone lock unavailable on this file system; cloning without it");
+                    return None;
+                }
+            }
+            let waited = started.elapsed();
+            if waited >= self.cfg.lock_wait {
+                warn!(repo = %url, wait_s = self.cfg.lock_wait.as_secs(), "another process held the clone lock for the whole wait; cloning anyway");
+                return None;
+            }
+            if waited >= next_report {
+                if next_report == Duration::ZERO {
+                    self.lock_waits.fetch_add(1, Ordering::SeqCst);
+                }
+                info!(repo = %url, waited_s = waited.as_secs(), "waiting for another process's clone of this repository");
+                next_report = waited + Duration::from_secs(30);
+            }
+            tokio::time::sleep(Duration::from_millis(50).min(self.cfg.lock_wait - waited)).await;
+        }
+    }
+
+    async fn refresh_locked(self: Arc<Self>, url: String, repo_dir: PathBuf) -> FlightValue {
         // the request that led here may have been beaten by another one that has just finished
         if let Some(live) = self.inspect(&repo_dir) {
             if live.age <= self.cfg.stale_after {
@@ -298,10 +310,10 @@ impl Inner {
             self.clones_run.fetch_add(1, Ordering::SeqCst);
             let result = self.clone_once(&url, &tmp).await;
             let result: Result<(), (FailKind, String, bool)> = match result {
-                Ok(()) => match self.fenced_swap(&repo_dir, &tmp, &id, held.as_ref()).await {
+                Ok(()) => match self.validate_and_swap(&repo_dir, &tmp, &id).await {
                     Ok(live) => {
                         info!(repo = %url, attempts, elapsed_ms = t0.elapsed().as_millis() as u64, "repository fetched");
-                        self.spawn_gc(repo_dir.clone(), id);
+                        self.spawn_gc(repo_dir.clone());
                         return Ok(Refreshed { live, freshness: Freshness::Fetched });
                     }
                     Err(msg) => Err((FailKind::InvalidClone, msg, false)),
@@ -324,24 +336,6 @@ impl Inner {
         Err(RefreshFailed { kind: last.0, attempts, message: last.1 })
     }
 
-    /// The fencing check before publishing: a holder that lost its lock (lease expired while it was stuck)
-    /// does not swap; another process is cloning or has cloned, and ours would only race it.
-    async fn fenced_swap(&self, repo_dir: &Path, tmp: &Path, id: &str, held: Option<&(Arc<dyn RepoLock>, doc_ports::LockGuard)>) -> Result<Live, String> {
-        if let Some((lock, guard)) = held {
-            if !lock.holds(guard).await {
-                if let Some(live) = self.inspect(repo_dir) {
-                    if live.age <= self.cfg.stale_after {
-                        info!(repo = %repo_dir.display(), fence = guard.fence, "clone lock lost, and a fresh copy exists: discarding this clone");
-                        let _ = tokio::fs::remove_dir_all(tmp).await;
-                        return Ok(live);
-                    }
-                }
-                warn!(repo = %repo_dir.display(), fence = guard.fence, "clone lock lost but no fresh copy exists: publishing this clone anyway (the swap is atomic)");
-            }
-        }
-        self.validate_and_swap(repo_dir, tmp, id).await
-    }
-
     async fn validate_and_swap(&self, repo_dir: &Path, tmp: &Path, id: &str) -> Result<Live, String> {
         let git = tmp.join(".git");
         let populated = ["config", "HEAD", "objects"].iter().all(|f| git.join(f).exists());
@@ -360,18 +354,18 @@ impl Inner {
         Ok(Live { dir: final_dir, age: Duration::ZERO })
     }
 
-    /// Remove superseded versions, but only after the grace period (a reader may be in one).
-    fn spawn_gc(self: &Arc<Self>, repo_dir: PathBuf, keep_id: String) {
+    /// Remove superseded versions, but only after the grace period (a reader may be in one). What `current` points at
+    /// when the grace ends is kept, whoever put it there.
+    fn spawn_gc(self: &Arc<Self>, repo_dir: PathBuf) {
         let grace = self.cfg.gc_grace;
         tokio::spawn(async move {
             tokio::time::sleep(grace).await;
-            let keep = format!("v-{keep_id}");
+            let Ok(live) = tokio::fs::read_link(repo_dir.join("current")).await else { return };
+            let keep = live.to_string_lossy().into_owned();
             let Ok(mut rd) = tokio::fs::read_dir(&repo_dir).await else { return };
             while let Ok(Some(entry)) = rd.next_entry().await {
                 let name = entry.file_name().to_string_lossy().to_string();
-                let old_version = name.starts_with("v-") && name != keep && name != format!("{keep}.fetched");
-                let stale_tmp = name.starts_with("tmp-") || name.starts_with("current.new-");
-                if old_version || stale_tmp {
+                if name.starts_with("v-") && name != keep && name != format!("{keep}.fetched") {
                     let path = entry.path();
                     if entry.file_type().await.map(|t| t.is_dir()).unwrap_or(false) {
                         let _ = tokio::fs::remove_dir_all(path).await;
@@ -381,6 +375,24 @@ impl Inner {
                 }
             }
         });
+    }
+}
+
+/// Remove what a holder that died mid-clone left behind: unfinished `tmp-*` clones and `current.new-*` links.
+/// Only valid while the clone lock is held (nobody else is cloning into this directory).
+async fn remove_leftovers(repo_dir: &Path) {
+    let Ok(mut rd) = tokio::fs::read_dir(repo_dir).await else { return };
+    while let Ok(Some(entry)) = rd.next_entry().await {
+        let name = entry.file_name().to_string_lossy().to_string();
+        if name.starts_with("tmp-") || name.starts_with("current.new-") {
+            let path = entry.path();
+            warn!(path = %path.display(), "removing what an earlier clone left behind");
+            if entry.file_type().await.map(|t| t.is_dir()).unwrap_or(false) {
+                let _ = tokio::fs::remove_dir_all(path).await;
+            } else {
+                let _ = tokio::fs::remove_file(path).await;
+            }
+        }
     }
 }
 

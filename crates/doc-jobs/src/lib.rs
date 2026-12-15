@@ -23,7 +23,6 @@ pub mod retry;
 pub mod runner;
 pub mod seam;
 pub mod store;
-pub mod lock;
 pub mod metrics;
 pub mod docx_core;
 pub mod html;

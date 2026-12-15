@@ -94,6 +94,8 @@ async function openOtLabels(page: Page, chosen: string[], interfaceChoice?: { qu
   const labels: Record<string, string> = {}
   for (const [group] of RANGES) {
     const row = page.locator(`#add-ot-${group}-passages`)
+    // the rows appear one by one as the page reads each group's passages: wait for each, and record only the ones the stack really shows
+    await row.waitFor({ state: 'visible', timeout: 60_000 }).catch(() => undefined)
     if ((await row.count()) > 0) labels[group] = ((await row.locator('label').innerText()) ?? '').trim()
   }
   const text = await page.locator('body').innerText()
@@ -132,6 +134,7 @@ test.describe('the OT survey checkboxes name the books in the language chosen in
     const seen = await openOtLabels(page, ['en'])
     expect(seen, 'English has OT survey checkboxes').not.toBeNull()
     log('en chosen, interface en', seen!, 'en')
+    expect(Object.keys(seen!.labels), 'the stack shows all four OT checkboxes').toEqual(['rg1', 'rg2', 'rg3', 'rg4'])
     expect(seen!.labels.rg1).toBe('Add OT Survey RG1 Passages only (Genesis to Deuteronomy)')
     expect(seen!.labels.rg2).toBe('Add OT Survey RG2 Passages only (Joshua to Esther)')
     expect(seen!.labels.rg3).toBe('Add OT Survey RG3 Passages only (Job to Song of Songs)')
@@ -144,6 +147,7 @@ test.describe('the OT survey checkboxes name the books in the language chosen in
     const seen = await openOtLabels(page, ['es-419'])
     expect(seen, 'es-419 has OT survey checkboxes').not.toBeNull()
     log('es-419 chosen, interface en', seen!, 'es-419')
+    expect(Object.keys(seen!.labels), 'the stack shows all four OT checkboxes').toEqual(['rg1', 'rg2', 'rg3', 'rg4'])
     const list = seen!.names['es-419']
     expect(list?.length ?? 0, 'the page got a book list for es-419').toBeGreaterThan(0)
     // a fixed fact, not derived: Spanish names are not the English ones (Job is the same word in both, so it is not asserted either way)
@@ -159,6 +163,7 @@ test.describe('the OT survey checkboxes name the books in the language chosen in
     const seen = await openOtLabels(page, ['es-419'], { query: 'fra', name: 'Français' })
     expect(seen, 'es-419 has OT survey checkboxes').not.toBeNull()
     log('es-419 chosen, interface fr', seen!, 'es-419')
+    expect(Object.keys(seen!.labels), 'the stack shows all four OT checkboxes').toEqual(['rg1', 'rg2', 'rg3', 'rg4'])
     await expect(page.locator('html')).toHaveAttribute('lang', 'fr') // the interface really is French
     expect(isolates(seen!.labels.rg1)).not.toMatch(/^Add OT Survey/) // and the words are not English
     expect(isolates(seen!.labels.rg1)).toContain('Deuteronomio')
@@ -171,6 +176,7 @@ test.describe('the OT survey checkboxes name the books in the language chosen in
     const seen = await openOtLabels(page, ['en'], { query: 'fra', name: 'Français' })
     expect(seen, 'English has OT survey checkboxes').not.toBeNull()
     log('en chosen, interface fr', seen!, 'en')
+    expect(Object.keys(seen!.labels), 'the stack shows all four OT checkboxes').toEqual(['rg1', 'rg2', 'rg3', 'rg4'])
     await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
     expect(isolates(seen!.labels.rg1)).toContain('Genesis')
     expect(isolates(seen!.labels.rg1)).toContain('Deuteronomy')
@@ -179,7 +185,8 @@ test.describe('the OT survey checkboxes name the books in the language chosen in
   })
 
   // pmy has no Bible and no list of its own: the route lists the books of its notes and names each one kitchen's national name, else the English name. This test records what the stack
-  // really returns (the names the page received are logged) and asserts the label equals them; when the stack has no kitchen names for pmy the labels are English and the annotation says so.
+  // really returns (the names the page received are logged) and asserts the label equals them. What CI's data returned (run 49448457457): a list of 66 books whose names are ALL English
+  // (kitchen has no pmy names in CI's data), so the labels are plain English; the expectation is derived from the page's own list, so a catalog that gains pmy names changes the log, not the verdict.
   test('pmy chosen, English interface: the names the stack returns for pmy (kitchen\'s, else English)', async ({ page }) => {
     test.setTimeout(300_000)
     const seen = await openOtLabels(page, ['pmy'])
@@ -190,7 +197,7 @@ test.describe('the OT survey checkboxes name the books in the language chosen in
     expectLabelsShow(seen!, 'pmy', 'pmy chosen, English interface')
   })
 
-  // ur: this records CURRENT behaviour, not a promise about Urdu. The rule today is: the language's own list, then kitchen's names, else English (no Urdu name source of its own exists,
+  // ur: this records CURRENT behaviour, not a promise about Urdu. What CI returned (run 49448457457): a list of 27 books with English names only, so English labels. The rule today is: the language's own list, then kitchen's names, else English (no Urdu name source of its own exists,
   // see data/doc-rs-ur-names-source). A change to that rule changes this test's logged values, not its assertion (the label equals what the page's list says).
   test('ur chosen, English interface: records the current rule (own list, then kitchen, else English)', async ({ page }) => {
     test.setTimeout(300_000)
@@ -207,6 +214,7 @@ test.describe('the OT survey checkboxes name the books in the language chosen in
     const seen = await openOtLabels(page, ['es-419', 'en'])
     expect(seen, 'es-419 and en have OT survey checkboxes').not.toBeNull()
     log('es-419 then en chosen, interface en', seen!, 'es-419')
+    expect(Object.keys(seen!.labels), 'the stack shows all four OT checkboxes').toEqual(['rg1', 'rg2', 'rg3', 'rg4'])
     expect(isolates(seen!.labels.rg1)).toContain('Deuteronomio')
     expectLabelsShow(seen!, 'es-419', 'es-419 then en chosen')
   })

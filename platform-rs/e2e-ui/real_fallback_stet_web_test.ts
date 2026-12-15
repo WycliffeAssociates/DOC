@@ -17,13 +17,15 @@ test.use({ viewport: { width: 1200, height: 800 }, locale: 'en-US' })
 
 /** Tick a language of the real list by its code ("Name (code)"), on whichever tab (gateway or heart) lists it; false when the real list does not offer it. */
 async function choose(page: Page, code: string): Promise<boolean> {
-  const box = page.getByLabel(new RegExp(`\\(${code}\\)$`)).first()
+  const name = new RegExp(`\\(${code}\\)$`)
+  const box = page.getByRole('checkbox', { name }).or(page.getByRole('radio', { name })).first()
   for (const tab of [null, 'Heart', 'Gateway']) {
-    if ((await box.count()) > 0) break
     if (tab) {
       const button = page.getByRole('button', { name: tab }).first()
       if ((await button.count()) > 0) await button.click()
     }
+    // the list renders after the click: give it a moment before deciding the language is not offered
+    if (await box.waitFor({ state: 'visible', timeout: 5_000 }).then(() => true, () => false)) break
   }
   if ((await box.count()) === 0) return false
   await box.check()

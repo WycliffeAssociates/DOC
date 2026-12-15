@@ -119,6 +119,7 @@ fn the_13_bundled_files_have_the_terms_they_always_had() {
                     let cell = r.cells.get(3).map_or("", String::as_str);
                     assert_eq!(on, Column4::BoldList { phrases: terms_per_line(cell).expect("a differing cell is one term to a line") }, "stet_{lang}.docx, {:?}", r.cells.first());
                     differing.push(format!("{lang}: {}", r.cells.first().map_or("", String::as_str)));
+                    lists += 1;
                     continue;
                 }
                 if matches!(on, Column4::BoldList { .. }) {

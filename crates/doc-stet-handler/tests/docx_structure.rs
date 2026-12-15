@@ -5,7 +5,7 @@
 //! STET writer (DOC's look since stage 7). The documents go to `DOC_STET_DOCX_OUT`; in CI `ci/stet_docx_compare.py` compares them with what DOC's `generate_docx` makes from the same
 //! entries (`ci/stet_docx_oracle.py`). Here the documents are only checked well-formed and for the table count; without the variable they go to a temporary directory.
 //!
-//! The bridge default changes none of the 9,820 passages of these documents (`doc-stet`'s `the_default_set_differs_from_python_only_where_a_bridge_member_verse_had_no_text`)
+//! The bridge default changes none of the 9,830 passages of these documents (`doc-stet`'s `the_default_set_differs_from_python_only_where_a_bridge_member_verse_had_no_text`)
 //! and the bullet default acts on the reading of a source file (these entries are Python's own), so no document differs from Python's content for them; with
 //! `DOC_STET_AS_PYTHON` set both are switched off (`-bridge_aware_lookup,-bullet_styles`) for the strict as-Python run.
 

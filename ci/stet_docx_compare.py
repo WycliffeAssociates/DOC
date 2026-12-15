@@ -19,7 +19,7 @@ the fonts of non-Latin scripts and the white space of the source column. `rust_p
 the table placed with its cell text on the margin, the styles the body names exist, the Header and Footer stops are the margins' and the font table names a face for every
 non-Latin script the text holds.
 
-The bridge default and the bullet styles default change **no** passage of these 11 documents: the bridge flag changes none of the 9,820 passages (`doc-stet`'s golden test counts
+The bridge default and the bullet styles default change **no** passage of these 11 documents: the bridge flag changes none of the 9,830 passages (`doc-stet`'s golden test counts
 0), and the bullet flag acts on the reading of a source file, while these documents are made from Python's own parsed entries. With `DOC_STET_AS_PYTHON` the Rust documents are
 built with both flags off.
 

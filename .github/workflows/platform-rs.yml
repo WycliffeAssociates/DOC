@@ -1602,7 +1602,6 @@ jobs:
           docker compose down -v
           DOC_STET_MODE=as_built API_HOST_PORT=5005 FILESERVER_HOST_PORT=8089 FRONTEND_HOST_PORT=8001 docker compose -f docker-compose.yml -f docker-compose.python-parity.yml -f ci/docker-compose.stet-crafted-rs.yml up -d --no-build valkey api worker worker-apps gateway
           API_HOST_PORT=5005 FILESERVER_HOST_PORT=8089 bash ci/wait-healthy.sh 300 valkey api worker worker-apps gateway
-          cd ..
           bash ci/py-compose.sh -f python-platform/docker-compose.api-test.yml down -v
           bash ci/py-compose.sh -f python-platform/docker-compose.api-test.yml -f ci/docker-compose.stet-crafted-py.yml up -d api worker fileserver
           for _ in $(seq 1 90); do curl -fsS http://localhost:15005/health/status >/dev/null 2>&1 && break; sleep 2; done

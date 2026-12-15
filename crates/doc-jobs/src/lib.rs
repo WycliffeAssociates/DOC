@@ -7,6 +7,7 @@
 //! * [`api`]: the HTTP routes. [`findings_summary`]: the summary of a findings file the STET and Passages pages read.
 
 pub mod api;
+pub mod blocking;
 pub mod direction;
 pub mod findings_summary;
 pub mod resource_fallback;

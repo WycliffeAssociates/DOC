@@ -87,6 +87,11 @@ pub fn expand_verses(verses: &str, compat: &Compat, reference: &str, findings: &
                     findings.push(Finding::new("verse_part_dropped", Severity::Warning, format!("the range `{part_}` is larger than {MAX_RANGE_EXPANSION} verses and was not expanded")).at(reference));
                     continue;
                 }
+                // the parts together are bounded too: a chapter has at most 176 verses, so a list that names more than the limit is not a list of verses
+                if b >= a && i128::try_from(out.len()).unwrap_or(i128::MAX).saturating_add(b - a + 1) > MAX_RANGE_EXPANSION {
+                    findings.push(Finding::new("verse_part_dropped", Severity::Warning, format!("the list of verses has more than {MAX_RANGE_EXPANSION} verses in all; the range `{part_}` and the parts after it that would not fit were not expanded")).at(reference));
+                    continue;
+                }
                 if b < a {
                     findings.push(Finding::new("verse_part_dropped", Severity::Warning, format!("the range `{part_}` runs backwards and has no verses; DOC yields none for it")).at(reference));
                     continue;
@@ -166,4 +171,33 @@ pub fn parse_ref(reference: &str, ctx: &RefContext, bolding: Option<&str>, compa
         },
         resolved: found,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+    use super::*;
+
+    fn product() -> Compat {
+        Compat::from_values(None, None).unwrap()
+    }
+
+    #[test]
+    fn the_parts_of_a_list_together_are_bounded_as_each_range_is() {
+        // 20 ranges of 9 999 verses are each under the limit and 200 000 verses together
+        let spec = (0..20).map(|i| format!("{}-{}", i * 20_000 + 1, i * 20_000 + 9_999)).collect::<Vec<_>>().join(",");
+        let mut findings = Vec::new();
+        let out = expand_verses(&spec, &product(), "Gen 1", &mut findings);
+        assert_eq!(out.len(), 9_999, "the first range fits; the others would not");
+        assert_eq!(findings.iter().filter(|f| f.code == "verse_part_dropped").count(), 19, "{findings:?}");
+    }
+
+    #[test]
+    fn a_list_of_real_verses_is_expanded_whole() {
+        // the whole of Psalm 119 and more verses besides: nothing is left out
+        let mut findings = Vec::new();
+        let out = expand_verses("1-176,1,3-5,7-9", &product(), "Psa 119", &mut findings);
+        assert_eq!(out.len(), 176 + 1 + 3 + 3);
+        assert!(findings.is_empty(), "{findings:?}");
+    }
 }

@@ -234,17 +234,22 @@ fn blank_notes(raw: &str) -> String {
     let mut out = raw.to_string();
     let bytes = raw.as_bytes();
     let mut i = 0;
+    // a closer that is not found after one opener is not found after a later one either (the text searched only gets shorter): it is searched for once, and not for each of
+    // a hundred thousand openers that are never closed
+    let mut no_closer: Vec<&str> = Vec::new();
     while let Some(off) = raw[i..].find('\\') {
         let start = i + off;
         let name_len = bytes[start + 1..].iter().take_while(|b| b.is_ascii_alphanumeric()).count();
         let name = &raw[start + 1..start + 1 + name_len];
         i = start + 1;
-        if matches!(name, "f" | "fe" | "x") {
+        if matches!(name, "f" | "fe" | "x") && !no_closer.contains(&name) {
             let closer = format!("\\{name}*");
             if let Some(c) = raw[start + 1 + name_len..].find(&closer) {
                 let end = start + 1 + name_len + c + closer.len();
                 out.replace_range(start..end, &" ".repeat(end - start));
                 i = end;
+            } else {
+                no_closer.push(name);
             }
         }
     }
@@ -267,10 +272,20 @@ fn glues_number(c: char) -> bool {
     c.is_alphanumeric() || matches!(c, '_' | '\\' | '.' | ',' | ':' | '/' | '-')
 }
 
+/// The byte positions of the line feeds of a text, in order: the start of the line a position is on is found in them by bisection (a search back through the text for each of the
+/// numbers of a long line, a line of a megabyte, is as long as the numbers times the line).
+fn newline_positions(text: &str) -> Vec<usize> {
+    text.match_indices('\n').map(|(i, _)| i).collect()
+}
+
+/// The start of the line that `pos` is on: the byte after the last line feed before it.
+fn line_start_in(newlines: &[usize], pos: usize) -> usize {
+    newlines.partition_point(|&n| n < pos).checked_sub(1).map_or(0, |k| newlines[k] + 1)
+}
+
 /// Does what comes before a number end a verse (or is it a line start or a marker, where a verse begins)? Text with no sentence punctuation at all is not reported (a verse
 /// number typed inside a sentence cannot be told from a count).
-fn starts_a_sentence(before: &str) -> bool {
-    let line_start = before.rfind('\n').map_or(0, |i| i + 1);
+fn starts_a_sentence(before: &str, line_start: usize) -> bool {
     if before[line_start..].trim().is_empty() {
         return true;
     }
@@ -285,6 +300,7 @@ fn starts_a_sentence(before: &str) -> bool {
 /// number to something else, followed by white space and then more text; `v 2` and `v2` count with their `v`. A number right after `\v` or `\c` is that marker's.
 fn bare_tokens(body: &str) -> Vec<(usize, u32, bool)> {
     let bytes = body.as_bytes();
+    let newlines = newline_positions(body);
     let mut out = Vec::new();
     let mut i = 0;
     while i < bytes.len() {
@@ -330,7 +346,7 @@ fn bare_tokens(body: &str) -> Vec<(usize, u32, bool)> {
             continue;
         }
         // a verse number follows the end of the previous verse: the number is first on its line, comes after a marker, or follows a sentence's end; "3 men and 4 more" is text
-        if !starts_a_sentence(&body[..token_start]) {
+        if !starts_a_sentence(&body[..token_start], line_start_in(&newlines, token_start)) {
             continue;
         }
         // the number of a `\v` or `\c` marker is the marker's own
@@ -364,8 +380,9 @@ fn bare_verse_numbers(source: &str, places: &Places, out: &mut Vec<Hit>) {
                 events.push((w.start(), true, false, range_end(first, tail.as_str())));
             }
         }
+        let newlines = newline_positions(&body);
         for (pos, n, with_v) in bare_tokens(&body) {
-            let line_start = body[..pos].rfind('\n').map_or(0, |j| j + 1);
+            let line_start = line_start_in(&newlines, pos);
             if !header_line(&body[line_start..pos]) {
                 events.push((pos, false, with_v, n));
             }

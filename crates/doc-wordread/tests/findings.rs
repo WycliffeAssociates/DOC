@@ -343,3 +343,40 @@ fn files_that_are_not_word_files_are_refused_with_a_reason() {
     };
     assert!(matches!(read_stet(&other_root), Err(ReadError::NotWordprocessingMl { .. })));
 }
+
+// ---- one input must not make unbounded work (DOCX-1, DOCX-2, DOCX-27) ----
+
+#[test]
+fn a_span_of_billions_is_one_column_and_a_finding_and_a_real_span_is_unchanged() {
+    let hostile = r#"<w:tc><w:tcPr><w:gridSpan w:val="4000000000"/></w:tcPr><w:p><w:r><w:t>x</w:t></w:r></w:p></w:tc>"#;
+    let r = stet(&tbl(&[format!("<w:tr>{hostile}{}{}</w:tr>", tc(&p("d")), tc(&p("v")))]));
+    assert_eq!(r.value.tables[0].rows[0].cells, vec!["x", "d", "v"], "the cell is one column");
+    assert!(r.findings.iter().any(|f| f.code == "merged_cells" && f.message.contains("more than 64 columns")), "{:?}", r.findings);
+    // the widest span a table can have is still a span: its text is repeated as python-docx does
+    let wide = r#"<w:tc><w:tcPr><w:gridSpan w:val="64"/></w:tcPr><w:p><w:r><w:t>x</w:t></w:r></w:p></w:tc>"#;
+    let r = stet(&tbl(&[format!("<w:tr>{wide}</w:tr>")]));
+    assert!(r.findings.iter().any(|f| f.code == "row_cell_count" && f.message.contains("the row has 64 cells")), "{:?}", r.findings);
+    assert!(!r.findings.iter().any(|f| f.message.contains("more than 64 columns")), "{:?}", r.findings);
+}
+
+#[test]
+fn a_vertical_merge_of_twenty_thousand_rows_is_read_without_a_deep_recursion() {
+    let first = tr(&[tc(&p("w1")), r#"<w:tc><w:tcPr><w:vMerge w:val="restart"/></w:tcPr><w:p><w:r><w:t>shared</w:t></w:r></w:p></w:tc>"#.to_string(), tc(&p("v1"))]);
+    let more: Vec<String> = (0..20_000).map(|i| tr(&[tc(&p(&format!("w{i}"))), r#"<w:tc><w:tcPr><w:vMerge/></w:tcPr><w:p/></w:tc>"#.to_string(), tc(&p("v"))])).collect();
+    let mut rows = vec![first];
+    rows.extend(more);
+    // the thread has the small stack of a test thread: the recursion of the old reader was as deep as the chain
+    let handle = std::thread::Builder::new().stack_size(256 * 1024).spawn(move || read_stet(&docx(&tbl(&rows), Some(STYLES))).map(|r| r.findings.iter().any(|f| f.code == "merged_cell_unresolved"))).unwrap();
+    let unresolved = handle.join().unwrap().unwrap();
+    assert!(unresolved, "a merge higher than the limit is a finding");
+}
+
+#[test]
+fn a_vertical_merge_of_a_few_rows_still_takes_the_text_of_the_cell_above() {
+    let first = tr(&[tc(&p("w0")), r#"<w:tc><w:tcPr><w:vMerge w:val="restart"/></w:tcPr><w:p><w:r><w:t>shared</w:t></w:r></w:p></w:tc>"#.to_string(), tc(&p("v0"))]);
+    let mut rows = vec![first];
+    rows.extend((1..=30).map(|i| tr(&[tc(&p(&format!("w{i}"))), r#"<w:tc><w:tcPr><w:vMerge/></w:tcPr><w:p/></w:tc>"#.to_string(), tc(&p("v"))])));
+    let r = stet(&tbl(&rows));
+    assert_eq!(r.value.tables[0].rows[30].cells, vec!["w30", "shared", "v"]);
+    assert!(!has(&r.findings, "merged_cell_unresolved"));
+}

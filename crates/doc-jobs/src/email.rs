@@ -301,8 +301,9 @@ pub fn email_body(template_file: Option<&Path>, task_key: &str) -> String {
     t.replace("{{ data }}", task_key).replace("{{data}}", task_key)
 }
 
-/// Test hook, never set in production: `DOC_FAULT_POINT` names a place in the email step where the process
-/// dies (SIGABRT, no cleanup) the first time it passes (`DOC_FAULT_STATE` is a file that records that it did).
+/// Test hook (the Cargo feature `fault-injection`, which only the tests of doc-jobd turn on: a product binary does not have it, and the variable does nothing there):
+/// `DOC_FAULT_POINT` names a place in the email step where the process dies (SIGABRT, no cleanup) the first time it passes (`DOC_FAULT_STATE` is a file that records that it did).
+#[cfg(feature = "fault-injection")]
 fn fault_point(name: &str) {
     if std::env::var("DOC_FAULT_POINT").as_deref() != Ok(name) {
         return;
@@ -314,6 +315,23 @@ fn fault_point(name: &str) {
         let _ = std::fs::write(&state, b"fired");
     }
     std::process::abort();
+}
+
+#[cfg(not(feature = "fault-injection"))]
+fn fault_point(_name: &str) {}
+
+/// A server's answer as the log gets it: a mail server often repeats the address it refused ("550 <a@b.org> no such user"), and the address is personal data (the answer itself goes to the
+/// findings as it is: they are the requester's own).
+fn without_address(message: &str, address: &str) -> String {
+    if address.is_empty() {
+        return message.to_string();
+    }
+    let lower = address.to_lowercase();
+    let mut out = message.replace(address, "<address>");
+    if lower != address {
+        out = out.replace(&lower, "<address>");
+    }
+    out
 }
 
 /// The idempotent step. `owner` identifies this attempt (worker and attempt); `task_id` is the idempotency key.
@@ -345,12 +363,13 @@ pub async fn deliver<S: JobStore>(store: &S, cfg: &EmailConfig, task_id: &str, o
                 tokio::time::sleep(Duration::from_millis(200 * n)).await;
             }
             fault_point("after_email_recorded");
-            info!(task_id, to = mail.to, "email sent");
+            // the address is personal data: the log says that the mail went, and not to whom
+            info!(task_id, "email sent");
             Delivery::Sent
         }
         SendOutcome::Refused { transient, message } => {
             let _ = store.email_release(task_id, owner).await;
-            warn!(task_id, transient, error = %message, "email not sent");
+            warn!(task_id, transient, error = %without_address(&message, mail.to), "email not sent");
             if transient && !final_attempt {
                 Delivery::RetryLater(message)
             } else {
@@ -358,8 +377,21 @@ pub async fn deliver<S: JobStore>(store: &S, cfg: &EmailConfig, task_id: &str, o
             }
         }
         SendOutcome::Ambiguous { message } => {
-            warn!(task_id, error = %message, "the email may or may not have been delivered; it will not be sent again");
+            warn!(task_id, error = %without_address(&message, mail.to), "the email may or may not have been delivered; it will not be sent again");
             Delivery::InDoubt
         }
+    }
+}
+
+#[cfg(test)]
+mod log_tests {
+    use super::without_address;
+
+    #[test]
+    fn a_server_answer_is_logged_without_the_address() {
+        assert_eq!(without_address("RCPT TO answered 550 <Some.One@Example.org> no such user", "Some.One@Example.org"), "RCPT TO answered 550 <<address>> no such user");
+        assert_eq!(without_address("550 <some.one@example.org> no such user", "Some.One@Example.org"), "550 <<address>> no such user");
+        assert_eq!(without_address("the server did not accept the message: 554 spam", "a@b.org"), "the server did not accept the message: 554 spam");
+        assert_eq!(without_address("550 x", ""), "550 x");
     }
 }

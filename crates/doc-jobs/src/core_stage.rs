@@ -164,7 +164,9 @@ pub fn run_core_with_readers(
     Ok(CoreResult { parts, findings, title1: parsed.title1, title2: parsed.title2, empty_verse_langs: parsed.empty_verse_langs, source_notes_shown: parsed.source_notes_shown })
 }
 
-/// Test hook, never set in production: make the core hang, crash or run slowly (`slow:SECONDS`) for the first N runs.
+/// Test hook (the Cargo feature `fault-injection`, which only the tests of doc-jobd turn on: a product binary does not have it): make the core hang, crash or run slowly
+/// (`slow:SECONDS`) for the first N runs.
+#[cfg(feature = "fault-injection")]
 fn fault_due() -> Option<String> {
     let fault = std::env::var("DOC_CORE_FAULT").ok().filter(|f| !f.is_empty())?;
     let times: u32 = std::env::var("DOC_CORE_FAULT_TIMES").ok().and_then(|t| t.parse().ok()).unwrap_or(u32::MAX);
@@ -182,6 +184,7 @@ fn fault_due() -> Option<String> {
 /// The child's entry point: `core-stage IN OUT`. Exit 0 with an `ok` answer or a typed failure in OUT; a
 /// crash or a kill leaves no OUT and the parent classifies it.
 pub fn child_main(input: &Path, output: &Path) -> i32 {
+    #[cfg(feature = "fault-injection")]
     if let Some(f) = fault_due() {
         match f.as_str() {
             "hang" => {

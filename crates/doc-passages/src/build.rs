@@ -193,12 +193,17 @@ fn candidate_numbers(ch: &ChapterVerses, lo: i128, hi: i128, bridges: bool) -> V
     set.into_iter().collect()
 }
 
+/// The most verse numbers the finding `verse_not_found` of one reference lists; the others are counted ("and N more").
+const MAX_LISTED_MISSING: usize = 100;
+
 struct Collector<'a> {
     book: Option<&'a BookVerses>,
     compat: &'a Compat,
     verses: Vec<PassageVerse>,
-    /// verse numbers asked for by number (not by a free label) that have no text, in order
+    /// verse numbers asked for by number (not by a free label) that have no text, in order (the first [`MAX_LISTED_MISSING`])
     missing: Vec<String>,
+    /// how many more there are than `missing` holds
+    missing_more: u64,
     hidden: Vec<(String, u32, u32)>,
     empty: Vec<String>,
     /// chapters the reference asks for that the book does not have, in order, once each
@@ -227,7 +232,17 @@ impl<'a> Collector<'a> {
                 }
             }
             Resolved::HiddenInBridge(a, b) => self.hidden.push((marker.to_string(), a, b)),
-            Resolved::Missing => self.missing.push(marker.to_string()),
+            Resolved::Missing => self.miss(marker.to_string()),
+        }
+    }
+
+    /// A verse asked for by number that the text does not have. The finding names the first [`MAX_LISTED_MISSING`] of them and counts the rest, so a request for a thousand verses of a
+    /// chapter that has thirty is one short message and not a list of a thousand.
+    fn miss(&mut self, label: String) {
+        if self.missing.len() < MAX_LISTED_MISSING {
+            self.missing.push(label);
+        } else {
+            self.missing_more += 1;
         }
     }
 
@@ -243,13 +258,14 @@ impl<'a> Collector<'a> {
         found
     }
 
-    /// `_verses_in_range`: every number of `lo..=hi` in the chapter.
+    /// `_verses_in_range`: every number of `lo..=hi` in the chapter. The numbers above [`doc_verse::MAX_VERSE_NUMBER`] are not looked up one by one (no chapter has a verse that
+    /// high: `Gen 1:1-4000000000` is a request for nothing past it): the verses the text labels with such a number are found as any other, and the others are counted as missing.
     fn range(&mut self, chapter: i64, lo: i128, hi: i128) {
         let Some(ch) = self.chapter(chapter) else {
             // no such chapter in the book: every number of the range is missing (listed only when the range is short)
             if hi >= lo && hi - lo < 200 {
                 for n in lo..=hi {
-                    self.missing.push(n.to_string());
+                    self.miss(n.to_string());
                 }
             }
             return;
@@ -259,17 +275,23 @@ impl<'a> Collector<'a> {
             let label = n.to_string();
             self.push(&label, resolve(ch, &label, self.compat));
         }
-        // a hidden member of a bridge (rule off) shows up in no candidate list: look the numbers up when the range is short
-        if hi >= lo && hi - lo < 5000 {
-            for n in lo..=hi {
+        // a hidden member of a bridge (rule off) shows up in no candidate list: look the numbers up (`found` is in order)
+        let max = i128::from(doc_verse::MAX_VERSE_NUMBER);
+        if hi >= lo {
+            for n in lo.max(0)..=hi.min(max) {
                 let Ok(n32) = u32::try_from(n) else { continue };
-                if !found.contains(&n32) {
+                if found.binary_search(&n32).is_err() {
                     let label = n32.to_string();
                     match resolve(ch, &label, self.compat) {
-                        Resolved::Missing => self.missing.push(label),
+                        Resolved::Missing => self.miss(label),
                         other => self.push(&label, other),
                     }
                 }
+            }
+            if hi > max {
+                let from = lo.max(max + 1);
+                let found_above = found.iter().filter(|n| i128::from(**n) >= from).count() as i128;
+                self.missing_more += u64::try_from(hi - from + 1 - found_above).unwrap_or(u64::MAX);
             }
         }
     }
@@ -285,7 +307,7 @@ impl<'a> Collector<'a> {
             } else {
                 match self.chapter(chapter) {
                     Some(ch) => self.push(part, resolve(ch, part, self.compat)),
-                    None => self.missing.push(part.to_string()),
+                    None => self.miss(part.to_string()),
                 }
             }
         }
@@ -295,7 +317,7 @@ impl<'a> Collector<'a> {
 
 /// `verse_text_html(bible_reference, usfm_book)`: the verses a reference covers, in order.
 fn verses_of<'a>(r: &BibleReference, book: Option<&'a BookVerses>, compat: &'a Compat, scheme: Option<doc_verse::SchemeId>) -> Result<Collector<'a>, PyError> {
-    let mut c = Collector { book, compat, verses: Vec::new(), missing: Vec::new(), hidden: Vec::new(), empty: Vec::new(), missing_chapters: Vec::new(), cur_chapter: 0, between: Vec::new() };
+    let mut c = Collector { book, compat, verses: Vec::new(), missing: Vec::new(), missing_more: 0, hidden: Vec::new(), empty: Vec::new(), missing_chapters: Vec::new(), cur_chapter: 0, between: Vec::new() };
     let end_verse = r.end_chapter_verse_ref.as_deref().filter(|v| !v.is_empty());
     match (r.end_chapter.filter(|e| *e > 0), end_verse) {
         (Some(end_chapter), Some(end_verse)) => {
@@ -315,7 +337,7 @@ fn verses_of<'a>(r: &BibleReference, book: Option<&'a BookVerses>, compat: &'a C
                 let label = n.to_string();
                 match c.chapter(i64::from(ch)) {
                     Some(chapter) => c.push(&label, resolve(chapter, &label, compat)),
-                    None => c.missing.push(label),
+                    None => c.miss(label),
                 }
             }
         }
@@ -391,8 +413,13 @@ pub fn get_passages(lang: &str, refs: &[BibleReferenceWithAvailability], input: 
                     let chapters = c.missing_chapters.iter().map(i64::to_string).collect::<Vec<_>>().join(", ");
                     findings.push(Finding::new("chapter_not_found", Severity::Warning, format!("chapter(s) {chapters} are not in {lang}'s text of {}; their verses are missing from the cell", reference.book_code)).for_reference(lang, &localized));
                 }
-                if book.is_some() && !c.missing.is_empty() {
-                    findings.push(Finding::new("verse_not_found", Severity::Warning, format!("verse(s) {} are not in {lang}'s text of {}", c.missing.join(", "), reference.book_code)).for_reference(lang, &localized));
+                if book.is_some() && (!c.missing.is_empty() || c.missing_more > 0) {
+                    let listed = match (c.missing.is_empty(), c.missing_more) {
+                        (_, 0) => c.missing.join(", "),
+                        (true, n) => format!("{n}"),
+                        (false, n) => format!("{} and {n} more", c.missing.join(", ")),
+                    };
+                    findings.push(Finding::new("verse_not_found", Severity::Warning, format!("verse(s) {listed} are not in {lang}'s text of {}", reference.book_code)).for_reference(lang, &localized));
                 }
                 if book.is_none() {
                     findings.push(Finding::new("book_not_available", Severity::Warning, format!("{lang} has no text for the book {}; the passage is empty", reference.book_code)).for_reference(lang, &localized));

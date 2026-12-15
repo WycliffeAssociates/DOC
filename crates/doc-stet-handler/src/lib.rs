@@ -407,7 +407,7 @@ impl<C: Catalog, A: Acquirer, S: JobStore> StetHandler<C, A, S> {
 
         progress(Progress::AssemblingContent).await;
         let input = BuildInput { lang0: &req.lang0_code, lang1: &req.lang1_code, lang0_type: &lang0_type, lang1_type: &lang1_type, dtos: &source.dtos, source_books: &source_books, target_books: &target_books };
-        let built = build_entries(&input, compat).map_err(|e| match e {
+        let built = doc_jobs::blocking::cpu(|| build_entries(&input, compat)).map_err(|e| match e {
             BuildError::NoUsfmResource { lang } => JobError::permanent("no_usfm_resource", format!("{lang} has no USFM resource type for these books; DOC fails this document with a KeyError")),
             BuildError::UnknownResourceType(t) => JobError::permanent("unknown_resource_type", t),
         })?;
@@ -418,7 +418,7 @@ impl<C: Catalog, A: Acquirer, S: JobStore> StetHandler<C, A, S> {
         let entries = built.entries.len();
         // the name a language with no verse text is called in the notice: the catalog's English name for its code
         let name_of = |code: &str| rows.iter().find(|r| r.language.ietf_code.eq_ignore_ascii_case(code)).map(|r| r.language.english_name.clone());
-        let mut job = build_job_named(&self.cfg.labeler, &req, built, &NowParts { year, month, day, hour, minute, second }, compat, &name_of).map_err(|e| JobError::permanent("invalid_request", e.to_string()))?;
+        let mut job = doc_jobs::blocking::cpu(|| build_job_named(&self.cfg.labeler, &req, built, &NowParts { year, month, day, hour, minute, second }, compat, &name_of)).map_err(|e| JobError::permanent("invalid_request", e.to_string()))?;
         // right to left: the catalog's direction of each language and the language of the document's own words (nothing is set, and nothing changes, for a document with none)
         // (the language API's direction and the reviewed override list: `doc_jobs::direction::content_direction`)
         let rtl_of = |code: &str| doc_jobs::direction::content_direction(code, doc_lookup::direction::api_direction(&rows, code)).is_rtl();
@@ -431,7 +431,7 @@ impl<C: Catalog, A: Acquirer, S: JobStore> StetHandler<C, A, S> {
         }
 
         progress(Progress::ConvertingToDocx).await;
-        let docx_bytes = docx::stet_docx(&job).map_err(|e| JobError::permanent("docx_render", e.to_string()))?;
+        let docx_bytes = doc_jobs::blocking::cpu(|| docx::stet_docx(&job)).map_err(|e| JobError::permanent("docx_render", e.to_string()))?;
         let job_bytes = serde_json::to_vec_pretty(&job).map_err(|e| JobError::permanent("job_serialize", e.to_string()))?;
         let findings_bytes = serde_json::to_vec_pretty(&findings).map_err(|e| JobError::permanent("job_serialize", e.to_string()))?;
         // the findings and the job first: the document's freshness is the cache's answer, so it is written last

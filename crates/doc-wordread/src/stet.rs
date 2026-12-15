@@ -142,7 +142,23 @@ struct Ctx<'a> {
     odd_breaks: usize,
 }
 
+/// The most columns one cell is read as spanning. A Word table has at most 63 columns, so a `gridSpan` above this is not a span a table can have (a hostile file can write four
+/// billion, and the cell's text would be repeated that many times): the cell is read as one column and a finding says so.
+pub const MAX_GRID_SPAN: usize = 64;
+/// The most rows a vertical merge is followed up through for the text of its cell. Rows continuing one merge are a few in a real table; a chain of hundreds is not followed to its top.
+pub const MAX_VMERGE_ROWS: usize = 256;
+
 fn tc_span(tc: Node<'_, '_>) -> usize {
+    let n = tc_span_written(tc);
+    if n > MAX_GRID_SPAN {
+        1
+    } else {
+        n
+    }
+}
+
+/// The `gridSpan` as the file writes it.
+fn tc_span_written(tc: Node<'_, '_>) -> usize {
     tc.children()
         .find(|n| is_w(*n, "tcPr"))
         .and_then(|pr| pr.children().find(|n| is_w(*n, "gridSpan")))
@@ -181,13 +197,17 @@ fn tc_at<'a>(tr: Node<'a, 'a>, offset: usize) -> Option<Node<'a, 'a>> {
 }
 
 /// The `w:tc` that holds a cell's content: a cell continuing a vertical merge is the one above it.
-fn content_tc<'a>(tc: Node<'a, 'a>, tr: Node<'a, 'a>, offset: usize) -> Option<Node<'a, 'a>> {
-    if !tc_vmerge_continue(tc) {
-        return Some(tc);
+fn content_tc<'a>(mut tc: Node<'a, 'a>, mut tr: Node<'a, 'a>, offset: usize) -> Option<Node<'a, 'a>> {
+    // a loop and not a recursion: a chain of a hundred thousand rows must not be a hundred thousand calls deep
+    for _ in 0..=MAX_VMERGE_ROWS {
+        if !tc_vmerge_continue(tc) {
+            return Some(tc);
+        }
+        let above = tr.prev_siblings().skip(1).find(|n| is_w(*n, "tr"))?;
+        tc = tc_at(above, offset)?;
+        tr = above;
     }
-    let above = tr.prev_siblings().skip(1).find(|n| is_w(*n, "tr"))?;
-    let tc_above = tc_at(above, offset)?;
-    content_tc(tc_above, above, offset)
+    None
 }
 
 /// `row.cells`: `(content tc)` per layout-grid cell.
@@ -196,7 +216,9 @@ fn row_cells<'a>(tr: Node<'a, 'a>, findings: &mut Vec<Finding>, location: &str) 
     let mut offset = grid_before(tr);
     for tc in tr.children().filter(|n| is_w(*n, "tc")) {
         let span = tc_span(tc);
-        if span > 1 || tc_vmerge_continue(tc) || tc.children().find(|n| is_w(*n, "tcPr")).is_some_and(|pr| pr.children().any(|n| is_w(n, "vMerge"))) {
+        if tc_span_written(tc) > MAX_GRID_SPAN {
+            findings.push(Finding::new("merged_cells", Severity::Warning, format!("a cell spans more than {MAX_GRID_SPAN} columns, which a table cannot have; it is read as one column"), Some(location.to_string())));
+        } else if span > 1 || tc_vmerge_continue(tc) || tc.children().find(|n| is_w(*n, "tcPr")).is_some_and(|pr| pr.children().any(|n| is_w(n, "vMerge"))) {
             findings.push(Finding::new("merged_cells", Severity::Warning, "a cell spans columns or rows; it is read the way python-docx reads it (the merged cell's text repeated at each grid position)", Some(location.to_string())));
         }
         match content_tc(tc, tr, offset) {
@@ -205,9 +227,9 @@ fn row_cells<'a>(tr: Node<'a, 'a>, findings: &mut Vec<Finding>, location: &str) 
                     out.push(content);
                 }
             }
-            None => findings.push(Finding::new("merged_cell_unresolved", Severity::Warning, "a cell continues a vertical merge that has no cell above it; it was left out", Some(location.to_string()))),
+            None => findings.push(Finding::new("merged_cell_unresolved", Severity::Warning, "a cell continues a vertical merge that has no cell above it (or one more than 256 rows high); it was left out", Some(location.to_string()))),
         }
-        offset += span;
+        offset = offset.saturating_add(span);
     }
     out
 }

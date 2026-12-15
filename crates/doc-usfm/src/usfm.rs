@@ -466,6 +466,7 @@ pub fn parse_book_with(source: &str, gaps: &Gaps) -> UsfmModel {
             starts_line(&name).then_some((t.start, name))
         })
         .collect();
+    debug_assert!(line_markers.windows(2).all(|w| w[0].0 <= w[1].0), "the tokens are in source order");
 
     for (ci, row) in table.chapters.iter().enumerate().skip(1) {
         let verses_here: Vec<_> = table.verses.iter().filter(|v| usize::from(v.chapter) == usize::from(row.number) && v.at >= row.start && v.at < row.end).collect();
@@ -477,11 +478,15 @@ pub fn parse_book_with(source: &str, gaps: &Gaps) -> UsfmModel {
             let (label_doc, rest) = split_designator(&label);
             let text_doc = if rest.is_empty() { text.clone() } else if text.is_empty() { rest.to_string() } else { format!("{rest} {text}") };
             // the pieces: cut at each line-starting marker inside the verse; the first piece takes the paragraph in force at the verse
-            let first_marker = line_markers.iter().rev().find(|(at, _)| *at < v.at).map(|(_, n)| n.clone()).unwrap_or_default();
+            // (`line_markers` is in source order, so the markers around a verse are found by bisection: a scan of all of them for each verse is as long as the verses times the markers)
+            let before = line_markers.partition_point(|(at, _)| *at < v.at);
+            let first_marker = before.checked_sub(1).map(|k| line_markers[k].1.clone()).unwrap_or_default();
             let mut segments: Vec<Segment> = Vec::new();
             let mut from = v.at;
             let mut marker = first_marker;
-            let inside: Vec<&(u32, String)> = line_markers.iter().filter(|(at, _)| *at > v.at && *at < end).collect();
+            let inside_from = line_markers.partition_point(|(at, _)| *at <= v.at);
+            let inside_to = line_markers.partition_point(|(at, _)| *at < end).max(inside_from);
+            let inside = &line_markers[inside_from..inside_to];
             for (at, name) in inside.iter().map(|m| (m.0, m.1.as_str())).chain(std::iter::once((end, ""))) {
                 let piece = slice(from, at);
                 if !piece.is_empty() {

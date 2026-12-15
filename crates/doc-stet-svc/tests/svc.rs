@@ -264,3 +264,17 @@ async fn the_findings_of_a_document_are_summarised_per_code_and_language_and_a_m
     std::fs::write(s._dir.path().join("broken.findings.json"), b"<html>").unwrap();
     assert_eq!(get(&s, "/stet/findings/broken", false).await.status(), 404);
 }
+
+#[tokio::test]
+async fn the_in_flight_key_of_a_mailed_job_has_a_hash_of_the_address_and_not_the_address() {
+    let s = serve().await;
+    assert_eq!(post(&s, &request(json!("Some.One@Example.org"))).await.status(), 200);
+    let keys = s.store.inflight_keys();
+    assert_eq!(keys.len(), 1, "{keys:?}");
+    for k in &keys {
+        assert!(!k.contains('@') && !k.to_lowercase().contains("example") && !k.to_lowercase().contains("some.one"), "the address is in the key: {k}");
+    }
+    // the same address in flight is still the one job, as before
+    let again = post(&s, &request(json!("Some.One@Example.org"))).await;
+    assert_eq!(again.headers().get("x-doc-coalesced").map(|v| v.to_str().unwrap()), Some("true"));
+}

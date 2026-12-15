@@ -370,10 +370,10 @@ impl<C: Catalog, A: Acquirer, S: JobStore> PassagesHandler<C, A, S> {
         let empty = Language { usfm_type: String::new(), books: Vec::new(), scheme: None };
         let l0 = loaded.get(&req.lang0_code).unwrap_or(&empty);
         let l1 = lang1_code.as_ref().and_then(|c| loaded.get(c)).unwrap_or(&empty);
-        let built = build(&req, &LangInput { usfm_type: &l0.usfm_type, books: &l0.books, scheme: l0.scheme }, &LangInput { usfm_type: &l1.usfm_type, books: &l1.books, scheme: l1.scheme }, compat).map_err(|e| JobError::permanent("invalid_request", format!("{e:?}")))?;
+        let built = doc_jobs::blocking::cpu(|| build(&req, &LangInput { usfm_type: &l0.usfm_type, books: &l0.books, scheme: l0.scheme }, &LangInput { usfm_type: &l1.usfm_type, books: &l1.books, scheme: l1.scheme }, compat)).map_err(|e| JobError::permanent("invalid_request", format!("{e:?}")))?;
         findings.extend(built.findings.iter().map(finding_json));
         let (year, month, day, hour, minute, second) = self.cfg.clock.parts();
-        let mut job = build_job_with(&self.cfg.labeler, &req, &built, &NowParts { year, month, day, hour, minute, second }, compat);
+        let mut job = doc_jobs::blocking::cpu(|| build_job_with(&self.cfg.labeler, &req, &built, &NowParts { year, month, day, hour, minute, second }, compat));
         // right to left: the catalog's direction of each language and the language of the first set's words (nothing is set, and nothing changes, for a document with none)
         // (the language API's direction and the reviewed override list: `doc_jobs::direction::content_direction`)
         let rtl_of = |code: &str| doc_jobs::direction::content_direction(code, doc_lookup::direction::api_direction(&rows, code)).is_rtl();
@@ -395,7 +395,7 @@ impl<C: Catalog, A: Acquirer, S: JobStore> PassagesHandler<C, A, S> {
         }
 
         progress(Progress::ConvertingToDocx).await;
-        let docx_bytes = docx::passages_docx(&job).map_err(|e| JobError::permanent("docx_render", e.to_string()))?;
+        let docx_bytes = doc_jobs::blocking::cpu(|| docx::passages_docx(&job)).map_err(|e| JobError::permanent("docx_render", e.to_string()))?;
         let job_bytes = serde_json::to_vec_pretty(&job).map_err(|e| JobError::permanent("job_serialize", e.to_string()))?;
         let findings_bytes = serde_json::to_vec_pretty(&findings).map_err(|e| JobError::permanent("job_serialize", e.to_string()))?;
         let warnings = built.findings.iter().filter(|f| f.severity == Severity::Warning).count();

@@ -11,11 +11,15 @@ workspace = true
 [features]
 # TEST AND CI ONLY (see doc-contract): compiles the Python-parity (`as_built`) code of this crate and of the crates it forwards to. No product build enables it.
 python-parity = ["doc-contract/python-parity", "doc-lookup/python-parity", "doc-ports/python-parity", "doc-app/python-parity"]
+# TEST AND CI ONLY: compiles the fault-injection hooks (`DOC_FAULT_POINT`, `DOC_CORE_FAULT*`: the process aborts, hangs or slows when an environment variable says so) that the
+# fault tests of doc-jobd use. No product build enables it (only doc-jobd's dev-dependency does, and `tests/no_fault_injection.rs` guards that): in a product binary the variables do nothing.
+fault-injection = []
 [dependencies]
 doc-l10n.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
+sha2.workspace = true
 tokio = { workspace = true, features = ["rt-multi-thread", "macros", "process", "time", "sync", "signal", "fs", "io-util", "net"] }
 tracing.workspace = true
 futures.workspace = true

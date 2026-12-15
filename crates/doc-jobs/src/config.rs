@@ -242,7 +242,11 @@ impl JobdConfig {
         let mut core = CoreConfig::production();
         core.mode = core_mode;
         core.deadline = e.ms("DOC_JOBD_CORE_DEADLINE_MS", core.deadline, 100, 86_400_000);
-        core.env = vars.iter().filter(|(k, _)| k.starts_with("DOC_CORE_FAULT")).map(|(k, v)| (k.clone(), v.clone())).collect();
+        // the fault hooks of the tests (a product binary has none, and the variables do nothing there)
+        #[cfg(feature = "fault-injection")]
+        {
+            core.env = vars.iter().filter(|(k, _)| k.starts_with("DOC_CORE_FAULT")).map(|(k, v)| (k.clone(), v.clone())).collect();
+        }
         let templates = Templates::new(PathBuf::from(e.get("DOC_TEMPLATES_DIR").map(str::to_string).unwrap_or_else(|| here.join("../../data/templates/html").display().to_string())));
         if role.runs_worker() {
             if let Err(m) = templates.check() {

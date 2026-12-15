@@ -43,12 +43,16 @@ pub fn last_verse(book: &str, chapter: u32, compat: &Compat, scheme: Option<Sche
     scheme.last_verse(book, chapter).ok_or_else(|| RangeError::UnknownChapter { book: book.to_string(), chapter })
 }
 
+/// The largest verse number a reference is looked up with. No chapter of the Bible has more than 176 verses (Psalm 119), so a number above this one names no verse that can exist; a
+/// reference that names one (`Gen 1:1-2:4000000000`) is read up to this number, and the numbers past it are not made into keys (they would be a list of billions).
+pub const MAX_VERSE_NUMBER: u32 = 1_000;
+
 /// The `(chapter, verse)` keys a cross-chapter reference covers, in order. As built: the start chapter from `start_verse` to its
 /// last verse (English count), then the end chapter from verse 1 to `end_verse`; a chapter between the two is skipped (P5).
 /// With `middle_chapters` the chapters between are covered whole. The last verse of a chapter is [`last_verse`]'s, from the Bible's numbering `scheme`.
 pub fn cross_chapter_keys(book: &str, start_chapter: u32, start_verse: &str, end_chapter: u32, end_verse: &str, compat: &Compat, scheme: Option<SchemeId>) -> Result<Vec<(u32, u32)>, RangeError> {
     let lo: u32 = start_verse.trim().parse().map_err(|_| RangeError::NotANumber(start_verse.to_string()))?;
-    let hi: u32 = end_verse.trim().parse().map_err(|_| RangeError::NotANumber(end_verse.to_string()))?;
+    let hi: u32 = end_verse.trim().parse::<u32>().map_err(|_| RangeError::NotANumber(end_verse.to_string()))?.min(MAX_VERSE_NUMBER);
     let last_of_start = u32::from(last_verse(book, start_chapter, compat, scheme)?);
     let mut out: Vec<(u32, u32)> = (lo..=last_of_start).map(|v| (start_chapter, v)).collect();
     if compat.middle_chapters {
@@ -86,6 +90,21 @@ pub fn parse_ref_list(spec: &str) -> Result<Vec<RefPart>, RangeError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_end_verse_of_billions_is_read_up_to_the_largest_verse_number() {
+        let c = Compat::fixed();
+        let keys = cross_chapter_keys("gen", 1, "30", 2, "4000000000", &c, scheme("eng")).unwrap();
+        // verses 30 and 31 of chapter 1, then 1..=MAX_VERSE_NUMBER of chapter 2: a list of a thousand, not of four billion
+        assert_eq!(keys.len(), 2 + MAX_VERSE_NUMBER as usize);
+        assert_eq!(keys.last(), Some(&(2, MAX_VERSE_NUMBER)));
+        // an ordinary end verse (and a chapter that has verses beyond it) is not touched
+        assert_eq!(cross_chapter_keys("gen", 1, "30", 2, "3", &c, scheme("eng")).unwrap(), vec![(1, 30), (1, 31), (2, 1), (2, 2), (2, 3)]);
+        // Psalm 119 is the longest chapter: all of its verses are far under the limit
+        let psalm = cross_chapter_keys("psa", 118, "29", 119, "176", &c, scheme("eng")).unwrap();
+        assert_eq!(psalm.last(), Some(&(119, 176)));
+        assert!(176 < MAX_VERSE_NUMBER);
+    }
 
     fn scheme(name: &str) -> Option<SchemeId> {
         SchemeId::parse(name)

@@ -63,6 +63,10 @@ impl MemStore {
         self.kinds = Some(kinds.to_vec());
         self
     }
+    /// The dedup keys of the jobs in flight (what the Redis store makes the names of its `inflight` keys): for the tests that check what a key holds.
+    pub fn inflight_keys(&self) -> Vec<String> {
+        self.with(|s| s.inflight.keys().cloned().collect()).unwrap_or_default()
+    }
     fn with<T>(&self, f: impl FnOnce(&mut State) -> T) -> Result<T, StoreError> {
         let mut g = self.state.lock().map_err(|e| StoreError::Unavailable(format!("poisoned: {e}")))?;
         Ok(f(&mut g))

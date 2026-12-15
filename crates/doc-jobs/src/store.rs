@@ -17,6 +17,20 @@ pub enum StoreError {
     Unavailable(String),
 }
 
+/// The dedup key of a document job that is mailed: `KIND:KEY:` and a hash of the address (a different address is a different job). The key becomes a Redis key name, which `KEYS`,
+/// the monitoring tools and the AOF file show in the clear: the address itself is not in it, only 16 hex digits of its SHA-256 (the address is personal data). No address: `KIND:KEY:`.
+pub fn mailed_dedup_key(kind: &str, key: &str, email: Option<&str>) -> String {
+    use sha2::{Digest, Sha256};
+    match email.filter(|e| !e.is_empty()) {
+        Some(address) => {
+            let digest = Sha256::digest(address.as_bytes());
+            let hex: String = digest.iter().take(8).map(|b| format!("{b:02x}")).collect();
+            format!("{kind}:{key}:{hex}")
+        }
+        None => format!("{kind}:{key}:"),
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct NewJob {
     pub task_id: String,
@@ -114,4 +128,33 @@ pub trait JobStore: Send + Sync + 'static {
     fn reap_stalled(&self, worker: &str, min_idle: Duration, max: usize) -> impl Future<Output = Result<u32, StoreError>> + Send;
     fn status(&self, task_id: &str) -> impl Future<Output = Result<Option<JobView>, StoreError>> + Send;
     fn health(&self) -> impl Future<Output = Result<QueueHealth, StoreError>> + Send;
+}
+
+#[cfg(test)]
+mod dedup_tests {
+    use super::*;
+
+    #[test]
+    fn the_key_has_a_hash_of_the_address_and_not_the_address() {
+        let k = mailed_dedup_key("passages.docx", "abc123", Some("Someone.Name@Example.org"));
+        assert!(k.starts_with("passages.docx:abc123:"), "{k}");
+        assert!(!k.contains('@') && !k.to_lowercase().contains("example") && !k.to_lowercase().contains("someone"), "{k}");
+        assert_eq!(k.len(), "passages.docx:abc123:".len() + 16, "{k}");
+        assert!(k.rsplit(':').next().unwrap().chars().all(|c| c.is_ascii_hexdigit()));
+    }
+
+    #[test]
+    fn the_same_address_is_the_same_key_and_another_address_is_another() {
+        let a = mailed_dedup_key("stet.docx", "k", Some("a@example.org"));
+        assert_eq!(a, mailed_dedup_key("stet.docx", "k", Some("a@example.org")));
+        assert_ne!(a, mailed_dedup_key("stet.docx", "k", Some("b@example.org")));
+        assert_ne!(a, mailed_dedup_key("stet.docx", "k", None));
+        assert_ne!(a, mailed_dedup_key("stet.docx", "k2", Some("a@example.org")));
+    }
+
+    #[test]
+    fn no_address_is_the_key_it_was() {
+        assert_eq!(mailed_dedup_key("stet.docx", "k", None), "stet.docx:k:");
+        assert_eq!(mailed_dedup_key("stet.docx", "k", Some("")), "stet.docx:k:");
+    }
 }

@@ -238,7 +238,7 @@ async fn documents_docx<C: Catalog, A: Acquirer, S: JobStore>(State(svc): State<
         return detail(StatusCode::SERVICE_UNAVAILABLE, "The server is short of disk space for new documents; please try again shortly.", "disk_space_low", true);
     }
     // Two requests for the same document coalesce while one is running; a different address is a different job (each person asked to be mailed).
-    let dedup_key = format!("{KIND_STET}:{key}:{}", validated.email.as_deref().unwrap_or(""));
+    let dedup_key = doc_jobs::store::mailed_dedup_key(KIND_STET, &key, validated.email.as_deref());
     let job = NewJob { task_id: new_task_id(), dedup_key, kind: KIND_STET.to_string(), payload: payload.to_string(), request_id: rid.0.clone() };
     match svc.store.enqueue(job, svc.cfg.in_flight_ttl).await {
         Ok(e) => {

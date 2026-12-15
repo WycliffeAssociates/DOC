@@ -119,7 +119,7 @@ fn member(piece: &str) -> Option<(u16, u16, Option<char>)> {
     match (letters.next(), letters.next()) {
         (Some(c), None) if c.is_ascii_lowercase() => Some((first, first, Some(c))),
         (Some('-' | '\u{2013}'), _) => {
-            let tail = rest.get(1..)?;
+            let tail = rest.strip_prefix(['-', '\u{2013}'])?;
             let n2 = digits(tail);
             let last: u16 = tail.get(..n2)?.parse().ok()?;
             let after = tail.get(n2..)?;
@@ -225,6 +225,15 @@ mod tests {
         assert_eq!(members_of("14Ɖeka", 14, 14), vec![(14, 14, None)]);
         assert_eq!(members_of("7The", 7, 7), vec![(7, 7, None)]);
         assert_eq!(members_of("", 0, 0), vec![(0, 0, None)]);
+    }
+
+    #[test]
+    fn an_en_dash_bridge_is_a_range_like_a_hyphen() {
+        assert_eq!(members_of("3\u{2013}4", 3, 4), vec![(3, 4, None)]);
+        // the hull of 1..4 would say verse 2 is there; the members say it is not
+        assert_eq!(members_of("1,3\u{2013}4", 1, 4), vec![(1, 1, None), (3, 4, None)]);
+        assert_eq!(members_of("1,3-4", 1, 4), members_of("1,3\u{2013}4", 1, 4));
+        assert_eq!(members_of("3\u{2013}4b", 3, 4), vec![(3, 4, None)]);
     }
 
     #[test]

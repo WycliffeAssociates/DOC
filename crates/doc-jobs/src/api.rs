@@ -100,6 +100,16 @@ fn detail(status: StatusCode, msg: &str, code: &str, retryable: bool) -> Respons
     r
 }
 
+/// What identical requests share while one runs. The document key leaves out what only decides delivery, and a request
+/// that asks for more than the running one, or for another address, must not be answered with the running job's id: the
+/// address would never receive the document and a PDF would never be made. An HTML request adds whether it asks for a PDF;
+/// the document route builds no PDF, so the flag is not part of its key. The address is part of both (as in the
+/// Passages and STET routes: a different address is a different job).
+fn dedup_key(kind: &str, key: &str, generate_pdf: bool, email: Option<&str>) -> String {
+    let pdf = if kind == KIND_HTML && generate_pdf { ":pdf" } else { "" };
+    format!("{kind}:{key}{pdf}:{}", email.unwrap_or(""))
+}
+
 async fn submit<S: JobStore>(api: Arc<JobsApi<S>>, rid: String, body: Bytes, kind: &'static str) -> Response {
     let raw: Value = match serde_json::from_slice(&body) {
         Ok(v) => v,
@@ -125,7 +135,7 @@ async fn submit<S: JobStore>(api: Arc<JobsApi<S>>, rid: String, body: Bytes, kin
         warn!(request_id = %rid, free_mb = free.unwrap_or(0) / 1_048_576, "refusing a request: the output filesystem is nearly full");
         return detail(StatusCode::SERVICE_UNAVAILABLE, "The server is short of disk space for new documents; please try again shortly.", "disk_space_low", true);
     }
-    let job = NewJob { task_id: new_task_id(), dedup_key: format!("{kind}:{}", prepared.key), kind: kind.to_string(), payload: raw.to_string(), request_id: rid.clone() };
+    let job = NewJob { task_id: new_task_id(), dedup_key: dedup_key(kind, &prepared.key, prepared.valid.generate_pdf, prepared.valid.email_address.as_deref()), kind: kind.to_string(), payload: raw.to_string(), request_id: rid.clone() };
     match api.store.enqueue(job, api.in_flight_ttl).await {
         Ok(e) => {
             info!(request_id = %rid, task_id = %e.task_id, key = %prepared.key, kind, coalesced = e.coalesced, "document request accepted");
@@ -231,4 +241,24 @@ pub fn routes<S: JobStore>(api: Arc<JobsApi<S>>) -> Router {
 /// Only the operational routes (a worker-only process serves these on `DOC_JOBD_OPS_ADDR`).
 pub fn ops_routes<S: JobStore>(api: Arc<JobsApi<S>>) -> Router {
     Router::new().route("/health/status", get(get_health::<S>)).route("/metrics", get(get_metrics::<S>)).with_state(api)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_second_address_is_not_coalesced_onto_the_first() {
+        assert_ne!(dedup_key(KIND_DOCX, "k", false, Some("a@x.org")), dedup_key(KIND_DOCX, "k", false, Some("b@x.org")));
+        assert_ne!(dedup_key(KIND_DOCX, "k", false, Some("a@x.org")), dedup_key(KIND_DOCX, "k", false, None));
+        assert_eq!(dedup_key(KIND_DOCX, "k", false, Some("a@x.org")), dedup_key(KIND_DOCX, "k", false, Some("a@x.org")));
+        assert_ne!(dedup_key(KIND_HTML, "k", false, Some("a@x.org")), dedup_key(KIND_HTML, "k", false, Some("b@x.org")));
+    }
+
+    #[test]
+    fn a_pdf_request_is_not_coalesced_onto_a_job_that_makes_none() {
+        assert_ne!(dedup_key(KIND_HTML, "k", true, None), dedup_key(KIND_HTML, "k", false, None));
+        assert_eq!(dedup_key(KIND_DOCX, "k", true, None), dedup_key(KIND_DOCX, "k", false, None), "the docx route makes no PDF");
+        assert_ne!(dedup_key(KIND_DOCX, "k", false, None), dedup_key(KIND_HTML, "k", false, None));
+    }
 }

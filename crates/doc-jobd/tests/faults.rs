@@ -123,6 +123,31 @@ async fn identical_requests_in_flight_coalesce_to_one_job_and_one_output() {
     println!("coalesced: ids=1 marked={coalesced}; second submission hist={:?}", rig.hist(&id2).await);
 }
 
+/// A second requester's address is a different job (the Passages and STET routes already say so): the second person is mailed the document too, so the job
+/// of the second address is not the job of the first. The same address, asked twice, is still one job.
+#[tokio::test(flavor = "multi_thread")]
+async fn requests_for_one_document_with_different_addresses_are_not_coalesced() {
+    let rig = Rig::new("coalesce-mail").await;
+    let d = rig.daemon("d", &[("DOC_CORE_FAULT", "slow:1.5"), ("DOC_CORE_FAULT_TIMES", "1"), ("DOC_CORE_FAULT_STATE", &rig.dir.path().join("fs").display().to_string())]).await;
+    let base = d.base();
+    let first = jude_request(json!({"email_address": "first@example.org"}));
+    let second = jude_request(json!({"email_address": "second@example.org"}));
+    let (c1, b1, h1) = post_docx(&rig.c, &base, &first).await;
+    let (c2, b2, h2) = post_docx(&rig.c, &base, &second).await;
+    let (c3, b3, h3) = post_docx(&rig.c, &base, &first).await;
+    assert_eq!((c1, c2, c3), (200, 200, 200));
+    let (id1, id2, id3) = (b1["task_id"].as_str().unwrap().to_string(), b2["task_id"].as_str().unwrap().to_string(), b3["task_id"].as_str().unwrap().to_string());
+    assert!(!h1.contains_key("x-doc-coalesced"));
+    assert_ne!(id1, id2, "another address is another job: its document is mailed to it");
+    assert!(!h2.contains_key("x-doc-coalesced"), "and it is not marked coalesced");
+    assert_eq!(id1, id3, "the same address asked twice while the job runs is one job");
+    assert!(h3.contains_key("x-doc-coalesced"));
+    for id in [&id1, &id2] {
+        let (_, last) = watch(&rig.c, &d.base(), id, Duration::from_secs(60)).await;
+        assert_eq!(last["state"], "SUCCESS");
+    }
+}
+
 // ----------------------------------------------------------------------------- errors: transient and permanent
 
 #[tokio::test(flavor = "multi_thread")]

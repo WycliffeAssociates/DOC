@@ -43,15 +43,16 @@ export async function getTargetLanguages(url: string) {
 }
 
 /** GET /stet/task_status/{task_id} */
-export function getTaskStatus(apiRootUrl: string, taskId: string) {
-  return send<TaskStatusBody>(`${apiRootUrl}/stet/task_status/${taskId}`, { method: 'GET' })
+export function getTaskStatus(apiRootUrl: string, taskId: string, signal?: AbortSignal) {
+  return send<TaskStatusBody>(`${apiRootUrl}/stet/task_status/${taskId}`, { method: 'GET', signal })
 }
 
 /** POST /stet/documents_docx */
-export function postDocumentRequest(apiRootUrl: string, body: StetDocumentRequestBody) {
+export function postDocumentRequest(apiRootUrl: string, body: StetDocumentRequestBody, signal?: AbortSignal) {
   return send<{ task_id: string; detail?: string }>(`${apiRootUrl}/stet/documents_docx`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body)
+    body: JSON.stringify(body),
+    signal
   })
 }

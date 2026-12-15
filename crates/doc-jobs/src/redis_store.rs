@@ -539,7 +539,11 @@ impl JobStore for RedisStore {
             let len: u64 = redis::cmd("XLEN").arg(&stream).query_async(&mut c).await.map_err(unavailable)?;
             let pending: (u64, Option<String>, Option<String>, Option<Vec<(String, String)>>) =
                 redis::cmd("XPENDING").arg(&stream).arg(GROUP).query_async(&mut c).await.map_err(unavailable)?;
-            let oldest: Vec<(String, Vec<String>)> = redis::cmd("XRANGE").arg(&stream).arg("-").arg("+").arg("COUNT").arg(1).query_async(&mut c).await.map_err(unavailable)?;
+            // the oldest WAITING entry: the first one after the group's last-delivered id (the entries before it were handed to a worker; they stay in the
+            // stream until the job ends, so the first entry of the stream is usually a running job, not a waiting one)
+            let groups: redis::streams::StreamInfoGroupsReply = redis::cmd("XINFO").arg("GROUPS").arg(&stream).query_async(&mut c).await.map_err(unavailable)?;
+            let from = groups.groups.iter().find(|g| g.name == GROUP).map_or_else(|| "-".to_string(), |g| format!("({}", g.last_delivered_id));
+            let oldest: Vec<(String, Vec<String>)> = redis::cmd("XRANGE").arg(&stream).arg(from).arg("+").arg("COUNT").arg(1).query_async(&mut c).await.map_err(unavailable)?;
             queued += len.saturating_sub(pending.0);
             running += pending.0;
             let age = oldest.first().and_then(|(id, _)| id.split('-').next().and_then(|m| m.parse::<u64>().ok())).map_or(0, |t| now_ms.saturating_sub(t));

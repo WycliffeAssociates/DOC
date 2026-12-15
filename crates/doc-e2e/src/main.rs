@@ -25,7 +25,7 @@ const USAGE: &str = "doc-e2e: the native end-to-end suite (HTTP only; it needs a
   doc-e2e run --catalogue F [--api URL] [--files URL] [--concurrency N] [--junit F] [--markdown F] [-k TEXT]
   doc-e2e all66 [--api URL] [--files URL] [--langs ceb,en] [--docx] [--timeout SECONDS]
 defaults: --api http://localhost:5005  --files http://localhost:8089  --concurrency 16  --timeout 1500 (seconds)  --poll-ms 250
--k keeps the catalogue entries whose id contains TEXT (one test: -k <its id>). Exit status 1 when a test fails.";
+-k keeps the catalogue entries whose id contains TEXT (one test: -k <its id>). Exit status 1 when a test fails, 2 when no test was selected or every one was skipped.";
 
 async fn real_main() -> Result<i32, String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -57,8 +57,7 @@ async fn real_main() -> Result<i32, String> {
                 std::fs::write(path, &md).map_err(|e| format!("{path}: {e}"))?;
             }
             println!("{md}");
-            let (_, failed, _) = report::counts(&results);
-            Ok(i32::from(failed > 0))
+            report::exit_code(&results)
         }
         "all66" => {
             let langs: Vec<String> = get("--langs", "ceb,en").split(',').map(str::to_string).collect();

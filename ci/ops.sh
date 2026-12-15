@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Operations scenarios against the running compose stack (run in the directory of docker-compose.yml, after the stack is healthy):
-#   OUT=ci-out SOAK_MINUTES=8 bash ci/ops.sh [scenario ...]        scenarios: limits apps appkill drain kill engine valkey api burst rollback soak   (default: all, in that order)
+#   OUT=ci-out SOAK_MINUTES=8 bash ci/ops.sh [scenario ...]        scenarios: limits apps appkill drain kill engine valkey api recreate burst rollback soak   (default: all, in that order)
 # One line per check: PASS/FAIL name seconds detail. Exit 1 if any FAIL. Evidence (logs, JSON) goes to $OUT/ops-*.
 # The scenarios are the P6 fault tests carried over to containers: SIGTERM drain, SIGKILL mid-job (docker kill and a crash inside the container), Valkey restart, API crash, burst, soak, rollback.
 set -uo pipefail
@@ -30,7 +30,7 @@ wait_api() { # until the API answers through the gateway (a recreated container 
   for _ in $(seq 1 45); do curl -fsS --max-time 3 "$API/health/status" >/dev/null 2>&1 && return 0; sleep 2; done
   return 1
 }
-restart_gateway() { # the gateway resolves the API's address once, when it starts: after the API container is recreated, restart it and wait until the API answers through it
+restart_gateway() { # kept after the rollback's recreate although the gateway no longer needs it (scenario `recreate` proves that): restart it and wait until the API answers through it
   docker compose restart gateway >/dev/null 2>&1; wait_running gateway 60
   wait_api || bad gateway-after-api-recreate 0 "the API does not answer through the gateway after the gateway was restarted"
 }
@@ -62,7 +62,7 @@ until_app() { # task id, stet|passages, timeout: wait until the app job has left
   done
   echo "(not seen working)"; return 1
 }
-ALL=(limits apps appkill drain kill engine valkey api burst rollback soak)
+ALL=(limits apps appkill drain kill engine valkey api recreate burst rollback soak)
 LIST=("$@"); [ "${#LIST[@]}" -eq 0 ] && LIST=("${ALL[@]}")
 want() { for w in "${LIST[@]}"; do [ "$w" = "$1" ] && return 0; done; return 1; }
 
@@ -219,6 +219,30 @@ if want api; then
   s0=$(now); docker compose stop -t 30 api >/dev/null 2>&1; stop_s=$(( $(now) - s0 )); code=$(docker inspect -f '{{.State.ExitCode}}' "$(cid api)" 2>/dev/null)
   docker compose start api >/dev/null 2>&1; wait_running api 120
   if [ "$ok" = yes ] && [ "$ns" = SUCCESS ] && [ "$code" = 0 ]; then pass api-crash-and-sigterm "$(( $(now) - t ))" "the policy restarted the crashed API (healthy after ${r_s}s); new job $ns; SIGTERM exit $code in ${stop_s}s"; else bad api-crash-and-sigterm "$(( $(now) - t ))" "restarted=$ok new=$ns sigterm_exit=$code"; fi
+fi
+
+# ---------------------------------------------------------------------------------------------------------------------------------------------
+# The gateway resolves the API's address when a request comes (resolver, short validity), not once at start: after the API container is recreated with another address the API answers
+# through the SAME gateway process, no restart. A stopped API's address is taken by a throw-away container first, so the recreated API cannot get it back.
+if want recreate; then
+  t=$(now)
+  gw_before=$(docker inspect -f '{{.State.StartedAt}} {{.RestartCount}}' "$(cid gateway)")
+  net=$(docker inspect -f '{{range $k,$v := .NetworkSettings.Networks}}{{$k}}{{end}}' "$(cid api)")
+  ip_of() { docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$(cid api)"; }
+  ip0=$(ip_of); ip1="$ip0"; tries=0
+  while [ "$ip1" = "$ip0" ] && [ "$tries" -lt 3 ]; do
+    tries=$(( tries + 1 ))
+    docker compose stop -t 30 api >/dev/null 2>&1
+    docker run -d --rm --name "doc-ops-filler-$tries" --network "$net" alpine sleep 600 >/dev/null 2>&1
+    DOC_RS_TAG="${DOC_RS_TAG:-local}" docker compose up -d --no-build --force-recreate --no-deps api >/dev/null 2>&1
+    wait_running api 120
+    ip1=$(ip_of)
+  done
+  wait_api; code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "$API/health/status")
+  new=$(lg submit doc 18) && ns=$(lg wait "$new" 120 | python3 -c 'import sys,json; print(json.load(sys.stdin)["state"])' 2>/dev/null)
+  gw_after=$(docker inspect -f '{{.State.StartedAt}} {{.RestartCount}}' "$(cid gateway)")
+  for i in $(seq 1 3); do docker rm -f "doc-ops-filler-$i" >/dev/null 2>&1; done
+  if [ "$ip1" != "$ip0" ] && [ "$gw_before" = "$gw_after" ] && [ "$code" = 200 ] && [ "$ns" = SUCCESS ]; then pass api-recreate-same-gateway "$(( $(now) - t ))" "the API moved from $ip0 to $ip1; the gateway was not restarted and answers ($code); new document $ns"; else bad api-recreate-same-gateway "$(( $(now) - t ))" "address $ip0 -> $ip1 (tries $tries), gateway $gw_before -> $gw_after, health=$code, new document=$ns"; fi
 fi
 
 # ---------------------------------------------------------------------------------------------------------------------------------------------

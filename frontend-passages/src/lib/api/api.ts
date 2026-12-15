@@ -43,15 +43,16 @@ export function getStetVerseList(apiRootUrl: string, langCode: string) {
 }
 
 /** GET /passages/task_status/{task_id} */
-export function getTaskStatus(apiRootUrl: string, taskId: string) {
-  return send<Schemas['TaskStatusBody']>(`${apiRootUrl}/passages/task_status/${taskId}`, { method: 'GET' })
+export function getTaskStatus(apiRootUrl: string, taskId: string, signal?: AbortSignal) {
+  return send<Schemas['TaskStatusBody']>(`${apiRootUrl}/passages/task_status/${taskId}`, { method: 'GET', signal })
 }
 
 /** POST /passages/document_docx (the body is the snake_case request of the contract) */
-export function postDocumentRequest(apiRootUrl: string, body: PassagesDocumentRequestBody) {
+export function postDocumentRequest(apiRootUrl: string, body: PassagesDocumentRequestBody, signal?: AbortSignal) {
   return send<Schemas['TaskCreated'] & { detail?: string }>(`${apiRootUrl}/passages/document_docx`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body)
+    body: JSON.stringify(body),
+    signal
   })
 }

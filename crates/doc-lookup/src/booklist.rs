@@ -50,13 +50,14 @@ pub fn is_usfm_type(resource_type: &str) -> bool {
     USFM_RESOURCE_TYPES.contains(&resource_type)
 }
 
-/// `find_usfm_files`: `.usfm`, else `.txt`, else `.txt` one level down; `title.txt` excluded.
+/// `find_usfm_files`: `.usfm`, else `.txt`, else `.txt` one level down; `title.txt` excluded. The directory is followed by a
+/// separator: DOC's pattern has none (`sw_ulb**/*.usfm`), so the files of a sibling repository (`sw_ulb2`) were read as this one's.
 pub fn find_usfm_files(ws: &Workspace, dir: &str) -> Vec<String> {
-    let mut files = ws.glob(&format!("{dir}**/*.usfm"));
+    let mut files = ws.glob(&format!("{dir}/*.usfm"));
     if files.is_empty() {
-        files = ws.glob(&format!("{dir}**/*.txt"));
+        files = ws.glob(&format!("{dir}/*.txt"));
         if files.is_empty() {
-            files = ws.glob(&format!("{dir}**/**/*.txt"));
+            files = ws.glob(&format!("{dir}/*/*.txt"));
         }
     }
     files.retain(|f| !f.ends_with("title.txt"));
@@ -584,6 +585,22 @@ mod tests {
         fn writer_title_lines(&self, text: &str) -> Option<Vec<String>> {
             Some(doc_kitchen::writer_title_lines(text))
         }
+    }
+
+    #[test]
+    fn a_repository_does_not_read_the_files_of_a_sibling_whose_name_starts_with_its_own() {
+        let a: Arc<dyn RepoReader> = Arc::new(MemRepo::new().with("01-GEN.usfm", "\\id GEN"));
+        let b: Arc<dyn RepoReader> = Arc::new(MemRepo::new().with("02-EXO.usfm", "\\id EXO"));
+        let ws = Workspace::new(vec![("sw_ulb".into(), a), ("sw_ulb2".into(), b)]);
+        assert_eq!(find_usfm_files(&ws, "sw_ulb"), vec!["sw_ulb/01-GEN.usfm"]);
+        assert_eq!(find_usfm_files(&ws, "sw_ulb2"), vec!["sw_ulb2/02-EXO.usfm"]);
+        // the fallbacks: .txt in the root, then .txt one level down (title.txt left out)
+        let c: Arc<dyn RepoReader> = Arc::new(MemRepo::new().with("01.txt", "t").with("title.txt", "n"));
+        let d: Arc<dyn RepoReader> = Arc::new(MemRepo::new().with("zz/01.txt", "t"));
+        let e: Arc<dyn RepoReader> = Arc::new(MemRepo::new().with("zz/09.txt", "t"));
+        let ws = Workspace::new(vec![("xx_obs".into(), c), ("xx_tn".into(), d), ("xx_tn2".into(), e)]);
+        assert_eq!(find_usfm_files(&ws, "xx_obs"), vec!["xx_obs/01.txt"]);
+        assert_eq!(find_usfm_files(&ws, "xx_tn"), vec!["xx_tn/zz/01.txt"]);
     }
 
     fn entry(url: &str, rt: &str, lang: &str) -> RepoEntry {

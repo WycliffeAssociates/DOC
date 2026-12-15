@@ -12,6 +12,19 @@ pub fn counts(results: &[TestResult]) -> (usize, usize, usize) {
     (p, results.len() - p - s, s)
 }
 
+/// The exit status of a run: 1 when a test failed, 0 when tests ran and none failed. A run that selected no test (an empty catalogue, a `-k` that matched
+/// nothing) or in which every selected test was skipped checked nothing: that is an error (the caller exits 2), not a pass.
+pub fn exit_code(results: &[TestResult]) -> Result<i32, String> {
+    if results.is_empty() {
+        return Err("no test was selected (the catalogue is empty, or -k matched no entry): nothing was checked".to_string());
+    }
+    let (passed, failed, skipped) = counts(results);
+    if passed == 0 && failed == 0 {
+        return Err(format!("every selected test ({skipped}) was skipped: nothing was checked"));
+    }
+    Ok(i32::from(failed > 0))
+}
+
 pub fn junit(results: &[TestResult], wall_seconds: f64) -> String {
     let (_, failed, skipped) = counts(results);
     let mut out = String::from("<?xml version=\"1.0\" encoding=\"utf-8\"?><testsuites>");
@@ -51,4 +64,27 @@ pub fn markdown(results: &[TestResult], wall_seconds: f64) -> String {
         }
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn result(outcome: Outcome) -> TestResult {
+        TestResult { classname: "c".into(), name: "n".into(), outcome, seconds: 0.0 }
+    }
+
+    #[test]
+    fn a_run_that_selects_no_test_or_runs_none_is_an_error_not_a_pass() {
+        assert!(exit_code(&[]).is_err(), "no test selected");
+        assert!(exit_code(&[result(Outcome::Skipped("s".into())), result(Outcome::Skipped("s".into()))]).is_err(), "everything skipped");
+    }
+
+    #[test]
+    fn a_run_that_ran_tests_is_a_pass_or_a_failure() {
+        assert_eq!(exit_code(&[result(Outcome::Passed)]), Ok(0));
+        assert_eq!(exit_code(&[result(Outcome::Passed), result(Outcome::Skipped("s".into()))]), Ok(0), "some skipped is the normal table");
+        assert_eq!(exit_code(&[result(Outcome::Passed), result(Outcome::Failed("f".into()))]), Ok(1));
+        assert_eq!(exit_code(&[result(Outcome::Failed("f".into()))]), Ok(1), "only failures is a failure, not an error");
+    }
 }

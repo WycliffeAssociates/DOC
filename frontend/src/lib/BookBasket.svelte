@@ -28,7 +28,7 @@
   let size = 5
   $: allBooks = [...$otBookStore, ...$ntBookStore]
   $: shownBooks = allBooks.slice(0, size)
-  $: hiddenBooks = allBooks.slice(size, -1)
+  $: hiddenBooks = allBooks.slice(size)
 </script>
 
 {#if !bookRegExp.test($page.url.pathname) && $bookCountStore > 0}

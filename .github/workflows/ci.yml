@@ -1068,7 +1068,7 @@ jobs:
     needs: [plan, build, build-ui-tests]
     if: ${{ always() && needs.build.result == 'success' && needs.build-ui-tests.result == 'success' && needs.plan.outputs.e2e_ui == 'true' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -1193,6 +1193,22 @@ jobs:
             sh -c 'exec npx playwright test --reporter=list,junit real_fallback_stet_web_test' 2>&1 | tee ci-out/playwright-real-fallback-stet.txt
           code=${PIPESTATUS[0]}
           echo "Real fallback and STET warning web tests, exit=$code" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+      - name: DOC's own UI on the real data (the basket shows every book chosen; a failing or never-ending document request is not waited for; e2e-ui/ui_doc_correctness_web_test.ts)
+        run: |
+          set +e
+          docker run --rm --network host --ipc host -e CI=true -e PLAYWRIGHT_JUNIT_OUTPUT_NAME=/results/junit-ui-doc-correctness.xml -v "$PWD/e2e-results:/results" -v "$PWD/e2e-ui:/app/tests/rs:ro" wycliffeassociates/doc-ui-tests:local \
+            sh -c 'exec npx playwright test --reporter=list,junit ui_doc_correctness_web_test' 2>&1 | tee ci-out/playwright-ui-doc-correctness.txt
+          code=${PIPESTATUS[0]}
+          echo "DOC UI correctness web tests, exit=$code" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+      - name: The Passages and STET UIs on the real data (steps gated on what they need, settings pages opened directly, no endless polling; e2e-ui/ui_apps_correctness_web_test.ts)
+        run: |
+          set +e
+          docker run --rm --network host --ipc host -e CI=true -e PLAYWRIGHT_JUNIT_OUTPUT_NAME=/results/junit-ui-apps-correctness.xml -v "$PWD/e2e-results:/results" -v "$PWD/e2e-ui:/app/tests/rs:ro" wycliffeassociates/doc-ui-tests:local \
+            sh -c 'exec npx playwright test --reporter=list,junit ui_apps_correctness_web_test' 2>&1 | tee ci-out/playwright-ui-apps-correctness.txt
+          code=${PIPESTATUS[0]}
+          echo "Passages and STET UI correctness web tests, exit=$code" | tee -a "$GITHUB_STEP_SUMMARY"
           exit "$code"
       - name: Logs and state
         if: always()

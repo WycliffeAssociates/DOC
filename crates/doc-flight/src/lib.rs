@@ -25,6 +25,22 @@ pub enum FlightError {
 
 type Flight<V> = Shared<BoxFuture<'static, Result<V, FlightError>>>;
 
+/// Removes a key from the in-flight map on drop (normal end, panic, or cancellation of the task).
+struct Unregister<K: Hash + Eq, V> {
+    inflight: Arc<Mutex<HashMap<K, Flight<V>>>>,
+    key: K,
+}
+
+impl<K: Hash + Eq, V> Drop for Unregister<K, V> {
+    fn drop(&mut self) {
+        let mut map = match self.inflight.lock() {
+            Ok(g) => g,
+            Err(poisoned) => poisoned.into_inner(),
+        };
+        map.remove(&self.key);
+    }
+}
+
 pub struct SingleFlight<K, V> {
     inflight: Arc<Mutex<HashMap<K, Flight<V>>>>,
 }
@@ -61,13 +77,10 @@ where
                     let inflight = Arc::clone(&self.inflight);
                     let key_for_task = key.clone();
                     let handle = tokio::spawn(async move {
-                        let value = work.await;
-                        let mut map = match inflight.lock() {
-                            Ok(g) => g,
-                            Err(poisoned) => poisoned.into_inner(),
-                        };
-                        map.remove(&key_for_task);
-                        value
+                        // The guard removes the key when the task ends however it ends: a panic in `work`
+                        // unwinds through it, so the key does not stay for the life of the process.
+                        let _guard = Unregister { inflight, key: key_for_task };
+                        work.await
                     });
                     let shared: Flight<V> = async move {
                         handle.await.map_err(|e| FlightError::Aborted(e.to_string()))
@@ -139,5 +152,16 @@ mod tests {
         tokio::time::sleep(Duration::from_millis(150)).await;
         assert_eq!(done.load(Ordering::SeqCst), 1);
         assert_eq!(flight.in_flight(), 0);
+    }
+
+    #[tokio::test]
+    async fn a_panic_in_the_work_does_not_poison_the_key() {
+        let flight: SingleFlight<&'static str, u32> = SingleFlight::new();
+        let (first, _) = flight.run("k", async { panic!("work failed") }).await;
+        assert!(matches!(first, Err(FlightError::Aborted(_))));
+        assert_eq!(flight.in_flight(), 0, "the panicked key is removed from the map");
+        let (second, role) = flight.run("k", async { 5 }).await;
+        assert_eq!(second, Ok(5), "the same key runs again after a panic");
+        assert_eq!(role, Role::Leader);
     }
 }

@@ -102,6 +102,34 @@ async fn pdf_direct_path_writes_the_docx_look_html_and_runs_prince_itself() {
     assert!(!findings_of(&rig, &key).await.to_string().contains("pdf_engine_fallback"));
 }
 
+/// The PDF cache: a PDF that is on disk and young is served again; the engine does not run, and the hit is counted. (The check used to stat the `.docx` path for a
+/// PDF and so could not succeed: every PDF request ran the engine again.)
+#[tokio::test(flavor = "multi_thread")]
+async fn a_fresh_pdf_is_served_again_and_the_engine_does_not_run() {
+    let rig = Rig::new("pdf-cache-hit").await;
+    let bin = rig.dir.path().join("bin");
+    std::fs::create_dir_all(&bin).unwrap();
+    let (prince, weasy) = (fake_engine(&bin, "prince", false), fake_engine(&bin, "weasyprint", false));
+    let d = rig.daemon("d", &[("DOC_PDF_ENGINE", "auto"), ("DOC_PRINCE_BIN", prince.to_str().unwrap()), ("DOC_WEASYPRINT_BIN", weasy.to_str().unwrap())]).await;
+    let body = jude_request(json!({"generate_pdf": true, "generate_docx": false, "use_prince": true}));
+    let id1 = rig.submit(&d, "documents", &body).await;
+    let key = rig.done(&d, &id1).await["result"].as_str().unwrap().to_string();
+    let modified = |p: &Path| std::fs::metadata(p).unwrap().modified().unwrap();
+    let (pdf, engine_input) = (rig.out().join(format!("{key}.pdf")), bin.join("prince-input.html"));
+    let (pdf_at, input_at) = (modified(&pdf), modified(&engine_input));
+    let metrics = |text: &str| text.lines().find(|l| l.starts_with("doc_cache_hits_total{kind=\"document\"}")).and_then(|l| l.rsplit(' ').next()).and_then(|n| n.parse::<f64>().ok()).unwrap_or(0.0);
+    let hits_before = metrics(&rig.c.get(format!("{}/metrics", d.base())).send().await.unwrap().text().await.unwrap());
+    tokio::time::sleep(Duration::from_millis(100)).await;
+
+    let id2 = rig.submit(&d, "documents", &body).await;
+    assert_ne!(id1, id2);
+    assert_eq!(rig.done(&d, &id2).await["result"].as_str(), Some(key.as_str()), "the same document");
+    assert_eq!(modified(&pdf), pdf_at, "the PDF on disk was served again, not made again");
+    assert_eq!(modified(&engine_input), input_at, "the engine was not run");
+    let hits_after = metrics(&rig.c.get(format!("{}/metrics", d.base())).send().await.unwrap().text().await.unwrap());
+    assert_eq!(hits_after, hits_before + 1.0, "the cache hit is counted");
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn pdf_direct_path_falls_back_to_weasyprint_and_records_a_finding() {
     let rig = Rig::new("pdf-direct-fallback").await;

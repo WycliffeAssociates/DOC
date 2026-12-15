@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onDestroy, onMount } from 'svelte'
   import { t } from '$lib/l10n'
   import { env } from '$env/dynamic/public'
   import DownloadButton from './DownloadButton.svelte'
@@ -35,9 +36,27 @@
   let apiRootUrl = env.PUBLIC_BACKEND_API_URL
   let fileServerUrl: string = env.PUBLIC_FILE_SERVER_URL
 
+  // How long one request may take, how often the job is asked about, and how long the page waits for a document before it says so
+  // (a job's own ceiling is 30 minutes). Not an endless wait: after the limit the page says it took too long, and after half a
+  // minute of no answer it says the service could not be reached; either way the person can try again.
+  const REQUEST_TIMEOUT_MS = 30_000
+  const POLL_EVERY_MS = 5_000
+  const POLL_MAX_WAIT_MS = 45 * 60_000
+  const POLL_MAX_FAILED = 6
+
+  // The run of the loop that is asking now: leaving the page, or starting another document, ends the older one.
+  let pollRun = 0
+  let pollTimer: ReturnType<typeof setTimeout> | undefined
+  function stopPolling() {
+    pollRun += 1
+    if (pollTimer !== undefined) clearTimeout(pollTimer)
+    pollTimer = undefined
+  }
+  onDestroy(stopPolling)
+
   async function poll(taskId: string): Promise<string | [string, unknown]> {
     console.log(`taskId in poll: ${taskId}`)
-    let res = await getTaskStatus(apiRootUrl, taskId)
+    let res = await getTaskStatus(apiRootUrl, taskId, AbortSignal.timeout(REQUEST_TIMEOUT_MS))
     if (!res.ok) throw new Error(`task status answered ${res.status}`)
     let json = res.data
     let state = json?.state
@@ -63,8 +82,71 @@
 
   $: generatingDocument = false
 
+  function startPolling(taskId: string) {
+    stopPolling()
+    const run = pollRun
+    const giveUpAt = Date.now() + POLL_MAX_WAIT_MS
+    let failedPolls = 0
+    const tick = async () => {
+      pollTimer = undefined
+      // Poll the server for the task state and result
+      let results: string | [string, unknown]
+      try {
+        results = await poll(taskId)
+        failedPolls = 0
+      } catch (err) {
+        if (run !== pollRun) return
+        // no answer: keep asking, and say so in words if none comes for half a minute
+        console.error(err)
+        failedPolls += 1
+        if (failedPolls >= POLL_MAX_FAILED) {
+          showFailure(networkFailure())
+          stopPolling()
+          return
+        }
+        schedule()
+        return
+      }
+      if (run !== pollRun) return // the person left, or started another document, while this answer was on its way
+      console.log(`results: ${results}`)
+      $taskStateStore = Array.isArray(results) ? results[0] : results
+      console.log(`$taskStateStore: ${$taskStateStore}`)
+      if ($taskStateStore === 'SUCCESS' && Array.isArray(results) && results[1]) {
+        let finishedDocumentRequestKey = results[1] as string
+        console.log(`finishedDocumentReuestKey: ${finishedDocumentRequestKey}`)
+        // Update some UI-related state
+        $documentReadyStore = true
+        $documentRequestKeyStore = finishedDocumentRequestKey
+        $errorStore = null
+        $taskStateStore = ''
+        generatingDocument = false
+        stopPolling()
+      } else if ($taskStateStore === 'SUCCESS') {
+        // the job says it succeeded and names no document: nothing to wait for
+        showFailure(jobFailure({ code: 'docx_output_missing' }, requestId ?? undefined))
+        stopPolling()
+      } else if ($taskStateStore === 'FAILURE') {
+        console.log("We're sorry, an internal error occurred which we'll investigate.")
+        // Update some UI-related state: the failure says why, in words
+        showFailure(jobFailure(Array.isArray(results) ? results[1] : undefined, requestId ?? undefined))
+        stopPolling()
+      } else if (Date.now() >= giveUpAt) {
+        showFailure(jobFailure({ code: 'job_ceiling' }, requestId ?? undefined))
+        stopPolling()
+      } else {
+        schedule()
+      }
+    }
+    // each question is asked after the last one was answered: a slow answer cannot be overtaken by the next
+    const schedule = () => {
+      pollTimer = setTimeout(tick, POLL_EVERY_MS)
+    }
+    schedule()
+  }
+
   async function generateDocument() {
     // Update some UI-related state
+    stopPolling()
     generatingDocument = true
     $settingsUpdatedStore = false
     // Create the JSON structure to POST.
@@ -82,7 +164,7 @@
     $documentRequestKeyStore = ''
     let response: Awaited<ReturnType<typeof postDocumentRequest>>
     try {
-      response = await postDocumentRequest(apiRootUrl, documentRequest)
+      response = await postDocumentRequest(apiRootUrl, documentRequest, AbortSignal.timeout(REQUEST_TIMEOUT_MS))
     } catch (err) {
       console.error(err)
       showFailure(networkFailure())
@@ -95,43 +177,7 @@
       showFailure(requestFailure(response.status, data, response.requestId))
     } else {
       console.log(`data: ${JSON.stringify(data)}`)
-      let failedPolls = 0
-      const timerIntervalId = setInterval(async function () {
-        // Poll the server for the task state and result
-        let results: string | [string, unknown]
-        try {
-          results = await poll(data.task_id)
-          failedPolls = 0
-        } catch (err) {
-          // no answer: keep asking, and say so in words if none comes for half a minute
-          console.error(err)
-          failedPolls += 1
-          if (failedPolls >= 6) {
-            showFailure(networkFailure())
-            clearInterval(timerIntervalId)
-          }
-          return
-        }
-        console.log(`results: ${results}`)
-        $taskStateStore = Array.isArray(results) ? results[0] : results
-        console.log(`$taskStateStore: ${$taskStateStore}`)
-        if ($taskStateStore === 'SUCCESS' && Array.isArray(results) && results[1]) {
-          let finishedDocumentRequestKey = results[1] as string
-          console.log(`finishedDocumentReuestKey: ${finishedDocumentRequestKey}`)
-          // Update some UI-related state
-          $documentReadyStore = true
-          $documentRequestKeyStore = finishedDocumentRequestKey
-          $errorStore = null
-          $taskStateStore = ''
-          generatingDocument = false
-          clearInterval(timerIntervalId)
-        } else if ($taskStateStore === 'FAILURE') {
-          console.log("We're sorry, an internal error occurred which we'll investigate.")
-          // Update some UI-related state: the failure says why, in words
-          showFailure(jobFailure(Array.isArray(results) ? results[1] : undefined, requestId ?? undefined))
-          clearInterval(timerIntervalId)
-        }
-      }, 5000)
+      startPolling(data.task_id)
     }
   }
 
@@ -160,11 +206,16 @@
   let docxDownloadUrl: string
   $: docxDownloadUrl = `${fileServerUrl}/${$documentRequestKeyStore}.docx`
 
-  // Warn user when they attempt to reload page or close tab
-  window.addEventListener('beforeunload', (event) => {
+  // Warn user when they attempt to reload page or close tab. The listener belongs to the page that is shown: it is added when
+  // the page is there (not while the server builds it: there is no window then) and removed when the page goes.
+  function warnBeforeLeaving(event: BeforeUnloadEvent) {
     if (generatingDocument) {
       event.returnValue = `Are you sure you want to leave while your document is being generated?`
     }
+  }
+  onMount(() => {
+    window.addEventListener('beforeunload', warnBeforeLeaving)
+    return () => window.removeEventListener('beforeunload', warnBeforeLeaving)
   })
 </script>
 

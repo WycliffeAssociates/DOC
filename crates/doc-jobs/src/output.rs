@@ -29,7 +29,11 @@ impl Dirs {
         self.output.join(format!("{key}.pdf"))
     }
     pub fn path_for(&self, kind: &str, key: &str) -> PathBuf {
-        if kind == "html" { self.html_path(key) } else { self.docx_path(key) }
+        match kind {
+            "html" => self.html_path(key),
+            "pdf" => self.pdf_path(key),
+            _ => self.docx_path(key),
+        }
     }
     pub fn findings_path(&self, key: &str) -> PathBuf {
         self.output.join(format!("{key}.findings.json"))
@@ -159,4 +163,29 @@ pub async fn write_atomic(dst: &Path, bytes: &[u8]) -> Result<(), JobError> {
     f.write_all(bytes).await.map_err(io)?;
     drop(f);
     place_atomic(&tmp, dst).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn pdf_bytes() -> Vec<u8> {
+        let mut b = b"%PDF-1.7\n".to_vec();
+        b.extend(std::iter::repeat_n(b'x', 300));
+        b.extend_from_slice(b"\n%%EOF\n");
+        b
+    }
+
+    #[tokio::test]
+    async fn a_fresh_pdf_on_disk_is_a_cache_hit() {
+        let dir = tempfile::tempdir().unwrap();
+        let dirs = Dirs::new(dir.path().to_path_buf());
+        assert!(!dirs.fresh("pdf", "k", Duration::from_secs(60)).await, "no file, no hit");
+        std::fs::write(dirs.pdf_path("k"), pdf_bytes()).unwrap();
+        assert_eq!(dirs.path_for("pdf", "k"), dirs.pdf_path("k"));
+        assert!(dirs.fresh("pdf", "k", Duration::from_secs(60)).await, "a whole, young PDF is served again");
+        assert!(!dirs.fresh("pdf", "k", Duration::ZERO).await, "an old PDF is rebuilt");
+        std::fs::write(dirs.pdf_path("k"), b"%PDF-torn").unwrap();
+        assert!(!dirs.fresh("pdf", "k", Duration::from_secs(60)).await, "a torn PDF is rebuilt");
+    }
 }

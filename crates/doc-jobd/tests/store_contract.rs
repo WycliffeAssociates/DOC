@@ -175,3 +175,28 @@ async fn redis_lanes_keep_each_workers_kinds_apart() {
     let back = apps.next("apps-2", 7, Duration::from_millis(500), TTL).await.unwrap().expect("re-claimed on the app lane");
     assert_eq!((back.task_id.as_str(), back.attempt), (lost.task_id.as_str(), 2));
 }
+
+/// The queue lag is the age of the oldest job still WAITING, not of the oldest entry in the stream: a job a worker has taken stays in the stream
+/// until it ends, and one long job must not make an empty queue look 20 minutes behind.
+#[tokio::test(flavor = "multi_thread")]
+async fn redis_queue_lag_measures_the_waiting_job_not_the_running_one() {
+    let dir = TempDir::new("lag");
+    let redis = Redis::start(&dir.path().join("redis"), false).await;
+    let store = RedisStore::connect(&redis.url(), "g").await.unwrap();
+    assert_eq!(store.health().await.unwrap().oldest_queued_age_ms, 0, "an empty queue has no lag");
+
+    store.enqueue(job("r1", "kr1"), TTL).await.unwrap();
+    let running = store.next("w", 1, Duration::from_millis(500), TTL).await.unwrap().expect("claimed");
+    tokio::time::sleep(Duration::from_millis(700)).await;
+    let h = store.health().await.unwrap();
+    assert_eq!((h.queued, h.running), (0, 1));
+    assert_eq!(h.oldest_queued_age_ms, 0, "nothing waits: the running job is not lag (it is 700 ms old)");
+
+    store.enqueue(job("q1", "kq1"), TTL).await.unwrap();
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    let h = store.health().await.unwrap();
+    assert_eq!((h.queued, h.running), (1, 1));
+    assert!(h.oldest_queued_age_ms >= 250, "the waiting job's age counts: {}", h.oldest_queued_age_ms);
+    assert!(h.oldest_queued_age_ms < 700, "not the running job's (about 1000 ms): {}", h.oldest_queued_age_ms);
+    assert!(store.complete(&running.lease, "done", TTL).await.unwrap());
+}

@@ -136,9 +136,11 @@ async fn run<S: JobStore>(store: Arc<S>, store_kind: &'static str, cfg: JobdConf
     let clones = acquirer.clones_run();
     let app = Arc::new(App::new(catalog, acquirer, Arc::new(KitchenCanon), config.app.clone()));
     let (sd_tx, sd_rx) = watch::channel(false);
+    let sd_tx = Arc::new(sd_tx);
+    let signal_tx = sd_tx.clone();
     tokio::spawn(async move {
         shutdown_signal().await;
-        let _ = sd_tx.send(true);
+        let _ = signal_tx.send(true);
     });
     // the Passages flag set: the worker's handler and the api's key (and verse-list sort) must agree, so both read it here
     let passages_compat = match doc_passages::Compat::from_env() {
@@ -300,9 +302,77 @@ async fn run<S: JobStore>(store: Arc<S>, store_kind: &'static str, cfg: JobdConf
             Err(code) => return code,
         }
     }
-    while tasks.join_next().await.is_some() {}
+    let failed = supervise(tasks, &sd_tx, &sd_rx).await;
     info!("doc-jobd stopped");
+    if failed {
+        return std::process::ExitCode::from(1);
+    }
     std::process::ExitCode::SUCCESS
+}
+
+/// Wait for every task of the process. A task that ends before a shutdown was asked for (it panicked, or it returned) is a fault of the
+/// process: the others are told to stop and the caller exits non-zero, so the orchestrator restarts the container. Without this the beat
+/// would go on reporting a live worker while the runner that claims the jobs was gone. Returns whether such a fault happened.
+async fn supervise(mut tasks: tokio::task::JoinSet<()>, sd_tx: &watch::Sender<bool>, sd_rx: &watch::Receiver<bool>) -> bool {
+    let mut failed = false;
+    while let Some(ended) = tasks.join_next().await {
+        let asked = *sd_rx.borrow();
+        let problem = match ended {
+            Err(e) if e.is_panic() => Some(format!("panicked: {e}")),
+            Err(e) => Some(format!("was cancelled: {e}")),
+            Ok(()) if !asked => Some("returned before a shutdown was asked for".to_string()),
+            Ok(()) => None,
+        };
+        if let Some(problem) = problem {
+            error!(problem = %problem, "a task of the process ended; stopping the process so that it is restarted");
+            failed = true;
+            let _ = sd_tx.send(true);
+        }
+    }
+    failed
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn a_task_that_panics_stops_the_process_and_fails_it() {
+        let (tx, rx) = watch::channel(false);
+        let mut tasks: tokio::task::JoinSet<()> = tokio::task::JoinSet::new();
+        // the beat and the server: run until shutdown
+        for _ in 0..2 {
+            let mut sd = rx.clone();
+            tasks.spawn(async move {
+                while !*sd.borrow() {
+                    if sd.changed().await.is_err() {
+                        return;
+                    }
+                }
+            });
+        }
+        // the runner dies
+        tasks.spawn(async { panic!("runner failed") });
+        let failed = tokio::time::timeout(std::time::Duration::from_secs(5), supervise(tasks, &tx, &rx)).await.expect("the other tasks are told to stop, so the supervisor returns");
+        assert!(failed, "a panicked task is a fault: the exit code is not 0");
+    }
+
+    #[tokio::test]
+    async fn a_task_that_returns_early_fails_the_process_and_a_requested_shutdown_does_not() {
+        let (tx, rx) = watch::channel(false);
+        let mut tasks: tokio::task::JoinSet<()> = tokio::task::JoinSet::new();
+        tasks.spawn(async {});
+        assert!(supervise(tasks, &tx, &rx).await, "ended before shutdown was asked for");
+
+        let (tx, rx) = watch::channel(false);
+        let mut tasks: tokio::task::JoinSet<()> = tokio::task::JoinSet::new();
+        let mut sd = rx.clone();
+        tasks.spawn(async move {
+            let _ = sd.changed().await;
+        });
+        tx.send(true).unwrap();
+        assert!(!supervise(tasks, &tx, &rx).await, "a normal shutdown is not a fault");
+    }
 }
 
 fn summary(cfg: &JobdConfig, config: &Config) -> String {

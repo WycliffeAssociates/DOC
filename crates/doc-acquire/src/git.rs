@@ -6,6 +6,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime};
 
 use doc_flight::SingleFlight;
+use doc_lookup::reader::{ReadError, RepoReader};
 use doc_ports::{Acquired, Acquirer, Acquisition, Deadline, FailKind, FailedRepo, Freshness, RepoRequest};
 use sha2::{Digest, Sha256};
 use tokio::process::Command;
@@ -95,6 +96,67 @@ struct Inner {
     clones_run: AtomicU64,
     /// Times this process had to wait for another process's clone (a counter for tests).
     lock_waits: AtomicU64,
+    /// Version directories a job in this process still holds (a count per directory): garbage collection leaves them alone.
+    in_use: Mutex<HashMap<PathBuf, usize>>,
+}
+
+impl Inner {
+    fn lease(self: &Arc<Self>, dir: &Path) -> Lease {
+        let mut map = match self.in_use.lock() {
+            Ok(g) => g,
+            Err(p) => p.into_inner(),
+        };
+        *map.entry(dir.to_path_buf()).or_insert(0) += 1;
+        Lease { inner: self.clone(), dir: dir.to_path_buf() }
+    }
+
+    fn is_in_use(&self, dir: &Path) -> bool {
+        let map = match self.in_use.lock() {
+            Ok(g) => g,
+            Err(p) => p.into_inner(),
+        };
+        map.get(dir).is_some_and(|n| *n > 0)
+    }
+}
+
+/// A hold on one version directory, released when the reader that carries it is dropped (the job that was handed the
+/// repository is over): the version is not removed while a job may still read it, however long the job runs.
+struct Lease {
+    inner: Arc<Inner>,
+    dir: PathBuf,
+}
+
+impl Drop for Lease {
+    fn drop(&mut self) {
+        let mut map = match self.inner.in_use.lock() {
+            Ok(g) => g,
+            Err(p) => p.into_inner(),
+        };
+        if let Some(n) = map.get_mut(&self.dir) {
+            *n = n.saturating_sub(1);
+            if *n == 0 {
+                map.remove(&self.dir);
+            }
+        }
+    }
+}
+
+/// The shared `DiskRepo` of a version, handed out with a lease on that version.
+struct LeasedRepo {
+    repo: Arc<DiskRepo>,
+    _lease: Lease,
+}
+
+impl RepoReader for LeasedRepo {
+    fn files(&self) -> Vec<String> {
+        self.repo.files()
+    }
+    fn dirs(&self) -> Vec<String> {
+        self.repo.dirs()
+    }
+    fn read_text(&self, rel: &str) -> Result<Option<String>, ReadError> {
+        self.repo.read_text(rel)
+    }
 }
 
 pub struct GitAcquirer {
@@ -124,7 +186,7 @@ impl GitAcquirer {
     pub fn new(cfg: GitConfig) -> GitAcquirer {
         let parallel = cfg.max_parallel_clones.max(1);
         GitAcquirer {
-            inner: Arc::new(Inner { cfg, clones: Semaphore::new(parallel), counter: AtomicU64::new(0), clones_run: AtomicU64::new(0), lock_waits: AtomicU64::new(0) }),
+            inner: Arc::new(Inner { cfg, clones: Semaphore::new(parallel), counter: AtomicU64::new(0), clones_run: AtomicU64::new(0), lock_waits: AtomicU64::new(0), in_use: Mutex::new(HashMap::new()) }),
             flight: SingleFlight::new(),
             readers: Mutex::new(HashMap::new()),
         }
@@ -354,24 +416,43 @@ impl Inner {
         Ok(Live { dir: final_dir, age: Duration::ZERO })
     }
 
-    /// Remove superseded versions, but only after the grace period (a reader may be in one). What `current` points at
-    /// when the grace ends is kept, whoever put it there.
+    /// Remove superseded versions, but only after the grace period and not while a job holds one (a job may run for
+    /// longer than the grace): a version in use is looked at again after another grace period. What `current` points
+    /// at when the grace ends is kept, whoever put it there.
     fn spawn_gc(self: &Arc<Self>, repo_dir: PathBuf) {
+        let inner = self.clone();
         let grace = self.cfg.gc_grace;
         tokio::spawn(async move {
-            tokio::time::sleep(grace).await;
-            let Ok(live) = tokio::fs::read_link(repo_dir.join("current")).await else { return };
-            let keep = live.to_string_lossy().into_owned();
-            let Ok(mut rd) = tokio::fs::read_dir(&repo_dir).await else { return };
-            while let Ok(Some(entry)) = rd.next_entry().await {
-                let name = entry.file_name().to_string_lossy().to_string();
-                if name.starts_with("v-") && name != keep && name != format!("{keep}.fetched") {
-                    let path = entry.path();
-                    if entry.file_type().await.map(|t| t.is_dir()).unwrap_or(false) {
-                        let _ = tokio::fs::remove_dir_all(path).await;
-                    } else {
-                        let _ = tokio::fs::remove_file(path).await;
+            loop {
+                tokio::time::sleep(grace).await;
+                let Ok(live) = tokio::fs::read_link(repo_dir.join("current")).await else { return };
+                let keep = live.to_string_lossy().into_owned();
+                let Ok(mut rd) = tokio::fs::read_dir(&repo_dir).await else { return };
+                let mut held = false;
+                while let Ok(Some(entry)) = rd.next_entry().await {
+                    let name = entry.file_name().to_string_lossy().to_string();
+                    if name.starts_with("v-") && name != keep && name != format!("{keep}.fetched") {
+                        let path = entry.path();
+                        if inner.is_in_use(&path) {
+                            held = true;
+                            continue;
+                        }
+                        if entry.file_type().await.map(|t| t.is_dir()).unwrap_or(false) {
+                            let _ = tokio::fs::remove_dir_all(path).await;
+                        } else if let Some(dir_name) = name.strip_suffix(".fetched") {
+                            // the marker goes with its version, not before it
+                            if inner.is_in_use(&repo_dir.join(dir_name)) {
+                                held = true;
+                            } else {
+                                let _ = tokio::fs::remove_file(path).await;
+                            }
+                        } else {
+                            let _ = tokio::fs::remove_file(path).await;
+                        }
                     }
+                }
+                if !held {
+                    return;
                 }
             }
         });
@@ -420,7 +501,7 @@ impl GitAcquirer {
         let acquired = |live: Live, freshness: Freshness, refresh_error: Option<String>| Acquired {
             url: req.url.clone(),
             segment: req.segment.clone(),
-            reader: self.reader_for(&repo_dir_for_reader, &live.dir),
+            reader: Arc::new(LeasedRepo { repo: self.reader_for(&repo_dir_for_reader, &live.dir), _lease: inner.lease(&live.dir) }),
             freshness,
             age_secs: live.age.as_secs(),
             refresh_error,

@@ -204,7 +204,8 @@ async fn partial_clone_is_never_visible_and_leaves_nothing_behind() {
     assert!(findings_codes(&body).contains(&"repo_unavailable".to_string()));
     let cache = env.dir.path().join("cache");
     let mut leftovers = Vec::new();
-    for key_dir in std::fs::read_dir(&cache).unwrap().flatten() {
+    // the lock files `<key>.lock` beside the repository directories are not clone leftovers: every directory is checked, empty
+    for key_dir in std::fs::read_dir(&cache).unwrap().flatten().filter(|e| e.path().is_dir()) {
         for e in std::fs::read_dir(key_dir.path()).unwrap().flatten() {
             leftovers.push(e.file_name().to_string_lossy().to_string());
         }

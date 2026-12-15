@@ -95,8 +95,9 @@ describe('the four labels', () => {
     expect(label('passages_add_ot_rg1', 'en', null, ES, 'en-GB')).toBe(
       'Add OT Survey RG1 Passages only (Genesis to Deuteronomy)'
     )
-    expect(label('passages_add_ot_rg1', 'en', null, [], 'xx')).toBe(
-      `Add OT Survey RG1 Passages only (${FSI}Genesis${PDI} to ${FSI}Deuteronomy${PDI})`
+    // French chosen with an English interface and no names for it (DOC's own Playwright test reads the plain English text)
+    expect(label('passages_add_ot_rg1', 'en', null, [], 'fr')).toBe(
+      'Add OT Survey RG1 Passages only (Genesis to Deuteronomy)'
     )
   })
 

@@ -34,7 +34,7 @@ export function bookName(code: string, names: BookNames): string {
 
 /**
  * The `{from}` and `{to}` of the four labels. `names` is the book list of `namesLanguage` (the first chosen language; empty for English or a language with no list),
- * `sentenceLanguage` is the interface language of the words around the names. A name sits in a direction isolate unless both are English, so that a right-to-left name
+ * `sentenceLanguage` is the interface language of the words around the names. A name sits in a direction isolate unless the sentence is English and the name is the English one, so that a right-to-left name
  * inside a left-to-right sentence (a Persian name in an English label, or the English fallback inside an Arabic one) keeps its own order and does not reorder the brackets.
  */
 export function otSurveyRangeNames(
@@ -42,10 +42,12 @@ export function otSurveyRangeNames(
   sentenceLanguage: string,
   namesLanguage: string = sentenceLanguage
 ): Record<OtSurveyGroup, RangeNames> {
-  const wrap = (s: string): string => (isEnglish(sentenceLanguage) && isEnglish(namesLanguage) ? s : `${FSI}${s}${PDI}`)
+  // an English sentence around an English name needs no isolate (the plain text of before); any other name, or any name in a sentence that is not English, gets one
+  const wrap = (s: string, code: string): string =>
+    isEnglish(sentenceLanguage) && s === (booksMap[code] ?? code) ? s : `${FSI}${s}${PDI}`
   const one = (group: OtSurveyGroup): RangeNames => ({
-    from: wrap(bookName(OT_SURVEY_RANGES[group].from, names)),
-    to: wrap(bookName(OT_SURVEY_RANGES[group].to, names))
+    from: wrap(bookName(OT_SURVEY_RANGES[group].from, names), OT_SURVEY_RANGES[group].from),
+    to: wrap(bookName(OT_SURVEY_RANGES[group].to, names), OT_SURVEY_RANGES[group].to)
   })
   return { rg1: one('rg1'), rg2: one('rg2'), rg3: one('rg3'), rg4: one('rg4') }
 }

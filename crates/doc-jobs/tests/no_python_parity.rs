@@ -141,7 +141,7 @@ fn the_product_images_and_stacks_do_not_build_with_the_feature() {
     let parity = read_rel("docker-compose.python-parity.yml");
     assert!(parity.contains("doc-rs/core:parity") && parity.contains("doc-rs/worker:parity"), "the override that points at the parity images");
     // the jobs of the workflow: which of them touch the parity image
-    let workflow = std::fs::read_to_string(platform().join(".github/workflows/platform-rs.yml")).unwrap();
+    let workflow = std::fs::read_to_string(platform().join(".github/workflows/ci.yml")).unwrap();
     let mut job = String::new();
     let mut using: Vec<String> = Vec::new();
     let mut in_jobs = false;

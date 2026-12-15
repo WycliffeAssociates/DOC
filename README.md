@@ -67,7 +67,7 @@ CI proves both on a clean checkout with only the pinned toolchain (commit marker
 | `containers/` | `core.Dockerfile` (the Rust shell, core and job runner: one image, roles `api` and `worker`), its `worker` stage (the worker image: Prince, WeasyPrint's command (the only Python in any image, not DOC code), fonts), `gateway/` (nginx), `valkey.conf` |
 | `crates/` | the Rust workspace: contract, core, adapters, job runner, the `doc-jobd` binary |
 | `python/` | the **CI-only oracle**: the Python docx generator (`docx/`), `pdf_look.py`, `pdfcheck.py`, `tests/` and (in `ci/`) the goldens and `docx_compare.py`. The docx and the PDF are made in Rust (`crates/doc-docx`, `crates/doc-look`); nothing in `python/` is in any image or runs at runtime |
-| `ci/` | scripts used by `.github/workflows/platform-rs.yml`: wait for health, smoke test, operations scenarios, load generator, pass table, stats sampler |
+| `ci/` | scripts used by `.github/workflows/ci.yml`: wait for health, smoke test, operations scenarios, load generator, pass table, stats sampler |
 | `e2e/`, `scripts/` | the pytest plugin that points DOC's tests at a URL, and the host-side scripts (the stack as plain processes, benchmarks) |
 | `docs/P7-PLAN.md` | the plan, written first |
 | `docs/RUNBOOK.md` | operating the containers |
@@ -100,7 +100,7 @@ What was done, the evidence and what has no PDF equivalent: `docs/FEEDBACK-ROUND
 
 ## Evidence
 
-CI runs as the workflow `platform-rs` (`.github/workflows/platform-rs.yml`): images are built on the runner (never pushed), the stack is brought up with `docker compose`, and DOC's own tests run against it next to the same tests on DOC's FastAPI + Celery stack, in the same run:
+CI runs as the workflow `CI` (`.github/workflows/ci.yml`): images are built on the runner (never pushed), the stack is brought up with `docker compose`, and DOC's own tests run against it next to the same tests on DOC's FastAPI + Celery stack, in the same run:
 
 | DOC's own tests | this build | DOC's FastAPI stack |
 |---|---|---|

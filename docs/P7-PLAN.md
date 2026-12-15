@@ -50,7 +50,7 @@ the product owner does the Word checks and the acceptance. STET and Passages are
 | M5 | Operations in containers: P6 fault, soak and metrics work carried over where CI can do it; resource limits in compose; memory/CPU per container measured in CI; graceful shutdown on SIGTERM; restart policy; rollback story | CI job `ops`: kill-and-recover (worker, pyworker, valkey), SIGTERM drain, `docker stats` samples, short soak; numbers in COMPARISON |
 | M6 | Report and handover | the final report, README, RUNBOOK (container deployment), COMPARISON (P6 headings plus the three new), source copy |
 
-## 4. The CI plan (workflow `.github/workflows/platform-rs.yml`, name "Platform RS")
+## 4. The CI plan (workflow `.github/workflows/ci.yml`, name "CI")
 
 Triggers: `push` on the development branches (the `on:` block of the workflow), and `workflow_dispatch` (inputs choose which job groups to run, so a
 fix does not rerun everything). DOC's own `docker-publish.yml` is switched to `workflow_dispatch` only on this branch (it pushes images

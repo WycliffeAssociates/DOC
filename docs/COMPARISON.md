@@ -149,7 +149,7 @@ Dependencies (READ, `Cargo.lock`): about 290 crates for `doc-jobd` (P5: 283; P6 
 
 ## Docker and CI
 
-All RAN on GitHub Actions, workflow `platform-rs` (images are built into the runner and passed between jobs as tarballs; no registry, no secrets). Tool versions read from the runs: Docker engine 28.0.4, Compose v2.38.2, Rust 1.100.0, Python 3.13.18 (image) , Prince 16.1, WeasyPrint 68.1, Valkey 9.2.0, hadolint 2.15.1, actionlint 1.7.12, mypy 2.4.1, Playwright image v1.41.1 (DOC's own `testsDockerfile`), kitchen v0.1.24 `0090c0be`.
+All RAN on GitHub Actions, workflow `CI` (images are built into the runner and passed between jobs as tarballs; no registry, no secrets). Tool versions read from the runs: Docker engine 28.0.4, Compose v2.38.2, Rust 1.100.0, Python 3.13.18 (image) , Prince 16.1, WeasyPrint 68.1, Valkey 9.2.0, hadolint 2.15.1, actionlint 1.7.12, mypy 2.4.1, Playwright image v1.41.1 (DOC's own `testsDockerfile`), kitchen v0.1.24 `0090c0be`.
 
 **Image sizes** (`docker image ls`, run 2) against DOC's own images built from DOC's Dockerfiles in the same run:
 

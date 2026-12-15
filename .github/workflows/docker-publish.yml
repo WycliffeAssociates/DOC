@@ -2,7 +2,7 @@ name: Docker
 
 # Publishes the six images of the Rust stack (docker-compose.yml) to Docker Hub and, for the develop branch, calls the deploy hook of the develop host.
 # It builds each image, tags it with the commit and the branch, pushes it with the Docker Hub secrets below, then calls the hook. It does not re-run the
-# tests: platform-rs.yml does, and the image builds themselves are proven there.
+# tests: ci.yml does, and the image builds themselves are proven there.
 #
 # WHEN IT RUNS: on a push to the default branch (doc-dev.walink.org), on a push of a version tag (v*), and on a manual run. Every other event, including
 # a pull request or a push to any other branch, does not start it. The push job also checks the repository: it runs on the upstream repository

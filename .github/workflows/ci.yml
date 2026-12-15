@@ -9,7 +9,7 @@
 #
 # The CI scripts under ci (wait-healthy, smoke, ops, loadgen, e2e_table, stats) and the shape of the end-to-end jobs follow the
 # TypeScript build's, which found the volume-ownership and Calibre problems first; what was taken is listed in the report.
-name: platform-rs
+name: CI
 
 on:
   push:
@@ -30,7 +30,7 @@ on:
 # A newer push cancels an older plain run on the same ref; a run that carries an end-to-end marker in its commit message is never cancelled by a
 # later push (its own group), because those runs take tens of minutes.
 concurrency:
-  group: platform-rs-${{ github.ref }}-${{ (contains(github.event.head_commit.message, '[e2e') || contains(github.event.head_commit.message, '[bench]') || contains(github.event.head_commit.message, '[verse]')) && github.sha || 'plain' }}
+  group: ci-${{ github.ref }}-${{ (contains(github.event.head_commit.message, '[e2e') || contains(github.event.head_commit.message, '[bench]') || contains(github.event.head_commit.message, '[verse]')) && github.sha || 'plain' }}
   cancel-in-progress: ${{ !(contains(github.event.head_commit.message, '[e2e') || contains(github.event.head_commit.message, '[bench]') || contains(github.event.head_commit.message, '[verse]')) }}
 
 permissions:
@@ -133,7 +133,7 @@ jobs:
         run: |
           for f in containers/core.Dockerfile containers/gateway/Dockerfile frontend-passages/Dockerfile frontend-stet/Dockerfile; do echo "== $f"; hadolint --config .hadolint.yaml "$f"; done
       - name: actionlint (this workflow and the one that publishes the images, which is never run here, so this is its only check)
-        run: actionlint .github/workflows/platform-rs.yml .github/workflows/docker-publish.yml
+        run: actionlint .github/workflows/ci.yml .github/workflows/docker-publish.yml
       - name: compose files (schema and docker compose config)
         run: |
           curl -fsSL https://raw.githubusercontent.com/compose-spec/compose-spec/main/schema/compose-spec.json -o "$RUNNER_TEMP/compose-spec.json"

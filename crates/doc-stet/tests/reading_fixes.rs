@@ -428,7 +428,7 @@ fn the_13_bundled_files_before_and_after() {
     }
     eprintln!("BADGES all: {passages} passages, badge shown {shown_before} before and {shown_after} after, {changed} passages change, {wrong_before} of them a badge shown for a reference that occurs once");
     eprintln!("NAMES all: the language's book name changes the source reference of {names_source} passages and the target reference of {names_target} (of {passages})");
-    assert_eq!((passages, shown_before, shown_after, changed, wrong_before), (9728, 2666, 2890, 236, 0));
+    assert_eq!((passages, shown_before, shown_after, changed, wrong_before), (9738, 2680, 2904, 236, 0));
 }
 
 fn read_stet_file(lang: &str) -> SourceTable {

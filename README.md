@@ -38,7 +38,7 @@ You need `rustup` (any recent one) and, for the stack, Docker. Nothing else. `ru
 git fetch origin rs-default && git switch rs-default
 docker compose up -d --wait                       # the stack; the first run builds the images (10 to 20 minutes)
 
-cargo e2e run --catalogue e2e-native/catalogue.json --concurrency 8             # all 454 tests; exit status 1 if any fails
+cargo e2e run --catalogue e2e-native/catalogue.json --concurrency 8             # all 406 catalogue entries; exit status 1 if any fails
 cargo e2e run --catalogue e2e-native/catalogue.json -k test_bjz_reg_eph_lbo_1c_chapter   # one test: -k keeps the ids that contain the text
 cargo e2e run --catalogue e2e-native/catalogue.json -k test_api.py --junit /tmp/j.xml --markdown /tmp/t.md   # one file, with reports
 cargo e2e all66 --langs ceb,en --docx             # all 66 books (slow)

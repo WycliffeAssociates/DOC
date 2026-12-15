@@ -383,7 +383,7 @@ fn the_13_bundled_files_before_and_after() {
     // pinned (measured 2026-12-10): every one of the 143 references with a marker of three stars gets the language's book name now, none of the real references has a range or a
     // list before a marker (all shipped references are single verses), and the one empty row (sw, row 18) and the one header row (bg, row 1) are named
     let n = |k: &str| t.get(k).copied().unwrap_or(0);
-    assert_eq!((n("references"), n("with a star marker"), n("marker of 3 or more stars"), n("a range or list before the marker")), (18128, 965, 143, 0));
+    assert_eq!((n("references"), n("with a star marker"), n("marker of 3 or more stars"), n("a range or list before the marker")), (18133, 965, 143, 0));
     assert_eq!((n("tail now recognised (the language's book name)"), n("tail still not recognised (not a star marker)")), (143, 0));
     assert_eq!((n("entries as built"), n("entries now"), n("empty rows skipped"), n("header rows named"), n("headings that change")), (1324, 1323, 1, 1, 177));
     // the 7 real pairs: the badges (S2) with the other flags as the default, the badge flag off and on

@@ -1,6 +1,6 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 //! STET against DOC's Python, as built: the reader over the 13 bundled files (F1: 1,324 entries), the reference grammar (F2: 204 cases), the builder over the
-//! verse maps Python left (F3: 7 pairs, 9,728 passages; F4: 4 crafted sources), the keys (11), both shapes of the fourth column in `tpi`, and each value of the
+//! verse maps Python left (F3: 7 pairs, 9,738 passages; F4: 4 crafted sources), the keys (11), both shapes of the fourth column in `tpi`, and each value of the
 //! bullet-style flag. The oracle is `fixtures/stet-passages/stet_oracle.json.gz` (`ci/gen_stet_oracle.py`).
 
 mod support;
@@ -163,10 +163,10 @@ fn f3_f4_the_11_documents_build_python_s_word_entries_and_keys() {
 }
 
 #[test]
-fn the_7_real_pairs_hold_9728_passages() {
+fn the_7_real_pairs_hold_9738_passages() {
     let oracle = fixture("stet_oracle.json.gz");
     let n: usize = oracle["docs"].as_object().unwrap().values().filter(|d| d["crafted"] == false).flat_map(|d| d["word_entries"].as_array().unwrap().iter()).map(|w| w["passage_entries"].as_array().unwrap().len()).sum();
-    assert_eq!(n, 9728);
+    assert_eq!(n, 9738);
 }
 
 /// The two shapes of the fourth column, in one document (tpi), row by row: a bold list leaves the third column in force, marked-up blocks replace it; no row carries

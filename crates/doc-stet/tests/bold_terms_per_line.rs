@@ -100,10 +100,13 @@ fn the_reader_of_the_core_follows_the_flag() {
 }
 
 /// The proof the captain asked for: every fourth cell of the 13 bundled word lists gives the same term list with the flag on and off, so no bundled list reads differently
-/// (and, the terms being equal, the order in which the writer tries them is the same too).
+/// (and, the terms being equal, the order in which the writer tries them is the same too), with one exception, named: the two rows of the Divine Familial Terms that
+/// upstream's updated `stet_en.docx` carries (Father, Son), one term to a paragraph, the shape the flag is for. With the flag on they read as the lists of their paragraphs;
+/// with it off, as DOC's Python reads them. No other cell of any bundled file differs.
 #[test]
 fn the_13_bundled_files_have_the_terms_they_always_had() {
     let (mut files, mut cells, mut lists) = (0, 0, 0);
+    let mut differing: Vec<String> = Vec::new();
     for lang in BUNDLED {
         let table = doc_wordread::read_stet(&bundled(lang)).expect("reads").value;
         files += 1;
@@ -111,8 +114,13 @@ fn the_13_bundled_files_have_the_terms_they_always_had() {
             for r in &t.rows {
                 cells += 1;
                 let (on, off) = (r.column4_with(true), r.column4_with(false));
-                assert_eq!(on, off, "stet_{lang}.docx, {:?}", r.cells.first());
                 assert_eq!(off, r.column4(), "the flag off is the Python reading");
+                if on != off {
+                    let cell = r.cells.get(3).map_or("", String::as_str);
+                    assert_eq!(on, Column4::BoldList { phrases: terms_per_line(cell).expect("a differing cell is one term to a line") }, "stet_{lang}.docx, {:?}", r.cells.first());
+                    differing.push(format!("{lang}: {}", r.cells.first().map_or("", String::as_str)));
+                    continue;
+                }
                 if matches!(on, Column4::BoldList { .. }) {
                     lists += 1;
                     assert_eq!(terms_per_line(r.cells.get(3).map_or("", String::as_str)), None, "stet_{lang}.docx: no bundled cell is one term to a line");
@@ -127,6 +135,7 @@ fn the_13_bundled_files_have_the_terms_they_always_had() {
         }
     }
     eprintln!("bold_terms_per_line: {files} files, {cells} rows, {lists} bold lists: identical term lists with the flag on and off");
+    assert_eq!(differing, ["en: Father (God the Father)", "en: Son (Son of God)"], "only upstream's two Divine Familial Terms rows read differently");
     assert_eq!(files, 13);
     assert!(lists > 300, "the bundled lists are really read ({lists})");
 }

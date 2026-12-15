@@ -1,169 +1,99 @@
 name: Docker
 
-# DISABLED on the experiment branch exp/platform-rs (task doc-full-rs): this workflow pushes images to a registry and is red by design on the
-# fork (no registry credentials). The experiment's own workflow is platform-rs.yml. Manual runs only.
+# Publishes the six images of the Rust stack (docker-compose.yml) to Docker Hub and, for the develop branch, calls the deploy hook of the develop host.
+# It builds each image, tags it with the commit and the branch, pushes it with the Docker Hub secrets below, then calls the hook. It does not re-run the
+# tests: platform-rs.yml does, and the image builds themselves are proven there.
+#
+# WHEN IT RUNS: on a push to the default branch (doc-dev.walink.org), on a push of a version tag (v*), and on a manual run. Every other event, including
+# a pull request or a push to any other branch, does not start it. The push job also checks the repository: it runs on the upstream repository
+# (linearcombination/DOC) and, in any repository, only for a tag or a manual run, so an ordinary push to a fork never tries to log in to the registry.
+# The deploy job runs only on doc-dev.walink.org of the upstream repository.
+#
+# WHAT IT PUSHES: six repositories (names in the env block below), each tagged
+#   <full commit sha>   |   <short sha (8)>   the footer's version, so a page leads to its image
+#   <branch or tag slug>   (doc-dev.walink.org -> doc-dev-walink-org)
+#   latest              only from the default branch
+# The `worker-apps` service of the compose file runs the `worker` image (a second container of the same image), so there is no seventh repository.
+#
+# SECRETS: DOCKER_HUB_USER, DOCKER_HUB_TOKEN (login), OP_SERVICE_ACCOUNT_TOKEN and the 1Password item
+# op://DevOps/DEPLOY-doc-dev-walink-org-token/url (the deploy hook of the develop host).
 on:
+  push:
+    branches:
+      - doc-dev.walink.org
+    tags:
+      - "v*"
   workflow_dispatch:
 
-# Cancel superseded runs on the same ref so they don't compete for runners/cache
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
+env:
+  # THE image repositories: the only place this file names one. They are not the names of the earlier Python images (wycliffeassociates/doc, doc-ui,
+  # doc-usfmparser) and must be confirmed with devops. Docker Hub has no `doc-rs/` organisation, so the compose file's local names `doc-rs/core` ... map to
+  # `doc-rs-core` ... in this namespace.
+  REPO_CORE: wycliffeassociates/doc-rs-core
+  REPO_WORKER: wycliffeassociates/doc-rs-worker
+  REPO_GATEWAY: wycliffeassociates/doc-rs-gateway
+  REPO_FRONTEND: wycliffeassociates/doc-rs-frontend
+  REPO_FRONTEND_PASSAGES: wycliffeassociates/doc-rs-frontend-passages
+  REPO_FRONTEND_STET: wycliffeassociates/doc-rs-frontend-stet
+
 jobs:
-  # ---------------------------------------------------------------------------
-  # Build each image ONCE, save it as a tarball artifact, and reuse it everywhere.
-  # Each image gets its own GHA cache scope so they stop overwriting each other.
-  # ---------------------------------------------------------------------------
-  Build-Images:
-    name: Build ${{ matrix.name }} image
+  Push-Images:
+    name: Build and push ${{ matrix.name }}
+    # upstream repository, or a tag or a manual run (see WHEN IT RUNS)
+    if: ${{ github.repository == 'linearcombination/DOC' || startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 60
     strategy:
       fail-fast: true
       matrix:
         include:
-          - name: api
+          - name: core
+            repo_var: REPO_CORE
             context: .
-            file: ./Dockerfile
-            tag: wycliffeassociates/doc:local
+            file: containers/core.Dockerfile
+            frontend: false
+          # the core image plus the PDF engines the worker runs itself: the `worker` stage of core.Dockerfile
+          - name: worker
+            repo_var: REPO_WORKER
+            context: .
+            file: containers/core.Dockerfile
+            target: worker
+            frontend: false
+          - name: gateway
+            repo_var: REPO_GATEWAY
+            context: containers/gateway
+            file: containers/gateway/Dockerfile
+            frontend: false
+          # DOC's own UI, from DOC's own frontend/Dockerfile
           - name: frontend
-            context: ./frontend
-            file: ./frontend/Dockerfile
-            tag: wycliffeassociates/doc-ui:local
-          - name: usfmparser
-            context: ./dotnet/USFMParserApi
-            file: ./dotnet/USFMParserApi/Dockerfile
-            tag: wycliffeassociates/doc-usfmparser:local
-          - name: frontend-tests
-            context: ./frontend
-            file: ./frontend/testsDockerfile
-            tag: wycliffeassociates/doc-ui-tests:local
-          # fileserver has only `build: ./web` in docker-compose.yml, so compose
-          # expects the image name <project>-<service>; project = checkout dir "doc"
-          - name: fileserver
-            context: ./web
-            file: ./web/Dockerfile
-            tag: doc-fileserver:latest
+            repo_var: REPO_FRONTEND
+            context: frontend
+            file: frontend/Dockerfile
+            frontend: true
+          - name: frontend-passages
+            repo_var: REPO_FRONTEND_PASSAGES
+            context: .
+            file: frontend-passages/Dockerfile
+            frontend: true
+          - name: frontend-stet
+            repo_var: REPO_FRONTEND_STET
+            context: .
+            file: frontend-stet/Dockerfile
+            frontend: true
     steps:
       - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
-
-      - name: Build ${{ matrix.name }} image
-        uses: docker/build-push-action@v6
-        with:
-          context: ${{ matrix.context }}
-          file: ${{ matrix.file }}
-          tags: ${{ matrix.tag }}
-          outputs: type=docker,dest=${{ runner.temp }}/${{ matrix.name }}.tar
-          cache-from: type=gha,scope=${{ matrix.name }}
-          cache-to: type=gha,scope=${{ matrix.name }},mode=max
-
-      - name: Upload ${{ matrix.name }} image
-        uses: actions/upload-artifact@v4
-        with:
-          name: image-${{ matrix.name }}
-          path: ${{ runner.temp }}/${{ matrix.name }}.tar
-          retention-days: 1
-
-  Test-API-Image:
-    name: Test API image (group ${{ matrix.group }}/${{ strategy.job-total }})
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    needs: [Build-Images]
-    strategy:
-      fail-fast: false
-      matrix:
-        group: [1, 2, 3]
-    env:
-      # Interpolated into docker-compose.api-test.yml → pytest --splits/--group
-      PYTEST_SPLITS: ${{ strategy.job-total }}
-      PYTEST_GROUP: ${{ matrix.group }}
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Download images
-        uses: actions/download-artifact@v4
-        with:
-          pattern: image-*
-          path: ${{ runner.temp }}/images
-          merge-multiple: true
-
-      - name: Load images
-        run: |
-          docker load -i ${{ runner.temp }}/images/api.tar
-          docker load -i ${{ runner.temp }}/images/usfmparser.tar
-          docker load -i ${{ runner.temp }}/images/fileserver.tar
-
-      # Pulls/builds only what isn't already loaded (e.g. redis, flower).
-      - name: Prepare compose stack
-        run: |
-          docker compose -f docker-compose.yml -f docker-compose.api-test.yml \
-            up --no-start
-
-      # `run` starts test-runner's dependencies (waiting for health checks), runs
-      # pytest, and returns pytest's exit code without tearing the stack down.
-      - name: Test API image with docker-compose
-        timeout-minutes: 20
-        run: |
-          docker compose -f docker-compose.yml -f docker-compose.api-test.yml \
-            run --rm -T test-runner
-
-      - name: Dump compose logs on failure
-        if: failure()
-        timeout-minutes: 3
-        run: docker compose -f docker-compose.yml -f docker-compose.api-test.yml logs --no-color --timestamps --tail=500
-
-  Test-Frontend-Image:
-    name: Test Frontend image (shard ${{ matrix.shard }}/${{ strategy.job-total }})
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    needs: [Build-Images]
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3, 4]
-    env:
-      # Consumed by docker-compose.frontend-test.yml → testsDockerfile --shard
-      PLAYWRIGHT_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Download images
-        uses: actions/download-artifact@v4
-        with:
-          pattern: image-*
-          path: ${{ runner.temp }}/images
-          merge-multiple: true
-
-      - name: Load images
-        run: for f in ${{ runner.temp }}/images/*.tar; do docker load -i "$f"; done
-
-      # Pulls/builds only what isn't already loaded (e.g. redis, flower).
-      - name: Prepare compose stack
-        run: |
-          docker compose -f docker-compose.yml -f docker-compose.frontend-test.yml \
-            up --no-start
-
-      # `run` starts frontend-test-runner's dependencies (waiting for health checks),
-      # runs Playwright, and returns its exit code without tearing the stack down.
-      - name: Test frontend image with docker-compose
-        timeout-minutes: 20
-        run: |
-          docker compose -f docker-compose.yml -f docker-compose.frontend-test.yml \
-            run --rm -T frontend-test-runner
-
-      - name: Dump compose logs on failure
-        if: failure()
-        timeout-minutes: 3
-        run: docker compose -f docker-compose.yml -f docker-compose.frontend-test.yml logs --no-color --timestamps --tail=500
-
-  Push-Images:
-    name: Push images if this is a branch
-    runs-on: ubuntu-24.04
-    needs: [Test-API-Image, Test-Frontend-Image]
-    if: ${{ github.event_name == 'push' }}
-    steps:
-      - uses: actions/checkout@v4
+      # the repository of this matrix entry, named by its variable of the env block above (the `env` context is not available in a job's own `env:`)
+      - name: Repository
+        env:
+          NAMED: ${{ env[matrix.repo_var] }}
+        run: echo "REPO=$NAMED" >> "$GITHUB_ENV"
       - uses: FranzDiebold/github-env-vars-action@v2
       - uses: docker/setup-buildx-action@v3
       - name: Login to Docker Hub
@@ -171,69 +101,76 @@ jobs:
         with:
           username: ${{ secrets.DOCKER_HUB_USER }}
           password: ${{ secrets.DOCKER_HUB_TOKEN }}
-      - name: Set DOC docker tags
-        run: |
-          echo "DOC_TAG_SHA=wycliffeassociates/doc:$GITHUB_SHA" >> $GITHUB_ENV
-          echo "DOC_TAG_BRANCH=wycliffeassociates/doc:$CI_REF_NAME_SLUG" >> $GITHUB_ENV
-          echo "DOC_TAG_LATEST=wycliffeassociates/doc:latest" >> $GITHUB_ENV
-      - name: Set DOC-UI docker tags
-        run: |
-          echo "DOC_UI_TAG_SHA=wycliffeassociates/doc-ui:$GITHUB_SHA" >> $GITHUB_ENV
-          echo "DOC_UI_TAG_BRANCH=wycliffeassociates/doc-ui:$CI_REF_NAME_SLUG" >> $GITHUB_ENV
-          echo "DOC_UI_TAG_LATEST=wycliffeassociates/doc-ui:latest" >> $GITHUB_ENV
-      - name: Set DOC USFM parser tags
-        run: |
-          echo "DOC_PARSER_TAG_SHA=wycliffeassociates/doc-usfmparser:$GITHUB_SHA" >> $GITHUB_ENV
-          echo "DOC_PARSER_TAG_BRANCH=wycliffeassociates/doc-usfmparser:$CI_REF_NAME_SLUG" >> $GITHUB_ENV
-          echo "DOC_PARSER_TAG_LATEST=wycliffeassociates/doc-usfmparser:latest" >> $GITHUB_ENV
 
-      - name: Set version inside UI
+      # The tags, and for the three frontends the version of the footer: the short commit and today's date in New York (MM-DD-YYYY), as the Python product's
+      # "Set version inside UI" step made them. The Dockerfiles turn the two build args into the runtime variables PUBLIC_DOC_VERSION / PUBLIC_DOC_BUILD_TIMESTAMP that the
+      # footer reads; docker-compose.yml passes no variable of that name to a container (it could only replace or delete the baked value), so these are what a page shows.
+      - name: Tags and build arguments
+        id: meta
+        env:
+          IS_DEFAULT_BRANCH: ${{ github.ref_name == github.event.repository.default_branch }}
+          IS_FRONTEND: ${{ matrix.frontend }}
         run: |
-          PUBLIC_DOC_BUILD_TIMESTAMP=$(TZ='America/New_York' date +"%m-%d-%Y")
-          echo "PUBLIC_DOC_BUILD_TIMESTAMP=$PUBLIC_DOC_BUILD_TIMESTAMP" >> $GITHUB_ENV
-          echo "PUBLIC_DOC_VERSION=$CI_SHA_SHORT" >> $GITHUB_ENV
+          set -eu
+          date_ny=$(TZ='America/New_York' date +"%m-%d-%Y")
+          {
+            echo "short=$CI_SHA_SHORT"
+            echo "date=$date_ny"
+            echo "tags<<EOF"
+            echo "$REPO:$GITHUB_SHA"
+            echo "$REPO:$CI_SHA_SHORT"
+            echo "$REPO:$CI_REF_NAME_SLUG"
+            if [ "$IS_DEFAULT_BRANCH" = true ]; then echo "$REPO:latest"; fi
+            echo "EOF"
+            echo "build_args<<EOF"
+            if [ "$IS_FRONTEND" = true ]; then
+              echo "PUBLIC_DOC_VERSION_ARG=$CI_SHA_SHORT"
+              echo "PUBLIC_DOC_BUILD_TIMESTAMP_ARG=$date_ny"
+            fi
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
 
-      - name: Build and push API image
+      # The frontends are built into the local daemon first and their runtime variables read back, so an image that would show the wrong version (a build arg that no
+      # longer reaches the footer's variable) is never pushed. The push below builds from the same cache.
+      - name: Build ${{ matrix.name }} for the check
+        if: ${{ matrix.frontend }}
         uses: docker/build-push-action@v6
         with:
-          context: .
-          push: true
-          tags: |
-            ${{ env.DOC_TAG_SHA }}
-            ${{ env.DOC_TAG_BRANCH }}
-            ${{ env.DOC_TAG_LATEST }}
-          cache-from: type=gha,scope=api
-          cache-to: type=gha,scope=api,mode=max
-      - name: Build and push UI image
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          load: true
+          tags: check/${{ matrix.name }}:local
+          build-args: ${{ steps.meta.outputs.build_args }}
+          cache-from: type=gha,scope=rs-${{ matrix.name }}
+          cache-to: type=gha,scope=rs-${{ matrix.name }},mode=max
+      - name: The image carries the commit and the date the footer reads
+        if: ${{ matrix.frontend }}
+        env:
+          WANT_VERSION: ${{ steps.meta.outputs.short }}
+          WANT_DATE: ${{ steps.meta.outputs.date }}
+        run: |
+          set -eu
+          env_of_image=$(docker image inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "check/${{ matrix.name }}:local")
+          echo "$env_of_image" | grep -E '^PUBLIC_DOC_' || true
+          printf '%s\n' "$env_of_image" | grep -qx "PUBLIC_DOC_VERSION=$WANT_VERSION" || { echo "::error::PUBLIC_DOC_VERSION in the image is not $WANT_VERSION"; exit 1; }
+          printf '%s\n' "$env_of_image" | grep -qx "PUBLIC_DOC_BUILD_TIMESTAMP=$WANT_DATE" || { echo "::error::PUBLIC_DOC_BUILD_TIMESTAMP in the image is not $WANT_DATE"; exit 1; }
+
+      - name: Build and push ${{ matrix.name }}
         uses: docker/build-push-action@v6
         with:
-          context: ./frontend
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          target: ${{ matrix.target }}
           push: true
-          tags: |
-            ${{ env.DOC_UI_TAG_SHA }}
-            ${{ env.DOC_UI_TAG_BRANCH }}
-            ${{ env.DOC_UI_TAG_LATEST }}
-          build-args: |
-            PUBLIC_DOC_VERSION_ARG=${{ env.PUBLIC_DOC_VERSION }}
-            PUBLIC_DOC_BUILD_TIMESTAMP_ARG=${{ env.PUBLIC_DOC_BUILD_TIMESTAMP }}
-          cache-from: type=gha,scope=frontend
-          cache-to: type=gha,scope=frontend,mode=max
-      - name: Build and push Parser image
-        uses: docker/build-push-action@v6
-        with:
-          context: ./dotnet/USFMParserApi
-          push: true
-          tags: |
-            ${{ env.DOC_PARSER_TAG_SHA }}
-            ${{ env.DOC_PARSER_TAG_BRANCH }}
-            ${{ env.DOC_PARSER_TAG_LATEST }}
-          cache-from: type=gha,scope=usfmparser
-          cache-to: type=gha,scope=usfmparser,mode=max
+          tags: ${{ steps.meta.outputs.tags }}
+          build-args: ${{ steps.meta.outputs.build_args }}
+          cache-from: type=gha,scope=rs-${{ matrix.name }}
+          cache-to: type=gha,scope=rs-${{ matrix.name }},mode=max
 
   Deploy-develop:
     name: Develop deploy on successful develop build
     needs: [Push-Images]
-    if: ${{ github.ref_name == 'doc-dev.walink.org' }}
+    if: ${{ github.repository == 'linearcombination/DOC' && github.ref_name == 'doc-dev.walink.org' }}
     runs-on: ubuntu-24.04
     environment: doc-dev.walink.org
     steps:

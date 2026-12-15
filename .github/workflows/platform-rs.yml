@@ -133,7 +133,7 @@ jobs:
         run: |
           for f in containers/core.Dockerfile containers/gateway/Dockerfile frontend-passages/Dockerfile frontend-stet/Dockerfile; do echo "== $f"; hadolint --config .hadolint.yaml "$f"; done
       - name: actionlint (this workflow and the one that publishes the images, which is never run here, so this is its only check)
-        run: actionlint .github/workflows/platform-rs.yml .github/workflows/docker-publish-rs.yml
+        run: actionlint .github/workflows/platform-rs.yml .github/workflows/docker-publish.yml
       - name: compose files (schema and docker compose config)
         run: |
           curl -fsSL https://raw.githubusercontent.com/compose-spec/compose-spec/main/schema/compose-spec.json -o "$RUNNER_TEMP/compose-spec.json"

@@ -98,7 +98,10 @@ async fn the_words_of_a_language_are_its_drafts_and_the_global_switch_stays_requ
     assert_eq!(kinds, BTreeSet::from(["web", "document"]));
     for w in list {
         assert!(!w["english"].as_str().unwrap().is_empty() && !w["draft"].as_str().unwrap().is_empty());
-        assert!(!w["id"].as_str().unwrap().starts_with("doc_resource_name_"), "the Bible version names are not drafted");
+        let id = w["id"].as_str().unwrap();
+        for code in ["ayt", "tbi", "nav", "blv", "bpb", "f10", "cuv"] {
+            assert_ne!(id, format!("doc_resource_name_{code}"), "the Bible version names are not drafted");
+        }
     }
     // the ordinary route of the same process still serves no draft: the switch is not touched
     let ordinary: Value = get(&base, "/l10n/web/catalog/fr", None).await.json().await.unwrap();

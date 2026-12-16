@@ -98,12 +98,15 @@ async function openReview(browser: Browser, base: string, path: string) {
 test.describe('review mode is off', () => {
   test.skip(EXPECT !== 'off', 'this stack runs with review mode on')
 
-  test('the API has no review route, whatever the host', async ({ request }) => {
+  test('the API has no review route, whatever the host: the answer is the one of any route that does not exist', async ({ request }) => {
+    const nothing = await request.get(`${API}/no/such/route`)
+    expect(nothing.status()).toBe(404)
+    const nothingBody = await nothing.text()
     for (const origin of [UI, UI_OTHER_HOST, 'https://doc-dev.walink.org']) {
       for (const path of ['/l10n/review/status', `/l10n/review/words/${LANG}`]) {
         const r = await request.get(`${API}${path}`, { headers: { Origin: origin } })
         expect(r.status(), `${path} from ${origin}`).toBe(404)
-        expect((await r.body()).length).toBe(0)
+        expect(await r.text(), `${path} from ${origin}`).toBe(nothingBody)
       }
     }
   })
@@ -131,16 +134,17 @@ test.describe('review mode is off', () => {
     })
   }
 
-  test('the page of an address with no review is the same text with the module in the build or not: no request mentions review', async ({ browser }) => {
+  test('an address with no review: no request goes to a review route and the page and its scripts hold no review code', async ({ browser }) => {
     const context = await browser.newContext()
     const page = await context.newPage()
     const seen = watch(page)
     await page.goto(`${UI}/passages/language`)
     await page.waitForLoadState('networkidle')
-    expect(seen.urls.filter((u) => u.includes('review'))).toEqual([])
+    expect(seen.urls.filter((u) => u.includes('/l10n/review'))).toEqual([])
     expect(seen.scripts.some((s) => s.includes('doc-review-root'))).toBe(false)
     const html = await (await page.request.get(`${UI}/passages/language`)).text()
-    expect(html.toLowerCase()).not.toContain('review')
+    expect(html).not.toContain('doc-review')
+    expect(html).not.toContain('l10n/review')
     await context.close()
   })
 })

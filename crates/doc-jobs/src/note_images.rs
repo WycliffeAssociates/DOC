@@ -5,6 +5,8 @@
 //! local file: `pdf.rs`), so only a `data:` picture is drawn. The picture is left out and the person is told, once per document: a count and up to [`MAX_EXAMPLES`] examples, each
 //! with the address as written (trimmed to [`MAX_ADDRESS_CHARS`]) and where it can be seen (the book and the nearest heading before it).
 //!
+//! * Translation Notes are a special case: their link pass turns `![alt](https://...)` into the plain text `![alt]` (the address is dropped, as DOC's Python did), so the HTML
+//!   has no `<img>` for it. That residue (`![alt]` in the text of a part, no `(` after it) is counted too; its example is the text as it stands (`![alt]`), the address is not kept.
 //! * Info, no `origin`, no language. The findings never block and the document is not changed by this: the words around the picture are as they were.
 //! * Only a real `<img>` of the parts is counted. A note without a picture gives nothing.
 
@@ -95,30 +97,55 @@ fn attribute(tag: &str, name: &str) -> Option<String> {
     None
 }
 
+/// The `![alt]` residue of a markdown picture in a piece of text (see the module): the text from `![` to the next `]`, when no `(` follows it. HTML escapes are read.
+fn residues(text: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut rest = text;
+    while let Some(at) = rest.find("![") {
+        let after = &rest[at + 2..];
+        let Some(end) = after.find(']') else { break };
+        let alt = &after[..end];
+        let next = &after[end + 1..];
+        if !alt.contains('\n') && !alt.contains('<') && !next.starts_with('(') {
+            out.push(format!("![{}]", unescape(alt)));
+        }
+        rest = next;
+    }
+    out
+}
+
 /// The pictures of one part's HTML that the output leaves out, in order. `book` is the part's book name (may be empty).
 pub fn pictures_in(content: &str, book: &str, output: Output) -> Vec<Left> {
     let lower = content.to_ascii_lowercase();
+    let place_of = |heading: &str| match (book.is_empty(), heading.is_empty()) {
+        (false, false) => format!("{book}, {heading}"),
+        (false, true) => book.to_string(),
+        (true, false) => heading.to_string(),
+        (true, true) => String::new(),
+    };
     let mut found = Vec::new();
     let mut heading = String::new();
+    let mut seg_start = 0;
     let mut pos = 0;
     while pos < lower.len() {
         let Some(rel) = lower[pos..].find('<') else { break };
         let start = pos + rel;
+        // the text before this tag
+        for src in residues(&content[seg_start..start]) {
+            found.push(Left { src, place: place_of(&heading) });
+        }
         let rest = &lower[start..];
         let is_img = rest.starts_with("<img") && rest[4..].starts_with(|c: char| c.is_whitespace() || c == '/' || c == '>');
         let is_heading = rest.len() > 2 && rest.starts_with("<h") && rest.as_bytes()[2].is_ascii_digit() && rest[3..].starts_with(|c: char| c.is_whitespace() || c == '>');
-        let Some(close) = rest.find('>') else { break };
+        let Some(close) = rest.find('>') else {
+            seg_start = content.len();
+            break;
+        };
         if is_img {
             let tag = &content[start..start + close + 1];
             let src = unescape(attribute(tag, "src").unwrap_or_default().as_str());
             if output.leaves_out(&src) {
-                let place = match (book.is_empty(), heading.is_empty()) {
-                    (false, false) => format!("{book}, {heading}"),
-                    (false, true) => book.to_string(),
-                    (true, false) => heading.clone(),
-                    (true, true) => String::new(),
-                };
-                found.push(Left { src, place });
+                found.push(Left { src, place: place_of(&heading) });
             }
         } else if is_heading {
             let tail = &lower[start + close + 1..];
@@ -127,6 +154,12 @@ pub fn pictures_in(content: &str, book: &str, output: Output) -> Vec<Left> {
             }
         }
         pos = start + close + 1;
+        seg_start = pos;
+    }
+    if seg_start < content.len() && !content[seg_start..].contains('<') {
+        for src in residues(&content[seg_start..]) {
+            found.push(Left { src, place: place_of(&heading) });
+        }
     }
     found
 }
@@ -211,6 +244,15 @@ mod tests {
         assert!(m.starts_with("5 pictures") || m.contains("5 picture"), "{m}");
         assert!(m.contains("Word file") && m.contains("and 2 more") && m.contains('…') && m.contains("Jude"), "{m}");
         assert!(m.len() < 700, "{} bytes: {m}", m.len());
+    }
+
+    #[test]
+    fn the_residue_of_a_picture_in_translation_notes_is_found_and_ordinary_brackets_are_not() {
+        // the notes' link pass leaves `![alt]` for `![alt](https://...)`
+        let html = "<h2>Jude 1:3</h2><p class=\"indented\">![a concept]</p><p>see [1] and ![x](y) and a ! [b] and Hello!</p>";
+        assert_eq!(pictures_in(html, "Jude", Output::Word), vec![Left { src: "![a concept]".into(), place: "Jude, Jude 1:3".into() }]);
+        assert_eq!(pictures_in("<p>![a &amp; b]</p>", "", Output::Pdf)[0].src, "![a & b]");
+        assert!(pictures_in("<p>no picture! [really]</p>", "", Output::Pdf).is_empty());
     }
 
     #[test]

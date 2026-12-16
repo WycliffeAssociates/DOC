@@ -264,8 +264,8 @@ fn copy_tree(from: &Path, to: &Path) {
     }
 }
 
-/// The rig's fake `git` copies the notes (and the Bible) from a copy of the fixtures in which the Jude verse-3 note ends with a markdown picture.
-const PICTURE: &str = "![a concept](https://pictures.example.org/concept.png)";
+/// The rig's fake `git` copies the notes (and the Bible) from a copy of the fixtures in which the Jude verse-3 note ends with two markdown pictures (an https one, which the notes' link pass reduces to the text `![a concept]`, and a relative one, which is an `<img>`).
+const PICTURE: &str = "![a concept](https://pictures.example.org/concept.png)\n\n![local](pictures/local.png)";
 fn with_note_picture(rig: &Rig) {
     let content = rig.dir.path().join("content-with-picture");
     for name in ["en_ulb", "en_tn"] {
@@ -308,21 +308,21 @@ async fn a_picture_in_a_note_is_one_quiet_finding_in_the_word_file_and_in_the_pd
     let findings = findings_of(&rig, &key).await;
     let f = picture_findings(&findings);
     assert_eq!(f.len(), 1, "{findings}");
-    assert_eq!((f[0]["severity"].as_str(), f[0]["count"].as_u64()), (Some("info"), Some(1)));
+    assert_eq!((f[0]["severity"].as_str(), f[0]["count"].as_u64()), (Some("info"), Some(2)));
     let m = f[0]["message"].as_str().unwrap();
-    assert!(m.contains("Word file") && m.contains("https://pictures.example.org/concept.png"), "{m}");
+    assert!(m.contains("Word file") && m.contains("pictures/local.png") && m.contains("![a concept]"), "{m}");
     assert!(f[0].get("origin").is_none(), "a plain finding");
     let docx = parts_of(&rig.out().join(format!("{key}.docx")));
     let body = String::from_utf8(docx.iter().find(|p| p.0 == "word/document.xml").unwrap().1.clone()).unwrap();
-    assert!(!body.contains("pictures.example.org") && !body.contains("concept.png"), "the Word file carries no picture and no address");
+    assert!(!body.contains("pictures/local.png") && !body.contains("pictures.example.org"), "the Word body carries neither the picture's address");
     // PDF
     let id = rig.submit(&d, "documents", &jude_request(json!({"generate_pdf": true, "generate_docx": false, "use_prince": true}))).await;
     let key = rig.done(&d, &id).await["result"].as_str().unwrap().to_string();
     let findings = findings_of(&rig, &key).await;
     let f = picture_findings(&findings);
     assert_eq!(f.len(), 1, "{findings}");
-    assert!(f[0]["message"].as_str().unwrap().contains("PDF") && f[0]["message"].as_str().unwrap().contains("concept.png"), "{}", f[0]);
+    assert!(f[0]["message"].as_str().unwrap().contains("PDF") && f[0]["message"].as_str().unwrap().contains("pictures/local.png"), "{}", f[0]);
     let html = std::fs::read_to_string(bin.join("prince-input.html")).unwrap();
-    assert!(html.contains("https://pictures.example.org/concept.png"), "the engine is given the document as it was; it is the engine that does not load the address");
+    assert!(html.contains("src=\"pictures/local.png\""), "the engine is given the document as it was; it is the engine that does not load the address");
     assert!(!findings.to_string().contains("pdf_engine_fallback"));
 }

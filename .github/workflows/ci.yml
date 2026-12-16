@@ -57,6 +57,28 @@ env:
   KITCHEN_REPO: https://github.com/WycliffeAssociates/scripture-kitchen
 
 jobs:
+  # The one answer the publish gate relies on (docker-publish.yml starts only when this whole workflow run concluded `success`, and checks that the run was a push).
+  # A job that fails makes the run fail even when the jobs that need it are skipped, and a cancelled job makes it `cancelled`; what the run's conclusion cannot show is a
+  # job that was skipped by a wrong plan, so this job fails a push or a pull request unless the plan and the three jobs every such run selects (`static`, `rust`, and `build` +
+  # `smoke` of the stack) all ended in success. A run of `workflow_dispatch` or `schedule` picks its own jobs and is not checked here (the publish does not accept it).
+  result:
+    name: CI result
+    needs: [plan, static, rust, build, smoke]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: The plan and the jobs of every push and pull request ended in success
+        env:
+          EVENT: ${{ github.event_name }}
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          set -eu
+          echo "event=$EVENT results: $RESULTS"
+          case "$EVENT" in push|pull_request) ;; *) exit 0;; esac
+          for r in $RESULTS; do [ "$r" = success ] || { echo "::error::a required job did not succeed (results: $RESULTS)"; exit 1; }; done
+          [ "$(echo "$RESULTS" | wc -w)" -eq 5 ]
+
   plan:
     name: Plan
     runs-on: ubuntu-24.04

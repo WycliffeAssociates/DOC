@@ -54,6 +54,17 @@ EXPECTED_DIFFERENT = {
     ),
 }
 
+# Only with the product's default (the flag `bad_reference_is_finding`, on there and off as built): a reference that cannot be read is a warning in the file and an empty
+# passage, not the end of the job; Python's task fails.
+EXPECTED_DIFFERENT_PRODUCT = {
+    name: (
+        "SUCCESS",
+        "FAILURE",
+        "a reference that cannot be read: Python's task fails (as built); the product makes the document with an empty passage and a `verse_reference_not_understood` warning",
+    )
+    for name in ("f8_bad_verse_text", "f8_unknown_book")
+}
+
 # The documents that are expected to differ from Python's: name -> (the reason, the pattern every printed difference must match, None for any).
 EXPECTED_DOC_DIFFERENT: dict[str, tuple[str, str | None]] = {
     "f8_unsorted_equal": (
@@ -315,7 +326,7 @@ def main(argv: list[str]) -> int:
         r = run_request(name, body, {**rs, "findings": "1"} if a.product_default else rs, a.out / "rs", a.timeout)
         p = run_request(name, body, py, a.out / "py", a.timeout)
         verdict = "same"
-        expected = EXPECTED_DIFFERENT.get(name)
+        expected = EXPECTED_DIFFERENT.get(name) or (EXPECTED_DIFFERENT_PRODUCT.get(name) if a.product_default else None)
         if expected is not None:
             if (r.get("state"), p.get("state")) == expected[:2] and r.get("post_status") == p.get("post_status"):
                 verdict = f"expected difference: {expected[2]}"
@@ -332,7 +343,7 @@ def main(argv: list[str]) -> int:
         print(f"{name}: POST {r.get('post_status')}/{p.get('post_status')}, state Rust {r.get('state')}, Python {p.get('state')}: {verdict}")
 
     if not a.reads_only:
-        for name in EXPECTED_DIFFERENT:  # the Rust document Python has no counterpart for is kept aside, not compared
+        for name in (*EXPECTED_DIFFERENT, *(EXPECTED_DIFFERENT_PRODUCT if a.product_default else ())):  # the Rust document Python has no counterpart for is kept aside, not compared
             only_rust = a.out / "rs" / f"{name}.docx"
             if only_rust.exists() and not (a.out / "py" / f"{name}.docx").exists():
                 (a.out / "rs-only").mkdir(parents=True, exist_ok=True)

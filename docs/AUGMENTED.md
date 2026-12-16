@@ -32,7 +32,7 @@ is never emptied by it** (DOC returns `[]` for the whole list when the `bg` quer
 2. **Indonesian's national name is the API's "Bahasa Indonesia"**, not DOC's literal "Bahasa Indonesian" (the other three Indonesian repositories' rows and the Primary rows
    already say "Bahasa Indonesia"). Where it shows: the title page of a document whose first resource is `id_ayt` (`own_name`), and DOC's language list after a
    book-list request (DOC's cached list then holds a second Indonesian entry, "Bahasa Indonesian": 1,033 entries; the platform has the one entry, 1,032).
-   The cache key of a document is DOC's request hash (no mode suffix exists for DOC's own documents, `key_golden.rs` holds it equal to DOC's `request_key.py`), so a
+   The cache key of a document is the request hash of `request_key` (no mode suffix exists for DOC's own documents; `key_golden.rs` pins it), so a
    document of that kind generated before this change keeps its old title until it expires; nothing else changes.
 
 Nothing else differs: same six entries in the same order, the same (language, type) rule, `AsBuilt` still reproduces DOC's cached-list pollution, `Fixed` still does not.

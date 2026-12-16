@@ -1,7 +1,7 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 //! The approval switch (`DOC_L10N_APPROVAL`) on DOC's documents: with it on (`draft`) a document in nl, ne, es-419, fr, hi or id has its section names, title line, chapter
 //! words and footer from the machine drafts, its key carries the `_l<8 hex>` of those words, and the findings say draft text was used; with it off (`required`, the default)
-//! the same request is English with DOC's own key. English is the same either way. The stores here are built for each setting, so both are proved in one process.
+//! the same request is English with the bare `request_key`. English is the same either way. The stores here are built for each setting, so both are proved in one process.
 
 use doc_jobs::pipeline::{footer_of, label_findings, label_sets, label_suffix, prepare_with, resource_name};
 use doc_jobs::titles::{title_page_strings_with, TitleDto};
@@ -58,7 +58,7 @@ fn with_the_switch_on_a_dutch_document_uses_the_drafts_and_its_key_and_findings_
     let (line, _) = title_page_strings_with(&[dto], &names, &sets);
     assert_eq!(line, "Dutch (Nederlands): Vertaalnotities voor Judas");
     assert_eq!(footer_of(&sets, &valid).as_deref(), Some("Pagina \u{1} van \u{2}"));
-    // the key: DOC's own key and the `_l<8 hex>` of the words written, which are not English's, so a draft never shares a cache entry with an approved or English document
+    // the key: the bare `request_key` and the `_l<8 hex>` of the words written, which are not English's, so a draft never shares a cache entry with an approved or English document
     let key = prepare_with(&on(), &raw).unwrap().key;
     assert_eq!(key, format!("{}_l{}", english_key(&raw), nl.version));
     assert_eq!(label_suffix(&sets, &valid), format!("_l{}", nl.version));

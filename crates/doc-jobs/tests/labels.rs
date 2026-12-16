@@ -1,5 +1,5 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
-//! DOC's documents choose their labels per language: the key says which labels were used (and is DOC's own when they are English), each language's resource names and title
+//! DOC's documents choose their labels per language: the key says which labels were used (and is the bare `request_key` when they are English), each language's resource names and title
 //! line are in its own labels, the footer is the first language's, and a fallback is an info finding. The approved language is a fixture that exists only in tests.
 
 #[path = "../../doc-l10n/tests/support/label_fixture.rs"]
@@ -45,7 +45,7 @@ fn the_key_has_a_part_per_distinct_approved_label_set_and_moves_with_an_approved
     assert_ne!(prepare_with(&labeler_with(&[(COMPLETE, "common_list_separator", " / ")]), &one).unwrap().key, key);
     assert_eq!(prepare_with(&labeler_with(&[(COMPLETE, "passages_title", "[qaa] Other")]), &one).unwrap().key, key);
     assert_eq!(prepare_with(&labeler_with(&[(DOC_INCOMPLETE, "doc_chapter_label", "[qac] Other {number}")]), &one).unwrap().key, key);
-    // an incomplete or stale set is English, so the key is DOC's
+    // an incomplete or stale set is English, so the key is the bare `request_key`
     for lang in [DOC_INCOMPLETE, DOC_STALE] {
         let raw = request(&[lang]);
         assert_eq!(prepare_with(&l, &raw).unwrap().key, english_key(&raw), "{lang}");

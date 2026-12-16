@@ -109,8 +109,8 @@ pub struct Prepared {
     pub xref_links: bool,
 }
 
-/// Validate a client request and compute its cache key (the same function as DOC's, pinned by the golden
-/// hashes in `tests/unit/test_document_generator.py`). The error is the list of violations for a 422.
+/// Validate a client request and compute its cache key (`request_key`, pinned by the golden
+/// hashes in `crates/doc-jobs/tests/key_golden.rs`). The error is the list of violations for a 422.
 pub fn prepare(raw: &Value) -> Result<Prepared, Vec<doc_request::request::Violation>> {
     prepare_with(&Labeler::shipped(), raw)
 }
@@ -121,12 +121,12 @@ pub fn label_sets(labeler: &Labeler, valid: &doc_request::request::ValidRequest)
 }
 
 /// The cache-key suffix of a request's labels: `_l<8 hex>` for each distinct non-English label set of its languages, in request order; empty when every label is
-/// English, so the key is DOC's own (`request_key`) for every request whose labels are English.
+/// English, so the key is the bare `request_key` for every request whose labels are English.
 pub fn label_suffix(sets: &BTreeMap<String, LabelSet>, valid: &doc_request::request::ValidRequest) -> String {
     key_suffix(valid.resources.iter().filter_map(|r| sets.get(r.lang_code.as_str())))
 }
 
-/// [`prepare`] with the labeler that resolves the label languages (tests give one with a fixture language; every process uses the shipped one). The key is DOC's own plus the
+/// [`prepare`] with the labeler that resolves the label languages (tests give one with a fixture language; every process uses the shipped one). The key is `request_key` plus the
 /// labels' suffix, as it was before the findings setting existed (the golden key tests; the product's key is [`prepare_with_findings`]).
 pub fn prepare_with(labeler: &Labeler, raw: &Value) -> Result<Prepared, Vec<doc_request::request::Violation>> {
     let valid = doc_request::request::validate(raw)?;
@@ -141,13 +141,13 @@ pub fn note_language(sets: &BTreeMap<String, LabelSet>, valid: &doc_request::req
     valid.resources.first().and_then(|r| sets.get(&r.lang_code)).map(|s| s.language.clone()).unwrap_or_else(|| "en".to_string())
 }
 
-/// The cache-key suffix of the findings setting. The key of a document whose label language is English stays DOC's own (`request_key`, pinned by the golden hashes) with the
-/// setting on, which is the default, so what compares keys with DOC's (the e2e suites, the Python stack) keeps working; the setting is told apart from it in the other
+/// The cache-key suffix of the findings setting. The key of a document whose label language is English stays the bare `request_key` (pinned by the golden hashes) with the
+/// setting on, which is the default; the setting is told apart from it in the other
 /// direction and by the notes' words:
 ///
 /// * **off**: `_nf`, so a document made without the notes never shares a key with one made with them (the cache outlives a restart that flips the setting);
 /// * **on, the notes' words are English** (every English label set, and every language whose words are the English ones: no draft is read under the approval switch `required`):
-///   nothing, DOC's own key;
+///   nothing, the bare `request_key`;
 /// * **on, the notes' words are another language's**: `_n<8 hex>`, the hash of the words ([`SourceNoteWords::version`]: language, sentences, draft or not), so a reworded
 ///   sentence or a draft later approved is another key.
 pub fn findings_suffix(findings: bool, words: &SourceNoteWords) -> String {
@@ -166,7 +166,7 @@ pub const GENERATED_LAYOUT: &str = "v2";
 
 /// The cache-key suffix of the footer's layout (`DOC_GENERATED_LINE_SMALL`): `_g<pt>v2` (`_g8v2`) for a document whose footer is not English and whose footer is
 /// the small one, so a Cebuano (or other) document made at 10 pt, or with the first small layout (`_g8`), is never served for a request made with this one: the identity changes once, here. Nothing for
-/// `as_built` (10 pt, the keys as they were) and nothing for an English footer, whose key stays DOC's own (the e2e suites compare keys with the Python stack's); an English document cached
+/// `as_built` (10 pt, the keys as they were) and nothing for an English footer, whose key stays the bare `request_key`; an English document cached
 /// before the change is served for at most `ASSET_CACHING_PERIOD` (30 minutes) and then made again at the new size.
 pub fn generated_suffix(generated_pt: Option<u32>, sets: &BTreeMap<String, LabelSet>, valid: &doc_request::request::ValidRequest) -> String {
     match (generated_pt, footer_of(sets, valid)) {

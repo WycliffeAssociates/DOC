@@ -17,16 +17,22 @@ from collections.abc import Mapping
 from pathlib import Path
 from types import ModuleType
 
+# The settings the platform hashes: each is a real field of this platform's request. The oracle hashes exactly these through DOC's own `request_key.py`.
 DEFAULTS: dict[str, object] = {
+    "assembly_layout_kind": "1c", "generate_docx": False,
+    "use_chapter_labels": False, "use_prince": False,
+    "show_tn_book_intro": True, "show_bc_book_intro": True, "show_tn_chapter_intro": True, "show_bc_chapter_commentary": True,
+}
+# Fields DOC's Python hashes and this platform does not hash. They are not in DEFAULTS, so they never reach the key; the generator still draws them (in the
+# order of the earlier fixture, so the requests are the same ones) to prove that a request that carries one has the key of the same request without it.
+# The two column settings are refused by the platform (the generator never sends them); `limit_words` is ignored (the generator sends it as `false`).
+DRAWN: dict[str, object] = {
     "assembly_layout_kind": "1c", "generate_docx": False, "limit_words": None,
     "use_chapter_labels": False, "use_prince": False, "use_two_column_layout_for_tn_notes": False,
     "use_two_column_layout_for_tq_notes": False,
     "show_tn_book_intro": True, "show_bc_book_intro": True, "show_tn_chapter_intro": True, "show_bc_chapter_commentary": True,
 }
-# Python-only settings stay in DEFAULTS because DOC's Python hashes them; the generator never sends them: the two column settings (as `false`) and `limit_words`
-# (as `null`: DOC's Python hashes it as `true` or `false` for a request of Translation Words, the platform does not have it any more and always hashes `null`).
 REMOVED_OPTIONS = {"use_two_column_layout_for_tn_notes", "use_two_column_layout_for_tq_notes"}
-# What the requests may still carry although the platform ignores it (an unknown field): the cases draw it, the key does not depend on it.
 IGNORED_FIELDS = {"limit_words"}
 STRATEGIES = ["lbo", "blo", "lvo", "bvo", "stet"]
 RESOURCE_TYPES = ["ulb", "udb", "reg", "tn", "tn-condensed", "tq", "tw", "bc", "cuv", "nav", "blv", "f10"]
@@ -65,8 +71,6 @@ def key_of(rk: ModuleType, req: Mapping[str, object], resolve: bool) -> str:
         settings["assembly_layout_kind"] = resolve_layout(req)
     elif "assembly_layout_kind" in req:
         settings["assembly_layout_kind"] = req["assembly_layout_kind"]
-    for f in IGNORED_FIELDS:
-        settings[f] = DEFAULTS[f]  # whatever the request says: the platform ignores it
     slug = rk.resources_slug([r["lang_code"] for r in resources], [r["resource_type"] for r in resources], [r["book_code"] for r in resources])
     return str(rk.request_key(slug, {"resources": [[r["lang_code"], r["resource_type"], r["book_code"]] for r in resources], "settings": {k: settings[k] for k in sorted(settings)}}))
 
@@ -75,18 +79,40 @@ def rr(lang: str, rt: str, book: str) -> dict[str, str]:
     return {"lang_code": lang, "resource_type": rt, "book_code": book}
 
 
+def check_properties(rk: ModuleType, base: dict[str, object]) -> None:
+    """What the comparison proves besides the fixed keys: the same request gives the same key, every real setting (and the strategy, the resources) changes the key, and a
+    field the platform does not have does not."""
+    key = key_of(rk, base, resolve=True)
+    assert key_of(rk, json.loads(json.dumps(base)), resolve=True) == key
+    for field, default in DEFAULTS.items():
+        if field == "assembly_layout_kind":
+            flipped: object = "2c_sl_sr"
+        else:
+            flipped = not default
+        assert key_of(rk, dict(base, **{field: flipped, "document_request_source": "test"}), resolve=True) != key_of(rk, dict(base, **{"document_request_source": "test"}), resolve=True), field
+    assert key_of(rk, dict(base, assembly_strategy_kind="blo"), resolve=True) != key
+    assert key_of(rk, dict(base, resource_requests=[rr("en", "ulb", "mat")]), resolve=True) != key
+    for field in sorted(IGNORED_FIELDS):
+        for value in (True, False, None, "x"):
+            assert key_of(rk, dict(base, **{field: value}), resolve=True) == key, (field, value)
+    for field in sorted(REMOVED_OPTIONS):
+        for value in (True, False):
+            assert key_of(rk, dict(base, **{field: value}), resolve=True) == key, (field, value)
+
+
 def main(argv: list[str]) -> int:
     doc_root, out = Path(argv[0]), Path(argv[1])
     n = int(argv[2]) if len(argv) > 2 else 300
     rk = load(doc_root)
-    # the three goldens
+    # the three goldens. DOC's own goldens (en_ulb_mat_51e0ec31fcf6, en_ulb-tw_mat_3aedae0c17cc, en_ulb-tn_jud_1d0f1d2a5511) hash the three Python-only settings; the platform
+    # does not, so its keys for the same requests are new ones: the hash of DOC's own `request_key.py` over the settings the platform has.
     g1 = {"assembly_strategy_kind": "lbo", "resource_requests": [rr("en", "ulb", "mat")]}
-    assert key_of(rk, g1, resolve=False) == "en_ulb_mat_51e0ec31fcf6", key_of(rk, g1, False)
+    assert key_of(rk, g1, resolve=False) == "en_ulb_mat_304e15909aa8", key_of(rk, g1, False)
     g2 = {"assembly_strategy_kind": "lbo", "assembly_layout_kind": "1c", "document_request_source": "ui", "limit_words": False, "resource_requests": [rr("en", "ulb", "mat"), rr("en", "tw", "mat")]}
-    # DOC's own golden for this request is en_ulb-tw_mat_3aedae0c17cc (it hashed limit_words false); the platform ignores the field, so the key is the one of a request without it
-    assert key_of(rk, g2, resolve=False) == key_of(rk, {k: v for k, v in g2.items() if k != "limit_words"}, resolve=False) != "en_ulb-tw_mat_3aedae0c17cc", key_of(rk, g2, False)
+    assert key_of(rk, g2, resolve=False) == key_of(rk, {k: v for k, v in g2.items() if k != "limit_words"}, resolve=False) == "en_ulb-tw_mat_d385cc530841", key_of(rk, g2, False)
     g3 = {"assembly_strategy_kind": "lbo", "document_request_source": "ui", "resource_requests": [rr("en", "ulb", "jud"), rr("en", "tn", "jud")]}
-    assert key_of(rk, g3, resolve=True) == "en_ulb-tn_jud_1d0f1d2a5511", key_of(rk, g3, True)
+    assert key_of(rk, g3, resolve=True) == "en_ulb-tn_jud_14979c4c5aa9", key_of(rk, g3, True)
+    check_properties(rk, g3)
     cases: list[dict[str, object]] = [
         {"name": "golden_test_default", "request": g1, "key": key_of(rk, g1, False)},
         {"name": "golden_ui_tw", "request": g2, "key": key_of(rk, g2, False)},
@@ -100,7 +126,7 @@ def main(argv: list[str]) -> int:
             "resource_requests": [rr(rnd.choice(LANGS), rnd.choice(RESOURCE_TYPES), rnd.choice(BOOKS)) for _ in range(k)],
             "document_request_source": rnd.choice(["ui", "test", "biel_ui"]),
         }
-        for f, d in DEFAULTS.items():
+        for f, d in DRAWN.items():
             if rnd.random() < 0.3:
                 if f in REMOVED_OPTIONS:
                     continue  # drawn (the stream of the other fields is the one of the earlier fixture) but never sent: the platform has no such option any more

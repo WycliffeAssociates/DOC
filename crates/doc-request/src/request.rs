@@ -508,9 +508,9 @@ pub fn canonical_json(value: &Value) -> String {
     out
 }
 
-/// `document_request_key`: `<slug>_<12 hex>`. Reproduces DOC's hashes exactly for every
-/// request DOC can express. `tw_mode` joins the hashed settings only when it is
-/// `include` and a TW resource is requested, so every link-mode key stays DOC-compatible.
+/// `<slug>_<12 hex>`. The hash covers the resources and the settings this platform has, and nothing else: a field the platform does not have (an ignored field, or one
+/// that is refused) is not hashed, so a request that carries one has the key of the same request without it. `tw_mode` joins the hashed settings only when it is
+/// `include` and a TW resource is requested, so a link-mode request has no `tw_mode` entry.
 pub fn request_key(req: &ValidRequest) -> String {
     let slug = [
         slug_group(req.resources.iter().map(|r| r.lang_code.as_str()), "langs", 20),
@@ -531,11 +531,6 @@ pub fn request_key(req: &ValidRequest) -> String {
     settings.insert("show_tn_chapter_intro".into(), Value::Bool(o.show_tn_chapter_intro));
     settings.insert("use_chapter_labels".into(), Value::Bool(o.use_chapter_labels));
     settings.insert("use_prince".into(), Value::Bool(o.use_prince));
-    // Python key compatibility: DOC's Python hashes `limit_words` (no setting of this platform: nothing reads it, a request that carries it has it ignored like any
-    // unknown field) as `null`, so a document without Translation Words keeps its key; one with them has the key of a request that sent `null`. And these two, always `false`.
-    settings.insert("limit_words".into(), Value::Null);
-    settings.insert("use_two_column_layout_for_tn_notes".into(), Value::Bool(false));
-    settings.insert("use_two_column_layout_for_tq_notes".into(), Value::Bool(false));
     if has_tw && req.tw_mode.includes_definitions() {
         settings.insert("tw_mode".into(), Value::String(req.tw_mode.code().into()));
     }
@@ -615,21 +610,36 @@ mod tests {
             v
         };
         let without = request_key(&validate(&tw(json!({}))).unwrap());
-        assert_eq!(without, "en_ulb-tw_mat_d97b3bfb941f", "the key of a request of Translation Words (it changed once, when `limit_words` left the key)");
+        assert_eq!(without, "en_ulb-tw_mat_d385cc530841", "the key of a request of Translation Words");
         for value in [json!(true), json!(false), json!(null), json!("x"), json!(7), json!([1])] {
             let extra = json!({ "limit_words": value.clone() });
             let v = validate(&tw(extra.clone())).unwrap_or_else(|e| panic!("{extra} rejected: {e:?}"));
             assert_eq!(request_key(&v), without, "{extra}");
             assert_eq!(v.options, validate(&tw(json!({}))).unwrap().options, "{extra}");
         }
-        // a request without Translation Words: DOC's own golden key, with or without the field
+        // a request without Translation Words: one key, with or without the field
         for extra in [json!({}), json!({"limit_words": false}), json!({"limit_words": true})] {
             let mut v = json!({"assembly_strategy_kind": "lbo", "resource_requests": [{"lang_code": "en", "resource_type": "ulb", "book_code": "mat"}]});
             for (k, val) in extra.as_object().unwrap() {
                 v[k] = val.clone();
             }
-            assert_eq!(request_key(&validate(&v).unwrap()), "en_ulb_mat_51e0ec31fcf6", "{extra}");
+            assert_eq!(request_key(&validate(&v).unwrap()), "en_ulb_mat_304e15909aa8", "{extra}");
         }
+    }
+
+    /// The settings object of the key holds exactly the fields this platform has: the hash of the key is recomputed here from a spelled-out object, so an entry that
+    /// is added or dropped (a constant that is no field of the request) fails this test.
+    #[test]
+    fn the_key_hashes_exactly_the_settings_the_platform_has() {
+        let req = validate(&base()).unwrap();
+        let canonical = concat!(
+            r#"{"request":{"resources":[["en","ulb","jud"]],"settings":{"#,
+            r#""assembly_layout_kind":"1c","assembly_strategy_kind":"lbo","generate_docx":false,"show_bc_book_intro":true,"show_bc_chapter_commentary":true,"#,
+            r#""show_tn_book_intro":true,"show_tn_chapter_intro":true,"use_chapter_labels":false,"use_prince":false}},"version":1}"#
+        );
+        let digest = Sha256::digest(canonical.as_bytes());
+        let hex: String = digest.iter().map(|b| format!("{b:02x}")).collect();
+        assert_eq!(request_key(&req), format!("en_ulb_jud_{}", &hex[..HASH_HEX_LENGTH]));
     }
 
     #[test]
@@ -644,8 +654,8 @@ mod tests {
         }
         let both = validate(&with(json!({"use_two_column_layout_for_tn_notes": true, "use_two_column_layout_for_tq_notes": true}))).unwrap_err();
         assert_eq!(both.len(), 2);
-        // the key of a request without them is DOC's own golden key
-        assert_eq!(request_key(&validate(&json!({"assembly_strategy_kind": "lbo", "resource_requests": [{"lang_code": "en", "resource_type": "ulb", "book_code": "mat"}]})).unwrap()), "en_ulb_mat_51e0ec31fcf6");
+        // they are not in the key of a request without them
+        assert_eq!(request_key(&validate(&json!({"assembly_strategy_kind": "lbo", "resource_requests": [{"lang_code": "en", "resource_type": "ulb", "book_code": "mat"}]})).unwrap()), "en_ulb_mat_304e15909aa8");
     }
 
     #[test]

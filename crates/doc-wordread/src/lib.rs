@@ -13,7 +13,7 @@ mod xml;
 
 pub use finding::{Finding, ReadError, Severity};
 pub use rg::{read_rg, RgParagraphs};
-pub use stet::{marked_blocks, read_stet, terms_per_line, Column4, MarkedBlock, Para, Row, SourceTable, Table};
+pub use stet::{marked_blocks, read_stet, Column4, MarkedBlock, Para, Row, SourceTable, Table};
 
 /// A value read from a file and the findings about what was not read or not recognised.
 #[derive(Clone, Debug, PartialEq, Eq)]

@@ -12,8 +12,10 @@ use std::collections::BTreeMap;
 use doc_stet::refs::{extract_chapter_and_beyond, parse_ref, passage_identity, split_star_marker};
 use doc_stet::{build_entries, read_source, BuildInput, Compat, Finding, LoadedBook, PassageEntry, PassageRefDto, Severity, WordEntry, WordEntryDto};
 use doc_verse::{BookVerses, ChapterVerses, Line, LineKind, VerseText};
-use doc_wordread::{Para, Row, SourceTable, Table};
+use doc_wordread::{Column4, Para, Row, SourceTable, Table};
 use support::{bundled, ctx, english, fixture, pairs};
+
+const BUNDLED: [&str; 13] = ["bg", "ceb", "en", "es-419", "fr", "gu", "id", "pt-br", "ru", "sw", "tl", "tpi", "vi"];
 
 fn product() -> Compat {
     Compat::from_values(None, None).unwrap()
@@ -450,4 +452,37 @@ fn entries_of(oracle: &serde_json::Value, doc: &serde_json::Value, books: &std::
     )
     .unwrap()
     .entries
+}
+
+/// The fourth column of the 13 bundled word lists is read as it always was: a cell that does not start with `<r>` is split on commas and each piece trimmed (Python's
+/// `text.split(",")`), checked here against that split written out independently of `Row::column4`, for every row of every file and of the crafted `stet_en` and `stet_es-419`.
+#[test]
+fn the_13_bundled_files_have_the_terms_they_always_had() {
+    let (mut files, mut cells, mut lists) = (0, 0, 0);
+    let check = |name: &str, r: &Row| {
+        let cell = r.cells.get(3).map_or("", String::as_str);
+        let expected: Option<Vec<String>> = if cell.is_empty() || cell.trim().starts_with("<r>") { None } else { Some(cell.split(',').map(|k| k.trim().to_string()).collect()) };
+        match (r.column4(), expected) {
+            (Column4::BoldList { phrases }, Some(want)) => assert_eq!(phrases, want, "{name}, {:?}", r.cells.first()),
+            (Column4::Absent, None) => assert!(cell.is_empty(), "{name}, {:?}", r.cells.first()),
+            (Column4::Marked { .. }, None) => assert!(cell.trim().starts_with("<r>"), "{name}, {:?}", r.cells.first()),
+            (other, want) => panic!("{name}, {:?}: {other:?} against {want:?}", r.cells.first()),
+        }
+    };
+    for lang in BUNDLED {
+        let table = doc_wordread::read_stet(&bundled(lang)).expect("reads").value;
+        files += 1;
+        for r in table.tables.iter().flat_map(|t| &t.rows) {
+            cells += 1;
+            lists += usize::from(matches!(r.column4(), Column4::BoldList { .. }));
+            check(&format!("stet_{lang}.docx"), r);
+        }
+    }
+    for name in ["stet_en.docx", "stet_es-419.docx"] {
+        let table = doc_wordread::read_stet(&support::crafted(name)).expect("reads").value;
+        table.tables.iter().flat_map(|t| &t.rows).for_each(|r| check(name, r));
+    }
+    eprintln!("the 13 bundled files: {files} files, {cells} rows, {lists} bold lists, all read as a comma list or the marked-up format");
+    assert_eq!(files, 13);
+    assert!(lists > 300, "the bundled lists are really read ({lists})");
 }

@@ -147,7 +147,7 @@ test.describe('the STET early warning on the real language lists', () => {
     expect(finding!.severity, 'it is a warning (a finding does not block a document)').toBe('warning')
     // and the page shows it, in plain words, under the download link
     await expect(page.getByTestId('doc-findings')).toBeVisible({ timeout: 60_000 })
-    await expect(page.getByText('No Bible text for this language')).toBeVisible()
+    await expect(page.getByTestId('doc-findings')).toContainText('No Bible text for this language')
   })
 
   // What CI's data returned (run 49454681265): the STET source list does not offer pmy (a language with no Bible cannot be a STET source), so this case cannot reach the settings

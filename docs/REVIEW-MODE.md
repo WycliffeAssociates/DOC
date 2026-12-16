@@ -1,0 +1,38 @@
+# Review mode (a spike)
+
+A way for native speakers to check the machine-drafted words of DOC, STET and Passages where the words appear, and to answer by downloading a file. **This is a spike on the branch
+`spike/review-mode`: it is not part of the platform, it can be thrown away, and with review mode off nothing in the platform changes.**
+
+## What it does
+
+* `https://<host>/?review=fr` (or `/passages/language?review=fr`, `/stet/source_languages?review=fr`) opens a review session in that tab, on a host that is allowed.
+* The page shows the language with the machine drafts. Each drafted word is highlighted; clicking one opens a panel with the English, the draft and the choices
+  **Looks good**, **Change it to** (a text box) and **Skip**.
+* Answers are kept in the browser (autosave; they survive a reload) and nothing is sent anywhere. **Download my answers** writes `fr.csv`: UTF-8 with a byte order mark, the headings
+  of the review sheet, one row per word of the language (350: 34 words printed in documents, 316 words of the pages). Looks good is `yes`, Change it is `yes` with the wording in
+  `corrected text`, Skip is empty. `python ci/approve_labels.py fr.csv` reads it unchanged.
+* **All words** lists every word of the language, grouped as in the sheet, so a word that is not on any page (the document words) can be answered.
+
+## How it is kept out of production
+
+| layer | what |
+|---|---|
+| setting | `DOC_REVIEW_MODE` is off unless it is `on`. Off: the API has no review route, the pages ask nothing but one question, answered 404, when the address has `?review=`. |
+| allowed hosts | `DOC_REVIEW_HOSTS` (comma separated host names, no port). The host is read from `Origin` (else `Host`). Any other host gets `404` with an empty body. |
+| gateway | `containers/gateway/review-refuse.conf` (shown, not deployed) refuses `/l10n/review/*` and any address with a `review` argument on the production gateway. |
+| approval switch | not touched: `DOC_L10N_APPROVAL` stays `required`; an ordinary visit is served approved words only. Drafts reach a review session through its own route. |
+
+## Try it on a development machine
+
+```
+git clone -b spike/review-mode https://github.com/linearcombination-ai/DOC.git && cd DOC
+docker compose -f docker-compose.yml -f docker-compose.review.yml up -d
+```
+
+Open <http://localhost:8001/?review=fr>. Answer, reload, press **Download my answers**, then `python3 ci/approve_labels.py ~/Downloads/fr.csv --lang fr` (a dry run: nothing is written).
+
+## Files
+
+* `frontend-kit/src/review/` the review module (loaded only for a review address on an allowed site); `frontend/src/lib/kit/review/` is its byte-identical copy for DOC's own frontend.
+* `crates/doc-l10n-svc/src/review.rs` the two routes and the gate; `crates/doc-l10n-svc/tests/review.rs` their tests.
+* `e2e-ui/review_mode_web_test.ts` the real-data Playwright test; job `e2e-ui-review` in `.github/workflows/ci.yml`.

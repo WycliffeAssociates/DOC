@@ -17,6 +17,7 @@ on:
       - exp/platform-rs
       - exp/platform-rs/**
       - rs-default
+      - spike/review-mode
       - doc-dev.walink.org
   # A pull request into the default branch runs the same jobs (the merge result of the pull request). This is `pull_request`, not `pull_request_target`: the code of a
   # pull request from a fork runs with a read-only token and no secrets, and no job of this file uses a secret (the registry login and the deploy hook are in
@@ -1284,6 +1285,78 @@ jobs:
         if: always()
         with:
           name: ui-l10n-rs
+          path: ci-out
+          retention-days: 14
+
+  # Review mode (a spike, docs/REVIEW-MODE.md): e2e-ui/review_mode_web_test.ts on the real stack, with review mode off (the default: no route, a review address changes nothing, no review
+  # code is sent) and with the overlay docker-compose.review.yml for `localhost` only (a review session on the three apps, the answers, the download; the same address on 127.0.0.1 does
+  # nothing). The file the test downloads is then read by the project's own ci/approve_labels.py (a dry run).
+  e2e-ui-review:
+    name: Review mode on the Rust stack (off by default, on for an allowed host)
+    needs: [plan, build, build-ui-tests]
+    if: ${{ always() && needs.build.result == 'success' && needs.build-ui-tests.result == 'success' && needs.plan.outputs.e2e_ui == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: "{image-*,uiimage-tests}"
+          path: ${{ runner.temp }}/images
+          merge-multiple: true
+      - name: Load images
+        run: for f in "${{ runner.temp }}"/images/*.tar; do docker load -i "$f"; done
+      - name: Start the stack as it is by default (review mode off)
+        run: |
+          mkdir -p -m 0777 ci-out e2e-results
+          docker compose up -d --no-build
+          bash ci/wait-healthy.sh 300 valkey api worker worker-apps gateway frontend frontend-passages frontend-stet
+      - name: review mode off, no route, a review address changes nothing, no review code is sent
+        run: |
+          set +e
+          docker run --rm --network host --ipc host -e CI=true -e REVIEW_EXPECT=off -e REVIEW_RESULTS_DIR=/results/review -e PLAYWRIGHT_JUNIT_OUTPUT_NAME=/results/junit-review-off.xml -v "$PWD/e2e-results:/results" -v "$PWD/e2e-ui:/app/tests/rs:ro" wycliffeassociates/doc-ui-tests:local \
+            sh -c 'exec npx playwright test --reporter=list,junit review_mode_web_test' 2>&1 | tee ci-out/playwright-review-off.txt
+          code=${PIPESTATUS[0]}
+          echo "review mode off, exit=$code" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+      - name: Restart the stack with review mode on for localhost only (docker-compose.review.yml)
+        run: |
+          docker compose down
+          DOC_REVIEW_HOSTS=localhost docker compose -f docker-compose.yml -f docker-compose.review.yml up -d --no-build
+          bash ci/wait-healthy.sh 300 valkey api worker worker-apps gateway frontend frontend-passages frontend-stet
+      - name: review mode on, the gate, a review session on the three apps, the answers, the download
+        run: |
+          set +e
+          chmod 0777 e2e-results
+          docker run --rm --network host --ipc host -e CI=true -e REVIEW_EXPECT=on -e REVIEW_RESULTS_DIR=/results/review -e PLAYWRIGHT_JUNIT_OUTPUT_NAME=/results/junit-review-on.xml -v "$PWD/e2e-results:/results" -v "$PWD/e2e-ui:/app/tests/rs:ro" wycliffeassociates/doc-ui-tests:local \
+            sh -c 'exec npx playwright test --reporter=list,junit review_mode_web_test' 2>&1 | tee ci-out/playwright-review-on.txt
+          code=${PIPESTATUS[0]}
+          echo "review mode on, exit=$code" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+      - name: the downloaded answers file is accepted by the project's own approve script (dry run, nothing written)
+        run: |
+          set -e
+          f=e2e-results/review/answers/fr.csv
+          test -s "$f"
+          . e2e-results/review/answers/expected.txt
+          python3 ci/approve_labels.py "$f" --lang fr | tee ci-out/approve-dry-run.txt
+          grep -q "rows read: $rows; approved (yes): $approved; left as draft: $((rows - approved))" ci-out/approve-dry-run.txt
+          grep -q "nothing is written" ci-out/approve-dry-run.txt
+          echo "approve_labels dry run on the file the browser wrote: $rows rows read, $approved approved" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Logs and state
+        if: always()
+        run: |
+          cp e2e-results/*.xml ci-out/ 2>/dev/null || true
+          cp -r e2e-results/review ci-out/ 2>/dev/null || true
+          docker compose ps -a > ci-out/compose-ps.txt
+          docker compose logs --no-color --timestamps > ci-out/compose-logs.txt 2>&1
+      - name: Tear down
+        if: always()
+        run: docker compose down -v
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: ui-review-rs
           path: ci-out
           retention-days: 14
 

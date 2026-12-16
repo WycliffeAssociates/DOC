@@ -20,6 +20,8 @@ use axum::routing::get;
 use axum::Router;
 use doc_l10n::WebStore;
 
+pub mod review;
+
 /// The longest language tag the route reads (BCP 47 allows 35 for a plain tag; the longest private-use tags are longer than anything the platform has).
 const MAX_TAG: usize = 35;
 

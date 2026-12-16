@@ -1,0 +1,14 @@
+# REVIEW MODE (a spike, docs/REVIEW-MODE.md): the stack of docker-compose.yml with review mode on for a development machine.
+#
+#     docker compose -f docker-compose.yml -f docker-compose.review.yml up -d
+#     then open  http://localhost:8001/?review=fr   (or /passages/language?review=fr, /stet/source_languages?review=fr)
+#
+# What it changes: the API gets DOC_REVIEW_MODE=on and the list of host names review mode is allowed on, `localhost,127.0.0.1` (set DOC_REVIEW_HOSTS to change it, for example
+# `DOC_REVIEW_HOSTS=doc-dev.walink.org` on the pre-production site). The approval switch DOC_L10N_APPROVAL is NOT touched: it stays `required`, so an ordinary visit of the same stack
+# shows approved words only, and only an address with `?review=<language>` on an allowed host shows the drafts of that language, in that tab. Production uses docker-compose.yml alone:
+# review mode is off by default and the production gateway also refuses review addresses (containers/gateway/review-refuse.conf).
+services:
+  api:
+    environment:
+      DOC_REVIEW_MODE: ${DOC_REVIEW_MODE:-on}
+      DOC_REVIEW_HOSTS: ${DOC_REVIEW_HOSTS:-localhost,127.0.0.1}

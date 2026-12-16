@@ -3,6 +3,7 @@
 // call; another language is fetched from the API only where the API has the catalog route (docs/L10N.md, Stage 4b).
 import { env } from '$env/dynamic/public'
 import { createL10n } from '$kit/l10n/createL10n'
+import { askForReview } from '$kit/review/ask'
 import common from '$catalog/common/en.json'
 import doc from '$catalog/doc/en.json'
 
@@ -18,5 +19,5 @@ export const { t, language, direction, languages, setLanguage } = l10n
  */
 export function initL10n(): Promise<void> | undefined {
   if (env.PUBLIC_L10N_WEB !== 'true') return undefined
-  return l10n.init()
+  return askForReview(env.PUBLIC_BACKEND_API_URL ?? '').then(() => l10n.init()) // review mode (spike): asks only when the address has ?review=
 }

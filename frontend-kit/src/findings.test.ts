@@ -103,7 +103,7 @@ describe('the groups', () => {
   })
 
   it('keep DOC\'s two groups as they were: no DOC code moved into the new groups', () => {
-    for (const c of ['no_verse_text_notice', 'name_fell_back_to_english', 'usfm_not_found', 'resource_not_in_catalog', 'email_in_doubt', 'html_no_verses', 'xref_dead_in_output']) expect(group(c), c).toBe('document')
+    for (const c of ['no_verse_text_notice', 'name_fell_back_to_english', 'usfm_not_found', 'resource_not_in_catalog', 'email_in_doubt', 'html_no_verses', 'note_image_left_out', 'xref_dead_in_output']) expect(group(c), c).toBe('document')
     for (const c of ['repo_unavailable', 'catalog_row_invalid', 'unknown-marker', 'usfm_lint', 'book_name_from_toc']) expect(group(c), c).toBe('source')
   })
 

@@ -76,6 +76,8 @@
   "common_finding_name_looks_english_title": "Nama kitab mirip bahasa Inggris",
   "common_finding_no_verse_text_explain": "Katalog sumber trada teks Alkitab untuk bahasa ini, jadi kolomnya di dokumen kosong. Hal ini dikasih tahu dalam catatan di bagian atas dokumen.",
   "common_finding_no_verse_text_title": "Trada teks Alkitab untuk bahasa ini",
+  "common_finding_note_image_explain": "Satu catatan ada gambar, dan dokumen dibuat tanpa gambar itu: gambar yang disebut catatan tidak dimuat ke dalam PDF atau file Word. Kata-kata catatan tetap seperti semula. Rincian teknis kasih alamat seperti yang tertulis dan tempat gambar bisa dilihat.",
+  "common_finding_note_image_title": "Gambar dalam satu catatan tidak dimasukkan",
   "common_finding_notes_unmatched_explain": "Beberapa catatan menunjuk ke ayat atau pasal yang tidak ada di teks Alkitab dokumen ini, jadi tidak bisa ditaruh di bawah ayat.",
   "common_finding_notes_unmatched_title": "Catatan yang tidak cocok dengan ayat mana pun",
   "common_finding_other_explain": "DOC melaporkan sesuatu yang belum ada pesannya dalam bahasa sederhana. Teks aslinya ada di bawah Rincian teknis.",

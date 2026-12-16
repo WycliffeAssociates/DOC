@@ -319,6 +319,7 @@ describe('the plain-language messages of the codes', () => {
       'usfm_not_found',
       'resource_not_in_catalog',
       'html_no_verses',
+      'note_image_left_out',
       'pdf_engine_fallback',
       'email_in_doubt',
       'email_not_sent',

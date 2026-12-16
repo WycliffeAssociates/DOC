@@ -76,6 +76,8 @@
   "common_finding_name_looks_english_title": "Murag Iningles ang ngalan sa libro",
   "common_finding_no_verse_text_explain": "Ang gigikanan nga katalogo walay teksto sa Bibliya alang niining pinulongan, busa walay sulod ang kolum niini sa dokumento. Gisulti kini sa dokumento sa usa ka nota duol sa ibabaw.",
   "common_finding_no_verse_text_title": "Walay teksto sa Bibliya alang niining pinulongan",
+  "common_finding_note_image_explain": "Ang usa ka nota adunay hulagway, ug ang dokumento gihimo nga wala kini: ang mga hulagway nga gihisgotan sa nota dili ikarga sa PDF o sa Word file. Ang mga pulong sa nota sama sa kaniadto. Ang teknikal nga detalye naghatag sa adres sama sa pagkasulat ug kung asa makita ang hulagway.",
+  "common_finding_note_image_title": "Ang hulagway sa usa ka nota wala apil",
   "common_finding_notes_unmatched_explain": "Ang pipila ka nota nagtumong sa mga bersikulo o kapitulo nga wala sa teksto sa Bibliya niini nga dokumento, busa dili sila mabutang ilalom sa bersikulo.",
   "common_finding_notes_unmatched_title": "Mga nota nga walay katugbang nga bersikulo",
   "common_finding_other_explain": "Nagreport ang DOC og butang nga wala pay yano nga mensahe. Ang kaugalingon niyang teksto anaa sa ilalom sa Teknikal nga detalye.",

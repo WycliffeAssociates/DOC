@@ -247,3 +247,82 @@ async fn a_cached_docx_keeps_the_time_it_was_generated_at() {
     assert_eq!(key, key2, "the same request has the same key: the line is not part of it");
     assert!(footer_of(&key2).contains("Generated on 2031-06-01 00:00:00") && !footer_of(&key2).contains("2031-07-01"), "the cached file is served as it was made");
 }
+
+// =============================================================================================== a picture in a note: one quiet finding
+
+/// Copies `fixtures/content/<name>` to `to`.
+fn copy_tree(from: &Path, to: &Path) {
+    std::fs::create_dir_all(to).unwrap();
+    for e in std::fs::read_dir(from).unwrap() {
+        let e = e.unwrap();
+        let dest = to.join(e.file_name());
+        if e.path().is_dir() {
+            copy_tree(&e.path(), &dest);
+        } else {
+            std::fs::copy(e.path(), dest).unwrap();
+        }
+    }
+}
+
+/// The rig's fake `git` copies the notes (and the Bible) from a copy of the fixtures in which the Jude verse-3 note ends with a markdown picture.
+const PICTURE: &str = "![a concept](https://pictures.example.org/concept.png)";
+fn with_note_picture(rig: &Rig) {
+    let content = rig.dir.path().join("content-with-picture");
+    for name in ["en_ulb", "en_tn"] {
+        copy_tree(&support::p5_root().join("fixtures/content").join(name), &content.join(name));
+    }
+    let note = content.join("en_tn/jud/01/03.md");
+    let mut text = std::fs::read_to_string(&note).unwrap();
+    text.push_str(&format!("\n\n{PICTURE}\n"));
+    std::fs::write(&note, text).unwrap();
+    let script = std::fs::read_to_string(&rig.git.bin).unwrap();
+    let was = support::p5_root().join("fixtures/content").display().to_string();
+    assert!(script.contains(&was));
+    std::fs::write(&rig.git.bin, script.replace(&was, &content.display().to_string())).unwrap();
+}
+
+fn picture_findings(findings: &Value) -> Vec<&Value> {
+    findings.as_array().unwrap().iter().filter(|f| f["code"] == "note_image_left_out").collect()
+}
+
+/// A note whose markdown names a picture: the Word file does not carry it and the PDF engines do not load it, and each document says so once (info, a count, an example with the
+/// address as written); the document is otherwise as it was (the engine is still given the `<img>`, the words are there); a note with no picture says nothing.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_picture_in_a_note_is_one_quiet_finding_in_the_word_file_and_in_the_pdf_and_a_note_without_one_has_none() {
+    // the control: the notes as they are
+    let plain = Rig::new("note-picture-none").await;
+    let d0 = plain.daemon("d", &[]).await;
+    let id0 = plain.submit(&d0, "documents_docx", &jude_request(json!({}))).await;
+    let key0 = plain.done(&d0, &id0).await["result"].as_str().unwrap().to_string();
+    assert!(picture_findings(&findings_of(&plain, &key0).await).is_empty(), "a note with no picture says nothing");
+
+    let rig = Rig::new("note-picture").await;
+    with_note_picture(&rig);
+    let bin = rig.dir.path().join("bin");
+    std::fs::create_dir_all(&bin).unwrap();
+    let (prince, weasy) = (fake_engine(&bin, "prince", false), fake_engine(&bin, "weasyprint", false));
+    let d = rig.daemon("d", &[("DOC_PDF_ENGINE", "auto"), ("DOC_PRINCE_BIN", prince.to_str().unwrap()), ("DOC_WEASYPRINT_BIN", weasy.to_str().unwrap())]).await;
+    // Word
+    let id = rig.submit(&d, "documents_docx", &jude_request(json!({}))).await;
+    let key = rig.done(&d, &id).await["result"].as_str().unwrap().to_string();
+    let findings = findings_of(&rig, &key).await;
+    let f = picture_findings(&findings);
+    assert_eq!(f.len(), 1, "{findings}");
+    assert_eq!((f[0]["severity"].as_str(), f[0]["count"].as_u64()), (Some("info"), Some(1)));
+    let m = f[0]["message"].as_str().unwrap();
+    assert!(m.contains("Word file") && m.contains("https://pictures.example.org/concept.png"), "{m}");
+    assert!(f[0].get("origin").is_none(), "a plain finding");
+    let docx = parts_of(&rig.out().join(format!("{key}.docx")));
+    let body = String::from_utf8(docx.iter().find(|p| p.0 == "word/document.xml").unwrap().1.clone()).unwrap();
+    assert!(!body.contains("pictures.example.org") && !body.contains("concept.png"), "the Word file carries no picture and no address");
+    // PDF
+    let id = rig.submit(&d, "documents", &jude_request(json!({"generate_pdf": true, "generate_docx": false, "use_prince": true}))).await;
+    let key = rig.done(&d, &id).await["result"].as_str().unwrap().to_string();
+    let findings = findings_of(&rig, &key).await;
+    let f = picture_findings(&findings);
+    assert_eq!(f.len(), 1, "{findings}");
+    assert!(f[0]["message"].as_str().unwrap().contains("PDF") && f[0]["message"].as_str().unwrap().contains("concept.png"), "{}", f[0]);
+    let html = std::fs::read_to_string(bin.join("prince-input.html")).unwrap();
+    assert!(html.contains("https://pictures.example.org/concept.png"), "the engine is given the document as it was; it is the engine that does not load the address");
+    assert!(!findings.to_string().contains("pdf_engine_fallback"));
+}

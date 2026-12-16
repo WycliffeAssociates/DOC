@@ -1259,6 +1259,10 @@ impl<C: Catalog, A: Acquirer, S: JobStore> DocPipeline<C, A, S> {
                 list.extend(verse_notice_findings(&empty_verse_langs));
             }
             list.extend(located.findings.iter().cloned());
+            // a picture in a note is not carried by the Word file: one quiet finding for the document (a count and a few examples)
+            if is_docx {
+                list.extend(crate::note_images::finding(&parts, crate::note_images::Output::Word));
+            }
             // the labels of a language fell back (to a parent, a gateway or English): an info finding names the language and the step
             list.extend(label_findings(&labels, &p.valid));
             list.extend(note_draft_findings(&labels, &p.valid, self.source_note_words(p, &labels).as_ref(), source_notes_shown));
@@ -1480,8 +1484,17 @@ impl<C: Catalog, A: Acquirer, S: JobStore> Handler for DocPipeline<C, A, S> {
         if want_pdf {
             let look = if self.cfg.pdf_look == "docx" { Some(self.pdf_look_parts(&ctx, &p, &scratch.path).await?) } else { None };
             let notices = look.as_ref().map(|l| verse_notice_findings(&l.empty_verse_langs)).unwrap_or_default();
+            // a picture in a note is not loaded by the PDF engines (nothing the document names is): the same quiet finding, from the HTML the engine is given
+            let pictures = match &look {
+                Some(l) => crate::note_images::finding(&l.parts, crate::note_images::Output::Pdf),
+                None => match tokio::fs::read_to_string(&doc_path).await {
+                    Ok(html) => crate::note_images::finding_in_html(&html, crate::note_images::Output::Pdf),
+                    Err(_) => None,
+                },
+            };
             let pdf = self.convert_pdf(&ctx, &key, &doc_path, look, &scratch.path, p.valid.options.use_prince).await?;
             self.replace_findings(&key, "no_verse_text_notice", notices).await;
+            self.replace_findings(&key, "note_image_left_out", pictures.into_iter().collect()).await;
             attach = Some((pdf, PDF_MIME));
         }
         if let Some((path, mime)) = attach {

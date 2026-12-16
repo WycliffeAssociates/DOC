@@ -76,6 +76,8 @@
   "common_finding_name_looks_english_title": "የመጽሐፉ ስም እንግሊዝኛ ይመስላል",
   "common_finding_no_verse_text_explain": "የምንጭ ካታሎጉ ለዚህ ቋንቋ የመጽሐፍ ቅዱስ ጽሑፍ የለውም፤ ስለዚህ በሰነዱ ውስጥ የዚህ ቋንቋ ዓምድ ባዶ ነው። ሰነዱ ይህንን ከላይ አቅራቢያ ባለ ማስታወሻ ይገልጻል።",
   "common_finding_no_verse_text_title": "ለዚህ ቋንቋ የመጽሐፍ ቅዱስ ጽሑፍ የለም",
+  "common_finding_note_image_explain": "አንድ ማስታወሻ ሥዕል አለው፤ ሰነዱ ግን ያለ ሥዕሉ ተዘጋጅቷል፤ ማስታወሻ የሚጠቅሳቸው ሥዕሎች ወደ PDF ወይም ወደ Word ፋይል አይጫኑም። የማስታወሻው ቃላት እንዳሉ ናቸው። ቴክኒካዊው ዝርዝር አድራሻውን እንደ ተጻፈ እና ሥዕሉ የሚታይበትን ቦታ ይሰጣል።",
+  "common_finding_note_image_title": "በማስታወሻ ውስጥ ያለ ሥዕል አልተካተተም",
   "common_finding_notes_unmatched_explain": "አንዳንድ ማስታወሻዎች በዚህ ሰነድ የመጽሐፍ ቅዱስ ጽሑፍ ውስጥ የሌሉ ቁጥሮችን ወይም ምዕራፎችን ይጠቅሳሉ፤ ስለዚህ ከአንድ ቁጥር ሥር ሊቀመጡ አይችሉም።",
   "common_finding_notes_unmatched_title": "ከማንኛውም ቁጥር ጋር የማይዛመዱ ማስታወሻዎች",
   "common_finding_other_explain": "DOC ገና ግልጽ ቋንቋ መልእክት የሌለውን ነገር ሪፖርት አድርጓል። የራሱ ጽሑፍ በቴክኒካዊ ዝርዝር ሥር ይገኛል።",

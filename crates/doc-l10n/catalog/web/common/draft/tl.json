@@ -76,6 +76,8 @@
   "common_finding_name_looks_english_title": "Mukhang Ingles ang pangalan ng aklat",
   "common_finding_no_verse_text_explain": "Walang teksto ng Bibliya ang katalogo ng source para sa wikang ito, kaya walang laman ang hanay nito sa dokumento. May tala tungkol dito malapit sa itaas ng dokumento.",
   "common_finding_no_verse_text_title": "Walang teksto ng Bibliya para sa wikang ito",
+  "common_finding_note_image_explain": "May larawan ang isang tala, at ginawa ang dokumento nang wala ito: ang mga larawang binanggit ng mga tala ay hindi nilo-load sa PDF o sa Word file. Ang mga salita ng tala ay gaya ng dati. Ibinibigay ng teknikal na detalye ang address ayon sa pagkakasulat at kung saan makikita ang larawan.",
+  "common_finding_note_image_title": "Hindi isinama ang larawan sa isang tala",
   "common_finding_notes_unmatched_explain": "May mga talang tumutukoy sa mga talata o kabanata na wala sa teksto ng Bibliya ng dokumentong ito, kaya hindi mailalagay ang mga ito sa ilalim ng isang talata.",
   "common_finding_notes_unmatched_title": "Mga tala na walang katugmang talata",
   "common_finding_other_explain": "May iniulat ang DOC na wala pang malinaw na mensahe. Ang sarili nitong teksto ay nasa ilalim ng Teknikal na detalye.",

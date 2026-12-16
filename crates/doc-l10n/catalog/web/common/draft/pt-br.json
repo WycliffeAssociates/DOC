@@ -76,6 +76,8 @@
   "common_finding_name_looks_english_title": "Nome do livro parece inglês",
   "common_finding_no_verse_text_explain": "O catálogo de origem não tem texto bíblico para este idioma, por isso a coluna dele no documento fica vazia. O documento informa isso em uma nota perto do início.",
   "common_finding_no_verse_text_title": "Sem texto bíblico para este idioma",
+  "common_finding_note_image_explain": "Uma nota tem uma imagem e o documento é feito sem ela: as imagens citadas pelas notas não são carregadas no PDF nem no arquivo do Word. As palavras da nota ficam como estavam. O detalhe técnico traz o endereço como foi escrito e o lugar onde a imagem pode ser vista.",
+  "common_finding_note_image_title": "Uma imagem de uma nota não foi incluída",
   "common_finding_notes_unmatched_explain": "Algumas notas se referem a versículos ou capítulos que não estão no texto bíblico deste documento, por isso não podem ficar sob um versículo.",
   "common_finding_notes_unmatched_title": "Notas sem versículo correspondente",
   "common_finding_other_explain": "O DOC informou algo que ainda não tem mensagem em linguagem simples. O texto original dele está em Detalhes técnicos.",

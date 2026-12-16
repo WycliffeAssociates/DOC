@@ -76,6 +76,8 @@
   "common_finding_name_looks_english_title": "Nom de livre semblable à l'anglais",
   "common_finding_no_verse_text_explain": "Le catalogue source ne contient pas de texte biblique pour cette langue ; sa colonne du document est donc vide. Le document l'indique dans une note, près du début.",
   "common_finding_no_verse_text_title": "Aucun texte biblique pour cette langue",
+  "common_finding_note_image_explain": "Une note contient une image, et le document est produit sans elle : les images citées par les notes ne sont pas chargées dans le PDF ni dans le fichier Word. Les mots de la note restent tels quels. Le détail technique donne l’adresse telle qu’elle est écrite et l’endroit où l’image peut être vue.",
+  "common_finding_note_image_title": "Une image d’une note n’a pas été incluse",
   "common_finding_notes_unmatched_explain": "Certaines notes renvoient à des versets ou des chapitres absents du texte biblique de ce document ; elles ne peuvent donc pas être placées sous un verset.",
   "common_finding_notes_unmatched_title": "Notes sans verset correspondant",
   "common_finding_other_explain": "DOC a signalé quelque chose qui n'a pas encore de message en langage simple. Son propre texte se trouve sous « Détail technique ».",

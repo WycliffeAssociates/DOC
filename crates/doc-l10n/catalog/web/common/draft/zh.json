@@ -76,6 +76,8 @@
   "common_finding_name_looks_english_title": "书卷名称看起来是英文",
   "common_finding_no_verse_text_explain": "来源目录中没有此语言的圣经文本，因此文档中该语言的栏是空的。文档开头附近有一条说明。",
   "common_finding_no_verse_text_title": "此语言没有圣经文本",
+  "common_finding_note_image_explain": "某条注释含有图片，文档在生成时没有包含它：注释所指的图片不会载入 PDF 或 Word 文件。注释的文字保持原样。技术细节会给出按原样书写的地址，以及可以看到该图片的位置。",
+  "common_finding_note_image_title": "注释中的一幅图片未被收入",
   "common_finding_notes_unmatched_explain": "部分注释指向的节或章不在此文档的圣经文本中，因此无法放在某一节之下。",
   "common_finding_notes_unmatched_title": "没有对应经文的注释",
   "common_finding_other_explain": "DOC 报告了一件尚无通俗说明的事。它自己的文字在“技术详情”下。",

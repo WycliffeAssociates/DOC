@@ -87,6 +87,8 @@ type FindingId =
   | 'common_finding_html_no_verses_explain'
   | 'common_finding_pdf_engine_title'
   | 'common_finding_pdf_engine_explain'
+  | 'common_finding_note_image_title'
+  | 'common_finding_note_image_explain'
   | 'common_finding_email_doubt_title'
   | 'common_finding_email_doubt_explain'
   | 'common_finding_email_not_sent_title'
@@ -272,6 +274,12 @@ export const FINDING_MESSAGES: Record<string, FindingMessage> = {
     'document',
     'common_finding_pdf_engine_title',
     'common_finding_pdf_engine_explain'
+  ),
+  // a picture named by a note's markdown is not carried by the PDF or the Word file (info; a count and up to three examples: the address as written and the place)
+  note_image_left_out: M(
+    'document',
+    'common_finding_note_image_title',
+    'common_finding_note_image_explain'
   ),
   email_in_doubt: M('document', 'common_finding_email_doubt_title', 'common_finding_email_doubt_explain'),
   email_not_sent: M(

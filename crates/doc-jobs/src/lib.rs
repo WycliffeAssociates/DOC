@@ -10,6 +10,7 @@ pub mod api;
 pub mod blocking;
 pub mod direction;
 pub mod findings_summary;
+pub mod note_images;
 pub mod resource_fallback;
 pub mod scheme_findings;
 pub mod dispatch;

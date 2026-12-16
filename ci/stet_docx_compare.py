@@ -408,6 +408,8 @@ def main(argv: list[str]) -> int:
                 print(f"{name}: {tc.differing} cells differ in text as allowed: {dict(sorted(tc.cells.items()))}")
         if a.rtl_markup and not has_rtl_markup(rust_doc):
             diffs.append("no right-to-left markup (`w:bidiVisual` and `w:bidi`) in a document of an `--rtl-markup` run: it is a left-to-right document")
+        if a.rtl_markup:
+            diffs += [f"{part}: {m}" for part, el in (("body", rust_doc.body), ("header", rust_doc.header), ("footer", rust_doc.footer)) for m in pdc.rtl_frame_problems(el)]
         problems = rust_problems(rust_doc) if allow else []
         if not diffs:
             identical += 1

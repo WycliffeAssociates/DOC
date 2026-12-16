@@ -520,8 +520,31 @@ def drop_no_text_line(body: El) -> None:
         e.kids = [k for k in e.kids if not (k.tag == "pPr" and not k.kids and not k.attrs)]
 
 
+def rtl_frame_problems(part: El) -> list[str]:
+    """The side of a drop-cap frame (the chapter number): in a `w:bidi` paragraph the frame names the right edge (`w:xAlign="right"`, which Word 2013 needs: it puts a frame with
+    no side on the left whatever the paragraph's direction); in any other paragraph it names no side."""
+    out: list[str] = []
+    for p in (e for e in walk(part) if e.tag == "p"):
+        ppr = p.find("pPr")
+        frame = ppr.find("framePr") if ppr is not None else None
+        if frame is None:
+            continue
+        side = frame.attrs.get("xAlign")
+        if is_bidi(p) and side != "right":
+            out.append(f"the drop-cap frame of a right-to-left paragraph has xAlign={side!r}, not 'right'")
+        elif not is_bidi(p) and side is not None:
+            out.append(f"the drop-cap frame of a left-to-right paragraph names a side (xAlign={side!r})")
+    return out
+
+
 def drop_rtl_markup(part: El) -> None:
-    """`w:bidi` of paragraphs and `w:bidiVisual` of tables (and the property blocks that were only those)."""
+    """`w:bidi` of paragraphs and `w:bidiVisual` of tables (and the property blocks that were only those), and the `w:xAlign="right"` of the drop-cap frame of a `w:bidi` paragraph
+    (the chapter number; `rtl_frame_problems` fails the frame that lacks it, or has it in another paragraph, and Python writes no frame side)."""
+    for p in (e for e in walk(part) if e.tag == "p" and is_bidi(e)):
+        ppr = p.find("pPr")
+        frame = ppr.find("framePr") if ppr is not None else None
+        if frame is not None and frame.attrs.get("xAlign") == "right":
+            del frame.attrs["xAlign"]
     for e in walk(part):
         if e.tag in ("pPr", "tblPr"):
             e.kids = [k for k in e.kids if k.tag not in ("bidi", "bidiVisual")]
@@ -768,6 +791,8 @@ def main(argv: list[str]) -> int:
             diffs += [f"{part}: {m}" for part, el in (("body", rust_doc.body), ("header", rust_doc.header), ("footer", rust_doc.footer)) for m in rtl_verse_number_problems(unfenced(el, doc_allow))]
         if a.rtl_markup and not has_rtl_markup(rust_doc):
             diffs.append("no right-to-left markup (`w:bidiVisual` and `w:bidi`) in a document of an `--rtl-markup` run: it is a left-to-right document")
+        if a.rtl_markup:
+            diffs += [f"{part}: {m}" for part, el in (("body", rust_doc.body), ("header", rust_doc.header), ("footer", rust_doc.footer)) for m in rtl_frame_problems(el)]
         problems = rust_look_problems(rust_doc, look) if allow else []
         if not python_tabs:
             python_tabs = footer_layout(py_doc)[0]

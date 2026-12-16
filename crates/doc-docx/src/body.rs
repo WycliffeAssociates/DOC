@@ -15,6 +15,9 @@ use sha1::{Digest, Sha1};
 use std::collections::BTreeSet;
 
 const FRAME: &str = r#"<w:framePr w:dropCap="drop" w:lines="2" w:hSpace="72" w:wrap="around" w:vAnchor="text" w:hAnchor="text"/>"#;
+/// The same drop-cap frame of a right-to-left part, with the side named: a frame with no `w:x` or `w:xAlign` is put on the left edge by Word 2013 whatever the direction of its
+/// paragraph (LibreOffice follows the direction), so `w:xAlign="right"` (relative to `w:hAnchor="text"`, the text column) puts the chapter number at the right edge.
+const FRAME_RTL: &str = r#"<w:framePr w:dropCap="drop" w:lines="2" w:hSpace="72" w:wrap="around" w:vAnchor="text" w:hAnchor="text" w:xAlign="right"/>"#;
 const LINK_RPR: &str = r#"<w:rStyle w:val="PlainHyperlinkChar0"/>"#;
 /// The class of a cross-reference link (`doc_model::model::XREF_CLASS`; the writer depends on no stage, so the value is written once more here and a test pins them equal).
 pub const XREF_CLASS: &str = "doc-xref";
@@ -461,7 +464,7 @@ impl Body {
         }
         if style == "UlbChapterNumber" {
             self.has_chapter = true;
-            ppr += &format!("<w:keepNext/>{FRAME}");
+            ppr += &format!("<w:keepNext/>{}", if self.part_rtl { FRAME_RTL } else { FRAME });
         }
         if tag == "li" {
             let num = if self.list_kind == "ol" { self.list_num_id } else { 3 };

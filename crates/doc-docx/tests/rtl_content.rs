@@ -75,12 +75,64 @@ fn every_paragraph_of_a_right_to_left_part_is_bidi_in_the_schemas_order_and_a_le
         }
     }
     let chapter = rtl.iter().find(|p| p.contains("UlbChapterNumber")).unwrap();
-    assert!(chapter.contains(r#"<w:pPr><w:pStyle w:val="UlbChapterNumber"/><w:keepNext/><w:framePr w:dropCap="drop" w:lines="2" w:hSpace="72" w:wrap="around" w:vAnchor="text" w:hAnchor="text"/><w:bidi/></w:pPr>"#), "{chapter}");
+    assert!(chapter.contains(r#"<w:pPr><w:pStyle w:val="UlbChapterNumber"/><w:keepNext/><w:framePr w:dropCap="drop" w:lines="2" w:hSpace="72" w:wrap="around" w:vAnchor="text" w:hAnchor="text" w:xAlign="right"/><w:bidi/></w:pPr>"#), "{chapter}");
     let item = rtl.iter().find(|p| p.contains("ListNumber2")).unwrap();
     assert!(item.contains(r#"<w:numPr><w:ilvl w:val="0"/><w:numId w:val=""#) && item.contains(r#"/></w:numPr><w:bidi/></w:pPr>"#), "{item}");
     // the notice and the title of a part that is right to left are bidi whatever the label language
     assert!(rtl.iter().filter(|p| p.contains("<w:pStyle w:val=\"Heading1\"/>")).all(|p| p.contains("<w:bidi/>")));
     assert_eq!(files.len(), build(&[LTR_TEXT, RTL_TEXT], &[], None).len(), "no part is added or lost");
+}
+
+/// The chapter number paragraphs of a document, each as the text of its `w:pPr`.
+fn chapter_properties(doc: &str) -> Vec<&str> {
+    doc.split("<w:p>").skip(1).filter(|p| p.contains("UlbChapterNumber")).map(|p| &p[..p.find("</w:pPr>").unwrap()]).collect()
+}
+
+const LTR_FRAME: &str = r#"<w:pPr><w:pStyle w:val="UlbChapterNumber"/><w:keepNext/><w:framePr w:dropCap="drop" w:lines="2" w:hSpace="72" w:wrap="around" w:vAnchor="text" w:hAnchor="text"/>"#;
+const CHAPTERS: &str = r#"<h1 class="resource-title">Notes</h1><p class="ulb-chapter-num">1</p><p class="ulb-text"><sup class="vn">1</sup>In the beginning</p><p class="ulb-chapter-num">2</p><p class="ulb-text"><sup class="vn">1</sup>Next</p>"#;
+
+#[test]
+fn the_chapter_number_of_a_left_to_right_document_is_byte_for_byte_what_it_was() {
+    let doc = part(&build(&[CHAPTERS], &[], None), "word/document.xml").to_string();
+    let chapters = chapter_properties(&doc);
+    assert_eq!(chapters.len(), 2);
+    for c in chapters {
+        assert_eq!(c, LTR_FRAME, "no side named, no direction");
+        assert!(!c.contains("xAlign") && !c.contains("<w:bidi/>"));
+    }
+    assert_eq!(part(&build(&[CHAPTERS], &[false], None), "word/document.xml"), doc);
+}
+
+#[test]
+fn the_chapter_number_of_a_left_to_right_part_in_a_right_to_left_document_is_unchanged() {
+    let files = build(&[CHAPTERS, RTL_TEXT], &[false, true], None);
+    let doc = part(&files, "word/document.xml");
+    let at = doc.find("In the beginning").unwrap();
+    let ltr_end = doc.find("العهد الجديد").unwrap();
+    assert!(at < ltr_end, "the left-to-right part comes first");
+    let ltr = chapter_properties(&doc[..ltr_end]);
+    assert_eq!(ltr.len(), 2);
+    for c in ltr {
+        assert_eq!(c, LTR_FRAME, "a left-to-right part keeps the frame with no side");
+    }
+}
+
+#[test]
+fn every_chapter_number_of_a_right_to_left_part_is_aligned_to_the_right() {
+    let files = build(&[CHAPTERS, RTL_TEXT, CHAPTERS], &[false, true, true], None);
+    let doc = part(&files, "word/document.xml");
+    let all = chapter_properties(doc);
+    // two in the left-to-right part, one in the right-to-left sample, two in the repeated text (right to left too)
+    assert_eq!(all.len(), 5);
+    let (ltr, rtl) = all.split_at(2);
+    assert!(ltr.iter().all(|c| !c.contains("xAlign")));
+    for c in rtl {
+        assert!(c.contains(r#"w:hAnchor="text" w:xAlign="right"/><w:bidi/>"#), "{c}");
+        // the rest of the frame is as it was
+        assert!(c.contains(r#"<w:framePr w:dropCap="drop" w:lines="2" w:hSpace="72" w:wrap="around" w:vAnchor="text" w:hAnchor="text" w:xAlign="right"/>"#), "{c}");
+        assert_eq!(c.matches("<w:framePr").count(), 1);
+    }
+    assert_eq!(doc.matches("w:xAlign").count(), 3, "no other paragraph has a side");
 }
 
 #[test]

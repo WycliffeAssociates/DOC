@@ -1,6 +1,6 @@
 """Check that docker-compose.yml passes on every variable the RUNBOOK's devops table promises.
 
-    python3 ci/check_compose_env.py [--runbook docs/RUNBOOK.md] [--compose docker-compose.yml]
+    python3 ci/check_compose_env.py [--runbook docs/RUNBOOK.md] [--compose docker-compose.yml] [--env-example .env.example]
     python3 ci/check_compose_env.py --self-test
 
 Compose hands a container only the names listed under its `environment:`, so a name that devops sets on the host but that nobody listed never arrives and the
@@ -22,6 +22,11 @@ It also keeps four rules of the compose file itself that devops depends on (each
   `docker-compose.demo.yml` is what sets `draft`, for the three services that read it (INF-8);
 * the settings the code reads but compose once did not pass (`EMAIL_SEND_SUBJECT` to both workers, the other four to the api and both workers) are passed on.
 
+And it keeps `.env.example` safe to copy to `.env` (`check_env_example`). Compose's `.env` reader takes one `NAME=value` per line: the value runs to the end of the line, and only
+whitespace followed by `#` starts a comment, so a line with several pairs sets one wrong value and leaves the other names unset. Each line (a commented-out setting `# NAME=value` counts)
+fails when it holds more than one `NAME=` pair, when its value has trailing text that is not a whitespace-then-`#` comment, when a name appears twice, or when a name is not one the
+RUNBOOK's devops table, docker-compose.yml or `OUTSIDE_NAMES` knows.
+
 Standard library plus PyYAML; mypy --strict clean, no typing.Any.
 """
 
@@ -39,6 +44,11 @@ INTERPOLATED = re.compile(r"\$\{([A-Z][A-Z0-9_]*)")
 FRONTENDS = ("frontend", "frontend-passages", "frontend-stet")
 VERSION_NAMES = ("PUBLIC_DOC_VERSION", "PUBLIC_DOC_BUILD_TIMESTAMP")
 WORKERS = ("worker", "worker-apps")
+# names `.env.example` may hold that neither compose nor DOC reads: variables of the docker command itself (COMPOSE_BAKE: build with Buildx Bake)
+OUTSIDE_NAMES = frozenset({"COMPOSE_BAKE"})
+ENV_SETTING = re.compile(r"([A-Z][A-Z0-9_]*)=(.*)$")
+ENV_ANOTHER_PAIR = re.compile(r"\s[A-Z][A-Z0-9_]*=")
+ENV_COMMENT = re.compile(r"\s#")
 # (names, services that must pass each one)
 PASSED_ON: tuple[tuple[tuple[str, ...], tuple[str, ...]], ...] = (
     (("EMAIL_SEND_SUBJECT",), WORKERS),
@@ -167,6 +177,60 @@ def check(runbook_text: str, compose_text: str) -> list[str]:
     return problems
 
 
+def known_names(runbook_text: str, compose_text: str) -> set[str]:
+    """Every name the RUNBOOK's devops table, an `environment:` block, an interpolation of docker-compose.yml or OUTSIDE_NAMES holds."""
+    compose = as_dict(yaml.safe_load(compose_text))
+    envs = environments(compose)
+    names = {k for env in envs.values() for k in env}
+    names |= {n for env in envs.values() for v in env.values() if isinstance(v, str) for n in INTERPOLATED.findall(v)}
+    names |= set(INTERPOLATED.findall(code_lines(compose_text)))
+    names |= {n for _, row_names, _ in runbook_rows(runbook_text) for n in row_names}
+    return names | OUTSIDE_NAMES
+
+
+def env_value_problem(value: str) -> str | None:
+    """What is wrong with the text after `NAME=` of a .env line, as Compose reads it: a value, then optionally whitespace, `#` and a comment."""
+    if value[:1] in ("'", '"'):
+        close = value.find(value[0], 1)
+        if close < 0:
+            return "a quote that is not closed"
+        rest = value[close + 1 :]
+        if rest.strip() and not (rest[0].isspace() and rest.lstrip().startswith("#")):
+            return "text after the closing quote that is not a whitespace-then-# comment"
+        return None
+    comment = ENV_COMMENT.search(value)
+    body = value[: comment.start()] if comment else value
+    if ENV_ANOTHER_PAIR.search(body):
+        return "more than one NAME= pair (Compose reads one setting per line: the first value would run to the end of the line)"
+    if len(body.split()) > 1:
+        return "trailing text after the value that is not a whitespace-then-# comment"
+    return None
+
+
+def check_env_example(env_text: str, known: set[str]) -> list[str]:
+    """The problems of a .env.example: a line with several pairs, trailing text after a value, a name twice, a name nobody reads."""
+    problems: list[str] = []
+    first_line: dict[str, int] = {}
+    for number, raw in enumerate(env_text.splitlines(), 1):
+        line = raw.strip()
+        if line.startswith("#"):
+            line = line[1:].lstrip()  # a commented-out setting: `# NAME=value`
+        found = ENV_SETTING.match(line)
+        if not found:
+            continue  # a comment or a blank line
+        name, value = found.group(1), found.group(2)
+        problem = env_value_problem(value)
+        if problem:
+            problems.append(f".env.example line {number}: {name}: {problem}")
+        if name in first_line:
+            problems.append(f".env.example line {number}: {name} appears twice (first on line {first_line[name]})")
+        else:
+            first_line[name] = number
+        if name not in known:
+            problems.append(f".env.example line {number}: {name} is not a name the RUNBOOK's devops table or docker-compose.yml knows (an outside name goes in OUTSIDE_NAMES)")
+    return problems
+
+
 DEMO_SERVICES = ("api", "worker", "worker-apps")
 
 
@@ -244,10 +308,35 @@ services:
 """
 
 
+# the shape of the old .env.example (several pairs on a line) and of the fixed one (one setting per line)
+SELF_ENV_NAMES = {"DOC_REDIS_PASSWORD", "API_HOST_PORT", "FILESERVER_HOST_PORT", "FRONTEND_HOST_PORT", "USER_AGENT_STR", "X_REQUESTED_WITH_VALUE", "BACKEND_CORS_ORIGINS", "COMPOSE_BAKE"}
+SELF_ENV_OLD = """# Copy to .env to override.
+DOC_REDIS_PASSWORD=                      # REQUIRED: the password of the queue store
+# BACKEND_CORS_ORIGINS=["http://localhost:8001","http://127.0.0.1:8001"]
+# API_HOST_PORT=5005  FILESERVER_HOST_PORT=8089  FRONTEND_HOST_PORT=8001
+# USER_AGENT_STR=  X_REQUESTED_WITH_VALUE=   # blank = wa-doc, WA-Tool-Doc
+#   The old product's three names are enough: SEND_EMAIL=true, FROM_EMAIL_ADDRESS and SMTP_PASSWORD.
+"""
+SELF_ENV_NEW = """# Copy to .env to override.
+DOC_REDIS_PASSWORD=                      # REQUIRED: the password of the queue store
+# BACKEND_CORS_ORIGINS=["http://localhost:8001","http://127.0.0.1:8001"]
+# API_HOST_PORT=5005
+# FILESERVER_HOST_PORT=8089                # the documents' port
+# FRONTEND_HOST_PORT=8001
+# USER_AGENT_STR=                          # blank = wa-doc
+# X_REQUESTED_WITH_VALUE=                  # blank = WA-Tool-Doc
+#   The old product's three names are enough: SEND_EMAIL=true, FROM_EMAIL_ADDRESS and SMTP_PASSWORD.
+# COMPOSE_BAKE=true                        # read by the docker command itself, not by DOC
+"""
+
+
 def self_test() -> int:
     failures: list[str] = []
+    cases = 0
 
     def expect(label: str, runbook: str, compose: str, fragment: str | None) -> None:
+        nonlocal cases
+        cases += 1
         found = check(runbook, compose)
         if fragment is None and found:
             failures.append(f"{label}: expected a pass, got {found}")
@@ -272,6 +361,34 @@ def self_test() -> int:
     expect("the queue password is not passed", SELF_RUNBOOK, SELF_COMPOSE.replace("  DOC_REDIS_PASSWORD: ${DOC_REDIS_PASSWORD:?set it}\n", ""), "DOC_REDIS_PASSWORD must be")
     expect("valkey without requirepass", SELF_RUNBOOK, SELF_COMPOSE.replace(" --requirepass", ""), "not started with --requirepass")
     expect("the approval has no default", SELF_RUNBOOK, SELF_COMPOSE.replace("  DOC_L10N_APPROVAL: ${DOC_L10N_APPROVAL:-required}\n", ""), "DOC_L10N_APPROVAL must be")
+    env_cases = 0
+
+    def expect_env(label: str, text: str, fragment: str | None, known: set[str] = SELF_ENV_NAMES) -> None:
+        nonlocal env_cases
+        env_cases += 1
+        found = check_env_example(text, known)
+        if fragment is None and found:
+            failures.append(f".env.example {label}: expected a pass, got {found}")
+        if fragment is not None and not any(fragment in p for p in found):
+            failures.append(f".env.example {label}: expected a problem containing {fragment!r}, got {found}")
+
+    expect_env("one setting per line", SELF_ENV_NEW, None)
+    expect_env("several pairs on a line (the old shape)", SELF_ENV_OLD, "more than one NAME= pair")
+    if len([p for p in check_env_example(SELF_ENV_OLD, SELF_ENV_NAMES) if "more than one NAME= pair" in p]) != 2:
+        failures.append(".env.example the old shape: expected the two multi-pair lines (not the sentence that mentions SEND_EMAIL=true) to be reported")
+    expect_env("a commented-out line with several pairs", "# API_HOST_PORT=5005  FILESERVER_HOST_PORT=8089\n", "line 1: API_HOST_PORT: more than one")
+    expect_env("an uncommented line with several pairs", "API_HOST_PORT=5005 FILESERVER_HOST_PORT=8089\n", "more than one NAME= pair")
+    expect_env("a pair first, then a comment on the same line is fine", "# API_HOST_PORT=5005   # SEND_EMAIL=true\n", None)
+    expect_env("text after the value", "API_HOST_PORT=5005 and more\n", "trailing text after the value")
+    expect_env("a trailing whitespace-then-# comment", "API_HOST_PORT=5005 # the port\n", None)
+    expect_env("a quoted value with a space", 'USER_AGENT_STR="wa doc"   # a name with a space\n', None)
+    expect_env("text after a quoted value", 'USER_AGENT_STR="wa doc" x\n', "text after the closing quote")
+    expect_env("an unclosed quote", 'USER_AGENT_STR="wa doc\n', "a quote that is not closed")
+    expect_env("a name twice", "# API_HOST_PORT=5005\nAPI_HOST_PORT=6000\n", "API_HOST_PORT appears twice (first on line 1)")
+    expect_env("a name nobody reads", "# API_HOST_PORTT=5005\n", "API_HOST_PORTT is not a name")
+    expect_env("an outside name is allowed", "# COMPOSE_BAKE=true\n", None, known=known_names(SELF_RUNBOOK, SELF_COMPOSE))
+    expect_env("a name of the RUNBOOK and of compose is known", "# DATA_API_URL=x\n# API_CPUS=1\n# IMAGE_TAG=x\n# DOC_RS_TAG=x\n# PUBLIC_BACKEND_API_URL=x\n", None, known=known_names(SELF_RUNBOOK, SELF_COMPOSE))
+    expect_env("a name neither knows", "# SOMETHING_ELSE=1\n", "SOMETHING_ELSE is not a name", known=known_names(SELF_RUNBOOK, SELF_COMPOSE))
     if check_demo(SELF_DEMO):
         failures.append(f"demo overlay: expected a pass, got {check_demo(SELF_DEMO)}")
     if not any("worker-apps must set" in p for p in check_demo(SELF_DEMO.replace("  worker-apps: {environment: {DOC_L10N_APPROVAL: \"${DOC_L10N_APPROVAL:-draft}\"}}\n", ""))):
@@ -281,7 +398,7 @@ def self_test() -> int:
     for f in failures:
         print("SELF-TEST FAILED:", f)
     if not failures:
-        print("self-test ok (17 cases + the demo overlay)")
+        print(f"self-test ok ({cases} cases + the demo overlay + {env_cases} for .env.example)")
     return 1 if failures else 0
 
 
@@ -291,12 +408,15 @@ def main(argv: list[str]) -> int:
     here = Path(__file__).resolve().parent.parent
     runbook = here / "docs" / "RUNBOOK.md"
     compose = here / "docker-compose.yml"
+    env_example = here / ".env.example"
     args = iter(argv[1:])
     for a in args:
         if a == "--runbook":
             runbook = Path(next(args))
         elif a == "--compose":
             compose = Path(next(args))
+        elif a == "--env-example":
+            env_example = Path(next(args))
         else:
             print(__doc__)
             return 2
@@ -306,6 +426,10 @@ def main(argv: list[str]) -> int:
         problems += check_demo(demo.read_text(encoding="utf-8"))
     else:
         problems.append(f"{demo.name} is missing: the demo opts in to draft there")
+    if env_example.exists():
+        problems += check_env_example(env_example.read_text(encoding="utf-8"), known_names(runbook.read_text(encoding="utf-8"), compose.read_text(encoding="utf-8")))
+    else:
+        problems.append(f"{env_example.name} is missing")
     for p in problems:
         print(p)
     rows = runbook_rows(runbook.read_text(encoding="utf-8"))

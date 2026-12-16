@@ -304,10 +304,16 @@ jobs:
           docker rm "$cid"
           "$HOME/bin/valkey-server" --version
           echo "DOC_SERVER_BIN=$HOME/bin/valkey-server" >> "$GITHUB_ENV"
-          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libpango-1.0-0 libpangoft2-1.0-0 fonts-noto-core > /dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libpango-1.0-0 libpangoft2-1.0-0 fonts-noto-core poppler-utils fontconfig libfontconfig1 > /dev/null
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install -q weasyprint
           echo "DOC_TEST_PYTHON=$RUNNER_TEMP/venv/bin/python" >> "$GITHUB_ENV"
+          # both real PDF engines for `doc-jobs --test pdf_local_files` (a page that names a local file must not have it in its PDF); poppler reads the PDF
+          curl -fsSL "https://www.princexml.com/download/prince-16.1-linux-generic-x86_64.tar.gz" | tar -xz -C "$RUNNER_TEMP"
+          (cd "$RUNNER_TEMP/prince-16.1-linux-generic-x86_64" && ./install.sh "$RUNNER_TEMP/prince-16.1" > /dev/null)
+          "$RUNNER_TEMP/prince-16.1/bin/prince" --version
+          echo "DOC_TEST_PRINCE_BIN=$RUNNER_TEMP/prince-16.1/bin/prince" >> "$GITHUB_ENV"
+          echo "DOC_PDF_ENGINES_REQUIRED=1" >> "$GITHUB_ENV"
       - name: "The Word reader's oracle: python-docx 1.2.0 (the version DOC pins) reads the 18 bundled STET and Reviewer's Guide files (Python only here, CI only)"
         shell: bash
         run: |

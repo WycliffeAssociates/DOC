@@ -53,14 +53,14 @@ fn tail_log(s: &str) -> String {
 
 // =============================================================================================== PDF, engine commands (no Python of ours)
 
-/// A fake engine command: a shell script that keeps a copy of its input (the first argument that is not an option: Prince is given `--no-network` first) beside it and writes a minimal PDF to its last argument.
+/// A fake engine command: a shell script that keeps a copy of its input (the first argument that is not an option and names an existing file: both engines are given options first, WeasyPrint `--allowed-protocols data`) beside it and writes a minimal PDF to its last argument.
 fn fake_engine(dir: &Path, name: &str, fail: bool) -> PathBuf {
     let p = dir.join(name);
     let body = if fail {
-        format!("#!/bin/sh\nin=\nfor a; do case \"$a\" in -*) ;; *) [ -n \"$in\" ] || in=\"$a\" ;; esac; done\ncp \"$in\" '{}'\necho '{name}: error: injected failure' >&2\nexit 1\n", dir.join(format!("{name}-input.html")).display())
+        format!("#!/bin/sh\nin=\nfor a; do case \"$a\" in -*) ;; *) [ -n \"$in\" ] || [ ! -f \"$a\" ] || in=\"$a\" ;; esac; done\ncp \"$in\" '{}'\necho '{name}: error: injected failure' >&2\nexit 1\n", dir.join(format!("{name}-input.html")).display())
     } else {
         format!(
-            "#!/bin/sh\nin=\nfor a; do case \"$a\" in -*) ;; *) [ -n \"$in\" ] || in=\"$a\" ;; esac; done\ncp \"$in\" '{}'\nfor a; do out=\"$a\"; done\n{{ printf '%%PDF-1.4\\n'; head -c 2000 /dev/zero | tr '\\0' 'x'; printf '\\n%%%%EOF\\n'; echo '{name}'; }} > \"$out\"\n",
+            "#!/bin/sh\nin=\nfor a; do case \"$a\" in -*) ;; *) [ -n \"$in\" ] || [ ! -f \"$a\" ] || in=\"$a\" ;; esac; done\ncp \"$in\" '{}'\nfor a; do out=\"$a\"; done\n{{ printf '%%PDF-1.4\\n'; head -c 2000 /dev/zero | tr '\\0' 'x'; printf '\\n%%%%EOF\\n'; echo '{name}'; }} > \"$out\"\n",
             dir.join(format!("{name}-input.html")).display()
         )
     };

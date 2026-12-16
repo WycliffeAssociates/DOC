@@ -1,8 +1,11 @@
 //! PDF output: the shell makes the PDF's HTML itself (`doc-look`: the docx's style table as CSS, the front matter, the running header and footer, around
-//! the core's proposed-look parts) and runs the engine as a command: Prince (`prince <html> -o <pdf>`), or WeasyPrint's command line
-//! (`weasyprint <html> <pdf>`) as the fallback. No DOC Python is involved (WeasyPrint is a third-party program that happens to be written in Python).
+//! the core's proposed-look parts) and runs the engine as a command: Prince (`prince --no-network --no-local-files <html> -o <pdf>`), or WeasyPrint's command line
+//! (`weasyprint --allowed-protocols data <html> <pdf>`) as the fallback. No DOC Python is involved (WeasyPrint is a third-party program that happens to be written in Python).
 //! The engine is a child in its own process group with a deadline and a cancel signal, killed whole and reaped, its output validated before
 //! placement. When Prince was asked for and is missing or fails, WeasyPrint makes the PDF and the caller records a typed finding (`pdf_engine_fallback`).
+//!
+//! Neither engine loads anything the document names: not a network address, not a local file (an image, a style sheet, a `url()` or an attachment link that repository text
+//! carries stays unloaded). The platform's own page needs no file beside it: its style sheet is inline, the logo is a `data:` image, the fonts are the system's.
 //!
 //! Prince is a licensed engine whose terms are the product call (non-commercial: its notice is on the first page).
 
@@ -107,6 +110,14 @@ const WEASYPRINT_NO_NETWORK_ENV: [(&str, &str); 7] = [
     ("NO_PROXY", ""),
 ];
 
+/// Prince's options: no network (`--no-network`) and no local file (`--no-local-files`). The input file is the command's own argument and is still read; Prince
+/// prints "not loading local file" for each reference it refuses and goes on without it.
+pub const PRINCE_OPTIONS: [&str; 2] = ["--no-network", "--no-local-files"];
+
+/// WeasyPrint's option: only `data:` addresses are loaded (`--allowed-protocols data`). The `file`, `http` and `https` ones are refused (each is an error line in its
+/// output, the page is made without the resource); the input file is the command's own argument and is still read.
+pub const WEASYPRINT_OPTIONS: [&str; 2] = ["--allowed-protocols", "data"];
+
 /// One engine command on `html`, writing `out`: its own process group, killed whole and reaped at the deadline, at a cancel, or when the future is dropped.
 async fn run_engine(bin: &Path, name: &'static str, args: &[&std::ffi::OsStr], out: &Path, request_id: &str, deadline: Duration, ctx: Option<&JobCtx>) -> Result<PdfReport, EngineErr> {
     let _ = tokio::fs::remove_file(out).await;
@@ -192,7 +203,9 @@ fn reason(e: &JobError) -> String {
 pub async fn run_pdf_direct(cfg: &PdfConfig, requested: &str, html: &Path, out: &Path, request_id: &str, ctx: Option<&JobCtx>) -> Result<DirectReport, JobError> {
     let mut fallback: Option<String> = None;
     if requested == "prince" {
-        match run_engine(&cfg.prince_bin, "prince", &["--no-network".as_ref(), html.as_os_str(), "-o".as_ref(), out.as_os_str()], out, request_id, cfg.deadline, ctx).await {
+        let mut args: Vec<&std::ffi::OsStr> = PRINCE_OPTIONS.iter().map(std::ffi::OsStr::new).collect();
+        args.extend([html.as_os_str(), "-o".as_ref(), out.as_os_str()]);
+        match run_engine(&cfg.prince_bin, "prince", &args, out, request_id, cfg.deadline, ctx).await {
             Ok(report) => return Ok(DirectReport { report, engine: "prince", fallback: None }),
             Err(EngineErr::Cancelled(e)) => return Err(e),
             Err(EngineErr::Missing(why)) => fallback = Some(why),
@@ -200,7 +213,9 @@ pub async fn run_pdf_direct(cfg: &PdfConfig, requested: &str, html: &Path, out: 
         }
         warn!(request_id, reason = fallback.as_deref().unwrap_or(""), "Prince could not make the PDF: falling back to WeasyPrint");
     }
-    match run_engine(&cfg.weasyprint_bin, "weasyprint", &[html.as_os_str(), out.as_os_str()], out, request_id, cfg.deadline, ctx).await {
+    let mut args: Vec<&std::ffi::OsStr> = WEASYPRINT_OPTIONS.iter().map(std::ffi::OsStr::new).collect();
+    args.extend([html.as_os_str(), out.as_os_str()]);
+    match run_engine(&cfg.weasyprint_bin, "weasyprint", &args, out, request_id, cfg.deadline, ctx).await {
         Ok(report) => Ok(DirectReport { report, engine: "weasyprint", fallback }),
         Err(EngineErr::Cancelled(e) | EngineErr::Failed(e)) => Err(e),
         Err(EngineErr::Missing(why)) => match fallback {
@@ -257,7 +272,7 @@ mod tests {
         assert!(r.report.bytes > 200);
         validate_pdf_file(&d.path().join("out.pdf")).await.unwrap();
         let seen = std::fs::read_to_string(&args).unwrap();
-        assert_eq!(seen.trim(), format!("--no-network {} -o {}", d.path().join("in.html").display(), d.path().join("out.pdf").display()));
+        assert_eq!(seen.trim(), format!("--no-network --no-local-files {} -o {}", d.path().join("in.html").display(), d.path().join("out.pdf").display()));
     }
 
     #[tokio::test]
@@ -282,7 +297,7 @@ mod tests {
         let r = run(&cfg(prince, weasy, "auto", Duration::from_secs(20)), "weasyprint", d.path()).await.unwrap();
         assert_eq!((r.engine, r.fallback), ("weasyprint", None));
         assert!(!marker.exists(), "Prince was not asked");
-        assert_eq!(std::fs::read_to_string(&args).unwrap().trim(), format!("{} {}", d.path().join("in.html").display(), d.path().join("out.pdf").display()));
+        assert_eq!(std::fs::read_to_string(&args).unwrap().trim(), format!("--allowed-protocols data {} {}", d.path().join("in.html").display(), d.path().join("out.pdf").display()));
     }
 
     #[tokio::test]

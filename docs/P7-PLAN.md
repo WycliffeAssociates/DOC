@@ -116,7 +116,7 @@ registry pushes, Kubernetes, opening anything in Word (check).
 2. **No `volume-init` one-shot.** All application images run as uid 10001, so the first mount of a named volume cannot give it to the wrong owner; the gateway's and the test runner's
    mounts of the output volume are `nocopy: true` (the TypeScript build's run 5 found that a secondary read-only mount of the still-empty volume copies the image's ownership into it).
 3. **The API role needs the PDF engine setting too** (`DOC_PDF_ENGINE=remote`, `DOC_PYWORKER_URL`): without it the API answers a typed 501 to every `generate_pdf` request. Found by the first local run of
-   DOC's `test_api.py` (every PDF test failed with `KeyError: 'task_id'`); the compose file and `scripts/stack-p7.sh` now give the shared environment to both roles.
+   DOC's `test_api.py` (every PDF test failed with `KeyError: 'task_id'`); the compose file and `scripts/stack.sh` now give the shared environment to both roles.
 4. **The test runner is DOC's own API image built from DOC's own Dockerfile with only the Calibre step and the `mypy` lines removed** (`ci/make-baseline-dockerfile.sh`; DOC's Calibre installer failed in CI on 2026-11-24
    and upstream is removing ePub). The same image is DOC's FastAPI baseline.
 5. **A request the catalog cannot resolve is no longer a permanent failure.** DOC drops it and builds the document (its own e2e test for `fa` expects a file); so does this build, and the findings say

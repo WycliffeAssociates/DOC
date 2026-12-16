@@ -180,7 +180,7 @@ pub fn word_sub_ci(text: &str, needle: &str, replacement: &str) -> String {
 }
 
 // ---------------------------------------------------------------------------------
-// P3: the word rule of the Translation Words matcher
+// The word rule of the Translation Words matcher
 // ---------------------------------------------------------------------------------
 
 /// Where a Translation Words match may start and end. DOC's rule is Python's `\b` (a change

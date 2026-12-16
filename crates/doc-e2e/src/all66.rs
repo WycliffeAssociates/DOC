@@ -159,7 +159,7 @@ pub async fn run(api: &Api, langs: &[String], docx: bool) -> Result<Report, Stri
         lines.push("FAIL html does not end with </html>".into());
     }
     let guess = missing_books(&html, &selection);
-    // The listing's name for a book is not always the name the document prints (the document uses the USFM's own name, or its repaired form). A book the
+    // The listing's name for a book is not always the name the document prints (the document uses the USFM's own name, as written). A book the
     // name check cannot find is asked for alone: its title is the first `h1.book-name` of that document, and it must be in the big one, and its verses must exist.
     let mut missing = Vec::new();
     for m in &guess {

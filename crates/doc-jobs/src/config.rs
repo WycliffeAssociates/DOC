@@ -3,7 +3,7 @@
 //! port or touches Redis: a typo does not become a runtime surprise at the first request.
 //!
 //! DOC's own variable names are kept where DOC has them (`ASSET_CACHING_PERIOD` in minutes, `SEND_EMAIL`, `SMTP_*`, `FROM_EMAIL_ADDRESS`, `EMAIL_SEND_SUBJECT`);
-//! the new ones are `DOC_JOBD_*` and `DOC_REDIS_*`. `docs/RUNBOOK.md` lists them all with their defaults.
+//! the new ones are `DOC_JOBD_*` and `DOC_REDIS_*`. `docs/RUNBOOK.md` lists the ones an operator sets; this file has every one with its default.
 
 use std::collections::HashMap;
 use std::path::PathBuf;

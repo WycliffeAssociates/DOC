@@ -1,9 +1,9 @@
-//! KITCHEN-GAP ADAPTER (P3b, decision of 2026-11-25: "no issues to the kitchen team yet; a thin adapter in
+//! KITCHEN-GAP ADAPTER (decision of 2026-11-25: "no issues to the kitchen team yet; a thin adapter in
 //! DOC to address those we can until fixes land").
 //!
 //! Everything in this file is a **workaround for a gap in scripture-kitchen v0.1.29**. Each one is
-//! marked `KITCHEN-GAP[Gn]`, has a switch in [`Gaps`], a test in `harness/tests/p3b.rs`, and a
-//! removal note saying what kitchen change makes it unnecessary. Deleting the whole file (and the
+//! marked `KITCHEN-GAP[Gn]` and has a removal note saying what kitchen change makes it unnecessary;
+//! G1, G2 and G4 have a switch in [`Gaps`], G3 is a plain function. Deleting the whole file (and the
 //! four call sites, which `grep KITCHEN-GAP` finds) is the intended end state.
 //!
 //! | id | gap in kitchen | workaround here | remove when kitchen... |
@@ -13,8 +13,6 @@
 //! | G3 | no per-verse text helper over the table of contents and the mask | [`verse_text`] (the slice, 12 lines) | publishes `Toc`-level `verse_text(&toc, &mask, source, anchor)` |
 //! | G4 | no lint for a verse number glued to text (`\v 14Ɖeka`) | [`glued_designator_findings`] | adds a `verse-number-glued` lint code |
 //!
-//! Not kitchen gaps but DOC-side bridges, kept elsewhere and marked there: the names bridge
-//! `bridge/doc_book_name_corrections.TEMPORARY-BRIDGE.tsv` (a temporary file, to be upstreamed).
 
 use std::collections::BTreeMap;
 

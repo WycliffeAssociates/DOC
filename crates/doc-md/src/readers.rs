@@ -3,7 +3,7 @@
 //! as pure functions over a [`Tree`]. The output is the typed-book seam of slice S1
 //! (`model::NoteBook`, `TwBook`, `BcBook`), so S1's interleavers consume it unchanged.
 //!
-//! USFM is not read here (P3). The shell supplies, per found resource, a [`Dto`] (the
+//! USFM is not read here. The shell supplies, per found resource, a [`Dto`] (the
 //! lookup result) and the resource's directory in the tree.
 
 use std::collections::BTreeMap;

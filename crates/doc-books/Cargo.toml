@@ -8,9 +8,9 @@ publish.workspace = true
 [lints]
 workspace = true
 
-# One dependency: kitchen's `canon` (which itself depends on `mise` only and builds for wasm), the read-only clone made by
-# scripts/fetch-kitchen.sh at the tag pinned there. This crate and `doc-kitchen`/`doc-canon` are the only ones that name it;
-# `doc-books` has no workspace dependency, so the wasm-clean core (doc-model, doc-md, doc-interleave) and the apps may use it
+# One dependency: kitchen's `canon` (which itself depends on `mise` only), the read-only clone made by
+# scripts/fetch-kitchen.sh at the tag pinned there. Other crates reach kitchen too (`doc-kitchen`, `doc-canon`, `doc-scheme`, `doc-usfm`); this one only holds
+# the 66 books. `doc-books` has no workspace dependency, so the core (doc-model, doc-md, doc-interleave) and the apps may use it
 # (ci/check_deps.py keeps that so).
 [dependencies]
 canon = { path = "../../_exp/kitchen/canon" }

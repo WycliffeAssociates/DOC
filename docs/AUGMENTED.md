@@ -28,9 +28,9 @@ is never emptied by it** (DOC returns `[]` for the whole list when the `bg` quer
 
 ## Deliberate differences from DOC (both modes)
 
-1. **The small query's failure does not blank the main list** (above). `as_built` still gives `[]` when the *Primary* answer is empty or invalid, as DOC does.
+1. **The small query's failure does not blank the main list** (above). The language list is still `[]` when the *Primary* answer is empty or invalid, as DOC does.
 2. **Indonesian's national name is the API's "Bahasa Indonesia"**, not DOC's literal "Bahasa Indonesian" (the other three Indonesian repositories' rows and the Primary rows
-   already say "Bahasa Indonesia"). Where it shows: the title page of a document whose first resource is `id_ayt` (`own_name`), and DOC's `as_built` language list after a
+   already say "Bahasa Indonesia"). Where it shows: the title page of a document whose first resource is `id_ayt` (`own_name`), and DOC's language list after a
    book-list request (DOC's cached list then holds a second Indonesian entry, "Bahasa Indonesian": 1,033 entries; the platform has the one entry, 1,032).
    The cache key of a document is DOC's request hash (no mode suffix exists for DOC's own documents, `key_golden.rs` holds it equal to DOC's `request_key.py`), so a
    document of that kind generated before this change keeps its old title until it expires; nothing else changes.

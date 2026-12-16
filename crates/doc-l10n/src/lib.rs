@@ -99,7 +99,7 @@ impl Approval {
 static STORE: OnceLock<Store> = OnceLock::new();
 
 /// The catalogs the build carries: English, the gateway table (`catalog/gateways.json`: DOC's own `GATEWAY_LANGUAGES` plus two API-only gateways, written by `ci/gen_gateways.py`), the relation snapshot
-/// (`catalog/gateway_relations.json`, read but not used by the default chain) and the approved STET translations.
+/// (`catalog/gateway_relations.json`, read by the chain: rule C, the default, and the resolver of the `draft` switch) and the approved STET translations.
 ///
 /// The approval switch is read once, from [`APPROVAL_ENV`] (`required` by default; see [`Approval`]).
 pub fn store() -> &'static Store {

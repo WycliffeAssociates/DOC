@@ -1,54 +1,23 @@
-//! doc-canon: the thin adapter. Nothing outside this crate names a kitchen type.
+//! doc-canon: the adapter to scripture-kitchen for the document pipeline (names, USFM and the Writer
+//! title stitching). Other crates name kitchen types too (`doc-kitchen`, `doc-books`, `doc-scheme`,
+//! `doc-usfm`); each has its own manifest line and its own purpose.
 //!
 //! * [`KitchenCanon`] implements `doc_model::names::NameProvider` on `canon::name`,
 //!   `canon::locale_for` and the `ulb` scheme.
-//! * [`Overrides`] is a TEMPORARY BRIDGE (`bridge/doc_book_name_corrections.TEMPORARY-BRIDGE.tsv`):
-//!   DOC's hand corrections, consulted before kitchen only until kitchen carries them. Per the
-//!   the product owner they are upstreamed to kitchen for review, not kept as a DOC file.
 //! * Kitchen's English-of-last-resort answer is reported as `is_fallback`, never as a name.
 //!
 //! Kitchen surface used (the conformance suite in `tests/conformance.rs` pins it):
 //! `locale_for`, `name`, `Form::Short`, `scheme("ulb")`, `Scheme::chapters`, `BookKey`.
 
-use std::collections::BTreeMap;
-
 use canon::{BookKey, Form};
 use doc_model::model::BookCode;
 use doc_model::names::{NameProvider, ProvidedName};
 
-/// DOC-owned name corrections: `lang<TAB>book<TAB>name` lines.
-#[derive(Default, Clone, Debug)]
-pub struct Overrides(BTreeMap<(String, String), String>);
-
-impl Overrides {
-    pub fn len(&self) -> usize {
-        self.0.len()
-    }
-    pub fn is_empty(&self) -> bool {
-        self.0.is_empty()
-    }
-    pub fn parse(tsv: &str) -> Overrides {
-        let mut map = BTreeMap::new();
-        for line in tsv.lines().filter(|l| !l.trim().is_empty() && !l.starts_with('#')) {
-            let mut it = line.split('\t');
-            if let (Some(l), Some(b), Some(n)) = (it.next(), it.next(), it.next()) {
-                map.insert((l.to_string(), b.to_string()), n.to_string());
-            }
-        }
-        Overrides(map)
-    }
-}
-
-pub struct KitchenCanon {
-    overrides: Overrides,
-}
+pub struct KitchenCanon;
 
 impl KitchenCanon {
     pub fn new() -> KitchenCanon {
-        KitchenCanon { overrides: Overrides::default() }
-    }
-    pub fn with_overrides(overrides: Overrides) -> KitchenCanon {
-        KitchenCanon { overrides }
+        KitchenCanon
     }
     /// The kitchen version this adapter was written against (surfaced in findings and logs).
     pub const KITCHEN_VERSION: &'static str = "v0.1.29 (c1e0125053cd4aadbffc6ae023901dc8a6b1b5a2)";
@@ -73,9 +42,6 @@ fn key(book: BookCode) -> Option<BookKey> {
 
 impl NameProvider for KitchenCanon {
     fn national_name(&self, lang: &str, book: BookCode) -> Option<ProvidedName> {
-        if let Some(name) = self.overrides.0.get(&(lang.to_string(), book.as_str().to_string())) {
-            return Some(ProvidedName { text: name.clone(), locale: lang.to_string(), is_fallback: false });
-        }
         let locale = canon::locale_for(lang);
         let asked: Vec<&str> = locale.into_iter().collect();
         let named = canon::name(key(book)?, &asked, Form::Short)?;

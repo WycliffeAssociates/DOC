@@ -1,7 +1,6 @@
 //! The name port: the only way the core asks "what is this book called in this language?"
 //! from outside the resource itself. The implementation lives in the adapter crate
-//! (`doc-canon`, the single place that imports scripture-kitchen); the core never names a
-//! kitchen type.
+//! (`doc-canon`, and `doc-kitchen` for the book list); the core never names a kitchen type.
 //!
 //! Policy (the product owner): names are used as the resource provides them (keep-as-written);
 //! kitchen is the fallback; every decision is returned as a finding.

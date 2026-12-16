@@ -120,7 +120,7 @@ pub enum Look {
     /// *look* is taken: the table, the keep-together rules and the reference styles are the caller's, and none of DOC's paragraph or interleaving rules apply.
     Doc,
     /// python-docx's default template (Cambria body text, A4 as the caller says): the look the Python Passages output had, kept for a table document that must
-    /// not take DOC's (STET, stage 6).
+    /// not take DOC's (no document of the product uses it).
     PythonDocx { page: Page, fonts: Fonts, header_size_half_points: u32 },
 }
 

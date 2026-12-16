@@ -203,7 +203,7 @@ pub struct UsfmBook {
     pub resource_type_name: String,
     /// The resource type's code (`tn`, `ulb`): what a section heading is classified by (the name is words, and will be in the document's language). Empty when the
     /// producer of the book did not say; [`Part::resource_heading`] then finds the code from the English name. Written out with the book: the books reach the core as
-    /// JSON the pipeline makes by serialising them, and a code left out there is found again only for the English names (a heading in another language then
+    /// JSON the pipeline builds from them (field by field, in `doc-jobs/src/pipeline.rs`), and a code left out there is found again only for the English names (a heading in another language then
     /// classifies nothing, and its Translation Words list or notes are left without the look).
     #[serde(default)]
     pub resource_type: String,
@@ -231,7 +231,7 @@ pub struct NoteBook {
     pub resource_type_name: String,
     /// The resource type's code (`tn`, `ulb`): what a section heading is classified by (the name is words, and will be in the document's language). Empty when the
     /// producer of the book did not say; [`Part::resource_heading`] then finds the code from the English name. Written out with the book: the books reach the core as
-    /// JSON the pipeline makes by serialising them, and a code left out there is found again only for the English names (a heading in another language then
+    /// JSON the pipeline builds from them (field by field, in `doc-jobs/src/pipeline.rs`), and a code left out there is found again only for the English names (a heading in another language then
     /// classifies nothing, and its Translation Words list or notes are left without the look).
     #[serde(default)]
     pub resource_type: String,
@@ -257,7 +257,7 @@ pub struct TwBook {
     pub resource_type_name: String,
     /// The resource type's code (`tn`, `ulb`): what a section heading is classified by (the name is words, and will be in the document's language). Empty when the
     /// producer of the book did not say; [`Part::resource_heading`] then finds the code from the English name. Written out with the book: the books reach the core as
-    /// JSON the pipeline makes by serialising them, and a code left out there is found again only for the English names (a heading in another language then
+    /// JSON the pipeline builds from them (field by field, in `doc-jobs/src/pipeline.rs`), and a code left out there is found again only for the English names (a heading in another language then
     /// classifies nothing, and its Translation Words list or notes are left without the look).
     #[serde(default)]
     pub resource_type: String,
@@ -280,7 +280,7 @@ pub struct BcBook {
     pub resource_type_name: String,
     /// The resource type's code (`tn`, `ulb`): what a section heading is classified by (the name is words, and will be in the document's language). Empty when the
     /// producer of the book did not say; [`Part::resource_heading`] then finds the code from the English name. Written out with the book: the books reach the core as
-    /// JSON the pipeline makes by serialising them, and a code left out there is found again only for the English names (a heading in another language then
+    /// JSON the pipeline builds from them (field by field, in `doc-jobs/src/pipeline.rs`), and a code left out there is found again only for the English names (a heading in another language then
     /// classifies nothing, and its Translation Words list or notes are left without the look).
     #[serde(default)]
     pub resource_type: String,
@@ -396,14 +396,14 @@ pub enum FindingCode {
     /// The book has no `\id` (DOC's Writer assembly never writes one).
     UsfmBookIdMissing,
     /// A verse number is written glued to the verse text (`\v 14Ɖeka`): the designator and the first
-    /// word cannot be told apart by a parser. (P3b adapter lint, see `doc-canon::kitchen_gaps`.)
+    /// word cannot be told apart by a parser. (adapter lint, see `doc-canon::kitchen_gaps`.)
     UsfmVerseNumberGlued,
     /// D36 repair: a verse was inferred from a bare number in a chapter that has no `\v` (detail: chapter:verse).
     UsfmVerseInferred,
     /// D36: a chapter without `\v` has numbers that might be verse numbers but the pattern is ambiguous; the text is kept as written.
     UsfmVersesAmbiguous,
     /// The Translation Words rule in force cannot segment this script (Thai, Khmer, Lao, Myanmar write
-    /// no spaces between words); matches may be missing or spurious. P3b: attached whenever kitchen's
+    /// no spaces between words); matches may be missing or spurious. Attached whenever kitchen's
     /// `words/1` (the default rule) is applied to such a language.
     TwWordRuleNoSpaceScript,
 }
@@ -493,7 +493,7 @@ mod part_tests {
         assert_eq!(v, serde_json::json!({"content": "<h1>x</h1>", "is_rtl": false, "add_page_break": false}));
     }
 
-    /// The books go to the core as the JSON the pipeline makes by serialising them: the code must be in it, or a section whose heading is not in English
+    /// The books go to the core as the JSON the pipeline builds from them (field by field, in `doc-jobs/src/pipeline.rs`): the code must be in it, or a section whose heading is not in English
     /// (Mots de traduction) is classified as nothing and its word list is dropped (regression of the l10n stage 2 change; fr and id Matthew, 2026-12-04).
     #[test]
     fn a_book_is_written_out_with_the_code_of_its_resource_type() {

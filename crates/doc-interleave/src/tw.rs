@@ -444,7 +444,7 @@ pub fn used_entries(tw: &TwBook, scripture_html: &[&str], rule: &dyn WordRule) -
 }
 
 /// Languages whose scripts put no spaces between words. No word rule without a dictionary is right
-/// for them (P3 report section 3.2), so applying a Unicode rule to them carries a finding.
+/// for them, so applying a Unicode rule to them carries a finding.
 pub const NO_SPACE_LANGS: &[&str] = &["th", "km", "lo", "my"];
 
 /// True for a language code (`th`, `km`, `lo`, `my`, with or without a region subtag) that is written

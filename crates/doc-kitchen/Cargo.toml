@@ -1,6 +1,6 @@
 [package]
 name = "doc-kitchen"
-description = "The thin adapter to scripture-kitchen: the only crate that names a kitchen type. Names only in P4 (the USFM model and stitching belong to P5)."
+description = "The thin adapter to scripture-kitchen for the book list: book names, the manifest reading and the Writer title lines."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

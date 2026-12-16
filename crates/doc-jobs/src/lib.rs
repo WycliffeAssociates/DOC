@@ -1,4 +1,4 @@
-//! doc-jobs (P5): the job runner that would replace Celery for DOC's document path.
+//! doc-jobs: the job runner that replaces Celery for DOC's document path.
 //!
 //! * [`model`]: the legacy status strings and the failure result.
 //! * [`store`], [`redis_store`], [`mem_store`]: the queue and job state, on Redis Streams or in memory.

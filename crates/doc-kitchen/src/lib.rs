@@ -1,6 +1,6 @@
-//! doc-kitchen: `doc_model::names::NameProvider` on kitchen's `canon` crate. Same adapter as the
-//! P3 `doc-canon` crate's `KitchenCanon`, without that crate's USFM, stitching and interleaver
-//! dependencies (onion, mise words), which P4 does not need. It also holds the two readings of repository files that
+//! doc-kitchen: `doc_model::names::NameProvider` on kitchen's `canon` crate. Same adapter as
+//! `doc-canon`'s `KitchenCanon`, without that crate's USFM, stitching and interleaver
+//! dependencies (onion, mise words), which the book list does not need. It also holds the two readings of repository files that
 //! the book list needs and kitchen already does (H3): [`read_manifest`] (`bento`) and [`writer_title_lines`] (`bttwriter`);
 //! `doc-canon`'s adapter answers the same port questions by calling these two. The conformance test pins the kitchen surface used:
 //! `locale_for`, `name`, `Form::Short`, `scheme("ulb")`, `BookKey`, `bento::read`, `bttwriter::stitch::tree_from_files`.

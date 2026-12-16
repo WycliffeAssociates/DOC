@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Source me:   . scripts/stack.sh      (from p6rs/, after `. ./env.sh`)
+# Source me:   . scripts/stack.sh      (from the repository root, after `. ./env.sh`)
 # A local stack without docker: a data API mirror (python), Redis or Valkey (built by build-servers.sh), and one or
 # more doc-jobd processes. The repositories are the fixtures, served by a fake `git` (no network); to use the real
 # catalog and the real content host instead: `export DATA_API_URL=https://api.bibleineverylanguage.org/v1/graphql REAL_GIT=1`.

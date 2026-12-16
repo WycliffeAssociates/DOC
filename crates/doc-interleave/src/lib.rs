@@ -1,6 +1,6 @@
 //! doc-interleave: the interleavers (C12) and the Translation Words matcher (C13), plus the
-//! request-to-parts entry point [`run_json`]. Depends on `doc-model` and `doc-request` only:
-//! no regex engine, no markdown engine, no kitchen adapter (the 66 books come from kitchen's `canon` through `doc-books`, which builds for wasm too). Builds for `wasm32-unknown-unknown`.
+//! request-to-parts entry point [`run_json`]. Depends on `doc-model`, `doc-request`, `doc-l10n` and `doc-look` only:
+//! no regex engine, no markdown engine, no kitchen adapter (the 66 books come from kitchen's `canon` through `doc-books`).
 
 pub mod interleave;
 pub mod look;
@@ -33,7 +33,7 @@ struct Input {
     #[serde(default)]
     tw_word_rule: Option<String>,
     /// option: output structure, `"as_built"` (default: DOC's heading levels and shapes) or `"proposed_look"`
-    /// (P3b: heading levels and semantic classes of `proposed-doc-format.docx`; interleaving unchanged).
+    /// (heading levels and semantic classes of `proposed-doc-format.docx`; interleaving unchanged).
     #[serde(default)]
     structure: Option<String>,
     /// option: write each part's `lang` and `book` (the docx writer's running header names the book of the part's language). Absent: the

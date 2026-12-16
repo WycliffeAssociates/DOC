@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build Redis 8.12.0 and Valkey 9.2.0 from source into .p6env/ (no docker, no package manager). About 9 minutes for
-# Redis (the LTO link is most of it) and 6 for Valkey on 2 cores. Run from p6rs/ after `. ./env.sh`.
+# Redis (the LTO link is most of it) and 6 for Valkey on 2 cores. Run from the repository root after `. ./env.sh`.
 set -euo pipefail
 : "${P6:?source env.sh first}"
 REDIS_TAG="${REDIS_TAG:-8.12.0}"; VALKEY_TAG="${VALKEY_TAG:-9.2.0}"

@@ -89,7 +89,7 @@ pub fn parse(source: &str) -> Result<Snapshot, String> {
 
 static SNAPSHOT: LazyLock<Snapshot> = LazyLock::new(|| parse(SNAPSHOT_TEXT).unwrap_or_default());
 
-/// The committed snapshot. (A malformed file would be an empty snapshot; a test holds the committed file parseable, with six rows.)
+/// The committed snapshot. (A malformed file would be an empty snapshot; a test holds the committed file parseable, with seven rows.)
 pub fn snapshot() -> &'static Snapshot {
     &SNAPSHOT
 }

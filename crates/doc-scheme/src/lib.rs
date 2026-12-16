@@ -10,7 +10,7 @@
 //!   second Bible numbers).
 //! * [`BibleFacts`] and [`sniff`]: the facts of a Bible's verses, read from the product's own parsed USFM ([`doc_usfm::usfm::UsfmModel`], stitched Writer books included), and canon's vote
 //!   on which scheme they follow: [`Sniffed`] with its [`Confidence`], its dissent and its unmatched passages.
-//! * [`declared`] and [`resolve`]: a small maintained table (`data/declared.tsv`) for the Bibles the sniff cannot decide (a single book, an New Testament alone), and the one rule that
+//! * [`declared`] and [`resolve`]: a small maintained table (`data/declared.tsv`) for the Bibles the sniff cannot decide (a single book, a New Testament alone), and the one rule that
 //!   combines the two into a [`Standing`] for a resource (language plus Bible type, **not** language alone: the French `f10` and `ulb` Bibles number differently).
 //!
 //! Nothing here does I/O and nothing is applied to a document: the findings the handlers write from a [`Standing`] are in `doc-jobs`.

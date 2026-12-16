@@ -1,4 +1,4 @@
-//! The job endpoints' contract (P6): the document request the UI posts, the task answers, the status bodies, the
+//! The job endpoints' contract: the document request the UI posts, the task answers, the status bodies, the
 //! error shapes and the extended health. Same rule as the rest of this crate: one definition, serde for the bytes
 //! and utoipa for the document, and the frontend's types are generated from the document.
 //!

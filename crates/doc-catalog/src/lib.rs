@@ -1,6 +1,6 @@
 //! The data-API client behind the `Catalog` port.
 //!
-//! Behaviour (each line is a requirement of the P4 brief and has a fault-injection test):
+//! Behaviour (each line is a requirement and has a fault-injection test):
 //! * every attempt has a connect and a total timeout; the whole refresh has a ceiling;
 //! * a failed attempt (transport error, timeout, non-200, a body that is not a usable GraphQL
 //!   answer) is retried with exponential backoff and full jitter, honouring `Retry-After`, up to

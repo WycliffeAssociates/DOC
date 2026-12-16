@@ -5,7 +5,7 @@ This plugin replaces that class with an httpx client aimed at `E2E_TARGET` (a UR
 against DOC's FastAPI + Celery stack, or against doc-jobd. The tests then read the finished file from
 `settings.DOCUMENT_OUTPUT_DIR` (set it to the target's output directory).
 
-    E2E_TARGET=http://127.0.0.1:8081 DOCUMENT_OUTPUT_DIR=/path/out PYTHONPATH=backend:p6rs/scripts/e2e \
+    E2E_TARGET=http://127.0.0.1:8081 DOCUMENT_OUTPUT_DIR=/path/out PYTHONPATH=backend:scripts/e2e \
         pytest -p e2e_remote tests/e2e/doc/test_api.py
 """
 

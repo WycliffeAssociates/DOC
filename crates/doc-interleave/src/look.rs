@@ -1,4 +1,4 @@
-//! The "proposed look" structure option (P3b): heading levels and semantic classes chosen to match
+//! The "proposed look" structure option: heading levels and semantic classes chosen to match
 //! `proposed-doc-format.docx`, Chapters 1 and 2, as measured from the sample (report section B3; every
 //! rule below cites the count it comes from). The interleaving order is NOT touched: it stays whatever the
 //! reverse-engineered algorithm produced, so the comparison with the sample shows where the algorithm and the

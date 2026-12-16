@@ -31,7 +31,7 @@ Optional settings (environment or a `.env` file next to `docker-compose.yml`, se
 
 ## Rust on your own machine: a fresh clone
 
-You need `rustup` (any recent one) and, for the stack, Docker. Nothing else. `rust-toolchain.toml` pins Rust **1.95.0**, the oldest version that builds the whole workspace (`rust-version = "1.95"`; scripture-kitchen v0.1.24 does not compile on 1.94 or older). `doc-e2e` alone needs only **1.88** (its own `rust-version`). 1.83 (the version of the first failing run) is below both; rustup installs it the first time you run cargo in this repository. The Docker images build with 1.100.0 and do not read that file.
+You need `rustup` (any recent one) and, for the stack, Docker. Nothing else. `rust-toolchain.toml` pins Rust **1.95.0**, the oldest version that builds the whole workspace (`rust-version = "1.95"`; the pinned scripture-kitchen v0.1.29 does not compile on 1.94 or older; CI job `workspace-minimum` proves it on every run). `doc-e2e` alone needs only **1.88** (its own `rust-version`). 1.83 (the version of the first failing run) is below both; rustup installs it the first time you run cargo in this repository. The Docker images build with 1.100.0 and do not read that file.
 
 **The native end-to-end suite** (`crates/doc-e2e`) talks HTTP to a running stack and is its own cargo workspace: it needs no other setup, in particular not the kitchen checkout below.
 
@@ -63,7 +63,7 @@ CI proves both on a clean checkout with only the pinned toolchain (commit marker
 
 | Path | What |
 |---|---|
-| `docker-compose.yml` | the full system (valkey, api, worker, gateway, frontend: exactly these five services, no Python service); limits, restart policies, health checks, stop grace periods |
+| `docker-compose.yml` | the full system (valkey, api, worker, worker-apps, gateway, frontend, frontend-passages, frontend-stet: exactly these eight services, no Python service); limits, restart policies, health checks, stop grace periods |
 | `docker-compose.e2e.yml` | override for the CI end-to-end runs (DOC's own tests in DOC's own image, pointed at the gateway) |
 | `containers/` | `core.Dockerfile` (the Rust shell, core and job runner: one image, roles `api` and `worker`), its `worker` stage (the worker image: Prince, WeasyPrint's command (the only Python in any image, not DOC code), fonts), `gateway/` (nginx), `valkey.conf` |
 | `crates/` | the Rust workspace: contract, core, adapters, job runner, the `doc-jobd` binary |
@@ -108,7 +108,7 @@ CI runs as the workflow `CI` (`.github/workflows/ci.yml`): images are built on t
 | `tests/e2e/doc` (pytest, 466 test cases, DOC's CI marker expression) | **334 passed, 0 failed, 132 skipped** | 334 / 0 / 132 (0 tests differ) |
 | Playwright `frontend/tests/e2e/doc_test_*.ts` (28) | **17 passed, 1 failed, 10 skipped**; **18 / 0 / 10 with `DOC_BOOK_NAME_RULE=doc`** | 18 / 0 / 10 |
 
-Runs: API tests https://github.com/linearcombination-ai/DOC/actions/runs/45740243168 ; UI tests https://github.com/linearcombination-ai/DOC/actions/runs/45741220207 and the proof for the one UI difference https://github.com/linearcombination-ai/DOC/actions/runs/45744743681 ; the final run with every job https://github.com/linearcombination-ai/DOC/actions/runs/45746933784 ; operations https://github.com/linearcombination-ai/DOC/actions/runs/45744949895 (SIGTERM drain, a crashed worker, API and Python service, Valkey restart, 24 documents at once, rollback to another image tag, a 10-minute soak with 600 requests: all pass). The one UI difference is a decision for you, not a defect: DOC normalises the Amharic book name `2ኛ ቆሮንቶስ` to `2 ኛ ቆሮንቶስ` and its own test reads that; the standing rule keeps the name as the translators wrote it, so the default is `written`. Set `DOC_BOOK_NAME_RULE=doc` in `.env` to get DOC's behaviour. Every number (image sizes, build and CI times, memory per container) is in `docs/COMPARISON.md`; `report.md` (delivered next to this source copy) tells the whole story.
+Runs: API tests https://github.com/linearcombination-ai/DOC/actions/runs/45740243168 ; UI tests https://github.com/linearcombination-ai/DOC/actions/runs/45741220207 and the proof for the one UI difference https://github.com/linearcombination-ai/DOC/actions/runs/45744743681 ; the final run with every job https://github.com/linearcombination-ai/DOC/actions/runs/45746933784 ; operations https://github.com/linearcombination-ai/DOC/actions/runs/45744949895 (SIGTERM drain, a crashed worker, API and Python service, Valkey restart, 24 documents at once, rollback to another image tag, a 10-minute soak with 600 requests: all pass). The one UI difference is a decision for you, not a defect: DOC normalises the Amharic book name `2ኛ ቆሮንቶስ` to `2 ኛ ቆሮንቶስ` and its own test reads that; the standing rule keeps the name as the translators wrote it, so the default is `written`. Set `DOC_BOOK_NAME_RULE=doc` in `.env` to get DOC's behaviour. Every number (image sizes, build and CI times, memory per container) is in `docs/COMPARISON.md`.
 
 ## What it does not do yet
 
@@ -122,7 +122,7 @@ The docx is made by the Rust writer **in-process** in the worker (`crates/doc-do
 
 **WeasyPrint is the only Python in any production image, and it is not DOC code**: a pip package in a venv (`/opt/weasyprint`) in the worker image, called as the command
 `weasyprint` (the PDF fallback when Prince is missing or fails), plus the `python3` it needs. The API image has no Python at all. No file of DOC's Python (`python/`) is copied
-into any image (`containers/core.Dockerfile.dockerignore` does not list it). CI proves all of this on the default stack (`ci/default-engine-proof.sh`: the five services, the
+into any image (`containers/core.Dockerfile.dockerignore` does not list it). CI proves all of this on the default stack (`ci/default-engine-proof.sh`: the eight services, the
 docx written by the core, the PDF by Prince run directly, no Python process, `weasyprint --version` works in the worker, no `python/docx` or `gen_docx.py` in the images).
 
 **Rollback** is the previous image tag, nothing else (same volumes, same Valkey; the `ops` scenario `rollback` proves it):

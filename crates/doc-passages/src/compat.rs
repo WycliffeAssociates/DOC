@@ -7,7 +7,7 @@
 //!
 //! * **Pairing** (register P1): the two languages' passages are paired by the identity of the reference, never by position, so lists of unequal length
 //!   or in a different order cannot drop or misalign a passage. This is not a flag: there is no mode in which Passages pairs by position.
-//! * **Bridges** (P4, [`Compat::bridge_text_under_each_member`]): a verse that a resource writes inside a bridge (`19-20`) shows the bridge's text under
+//! * **Bridges** ([`Compat::bridge_text_under_each_member`]): a verse that a resource writes inside a bridge (`19-20`) shows the bridge's text under
 //!   every member, with a note. A named flag, **on in both presets**; switching it off (`-bridge_text_under_each_member`) restores Python's empty cell,
 //!   and the finding `bridged_verse_empty` says so.
 
@@ -15,7 +15,7 @@ use doc_contract::Mode;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Compat {
-    /// P5: a cross-chapter range covers the chapters between its ends (as built they are skipped).
+    /// A cross-chapter range covers the chapters between its ends (as built they are skipped).
     pub middle_chapters: bool,
     /// D34: the section headings after a verse stay out of the verse (as built they are nested in it).
     pub headings_apart: bool,
@@ -25,7 +25,7 @@ pub struct Compat {
     pub tight_notes: bool,
     /// P12: the verse-list preset sorts verses by number (as built as strings: 19 before 2).
     pub numeric_verse_sort: bool,
-    /// P4, the product owner's option (a): a bridged verse shows the bridge's text under each member with a note. On in both presets.
+    /// The product owner's option (a): a bridged verse shows the bridge's text under each member with a note. On in both presets.
     pub bridge_text_under_each_member: bool,
     /// A cross-chapter range ends each chapter at the last verse of the numbering scheme the language's Bible follows (kitchen's `canon`, found by sniffing the Bible or from the declared
     /// table); as built, at the last verse of DOC's English table (`BOOK_CHAPTER_VERSES`), which is the same for every Bible and wrong in three chapters.

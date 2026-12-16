@@ -13,8 +13,8 @@ use crate::wire::{
 #[derive(OpenApi)]
 #[openapi(
     info(
-        title = "DOC shell (Rust, P4)",
-        description = "Endpoints 1 to 7 of the DOC stack report, DOC's list endpoints with the platform's corrections (`fixed`): input is validated, a failure is a typed error, and what was skipped or substituted comes back as findings.",
+        title = "DOC API",
+        description = "DOC's list endpoints with the platform's corrections: input is validated, a failure is a typed error, and what was skipped or substituted comes back as findings.",
         version = "0.0.4"
     ),
     components(schemas(

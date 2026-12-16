@@ -397,7 +397,7 @@ pub fn build(shared: Arc<Shared>, cors_origins: &[String]) -> (axum::Router, uto
     build_with(shared, cors_origins, None, None)
 }
 
-/// P5: `extra` carries the job routes (POST /documents_docx, GET /task_status/{id}, the extended
+/// `extra` carries the job routes (POST /documents_docx, GET /task_status/{id}, the extended
 /// GET /health/status). When it is given it replaces the plain health route, and it sits inside the same
 /// CORS, tracing and no-HEAD layers as every other route.
 pub fn build_with(shared: Arc<Shared>, cors_origins: &[String], extra: Option<axum::Router>, extra_doc: Option<utoipa::openapi::OpenApi>) -> (axum::Router, utoipa::openapi::OpenApi) {

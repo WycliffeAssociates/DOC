@@ -11,7 +11,7 @@
 //! leaked into `'static` strings in that one step (a few hundred bytes for the life of the process), so a row is the
 //! `(&'static str, ..)` tuple the readers have always matched on.
 //!
-//! Dependencies: `canon` (one crate, itself dependent on `mise` only). Builds for wasm. No workspace dependency.
+//! Dependencies: `canon` (one crate, itself dependent on `mise` only). No workspace dependency.
 
 use std::sync::LazyLock;
 

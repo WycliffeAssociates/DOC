@@ -68,7 +68,7 @@ fn settings(look: &Look) -> String {
     }
 }
 
-/// python-docx's template settings: Word 2010 compatibility mode (the line spacing and table metrics of that mode). Shared with the STET writer.
+/// python-docx's template settings: Word 2010 compatibility mode (the line spacing and table metrics of that mode).
 pub(crate) fn python_docx_settings() -> String {
     format!(
         r#"{DECL}<w:settings {W}><w:defaultTabStop w:val="720"/><w:characterSpacingControl w:val="doNotCompress"/><w:compat><w:useFELayout/><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="14"/><w:compatSetting w:name="overrideTableStyleFontSizeAndJustification" w:uri="http://schemas.microsoft.com/office/word" w:val="1"/><w:compatSetting w:name="enableOpenTypeFeatures" w:uri="http://schemas.microsoft.com/office/word" w:val="1"/><w:compatSetting w:name="doNotFlipMirrorIndents" w:uri="http://schemas.microsoft.com/office/word" w:val="1"/></w:compat></w:settings>"#

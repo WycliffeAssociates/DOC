@@ -303,7 +303,7 @@ impl<C: Catalog, A: Acquirer> App<C, A> {
         Ok(Some((refs, findings)))
     }
 
-    /// P5: the repositories of `lang` as the catalog lists them (fixed mode), not yet acquired.
+    /// the repositories of `lang` as the catalog lists them (fixed mode), not yet acquired.
     /// `Ok(None)` is not reachable in fixed mode; kept for the shared `locate` signature.
     pub async fn locate_for_job(&self, lang: &str, deadline: Deadline) -> Result<Option<(Vec<RepoRef>, Vec<Finding>)>, AppError> {
         self.locate(lang, Mode::Fixed, deadline, false, false).await
@@ -336,7 +336,7 @@ impl<C: Catalog, A: Acquirer> App<C, A> {
         Ok(all.difference(&with_usfm).map(|c| (*c).to_string()).collect())
     }
 
-    /// P5: the acquirer, so a job can fetch exactly the repositories it needs and see each failure.
+    /// the acquirer, so a job can fetch exactly the repositories it needs and see each failure.
     pub fn acquirer(&self) -> &A {
         &self.acquirer
     }

@@ -1,7 +1,7 @@
-//! The proposed look, ULB side (P3b): the model's chapter blocks rendered as semantic HTML classes that the
-//! shared style table styles, instead of the sidecar's shape (`div.poetry-1`, one `<p>` per chapter, ...).
+//! The look of a Bible chapter (the ULB side): the model's chapter blocks rendered as semantic HTML classes that the
+//! shared style table styles. The document pipeline (`doc-jobs`) uses it for every chapter that is not in DOC's own HTML shape.
 //!
-//! Classes (chosen from the sample, `proposed-doc-format.docx`, chapters 1 and 2; see the report):
+//! Classes (chosen from the look's sample document, chapters 1 and 2):
 //! * `p.ulb-chapter-num`: the chapter number, a 2-line drop cap in the sample (`w:framePr dropCap`);
 //! * `p.ulb-text`: running prose; verse numbers are `sup.vn`;
 //! * `p.ulb-poetry-1`, `p.ulb-poetry-2`: poetry lines (`\q`/`\q1` and `\q2`), first line indent 0.5 in for level 2.

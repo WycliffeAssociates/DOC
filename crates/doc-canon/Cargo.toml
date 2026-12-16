@@ -1,6 +1,6 @@
 [package]
 name = "doc-canon"
-description = "The only crate that imports scripture-kitchen (names today; USFM, Writer stitching later in P3)."
+description = "The adapter to scripture-kitchen for the document pipeline: book names, USFM and Writer title stitching."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

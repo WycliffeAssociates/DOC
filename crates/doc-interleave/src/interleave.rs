@@ -33,7 +33,7 @@ pub struct BugCompat {
     pub static_chapter_table: bool,
     /// D18: `blo` book intros for Bible Commentary are not heading-demoted and lose `is_rtl`.
     pub blo_bc_intro_quirk: bool,
-    /// D31 (P3): the Translation Words matcher uses Python's `\b` (splits inside Khmer, Sinhala
+    /// D31: the Translation Words matcher uses Python's `\b` (splits inside Khmer, Sinhala
     /// and Indic words, and at apostrophes). Off: UAX #29 word segmentation.
     pub tw_python_word_boundary: bool,
     /// Python's Translation Words are made from Bible text: a language with Translation Words and no Bible book in the request prints none (a request of Translation Words only

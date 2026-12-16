@@ -1,7 +1,7 @@
 //! doc-md: the markdown readers and everything they need (C9, C10, C11): the Python-`re`
 //! compatibility layer, the link transformers, the markdown engine adapter (comrak), the
 //! TN/TNC/TQ/TW/BC readers over a [`doc_model::tree::Tree`], and the name localizer.
-//! Depends on `doc-model` only. Builds for `wasm32-unknown-unknown`.
+//! Depends on `doc-model` only.
 
 
 pub mod bookrefs;

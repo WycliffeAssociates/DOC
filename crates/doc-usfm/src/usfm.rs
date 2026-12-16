@@ -1,4 +1,4 @@
-//! The USFM model through kitchen's onion (P3).
+//! The USFM model through kitchen's onion.
 //!
 //! DOC's USFM parser, as built, sends each chapter's text to a .NET sidecar for HTML, then a
 //! BeautifulSoup pass (`clean_chapter_html`, `split_into_verses`) turns the HTML into
@@ -10,7 +10,7 @@
 //! What the stable surface this needs from kitchen is: `lex`, `cst::build`, `toc` (chapter
 //! rows, verse anchors, designator label spans), `mask` with `Filter::verse_text`, `lint`
 //! (codes and names), `usj` for the structural renderer, and the `\id`/`\h`/`\mt`/`\toc*` text.
-//! Only this file names onion types.
+//! Onion types are named here, in `kitchen_gaps.rs` and in `source_findings.rs`.
 
 use std::collections::BTreeMap;
 
@@ -40,7 +40,7 @@ pub struct VerseModel {
     pub text_doc: String,
     /// The designator carried more than a number or range (a finding is due).
     pub glued: bool,
-    /// P3b (the product owner: "at the object level headings and verses should be kept separate things"):
+    /// (the product owner: "at the object level headings and verses should be kept separate things"):
     /// the section headings that follow this verse in the source, before the next `\v`. They are NOT
     /// part of `text` or `text_doc`. DOC's as-built path puts them inside the verse (defect D34);
     /// [`VerseModel::as_built_text`] reproduces that for the oracle comparison.
@@ -126,7 +126,7 @@ pub(crate) fn is_note_marker(m: &str) -> bool {
     matches!(m, "f" | "fe" | "ef" | "x" | "ex")
 }
 
-/// A structural block of a chapter in source order. Headings are their own objects (P3b).
+/// A structural block of a chapter in source order. Headings are their own objects.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Block {
     /// A paragraph or poetry line (`p`, `m`, `q`, `q1`, `q2`, `b`, `li`, ...), its marker and runs.
@@ -153,7 +153,7 @@ pub struct ChapterModel {
     pub title: Option<String>,
     /// the chapter's source has a `\p` paragraph (DOC's HTML then wraps the chapter's verses in one `<p>`)
     pub has_p: bool,
-    /// The chapter's paragraphs and headings in source order (P3b), for renderers that keep the
+    /// The chapter's paragraphs and headings in source order, for renderers that keep the
     /// structure; built from onion's USJ.
     pub blocks: Vec<Block>,
 }
@@ -536,7 +536,7 @@ pub fn parse_book_with(source: &str, gaps: &Gaps) -> UsfmModel {
                     }
                 }
                 Block::Heading { marker, text } => {
-                    // measured against DOC (P3b): the sidecar nests `\s`/`\s1`..`\s5` in the previous verse;
+                    // measured against DOC: the sidecar nests `\s`/`\s1`..`\s5` in the previous verse;
                     // `\d`, `\ms`, `\mr`, `\r`, `\sp` it keeps outside the verse
                     let glued_by_doc = marker.trim_end_matches(|c: char| c.is_ascii_digit()) == "s";
                     if let (Some(i), false, true, true) = (vi, text.is_empty(), glued_by_doc, last_verse_block.is_some_and(|l| bi < l)) {

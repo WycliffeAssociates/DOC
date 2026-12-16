@@ -48,7 +48,7 @@ pub fn last_verse(book: &str, chapter: u32, compat: &Compat, scheme: Option<Sche
 pub const MAX_VERSE_NUMBER: u32 = 1_000;
 
 /// The `(chapter, verse)` keys a cross-chapter reference covers, in order. As built: the start chapter from `start_verse` to its
-/// last verse (English count), then the end chapter from verse 1 to `end_verse`; a chapter between the two is skipped (P5).
+/// last verse (English count), then the end chapter from verse 1 to `end_verse`; a chapter between the two is skipped.
 /// With `middle_chapters` the chapters between are covered whole. The last verse of a chapter is [`last_verse`]'s, from the Bible's numbering `scheme`.
 pub fn cross_chapter_keys(book: &str, start_chapter: u32, start_verse: &str, end_chapter: u32, end_verse: &str, compat: &Compat, scheme: Option<SchemeId>) -> Result<Vec<(u32, u32)>, RangeError> {
     let lo: u32 = start_verse.trim().parse().map_err(|_| RangeError::NotANumber(start_verse.to_string()))?;

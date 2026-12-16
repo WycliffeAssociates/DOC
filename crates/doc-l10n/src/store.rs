@@ -8,7 +8,7 @@
 //! in `catalog/gateways.json`, and its parents), English. A tag with a script subtag (`ur-deva`) is not a child of the plain language (`ur`): the script
 //! decides how it is written.
 //!
-//! **Relative gateways (rule C; stage 3 not started).** `catalog/gateway_relations.json` is a dated snapshot of DOC's language API: for a language, the
+//! **Relative gateways (rule C).** `catalog/gateway_relations.json` is a dated snapshot of DOC's language API: for a language, the
 //! gateway languages it depends on, in a stored order (a placeholder order, not a ranking). [`Store::candidate_gateways`] reads that list. The chain tries them
 //! through a **rule**, a function from the language and its candidate gateways to the gateways the chain may try, after the exact tag, its parents and the
 //! explicit table, and before English ([`Store::chain_with`], [`Store::lookup_with`], [`Store::labels_with`]). A rule cannot invent a gateway: what it returns
@@ -571,8 +571,8 @@ impl Labels<'_> {
 
     /// The catalog version of this label set: the first 8 hex digits of a SHA-256 over every id of the group and the text that will be written for it
     /// *after the fallback*. Two documents with the same words have the same version, whichever language the words came from; a change to a language
-    /// that is not used here does not move it. It is what goes into a document's cache key once the labels follow a language (not yet: today every
-    /// label is English and the key is unchanged).
+    /// that is not used here does not move it. It is what goes into a document's cache key: `_l<8 hex>` for each distinct non-English version, nothing when every label
+    /// is English (`key_suffix`).
     pub fn version(&self) -> String {
         let mut hasher = Sha256::new();
         for id in self.store.group(&self.prefixes.iter().map(String::as_str).collect::<Vec<_>>()) {

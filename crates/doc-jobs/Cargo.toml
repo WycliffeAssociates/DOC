@@ -1,6 +1,6 @@
 [package]
 name = "doc-jobs"
-description = "P5: the job runner that would replace Celery: store (Redis Streams or in-memory), runner, DOC pipeline stages, the in-process docx writer, the PDF engine commands, the HTTP routes."
+description = "The job runner (it replaces Celery): store (Redis Streams or in-memory), runner, DOC pipeline stages, the in-process docx writer, the PDF engine commands, the HTTP routes."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

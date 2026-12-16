@@ -43,8 +43,7 @@ pub struct Job<'a> {
     /// Only a right-to-left label language changes the file (see [`script::label_language`]); every other value writes the bytes `None` writes.
     pub label_lang: Option<&'a str>,
     /// Whether each part's text is right to left (the interleaver's `Part.is_rtl`, set from the heart language's direction), parallel to `parts`; a missing entry is
-    /// `false`, the empty slice is left to right throughout. The writer counts them ([`Built::rtl_parts`]); the paragraph and table direction of such a part is the
-    /// next step (content direction), not written yet, so a document of right-to-left content is still laid out left to right.
+    /// `false`, the empty slice is left to right throughout. The writer counts them ([`Built::rtl_parts`]) and writes `w:bidi` on every paragraph of such a part.
     pub rtl: &'a [bool],
 }
 

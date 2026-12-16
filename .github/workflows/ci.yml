@@ -187,6 +187,11 @@ jobs:
         run: |
           python ci/check_deps.py --self-test
           python ci/check_deps.py
+      - name: the documents say what the repository holds (the services of the compose file, the kitchen pin, no word of the Python-compatible switch, the files named exist, no crate claims to be the only one that names kitchen or to build for wasm)
+        run: |
+          python ci/check_docs.py --self-test
+          python ci/check_docs.py
+          mypy --strict ci/check_docs.py
       - name: the web catalogs' draft states files are what the English text gives (the hash of the English text each draft was made from; docs/L10N.md)
         run: python ci/gen_web_states.py
       - name: the label drafts' states files are what the English text gives (docs/L10N.md, "Adding a language")

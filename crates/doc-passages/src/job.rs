@@ -117,7 +117,7 @@ pub struct PassagesDocJob {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub title_text: Option<String>,
     pub header_text: String,
-    /// `Generated on %Y-%m-%d %H:%M:%S` (English only, as built, register P19).
+    /// `Generated on %Y-%m-%d %H:%M:%S`, in the language of the first column's label set (`passages_generated_on`).
     pub footer_text: String,
     pub now: NowParts,
     pub has_lang1: bool,

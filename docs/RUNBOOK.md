@@ -1,17 +1,19 @@
-# Runbook: `doc-jobd` (Rust shell, P6 and P7)
+# Runbook: `doc-jobd`
 
 For whoever is on call. Everything here was exercised by the test suite or the commands in `README.md` unless it says
-**not exercised**. Paths are relative to `p6rs/`; `redis-cli` can be `valkey-cli` (same protocol).
+**not exercised**. Paths are relative to the repository root; `redis-cli` can be `valkey-cli` (same protocol).
 
-## 0. The container deployment (P7)
+## 0. The container deployment
 
 Everything in sections 1 to 8 below describes `doc-jobd` itself and still holds; this section is how it runs as a stack of containers from
 `docker-compose.yml` (compose project name `doc-rs`). Evidence tags as in `COMPARISON.md`; what CI ran is in its "Docker and CI" section.
 
 ```
-browser -> :8001 frontend  (DOC's own SvelteKit image, built from frontend/Dockerfile unchanged)
+browser -> :8001 gateway (UI edge) --> frontend           (DOC's own SvelteKit image, built from frontend/Dockerfile unchanged)
+                                   --> frontend-passages  (/passages)      --> frontend-stet  (/stet)
         -> :5005 gateway --> api:8081     (doc-jobd, DOC_JOBD_ROLE=api)        :8089 gateway --> output volume (read-only, DOC's file URLs)
 api, worker <--> valkey:6379 (AOF everysec, noeviction, volume valkey-data)
+worker-apps (doc-jobd, DOC_JOBD_ROLE=worker, DOC_JOBD_KINDS=stet.docx,passages.docx): the same image, the STET and Passages documents only
 worker (doc-jobd, DOC_JOBD_ROLE=worker) --> git clones (volume assets) --> core child process --> docx: the Rust writer (doc-docx), in the worker process
                                                                                             --> PDF: Prince, or WeasyPrint's command line, run by the worker (own process group)
    (no Python service, no engine switch: the docx is always the in-process Rust writer. The only Python in any image is WeasyPrint, a pip package in a venv
@@ -25,9 +27,12 @@ volumes: output (/app/document_output, shared by api, worker and gateway), asset
 | `api` | `doc-rs/core` (Rust, 187 MB; no Python at all) | 768 MB | 1 | unless-stopped | 30 s | `GET /health/status` |
 | `worker` | `doc-rs/worker` (the core image, role `worker`, plus Prince 16.1, WeasyPrint's command and the fonts: the `worker` stage of `core.Dockerfile`) | 8 GB | 2 | unless-stopped | 180 s | `GET :8082/health/status` |
 | `gateway` | `doc-rs/gateway` (nginx unprivileged) | 128 MB | 0.5 | unless-stopped | default | `/gateway/health` on both ports |
+| `worker-apps` | `doc-rs/worker` (the same image as `worker`; it claims only the `stet.docx` and `passages.docx` jobs) | 2 GB | 1 | unless-stopped | 180 s | `GET :8082/health/status` |
 | `frontend` | `doc-rs/frontend` (DOC's) | 384 MB | 1 | unless-stopped | default | `GET /health` |
+| `frontend-passages` | `doc-rs/frontend-passages` (the Passages UI) | 384 MB | 1 | unless-stopped | default | `GET /passages` on :8001 (inside the container) |
+| `frontend-stet` | `doc-rs/frontend-stet` (the STET UI) | 384 MB | 1 | unless-stopped | default | `GET /stet` on :8002 (inside the container) |
 
-All limits can be overridden by environment variables (`.env.example`). The application containers run as uid 10001 (non-root); the gateway is nginx-unprivileged;
+All limits can be overridden by environment variables (`.env.example`). The api and worker containers run as uid 10001 (non-root), the Passages and STET front ends as uid 1000, the gateway is nginx-unprivileged; DOC's own front end image is DOC's, unchanged, and keeps its own user (root: pm2 and nginx);
 `init: true` gives every container a reaper. Only 8001, 5005 and 8089 are published.
 
 **Commands** (from the repository root):
@@ -60,7 +65,7 @@ x86_64 Prince package in CI; the Dockerfile asks for the package of its own arch
 ## 0b. Deployment settings: what controls what (the demo and the production)
 
 `docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d` at the repository root is the **demo** deployment (the base file alone is what a production deployment uses). The demo overlay opts in to the settings a demonstration is given; the settings below are the only ones that
-decide what a visitor sees. Nothing here is a URL or request switch: a visitor cannot change any of it, and a product image ignores the old `X-Doc-Mode` request header.
+decide what a visitor sees. Nothing here is a URL or request switch: a visitor cannot change any of it.
 
 | Setting | Demo (`docker-compose.demo.yml`) | Compose default and production | What it controls |
 |---|---|---|---|
@@ -148,7 +153,7 @@ strings or no USFM resource fails permanently with a message that names the lang
 
 **Running it.** `docker compose up -d` at the repository root starts `valkey api worker worker-apps gateway frontend frontend-passages frontend-stet`; open `http://localhost:8001/passages`
 and `/stet` (the gateway edge), the API answers on port 5005. DOC's own frontend image is unchanged and still contains its Passages and STET pages, but the gateway never routes to
-them: `/passages`, `/stet`, `/_passages_app/` and `/_stet_app/` go to their own packages and everything else to DOC's frontend. The apps' own text repairs (the modes below, which are not about USFM) are on by default (the product call); the comparison with DOC's Python runs only in CI, on a separate comparison image (CI jobs `build-parity`, `passages-lc`, `stet-lc`; `docker-compose.python-parity.yml`); no product image can be configured that way.
+them: `/passages`, `/stet`, `/_passages_app/` and `/_stet_app/` go to their own packages and everything else to DOC's frontend. The apps' own text repairs (the modes below, which are not about USFM) are on by default (the product call).
 DOC repairs no USFM in any mode: a defect in the source is a finding of the document (`docs/L10N.md`, "Findings of the source text"); there is no setting that turns a repair on.
 
 **Fonts of non-Latin text** (STET target languages, Passages): a run of Gujarati, Devanagari, Arabic, ... names a face Word has for the script in every font slot (`doc-docx`
@@ -241,7 +246,7 @@ What changes for a devops flow written for the old product:
 | `DOC_JOBD_NAMESPACE` | `docjobs` | Key prefix; several services can share one Redis. |
 | `DOC_JOBD_WORKER_ID` | `w<pid>-<start token>` | Identity of this process in the queue and in the metrics. **Must be unique per start**: a restarted process that reuses its predecessor's id is treated as that predecessor, and the reaper never takes the dead one's job back (found in the container operations run; in a container the pid alone repeats on every restart, hence the token). Set it only if you can guarantee that. |
 | `DOC_SHELL_ADDR` | `127.0.0.1:8081` | Listen address of the API. |
-| `DOC_SHELL_MODE` | `fixed` | `fixed`, the only value of a product image (a product image refuses any other value, and ignores the `X-Doc-Mode` request header, which it no longer documents). |
+| `DOC_SHELL_MODE` | `fixed` | `fixed`, the only value of a product image (a product image refuses any other value). |
 | `DOC_JOBD_OUTPUT_DIR` | `document_output_rs` | Where documents (`<key>.docx`, `<key>.html`, `<key>.findings.json`) are placed. Scratch is `.scratch/` inside it. |
 | `ASSET_CACHING_PERIOD` | `30` (minutes) | DOC's window: a document younger than this is served again, a repository copy younger than this is reused. |
 | `ASSET_CACHING_ENABLED` | `true` | DOC's old switch. `false` is the same as `ASSET_CACHING_PERIOD=0`: no document and no repository copy is reused, every request is made again. `true`, blank or unset keeps the period. Any other value is a start-up error. |

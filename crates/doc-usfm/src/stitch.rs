@@ -1,4 +1,4 @@
-//! Writer-repository stitching through kitchen's `bttwriter` (P3).
+//! Writer-repository stitching through kitchen's `bttwriter`.
 //!
 //! DOC assembles a per-book Writer repository with `combine_usfm_files` (`parsing.py:1388-1426`):
 //! `\ide UTF-8`, `\h <front/title.txt, normalised>`, then for each chapter directory (sorted by

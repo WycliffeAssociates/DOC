@@ -52,7 +52,7 @@ impl Tree {
     }
 
     /// Register directories (relative to `prefix`) that hold no listed file, so `scandir` and
-    /// `exists` see them (P4 addition).
+    /// `exists` see them.
     pub fn add_dirs(&mut self, prefix: &str, dirs: &[String]) {
         for d in dirs {
             let mut full = if prefix.is_empty() { d.clone() } else { format!("{prefix}/{d}") };
@@ -68,14 +68,14 @@ impl Tree {
         }
     }
 
-    /// `os.path.isdir` (P4 addition).
+    /// `os.path.isdir`.
     pub fn is_dir(&self, path: &str) -> bool {
         self.dirs.contains(path)
     }
 
     /// `os.scandir(dir)`: `(name, is_dir)` for every entry, hidden ones included, sorted by name
     /// (Python's order is arbitrary); `None` when `dir` is not a directory, where Python raises
-    /// `FileNotFoundError` (P4 addition).
+    /// `FileNotFoundError`.
     pub fn scandir(&self, dir: &str) -> Option<Vec<(String, bool)>> {
         if !dir.is_empty() && !self.dirs.contains(dir) {
             return None;

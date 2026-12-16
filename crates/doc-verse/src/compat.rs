@@ -8,10 +8,10 @@ use doc_contract::Mode;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "python-parity", derive(Default))] // the default of the derive is Python's set (every flag off): the product has no such default
 pub struct Compat {
-    /// S3/P4: a verse number inside a bridge (`3` in `3-4`) finds the bridge. As built the map is keyed by the label as the
+    /// A verse number inside a bridge (`3` in `3-4`) finds the bridge. As built the map is keyed by the label as the
     /// sidecar printed it, so `3` finds nothing and the verse prints empty.
     pub bridge_aware_lookup: bool,
-    /// P5: a cross-chapter range covers every verse of the chapters between the two ends. As built it takes the tail of the
+    /// A cross-chapter range covers every verse of the chapters between the two ends. As built it takes the tail of the
     /// first chapter and the head of the last, and silently skips any chapter in between.
     pub middle_chapters: bool,
     /// D34: the section headings that follow a verse stay out of the verse text. As built the sidecar nests them in the verse.

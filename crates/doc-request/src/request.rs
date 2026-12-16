@@ -491,7 +491,7 @@ pub fn canonical_json(value: &Value) -> String {
                 out.push(']');
             }
             Value::Object(map) => {
-                // serde_json's Map is ordered by key (no preserve_order feature).
+                // serde_json's Map keeps insertion order when the workspace's `preserve_order` feature is on, so the keys are sorted here.
                 let sorted: BTreeMap<&String, &Value> = map.iter().collect();
                 out.push('{');
                 for (i, (k, item)) in sorted.iter().enumerate() {

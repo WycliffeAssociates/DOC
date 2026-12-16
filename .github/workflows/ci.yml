@@ -2,7 +2,7 @@
 # runs the Rust and Python checks, brings the compose stack up and proves it, then runs DOC's own end-to-end tests against it and against DOC's
 # FastAPI + Celery stack in the same run (see docs/P7-PLAN.md, section 4).
 #
-# Which jobs run: a push runs `static`, `rust` and `stack` (build + smoke). Markers in the head commit message add more: [e2e] the API end-to-end
+# Which jobs run: a push or a pull request runs `static`, `rust` and `stack` (build + smoke). Markers in the head commit message add more: [e2e] the API end-to-end
 # jobs on both stacks, [e2e-ui] the frontend tests on both stacks (and the New Testament tab screenshots), [ops] the operations scenarios, [e2e-native] the
 # native Rust suite compared with DOC's pytest, [all66] the all-66-books test, [docx] the docx checks on real ceb+en content, [pdf] the PDF look against the docx (ceb+en Luke, both engines; files and page images attached), [tw-survey] the survey of every language's Translation Words repository (file names and titles, no document built) and the link-class check on the odd languages and a few big ones (a weekly schedule runs only this, once the workflow file is on the default branch), [verse] the verse model of STET and Passages against DOC's Python on the real corpus (needs the network: clones 34 pinned repositories), [all] everything. workflow_dispatch takes the
 # `jobs` input instead (it only works for a workflow file on the default branch, so on this experiment branch the markers are the way).
@@ -17,6 +17,14 @@ on:
       - exp/platform-rs
       - exp/platform-rs/**
       - rs-default
+      - doc-dev.walink.org
+  # A pull request into the default branch runs the same jobs (the merge result of the pull request). This is `pull_request`, not `pull_request_target`: the code of a
+  # pull request from a fork runs with a read-only token and no secrets, and no job of this file uses a secret (the registry login and the deploy hook are in
+  # docker-publish.yml, which no pull request starts). A pull request has no head commit message, so it runs the plain set (`static`, `rust`, `stack`); the end-to-end
+  # markers are read from a push.
+  pull_request:
+    branches:
+      - doc-dev.walink.org
   # weekly, Monday 04:17 UTC: only the Translation Words survey (a schedule runs the workflow file of the default branch)
   schedule:
     - cron: "17 4 * * 1"
@@ -140,6 +148,8 @@ jobs:
         run: |
           python ci/check_workflow_pins.py --self-test
           python ci/check_workflow_pins.py
+      - name: the check that the checked-in OpenAPI documents are current compares what it should (the check itself runs in the Rust job, which has the build)
+        run: bash ci/check_contract_openapi.sh --self-test
       - name: compose files (schema and docker compose config)
         run: |
           curl -fsSL https://raw.githubusercontent.com/compose-spec/compose-spec/main/schema/compose-spec.json -o "$RUNNER_TEMP/compose-spec.json"
@@ -315,6 +325,11 @@ jobs:
         run: |
           mkdir -p ci-out
           /usr/bin/time -v cargo test --workspace --locked --no-fail-fast -- --test-threads=2 2>&1 | tee ci-out/cargo-test.log | tail -80
+      # The checked-in OpenAPI documents (contract/openapi.json, passages-openapi.json, stet-openapi.json) are what the product build of doc-jobd prints. Only the
+      # last two had a test of their own; DOC's own document had none, so a route or a schema changed without regenerating it passed CI.
+      - name: The checked-in OpenAPI documents are current (regenerate with doc-jobd and compare)
+        shell: bash
+        run: bash ci/check_contract_openapi.sh
       - name: "doc-e2e (a standalone crate, not a workspace member): clippy and its mock-stack tests"
         shell: bash
         run: |

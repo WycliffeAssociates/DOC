@@ -1,4 +1,4 @@
-"""Check the workflows' supply chain (INF-2, INF-4).
+"""Check the workflows' supply chain (INF-2, INF-4) and the triggers of ci.yml (R-04).
 
     python3 ci/check_workflow_pins.py [--root .]
     python3 ci/check_workflow_pins.py --self-test
@@ -7,6 +7,9 @@
   holds the Docker Hub token and the one that gets the 1Password service account token run third-party actions: a retagged action would read them.
 * A manual run of docker-publish.yml pushes only from the default branch or a version tag (the `if:` of the push job says so), and the deploy hook is read from the environment in
   the shell, not pasted into the script with `${{ }}`.
+
+* ci.yml runs on a push to the default branch (doc-dev.walink.org) and on a pull request into it, and nothing in it uses `pull_request_target` or a secret: a pull request from a
+  fork runs the code it brings, so it must not have a secret to read. (docker-publish.yml relies on ci.yml having run on the pull request: it does not re-run the tests.)
 
 Standard library only; mypy --strict clean, no typing.Any.
 """
@@ -53,6 +56,52 @@ def check_publish(text: str) -> list[str]:
     return problems
 
 
+def trigger_branches(text: str) -> dict[str, list[str]]:
+    """The `branches:` list of each event under the workflow's top-level `on:` (text scan: the file is a plain block-style YAML document)."""
+    events: dict[str, list[str]] = {}
+    in_on = False
+    event: str | None = None
+    in_branches = False
+    for line in text.splitlines():
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        indent = len(line) - len(line.lstrip())
+        if indent == 0:
+            in_on = line.split("#")[0].strip() == "on:"
+            event, in_branches = None, False
+            continue
+        if not in_on:
+            continue
+        content = line.split("#")[0].strip()
+        if indent == 2 and content.endswith(":"):
+            event, in_branches = content[:-1], False
+            events.setdefault(event, [])
+        elif event is not None and indent == 4 and content.endswith(":"):
+            in_branches = content == "branches:"
+        elif event is not None and in_branches and content.startswith("- "):
+            events[event].append(content[2:].strip().strip("\"'"))
+    return events
+
+
+def check_ci(text: str) -> list[str]:
+    problems: list[str] = []
+    events = trigger_branches(text)
+    if "doc-dev.walink.org" not in events.get("push", []):
+        problems.append("ci.yml: no push trigger on doc-dev.walink.org (docker-publish.yml publishes from it and relies on ci.yml having run)")
+    if "doc-dev.walink.org" not in events.get("pull_request", []):
+        problems.append("ci.yml: no pull_request trigger into doc-dev.walink.org")
+    for branch in ("exp/platform-rs", "exp/platform-rs/**", "rs-default"):
+        if branch not in events.get("push", []):
+            problems.append(f"ci.yml: the push trigger lost {branch}")
+    for number, line in enumerate(text.splitlines(), start=1):
+        code = line.split("#")[0]
+        if "pull_request_target" in code:
+            problems.append(f"ci.yml:{number}: pull_request_target runs with secrets and a write token; a pull request from a fork brings code that would run there")
+        if "secrets." in code:
+            problems.append(f"ci.yml:{number}: a secret is not available to a pull request from a fork (and must not be): keep secrets in docker-publish.yml")
+    return problems
+
+
 def check(root: Path) -> list[str]:
     problems: list[str] = []
     files = sorted((root / ".github" / "workflows").glob("*.yml"))
@@ -63,6 +112,8 @@ def check(root: Path) -> list[str]:
         problems += check_pins(f.name, text)
         if f.name == "docker-publish.yml":
             problems += check_publish(text)
+        if f.name == "ci.yml":
+            problems += check_ci(text)
     return problems
 
 
@@ -77,6 +128,29 @@ jobs:
     timeout-minutes: 10
     steps:
       - run: curl --fail -- "$DEV_DEPLOY_HOOK"
+"""
+
+
+GOOD_CI = """
+name: CI
+on:
+  push:
+    branches:
+      - exp/platform-rs
+      - exp/platform-rs/**
+      - rs-default
+      - doc-dev.walink.org
+  # a comment
+  pull_request:
+    branches:
+      - doc-dev.walink.org
+  schedule:
+    - cron: "17 4 * * 1"
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: x
 """
 
 
@@ -100,10 +174,18 @@ def self_test() -> int:
     expect("the dispatch guard is gone", check_publish(GOOD_PUBLISH.replace("github.event_name != 'workflow_dispatch' || ", "")), "does not limit a manual run")
     expect("the hook is pasted", check_publish(GOOD_PUBLISH.replace('"$DEV_DEPLOY_HOOK"', "${{ env.DEV_DEPLOY_HOOK }}")), "pasted into the script")
     expect("no timeout", check_publish(GOOD_PUBLISH.replace("    timeout-minutes: 10\n", "")), "no timeout-minutes")
+    expect("a good ci.yml", check_ci(GOOD_CI), None)
+    expect("no pull_request", check_ci(GOOD_CI.replace("  pull_request:\n    branches:\n      - doc-dev.walink.org\n", "")), "no pull_request trigger")
+    expect("pull_request into another branch", check_ci(GOOD_CI.replace("  pull_request:\n    branches:\n      - doc-dev.walink.org\n", "  pull_request:\n    branches:\n      - rs-default\n")), "no pull_request trigger")
+    expect("no push on the default branch", check_ci(GOOD_CI.replace("      - doc-dev.walink.org\n  # a comment", "  # a comment")), "no push trigger on doc-dev.walink.org")
+    expect("rs-default dropped", check_ci(GOOD_CI.replace("      - rs-default\n", "")), "lost rs-default")
+    expect("pull_request_target", check_ci(GOOD_CI.replace("  pull_request:", "  pull_request_target:")), "pull_request_target runs")
+    expect("a secret", check_ci(GOOD_CI + "      - run: echo ${{ secrets.TOKEN }}\n"), "a secret is not available")
+    expect("a commented secret is ignored", check_ci(GOOD_CI + "      # ${{ secrets.TOKEN }}\n"), None)
     for f in failures:
         print("SELF-TEST FAILED:", f)
     if not failures:
-        print("self-test ok (11 cases)")
+        print("self-test ok (19 cases)")
     return 1 if failures else 0
 
 

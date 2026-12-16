@@ -72,7 +72,7 @@ test('FE-6: every book chosen is in the basket: five shown, the others behind th
   for (const code of codes) await bookBox(page, code).check({ timeout: 90_000 })
   // seven chosen: five shown, two hidden (the last one used to be left out of both: "(1) items hidden" and a book that could not be seen)
   await expect(page.getByText('(2) items hidden')).toBeVisible()
-  await page.getByText('(2) items hidden').click()
+  await page.locator('.collapse input[type="checkbox"]').first().check({ force: true })
   for (const code of codes) await expect(page.getByText(`(${code})`, { exact: true }), `${code} is in the basket`).toHaveCount(1)
   for (const code of codes) await expect(page.getByText(`(${code})`, { exact: true }).first()).toBeVisible()
 })

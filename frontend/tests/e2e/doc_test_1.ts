@@ -96,5 +96,6 @@ test('transfer from biel 2', async ({ page }) => {
   await expect(page.getByText('English')).toBeVisible({ timeout: 20000 })
   await expect(page.getByText('Genesis')).toBeVisible()
   await expect(page.getByText('Deuteronomy')).toBeVisible()
-  await expect(page.getByText('(60) items hidden')).toBeVisible()
+  // 66 books, five shown: 61 are behind the count (FE-6: the count was 60 because the last book was dropped from both lists)
+  await expect(page.getByText('(61) items hidden')).toBeVisible()
 })

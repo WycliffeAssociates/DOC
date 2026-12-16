@@ -14,6 +14,8 @@ ARG CHEF_IMAGE=lukemathwalker/cargo-chef:latest-rust-1.100.0-bookworm
 ARG RUNTIME_IMAGE=debian:bookworm-slim
 ARG KITCHEN_REPO=https://github.com/WycliffeAssociates/scripture-kitchen
 ARG KITCHEN_REF=v0.1.29
+# the commit of that tag: the build stops when the clone is at another one (a moved or replaced tag changes the image with no diff here). scripts/fetch-kitchen.sh checks the same pin.
+ARG KITCHEN_SHA=c1e0125053cd4aadbffc6ae023901dc8a6b1b5a2
 
 # hadolint ignore=DL3006
 FROM ${CHEF_IMAGE} AS chef
@@ -22,8 +24,10 @@ WORKDIR /build/doc
 FROM chef AS kitchen
 ARG KITCHEN_REPO
 ARG KITCHEN_REF
+ARG KITCHEN_SHA
 RUN git clone --depth 1 --branch "${KITCHEN_REF}" "${KITCHEN_REPO}" /build/doc/_exp/kitchen \
  && git -C /build/doc/_exp/kitchen rev-parse HEAD > /kitchen.rev \
+ && { [ -z "${KITCHEN_SHA}" ] || [ "$(cat /kitchen.rev)" = "${KITCHEN_SHA}" ] || { echo "kitchen ${KITCHEN_REF} is at $(cat /kitchen.rev), the pin is ${KITCHEN_SHA}" >&2; exit 1; }; } \
  && rm -rf /build/doc/_exp/kitchen/.git
 
 FROM chef AS planner
@@ -85,12 +89,21 @@ ENTRYPOINT ["/usr/local/bin/doc-jobd"]
 # PYTHON IN THIS IMAGE: the ONLY Python in any production image is WeasyPrint, the PDF fallback engine: a pip package installed in a venv (/opt/weasyprint) and
 # called as a command (`weasyprint in.html out.pdf`), plus the python3 interpreter that package needs. It is not DOC code: no DOC Python file (python/docx,
 # gen_docx.py, pdf_look.py, ...) is copied into any image (the build context allowlist, core.Dockerfile.dockerignore, does not even contain the python dir).
-# The docx is made by the Rust writer inside doc-jobd. The Prince .deb is for the image's own architecture and its absence does not fail the build: the
-# worker then uses WeasyPrint and says so in a finding. Keep this stage's WeasyPrint: the proof (ci/default-engine-proof.sh) runs `weasyprint --version` here.
+# The docx is made by the Rust writer inside doc-jobd. The Prince .deb is for the image's own architecture, checked against its pinned SHA-256; a download that fails stops the build unless `--build-arg ALLOW_NO_PRINCE=1` (the
+# worker then uses WeasyPrint and says so in a finding). Keep this stage's WeasyPrint: the proof (ci/default-engine-proof.sh) runs `weasyprint --version` here.
 # hadolint ignore=DL3006
 FROM runtime AS worker
 ARG PRINCE_VERSION=16.1-1
+# SHA-256 of the two .deb files of PRINCE_VERSION, taken from the files this was pinned with (downloaded from the address below): a download that does not match stops the build.
+# Change them with PRINCE_VERSION.
+ARG PRINCE_SHA256_AMD64=1424149310bc1024cc558cadfe280d40e925f30230cddf759c9ac9ff296ceab5
+ARG PRINCE_SHA256_ARM64=8e59eea5dd29ece97fe76969c9f3e380d71cc9a28fc4d28c0f2b6864ed95c0b4
+# A worker with no Prince makes its PDFs with WeasyPrint (a different look). That is chosen with `--build-arg ALLOW_NO_PRINCE=1`; a download that fails is otherwise an error and not a
+# worker image that quietly has the other engine.
+ARG ALLOW_NO_PRINCE=""
 ARG FONTS_REPO=https://github.com/Bible-Translation-Tools/ScriptureAppBuilder-pipeline
+# the commit of the fonts repository the .ttf files are taken from (the head of its `base` branch when this was pinned): a change there is a change here, in a commit
+ARG FONTS_REF=d74abc546d401f863558ad5d6538d8aae4de0a37
 USER 0
 RUN apt-get update && apt-get install -y --no-install-recommends \
     wget fontconfig python3 python3-venv \
@@ -105,14 +118,24 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN set -eu; \
     arch="$(dpkg --print-architecture)"; \
     deb="prince_${PRINCE_VERSION}_debian12_${arch}.deb"; \
-    if wget -nv -O "/tmp/${deb}" "https://www.princexml.com/download/${deb}"; then \
+    case "${arch}" in amd64) want="${PRINCE_SHA256_AMD64}" ;; arm64) want="${PRINCE_SHA256_ARM64}" ;; *) want="" ;; esac; \
+    if [ -n "${want}" ] && wget -nv -O "/tmp/${deb}" "https://www.princexml.com/download/${deb}"; then \
+      sha256sum "/tmp/${deb}" > /tmp/prince.sha256; \
+      read -r got _ < /tmp/prince.sha256; \
+      [ "${got}" = "${want}" ] || { echo "ERROR: ${deb} has the SHA-256 ${got}, not the pinned ${want}" >&2; exit 1; }; \
       apt-get update; apt-get install -y --no-install-recommends "/tmp/${deb}"; \
-      rm -f "/tmp/${deb}"; rm -rf /var/lib/apt/lists/*; \
+      rm -f "/tmp/${deb}" /tmp/prince.sha256; rm -rf /var/lib/apt/lists/*; \
       prince --version; \
+    elif [ -n "${ALLOW_NO_PRINCE}" ]; then \
+      echo "WARNING: Prince ${PRINCE_VERSION} is not installed for ${arch} (ALLOW_NO_PRINCE is set); PDF output will use WeasyPrint" >&2; \
     else \
-      echo "WARNING: Prince ${PRINCE_VERSION} is not available for ${arch}; PDF output will use WeasyPrint" >&2; \
+      echo "ERROR: Prince ${PRINCE_VERSION} could not be downloaded for ${arch}; pass --build-arg ALLOW_NO_PRINCE=1 to build a worker that makes its PDFs with WeasyPrint only" >&2; \
+      exit 1; \
     fi
-RUN git clone --depth 1 "${FONTS_REPO}" /tmp/ScriptureAppBuilder-pipeline \
+RUN git init -q /tmp/ScriptureAppBuilder-pipeline \
+ && git -C /tmp/ScriptureAppBuilder-pipeline fetch -q --depth 1 "${FONTS_REPO}" "${FONTS_REF}" \
+ && git -C /tmp/ScriptureAppBuilder-pipeline checkout -q FETCH_HEAD \
+ && [ "$(git -C /tmp/ScriptureAppBuilder-pipeline rev-parse HEAD)" = "${FONTS_REF}" ] \
  && cp /tmp/ScriptureAppBuilder-pipeline/ContainerImage/home/fonts/*.ttf /usr/share/fonts/ \
  && rm -rf /tmp/ScriptureAppBuilder-pipeline \
  && fc-cache -f

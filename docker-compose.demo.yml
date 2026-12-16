@@ -1,0 +1,18 @@
+# The DEMO deployment: the stack of docker-compose.yml with the settings a demonstration is given and a production is not.
+#
+#     docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d
+#     (or, once, `export COMPOSE_FILE=docker-compose.yml:docker-compose.demo.yml`, and then plain `docker compose up -d`)
+#
+# What it changes: DOC_L10N_APPROVAL is `draft`, so the words DOC adds (headings, "Chapter", resource type names, notices, the words of the web pages) are read from the machine-drafted
+# translations (37 languages) where no approved text exists, and every document made this way says so (the finding `labels_used_draft`; its own cache key). The default of
+# docker-compose.yml is `required`: approved text only. Production uses the base file alone. A DOC_L10N_APPROVAL set in the environment or in .env still wins over this file.
+services:
+  api:
+    environment:
+      DOC_L10N_APPROVAL: ${DOC_L10N_APPROVAL:-draft}
+  worker:
+    environment:
+      DOC_L10N_APPROVAL: ${DOC_L10N_APPROVAL:-draft}
+  worker-apps:
+    environment:
+      DOC_L10N_APPROVAL: ${DOC_L10N_APPROVAL:-draft}

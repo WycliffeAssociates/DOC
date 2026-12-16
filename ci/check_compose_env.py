@@ -18,6 +18,8 @@ It also keeps four rules of the compose file itself that devops depends on (each
 * `DOC_JOBD_REDIS_URL` is the only queue-store setting (default: the bundled Valkey); `CELERY_BROKER_URL` is not read by compose;
 * the footer's `PUBLIC_DOC_VERSION` and `PUBLIC_DOC_BUILD_TIMESTAMP` are in no service's `environment:`, so the commit and date baked into the image are what a container has
   (a `${...:-default}`, even an empty default, replaces them; a bare name passes "delete this variable" to Docker when the host has none: found by CI run 48419190039);
+* `DOC_L10N_APPROVAL` defaults to `required` in the compose file (approved text only, as the code does and as a production deployment needs), and the demo overlay
+  `docker-compose.demo.yml` is what sets `draft`, for the three services that read it (INF-8);
 * the settings the code reads but compose once did not pass (`EMAIL_SEND_SUBJECT` to both workers, the other four to the api and both workers) are passed on.
 
 Standard library plus PyYAML; mypy --strict clean, no typing.Any.
@@ -131,6 +133,22 @@ def check(runbook_text: str, compose_text: str) -> list[str]:
     redis = core.get("DOC_JOBD_REDIS_URL")
     if not (isinstance(redis, str) and re.match(r"\$\{DOC_JOBD_REDIS_URL:-[^}$]+\}$", redis)):
         problems.append(f"compose: x-core-env DOC_JOBD_REDIS_URL must be ${{DOC_JOBD_REDIS_URL:-<valkey>}} (no CELERY_BROKER_URL), not {redis!r}")
+    approval = core.get("DOC_L10N_APPROVAL")
+    if not (isinstance(approval, str) and re.fullmatch(r"\$\{DOC_L10N_APPROVAL:-required\}", approval)):
+        problems.append(f"compose: x-core-env DOC_L10N_APPROVAL must be ${{DOC_L10N_APPROVAL:-required}} (the demo opts in to draft in docker-compose.demo.yml), not {approval!r}")
+    password = core.get("DOC_REDIS_PASSWORD")
+    if not (isinstance(password, str) and re.fullmatch(r"\$\{DOC_REDIS_PASSWORD:\?[^}]+\}", password)):
+        problems.append(f"compose: x-core-env DOC_REDIS_PASSWORD must be ${{DOC_REDIS_PASSWORD:?message}} (no default password in a shipped file), not {password!r}")
+    valkey = as_dict(services.get("valkey"))
+    if "requirepass" not in " ".join(str(c) for c in (valkey.get("command") if isinstance(valkey.get("command"), list) else [])):
+        problems.append("compose: the valkey service is not started with --requirepass")
+    conf = Path(__file__).resolve().parent.parent / "containers" / "valkey.conf"
+    if conf.is_file():
+        conf_text = conf.read_text(encoding="utf-8")
+        if re.search(r"^\s*protected-mode\s+no\b", conf_text, re.M):
+            problems.append("containers/valkey.conf: protected-mode is off")
+        if re.search(r"^\s*requirepass\s+\S", conf_text, re.M):
+            problems.append("containers/valkey.conf: a password is written in the file")
     for svc in FRONTENDS:
         env = envs.get(svc)
         if env is None:
@@ -146,6 +164,29 @@ def check(runbook_text: str, compose_text: str) -> list[str]:
                     problems.append(f"compose: {svc} does not pass {name} on (a value set on the host would never reach the container)")
     return problems
 
+
+DEMO_SERVICES = ("api", "worker", "worker-apps")
+
+
+def check_demo(demo_text: str) -> list[str]:
+    """The demo overlay opts in to `draft` for every service that reads DOC_L10N_APPROVAL, and sets nothing else of the approval."""
+    demo = as_dict(yaml.safe_load(demo_text))
+    services = as_dict(demo.get("services"))
+    problems: list[str] = []
+    for svc in DEMO_SERVICES:
+        env = as_dict(as_dict(services.get(svc)).get("environment"))
+        value = env.get("DOC_L10N_APPROVAL")
+        if not (isinstance(value, str) and re.fullmatch(r"\$\{DOC_L10N_APPROVAL:-draft\}", value)):
+            problems.append(f"demo overlay: {svc} must set DOC_L10N_APPROVAL: ${{DOC_L10N_APPROVAL:-draft}}, not {value!r}")
+    return problems
+
+
+SELF_DEMO = """
+services:
+  api: {environment: {DOC_L10N_APPROVAL: "${DOC_L10N_APPROVAL:-draft}"}}
+  worker: {environment: {DOC_L10N_APPROVAL: "${DOC_L10N_APPROVAL:-draft}"}}
+  worker-apps: {environment: {DOC_L10N_APPROVAL: "${DOC_L10N_APPROVAL:-draft}"}}
+"""
 
 SELF_RUNBOOK = f"""## 2. Configuration
 
@@ -170,7 +211,12 @@ x-core-env: &core-env
   X_REQUESTED_WITH_VALUE: ${X_REQUESTED_WITH_VALUE:-}
   DATA_API_CACHE_TTL_SECONDS: ${DATA_API_CACHE_TTL_SECONDS:-}
   ASSET_CACHING_ENABLED: ${ASSET_CACHING_ENABLED:-}
+  DOC_L10N_APPROVAL: ${DOC_L10N_APPROVAL:-required}
+  DOC_REDIS_PASSWORD: ${DOC_REDIS_PASSWORD:?set it}
 services:
+  valkey:
+    image: valkey/valkey:9
+    command: ["sh", "-c", "exec valkey-server /conf --requirepass $$DOC_REDIS_PASSWORD"]
   api:
     image: doc-rs/core:${DOC_RS_TAG:-${IMAGE_TAG:-local}}
     environment: {<<: *core-env}
@@ -219,10 +265,21 @@ def self_test() -> int:
     expect("a bare name deletes the baked version", SELF_RUNBOOK, SELF_COMPOSE.replace("environment: [PUBLIC_BACKEND_API_URL]", "environment: [PUBLIC_BACKEND_API_URL, PUBLIC_DOC_BUILD_TIMESTAMP]"), "frontend-passages lists PUBLIC_DOC_BUILD_TIMESTAMP")
     expect("an image row that compose passes", SELF_RUNBOOK, SELF_COMPOSE.replace("environment: [PUBLIC_BACKEND_API_URL]", "environment: [PUBLIC_BACKEND_API_URL, PUBLIC_DOC_VERSION]"), "baked into the image")
     expect("a worker without the subject", SELF_RUNBOOK, SELF_COMPOSE.replace('environment: {<<: *core-env, EMAIL_SEND_SUBJECT: "${EMAIL_SEND_SUBJECT:-}"}\n  worker-apps', "environment: {<<: *core-env}\n  worker-apps"), "worker does not pass EMAIL_SEND_SUBJECT")
+    expect("the approval defaults to draft", SELF_RUNBOOK, SELF_COMPOSE.replace("${DOC_L10N_APPROVAL:-required}", "${DOC_L10N_APPROVAL:-draft}"), "DOC_L10N_APPROVAL must be")
+    expect("the queue password has a default", SELF_RUNBOOK, SELF_COMPOSE.replace("${DOC_REDIS_PASSWORD:?set it}", "${DOC_REDIS_PASSWORD:-changeme}"), "DOC_REDIS_PASSWORD must be")
+    expect("the queue password is not passed", SELF_RUNBOOK, SELF_COMPOSE.replace("  DOC_REDIS_PASSWORD: ${DOC_REDIS_PASSWORD:?set it}\n", ""), "DOC_REDIS_PASSWORD must be")
+    expect("valkey without requirepass", SELF_RUNBOOK, SELF_COMPOSE.replace(" --requirepass", ""), "not started with --requirepass")
+    expect("the approval has no default", SELF_RUNBOOK, SELF_COMPOSE.replace("  DOC_L10N_APPROVAL: ${DOC_L10N_APPROVAL:-required}\n", ""), "DOC_L10N_APPROVAL must be")
+    if check_demo(SELF_DEMO):
+        failures.append(f"demo overlay: expected a pass, got {check_demo(SELF_DEMO)}")
+    if not any("worker-apps must set" in p for p in check_demo(SELF_DEMO.replace("  worker-apps: {environment: {DOC_L10N_APPROVAL: \"${DOC_L10N_APPROVAL:-draft}\"}}\n", ""))):
+        failures.append("demo overlay: a missing service is not reported")
+    if not any("api must set" in p for p in check_demo(SELF_DEMO.replace("api: {environment: {DOC_L10N_APPROVAL: \"${DOC_L10N_APPROVAL:-draft}\"}}", "api: {environment: {DOC_L10N_APPROVAL: required}}"))):
+        failures.append("demo overlay: a service that sets required is not reported")
     for f in failures:
         print("SELF-TEST FAILED:", f)
     if not failures:
-        print("self-test ok (12 cases)")
+        print("self-test ok (17 cases + the demo overlay)")
     return 1 if failures else 0
 
 
@@ -242,6 +299,11 @@ def main(argv: list[str]) -> int:
             print(__doc__)
             return 2
     problems = check(runbook.read_text(encoding="utf-8"), compose.read_text(encoding="utf-8"))
+    demo = compose.parent / "docker-compose.demo.yml"
+    if demo.exists():
+        problems += check_demo(demo.read_text(encoding="utf-8"))
+    else:
+        problems.append(f"{demo.name} is missing: the demo opts in to draft there")
     for p in problems:
         print(p)
     rows = runbook_rows(runbook.read_text(encoding="utf-8"))

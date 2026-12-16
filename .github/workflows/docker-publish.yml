@@ -4,9 +4,9 @@ name: Docker
 # It builds each image, tags it with the commit and the branch, pushes it with the Docker Hub secrets below, then calls the hook. It does not re-run the
 # tests: ci.yml does, and the image builds themselves are proven there.
 #
-# WHEN IT RUNS: on a push to the default branch (doc-dev.walink.org), on a push of a version tag (v*), and on a manual run. Every other event, including
-# a pull request or a push to any other branch, does not start it. The push job also checks the repository: it runs on the upstream repository
-# (linearcombination/DOC) and, in any repository, only for a tag or a manual run, so an ordinary push to a fork never tries to log in to the registry.
+# WHEN IT RUNS: on a push to the default branch (doc-dev.walink.org), on a push of a version tag (v*), and on a manual run of the default branch or of a version tag
+# (a manual run of any other branch starts nothing that pushes). Every other event, including a pull request or a push to any other branch, does not start it. The push job also checks the repository: it runs on the upstream repository
+# (linearcombination/DOC) and, in any repository, only for a tag or a manual run (of the default branch or a tag), so an ordinary push to a fork never tries to log in to the registry.
 # The deploy job runs only on doc-dev.walink.org of the upstream repository.
 #
 # WHAT IT PUSHES: six repositories (names in the env block below), each tagged
@@ -47,7 +47,8 @@ jobs:
   Push-Images:
     name: Build and push ${{ matrix.name }}
     # upstream repository, or a tag or a manual run (see WHEN IT RUNS)
-    if: ${{ github.repository == 'linearcombination/DOC' || startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch' }}
+    # a manual run pushes only from the default branch or a version tag: a run started on any other branch (one that is not reviewed or merged) must not push images to the repositories
+    if: ${{ (github.repository == 'linearcombination/DOC' || startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch') && (github.event_name != 'workflow_dispatch' || github.ref_name == github.event.repository.default_branch || startsWith(github.ref, 'refs/tags/')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
@@ -88,16 +89,16 @@ jobs:
             file: frontend-stet/Dockerfile
             frontend: true
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       # the repository of this matrix entry, named by its variable of the env block above (the `env` context is not available in a job's own `env:`)
       - name: Repository
         env:
           NAMED: ${{ env[matrix.repo_var] }}
         run: echo "REPO=$NAMED" >> "$GITHUB_ENV"
-      - uses: FranzDiebold/github-env-vars-action@v2
-      - uses: docker/setup-buildx-action@v3
+      - uses: FranzDiebold/github-env-vars-action@eca289d258cab206fbf074441d993b76882cdd5e # v2.10.0
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
       - name: Login to Docker Hub
-        uses: docker/login-action@v3
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
         with:
           username: ${{ secrets.DOCKER_HUB_USER }}
           password: ${{ secrets.DOCKER_HUB_TOKEN }}
@@ -134,7 +135,7 @@ jobs:
       # longer reaches the footer's variable) is never pushed. The push below builds from the same cache.
       - name: Build ${{ matrix.name }} for the check
         if: ${{ matrix.frontend }}
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
           context: ${{ matrix.context }}
           file: ${{ matrix.file }}
@@ -156,7 +157,7 @@ jobs:
           printf '%s\n' "$env_of_image" | grep -qx "PUBLIC_DOC_BUILD_TIMESTAMP=$WANT_DATE" || { echo "::error::PUBLIC_DOC_BUILD_TIMESTAMP in the image is not $WANT_DATE"; exit 1; }
 
       - name: Build and push ${{ matrix.name }}
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
           context: ${{ matrix.context }}
           file: ${{ matrix.file }}
@@ -172,15 +173,18 @@ jobs:
     needs: [Push-Images]
     if: ${{ github.repository == 'linearcombination/DOC' && github.ref_name == 'doc-dev.walink.org' }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     environment: doc-dev.walink.org
     steps:
       - name: Configure 1Password Service Account
-        uses: 1password/load-secrets-action@v1
+        uses: 1password/load-secrets-action@971116bbffed9bfe57bd55447317d56fbc7a6a81 # v1.3.2
         with:
           export-env: true
         env:
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
           DEV_DEPLOY_HOOK: op://DevOps/DEPLOY-doc-dev-walink-org-token/url
 
+      # the hook is the secret URL the step above exported: the shell reads it from the environment (`${{ }}` in a `run:` is text pasted into the script before the shell runs, so a
+      # `&` or a space in the URL would split the command), and a hook that does not answer does not hold the runner for the six-hour default
       - name: Call Deploy Webhook
-        run: curl --fail ${{ env.DEV_DEPLOY_HOOK }}
+        run: curl --fail --silent --show-error --max-time 60 --retry 3 -- "$DEV_DEPLOY_HOOK"

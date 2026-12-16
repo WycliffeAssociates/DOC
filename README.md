@@ -8,6 +8,7 @@ DOC's Python platform is not in the tree. It is archived by the tag `platform-py
 
 ```bash
 git fetch origin rs-default && git switch rs-default     # the fork linearcombination-ai/DOC; nothing is in upstream
+echo "DOC_REDIS_PASSWORD=$(openssl rand -hex 24)" >> .env   # the queue store's password: no file in the repository holds one, and compose does not start without it
 docker compose up --build        # first build: about 10 to 20 minutes (Rust, fonts, Prince, DOC's UI); later builds use the layer cache
 ```
 

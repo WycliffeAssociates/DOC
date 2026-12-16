@@ -23,6 +23,9 @@ x-core-env: &core-env
   DATA_API_URL: ${DATA_API_URL:-https://api.bibleineverylanguage.org/v1/graphql}
   # the queue store: DOC_JOBD_REDIS_URL, else the bundled Valkey (there is no Celery here: CELERY_BROKER_URL is ignored)
   DOC_JOBD_REDIS_URL: ${DOC_JOBD_REDIS_URL:-redis://valkey:6379/0}
+  # the password of the queue store: the bundled Valkey is started with it (`requirepass`) and every core service sends it. There is no default: a stack with no password does not start
+  # (docker compose says so), so no shipped file holds one. Set it in .env (openssl rand -hex 24). With DOC_JOBD_REDIS_URL naming another server, it is that server's password.
+  DOC_REDIS_PASSWORD: ${DOC_REDIS_PASSWORD:?set DOC_REDIS_PASSWORD (the password of the queue store) in .env or the environment}
   DOC_JOBD_STORE: redis
   # `fixed` is the only mode of a product image; DOC's Python behaviour (`as_built`) is compiled only into the CI comparison image (see docs/COMPARISON.md) and a product image refuses it at start
   DOC_SHELL_MODE: ${DOC_SHELL_MODE:-fixed}
@@ -50,11 +53,10 @@ x-core-env: &core-env
   # `tight_notes`, `lenient_verse_grammar`) plus `bridge_aware_lookup` and `bullet_styles` (rounds 8 and 9) and the four reading flags (`badge_counts_references`, `localize_any_tail`, `skip_suspect_rows`, `heading_separator`; decision of 2026-12-10), so every flag is on. `fixed` is the same set
   DOC_STET_MODE: ${DOC_STET_MODE:-}
   DOC_STET_COMPAT: ${DOC_STET_COMPAT:-}
-  # TRANSLATION TEST ROUND (decision of 2026-12-04): `draft` lets the documents' words be the machine-drafted translations (catalog/draft/: nl, ne, es-419, fr, hi, id) so several
-  # languages' DOC, Passages and STET documents can be tried by hand. Documents made this way get their own cache key (`_l<8 hex>`) and an info finding (`labels_used_draft`).
-  # TO FLIP IT BACK (approved text only, the platform's real default): `DOC_L10N_APPROVAL=required docker compose up -d` (or put `DOC_L10N_APPROVAL=required` in .env and run `docker compose up -d`);
-  # compose restarts the services whose environment changed and nothing is rebuilt. The code's own default is `required`; CI sets `required` for every job that compares with DOC.
-  DOC_L10N_APPROVAL: ${DOC_L10N_APPROVAL:-draft}
+  # Machine-drafted words (catalog/draft/: 37 languages): `required` (the default, the code's own and the production's) reads approved text only, and a language without approved text prints English.
+  # `draft` lets the documents' words be the machine-drafted translations so several languages' DOC, Passages and STET documents can be tried by hand; documents made this way get their own cache key
+  # (`_l<8 hex>`) and an info finding (`labels_used_draft`). The DEMO opts in explicitly: `docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d` (or `DOC_L10N_APPROVAL=draft` in .env).
+  DOC_L10N_APPROVAL: ${DOC_L10N_APPROVAL:-required}
   # FINDINGS (decision of 2026-12-08): ON by default for the stakeholder demo. One deployment setting, read once at start by the API and the workers (they must agree: it is part of the cache key):
   # `on` (or `true`, `1`) writes `<key>.findings.json` next to each document, the result page shows its entries, and a DOC Bible document carries a short note at the start of each chapter whose
   # source text has a problem a reader can see (verses run together, no verse numbers, verses missing, repeated or out of order). `off` (or `false`, `0`): no findings file, no note, the documents are
@@ -70,7 +72,11 @@ x-core-env: &core-env
 services:
   valkey:
     image: valkey/valkey:9.2.0-alpine
-    command: ["valkey-server", "/usr/local/etc/valkey/valkey.conf"]
+    # the password comes from the environment, not from the file (the file is in the repository); `$$` is the shell's, not compose's. protected-mode is on (valkey.conf).
+    command: ["sh", "-c", "exec valkey-server /usr/local/etc/valkey/valkey.conf --requirepass \"$$DOC_REDIS_PASSWORD\""]
+    environment:
+      DOC_REDIS_PASSWORD: ${DOC_REDIS_PASSWORD:?set DOC_REDIS_PASSWORD (the password of the queue store) in .env or the environment}
+      REDISCLI_AUTH: ${DOC_REDIS_PASSWORD:?set DOC_REDIS_PASSWORD (the password of the queue store) in .env or the environment}  # valkey-cli (the health check, ops.sh) reads it
     volumes:
       - valkey-data:/data
       - ./containers/valkey.conf:/usr/local/etc/valkey/valkey.conf:ro

@@ -137,7 +137,8 @@ export function mountReview(o: Options): ReviewUi {
       const want = placeholders(w.english).join(', ')
       const have = placeholders(box.value).join(', ')
       warn.hidden = !(a?.choice === 'change' && box.value.trim() !== '' && want !== have)
-      warn.textContent = s('review_placeholder_warning', { names: want === '' ? '-' : want })
+      const warning = s('review_placeholder_warning', { names: want === '' ? '-' : want })
+      if (warn.textContent !== warning) warn.textContent = warning
     }
     refreshers.push({ el, run: update })
     update()
@@ -165,7 +166,7 @@ export function mountReview(o: Options): ReviewUi {
       const g = `${w.kind}|${whereAppears(w)}`
       if (g !== group) {
         group = g
-        body.append(h(doc, 'h3', {}, `${w.kind === 'document' ? s('review_group_document') : s('review_group_web')}: ${whereAppears(w)}`))
+        body.append(h(doc, 'h3', {}, w.kind === 'document' ? s('review_group_document') : `${s('review_group_web')}: ${whereAppears(w)}`))
       }
       const c = card(words.indexOf(w), true)
       if (c) body.append(c)
@@ -195,11 +196,15 @@ export function mountReview(o: Options): ReviewUi {
 
   function refresh(): void {
     const { done, total } = progress(words, o.getAnswers())
-    progressEl.textContent = s('review_progress', { done, total })
-    onPageEl.textContent = s('review_on_page', { count: marking.indexesOnPage().length })
+    const put = (el: HTMLElement, text: string) => {
+      if (el.textContent !== text) el.textContent = text
+    }
+    put(progressEl, s('review_progress', { done, total }))
+    put(onPageEl, s('review_on_page', { count: marking.indexesOnPage().length }))
     warnEl.hidden = kept
-    pickBtn.textContent = pick ? s('review_pick_on') : s('review_pick_off')
+    put(pickBtn, pick ? s('review_pick_on') : s('review_pick_off'))
     pickBtn.setAttribute('aria-pressed', String(pick))
+    panel.style.insetBlockEnd = `${bar.offsetHeight + 10}px` // above the bar, whatever height the bar wraps to
     refreshers = refreshers.filter((r) => r.el.isConnected)
     for (const r of refreshers) r.run()
     marking.paint()
@@ -222,15 +227,30 @@ export function mountReview(o: Options): ReviewUi {
   listBtn.addEventListener('click', openList)
   dlBtn.addEventListener('click', download)
   exitBtn.addEventListener('click', o.leave)
+  // The word is picked on the press, not on the click: a disabled button (the "Next" of a wizard step) gives no click at all, and its words must be answerable too. The click that
+  // follows a press that picked a word is swallowed, so the page's own button does not act.
+  let swallow = false
   doc.addEventListener(
-    'click',
+    'pointerdown',
     (e) => {
-      if (!pick || (e.target instanceof Node && root.contains(e.target))) return
+      swallow = false
+      if (!pick || (e.target instanceof Node && root.contains(e.target)) || e.button !== 0) return
       const hit = marking.at(e.clientX, e.clientY, e.target)
       if (hit.length === 0) return
+      swallow = true
       e.preventDefault()
       e.stopPropagation()
       open(hit)
+    },
+    true
+  )
+  doc.addEventListener(
+    'click',
+    (e) => {
+      if (!swallow) return
+      swallow = false
+      e.preventDefault()
+      e.stopPropagation()
     },
     true
   )

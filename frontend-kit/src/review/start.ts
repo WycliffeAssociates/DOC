@@ -79,8 +79,9 @@ export async function startReview(apiBase: string, lang: string): Promise<void> 
     const a = w ? answers[w.id] : undefined
     return a === undefined ? 'todo' : a.choice === 'skip' ? 'skip' : 'done'
   }
-  const marking = new Marking(document, status)
-  const ui = mountReview({
+  let ui: { refresh: () => void } | null = null
+  const marking = new Marking(document, status, () => ui?.refresh())
+  ui = mountReview({
     document,
     lang,
     words,
@@ -105,7 +106,7 @@ export async function startReview(apiBase: string, lang: string): Promise<void> 
   })
   const begin = () => {
     marking.start()
-    ui.refresh()
+    ui?.refresh()
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', begin, { once: true })
   else begin()

@@ -11,11 +11,6 @@ export const ATTRIBUTES = ['placeholder', 'title', 'aria-label', 'alt'] as const
 
 type Highlighter = { set(name: string, value: unknown): unknown; delete(name: string): unknown }
 type HighlightCtor = new (...ranges: Range[]) => unknown
-type CaretPosition = { offsetNode: Node; offset: number }
-type CaretDoc = {
-  caretPositionFromPoint?: (x: number, y: number) => CaretPosition | null
-  caretRangeFromPoint?: (x: number, y: number) => Range | null
-}
 
 export type Status = 'todo' | 'done' | 'skip'
 
@@ -32,16 +27,25 @@ export class Marking {
     private changed: () => void = () => {}
   ) {}
 
+  /** The review screens are not the page: they are neither scanned nor watched. */
+  private mine(node: Node): boolean {
+    const el = node.nodeType === 1 ? (node as Element) : node.parentElement
+    return !!el?.closest('#doc-review-root')
+  }
+
   start(): void {
     this.scan(this.doc.documentElement)
     this.paint()
     this.observer = new MutationObserver((records) => {
+      let theirs = false
       for (const r of records) {
+        if (this.mine(r.target)) continue
+        theirs = true
         if (r.type === 'childList') r.addedNodes.forEach((n) => this.scan(n))
         else if (r.type === 'characterData' && r.target.nodeType === 3) this.text(r.target as Text)
         else if (r.type === 'attributes' && r.target.nodeType === 1) this.element(r.target as Element)
       }
-      this.later()
+      if (theirs) this.later() // a change the review screens make to themselves is not a change of the page: no loop
     })
     this.observer.observe(this.doc.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: [...ATTRIBUTES] })
   }
@@ -64,11 +68,13 @@ export class Marking {
   }
 
   scan(node: Node): void {
+    if (this.mine(node)) return
     if (node.nodeType === 3) return this.text(node as Text)
     if (node.nodeType !== 1 && node.nodeType !== 9 && node.nodeType !== 11) return
     if (node.nodeType === 1) this.element(node as Element)
     const walker = this.doc.createTreeWalker(node, 1 | 4) // elements and texts
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      if (this.mine(n)) continue
       if (n.nodeType === 3) this.text(n as Text)
       else this.element(n as Element)
     }
@@ -156,26 +162,26 @@ export class Marking {
     h.set('review-skip', new Ctor(...groups.skip))
   }
 
-  /** The words under a point of the page (a click): the innermost marked text there, or the marked attributes of the element there. Empty when none. */
+  /** The words under a point of the page (a click): the innermost marked text there, or the marked attributes of the element there. Empty when none.
+   * Found by testing the point against the rectangles of the marked ranges (not by the browser's caret APIs: they do not look inside a button). */
   at(x: number, y: number, target: EventTarget | null): number[] {
-    const el = target instanceof Element ? target.closest('[data-review-attr]') : null
-    const doc = this.doc as unknown as CaretDoc
-    let node: Node | null = null
-    const pos = doc.caretPositionFromPoint?.(x, y)
-    if (pos) node = pos.offsetNode
-    else node = doc.caretRangeFromPoint?.(x, y)?.startContainer ?? null
-    if (node && node.nodeType === 3) {
-      const spans = this.spans.get(node as Text)
-      const hits: Span[] = []
-      for (const s of spans ?? []) {
+    const top = this.doc.elementFromPoint(x, y)
+    const hits: { index: number; size: number }[] = []
+    for (const [node, spans] of this.spans) {
+      if (!node.isConnected) continue
+      const parent = node.parentElement
+      if (top && parent && !parent.contains(top) && !top.contains(parent)) continue // something else is on top of this text there
+      for (const s of spans) {
+        if (s.end <= s.start || s.end > node.data.length) continue
         const range = this.doc.createRange()
         range.setStart(node, s.start)
-        range.setEnd(node, Math.min(s.end, (node as Text).data.length))
-        if (Array.from(range.getClientRects()).some((r) => x >= r.left - 1 && x <= r.right + 1 && y >= r.top - 1 && y <= r.bottom + 1)) hits.push(s)
+        range.setEnd(node, s.end)
+        if (Array.from(range.getClientRects()).some((r) => x >= r.left - 1 && x <= r.right + 1 && y >= r.top - 1 && y <= r.bottom + 1)) hits.push({ index: s.index, size: s.end - s.start })
       }
-      hits.sort((a, b) => a.end - a.start - (b.end - b.start))
-      if (hits[0]) return [hits[0].index]
     }
+    hits.sort((a, b) => a.size - b.size)
+    if (hits[0]) return [hits[0].index]
+    const el = target instanceof Element ? target.closest('[data-review-attr]') : null
     return el ? this.attributeIndexes(el) : []
   }
 

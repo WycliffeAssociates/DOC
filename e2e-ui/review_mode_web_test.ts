@@ -21,11 +21,14 @@ const LANG = 'fr'
 
 type Word = { id: string; kind: 'web' | 'document'; english: string; draft: string }
 
-const APPS = [
+const FLOW_PATH = process.env.REVIEW_FLOW_PATH ?? '/passages/language'
+const ALL_APPS = [
   { name: 'DOC', path: '/languages' },
   { name: 'Passages', path: '/passages/language' },
   { name: 'STET', path: '/stet/source_languages' }
 ]
+// a developer's machine without the whole stack may run one app only (REVIEW_APPS=DOC); CI runs the three
+const APPS = ALL_APPS.filter((a) => !process.env.REVIEW_APPS || process.env.REVIEW_APPS.split(',').includes(a.name))
 
 async function words(request: Page['request']): Promise<Word[]> {
   const r = await request.get(`${API}/l10n/review/words/${LANG}`, { headers: { Origin: UI } })
@@ -37,45 +40,50 @@ async function words(request: Page['request']): Promise<Word[]> {
 function watch(page: Page) {
   const urls: string[] = []
   const scripts: string[] = []
-  const methods: string[] = []
+  const posts: { method: string; url: string; body: string }[] = []
   page.on('request', (req) => {
     urls.push(req.url())
-    methods.push(req.method())
+    if (req.method() !== 'GET') posts.push({ method: req.method(), url: req.url(), body: req.postData() ?? '' })
   })
   page.on('response', async (res) => {
     if ((res.headers()['content-type'] ?? '').includes('javascript')) scripts.push(await res.text().catch(() => ''))
   })
-  return { urls, scripts, methods }
+  return { urls, scripts, posts }
 }
 
-/** The centre of the first place on the page (outside the review panel) where a text node is exactly `text`, scrolled into view. */
-async function centreOf(page: Page, text: string): Promise<{ x: number; y: number } | null> {
-  return page.evaluate((wanted) => {
+/** The words of the list that are shown on the page as a text of their own (outside the review screens), each with the centre of its place, in the order of the page. */
+async function visibleWords(page: Page, candidates: Word[]): Promise<{ word: Word; x: number; y: number }[]> {
+  const byDraft = new Map<string, Word>()
+  for (const w of candidates) if (w.kind === 'web' && !w.draft.includes('{') && w.draft.trim().length >= 3 && !byDraft.has(w.draft.trim())) byDraft.set(w.draft.trim(), w)
+  const spots = await page.evaluate((drafts) => {
+    const wanted = new Set(drafts)
     const root = document.getElementById('doc-review-root')
+    const out: { text: string; x: number; y: number }[] = []
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-      if (root?.contains(n) || (n as Text).data.trim() !== wanted) continue
+      const text = (n as Text).data.trim()
+      if (root?.contains(n) || !wanted.has(text)) continue
       const el = n.parentElement
       if (!el || getComputedStyle(el).visibility === 'hidden') continue
-      el.scrollIntoView({ block: 'center' })
       const range = document.createRange()
       range.selectNodeContents(n)
       const r = range.getBoundingClientRect()
-      if (r.width > 0 && r.height > 0 && r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth) return { x: r.left + r.width / 2, y: r.top + r.height / 2 }
+      if (r.width > 0 && r.height > 0 && r.top >= 0 && r.bottom <= innerHeight - 90 && r.left >= 0 && r.right <= innerWidth) out.push({ text, x: r.left + r.width / 2, y: r.top + r.height / 2 })
     }
-    return null
-  }, text)
+    return out
+  }, [...byDraft.keys()])
+  return spots.flatMap((s) => {
+    const word = byDraft.get(s.text)
+    return word ? [{ word, x: s.x, y: s.y }] : []
+  })
 }
 
-/** Click, on the page, the first word of the list whose draft is shown as a text there; returns it. */
+/** Press, on the page, the first word (not in `skip`) that is shown as a text there; returns it. */
 async function clickAWordOnPage(page: Page, candidates: Word[], skip: Set<string>): Promise<Word> {
-  for (const w of candidates) {
-    if (skip.has(w.id) || w.kind !== 'web' || w.draft.includes('{') || w.draft.trim().length < 3) continue
-    const at = await centreOf(page, w.draft.trim())
-    if (!at) continue
-    await page.mouse.click(at.x, at.y)
-    const card = page.getByTestId('review-panel').getByTestId(`review-card-${w.id}`)
-    if (await card.isVisible()) return w
+  for (const { word, x, y } of await visibleWords(page, candidates)) {
+    if (skip.has(word.id)) continue
+    await page.mouse.click(x, y)
+    if (await page.getByTestId('review-panel').getByTestId(`review-card-${word.id}`).isVisible()) return word
   }
   throw new Error('no drafted word of the language is shown as a text on this page')
 }
@@ -123,7 +131,8 @@ test.describe('review mode is off', () => {
       await expect(b.locator('#doc-review-root')).toHaveCount(0)
       await b.waitForLoadState('networkidle')
       // the page is the page: English words, no picker of other languages (the switch is `required`), the same text
-      expect(await b.locator('body').innerText()).toBe(await a.locator('body').innerText())
+      const settled = (t: string) => t.replace(/\.+/g, '.') // the page's own animated "Loading..." has one to three dots at any moment
+      expect(settled(await b.locator('body').innerText())).toBe(settled(await a.locator('body').innerText()))
       expect(await b.locator('html').getAttribute('lang')).toBe('en')
       // the only thing a review address costs is one question to the API, answered 404; no draft is asked for and no review code is loaded
       expect(seen.urls.some((u) => u.includes('/l10n/review/words/'))).toBe(false)
@@ -215,7 +224,7 @@ test.describe('review mode is on for localhost only', () => {
   }
 
   test('answers are kept in the browser, survive a reload, fill the list, and are downloaded as the file the approve script reads', async ({ browser }) => {
-    const { context, page, seen } = await openReview(browser, UI, '/passages/language')
+    const { context, page, seen } = await openReview(browser, UI, FLOW_PATH)
     await expect(page.getByTestId('review-bar')).toBeVisible()
     await expect.poll(async () => Number(/^(\d+) on/.exec((await page.getByTestId('review-on-page').textContent()) ?? '')?.[1])).toBeGreaterThan(1)
     const all = await words(page.request)
@@ -271,9 +280,14 @@ test.describe('review mode is on for localhost only', () => {
     expect(text).toContain('Mon texte corrigé')
     writeFileSync(join(OUT, 'answers/expected.txt'), `rows=${total}\napproved=3\n`)
 
-    // nothing was sent anywhere: every request of the session is a read (GET) from the page's own site or the platform's own API
-    expect(seen.methods.filter((m) => m !== 'GET')).toEqual([])
-    expect(seen.urls.filter((u) => !u.startsWith(UI) && !u.startsWith(API) && !u.startsWith('data:') && !u.startsWith('blob:'))).toEqual([])
+    // nothing of the review was sent anywhere. The pages' own analytics (DOC's page loads Google Analytics, as it did before review mode) are not review mode's and are not asked about:
+    // what is asked is that the platform's own site and API got no write, and that no request of the session, to anyone, carries an answer, a word id or the typed wording.
+    expect(seen.posts.filter((r) => r.url.startsWith(UI) || r.url.startsWith(API))).toEqual([])
+    const answered = [good.id, changed.id, skipped.id, doc.id, 'Mon texte corrig']
+    for (const r of [...seen.posts.map((p) => `${p.url} ${p.body}`), ...seen.urls]) {
+      const decoded = decodeURIComponent(r.replace(/\+/g, ' '))
+      expect(answered.filter((a) => decoded.includes(a)), r.slice(0, 200)).toEqual([])
+    }
     await context.close()
   })
 })

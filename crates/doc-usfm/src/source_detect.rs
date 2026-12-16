@@ -26,7 +26,9 @@ static CHAPTER: LazyLock<Regex> = LazyLock::new(|| rx(r"\\c\s+(\d+)"));
 static VERSE: LazyLock<Regex> = LazyLock::new(|| rx(r"\\v\s*(\d+)([^\s\\]*)"));
 /// A clean designator: 5, 5a, 5-6, 5,6 (with segment letters).
 static DESIGNATOR: LazyLock<Regex> = LazyLock::new(|| rx(r"^(\d+)(?:[a-c])?(?:[-\u{2013}\u{2014},](\d+)(?:[a-c])?)?$"));
-static HTML: LazyLock<Regex> = LazyLock::new(|| rx(r"(?i)</?(?:b|i|u|br|p|div|span|font|em|strong|center|h[1-6])\b[^>\n]{0,40}>"));
+/// An HTML tag at the start of the text it is given (`html_in_text` gives it the text from each `<`). Searching the whole source with the same pattern, unanchored, does not finish on a
+/// source of more than a megabyte that has no tag (the engine's search for the tag's end runs from every start): the tag is looked for where there is a `<`.
+static HTML_AT: LazyLock<Regex> = LazyLock::new(|| rx(r"^(?i)</?(?:b|i|u|br|p|div|span|font|em|strong|center|h[1-6])\b[^>\n]{0,40}>"));
 
 /// Chapter and verse at every `\c` and `\v` of the text, and the line starts: where a byte is.
 struct Places {
@@ -145,8 +147,21 @@ pub(crate) fn detect(source: &str, model: &UsfmModel) -> Vec<Hit> {
 }
 
 fn html_in_text(source: &str, places: &Places, out: &mut Vec<Hit>) {
-    for m in HTML.find_iter(source).filter_map(Result::ok) {
-        out.push(places.hit("html-in-text", m.start(), format!("HTML tag {} is in the text", cut(m.as_str(), 40))));
+    // the longest tag the pattern matches is 2 + 6 + 1 + 40 characters; 4 bytes each is the most a character takes
+    const WINDOW: usize = 4 * 49;
+    let mut next = 0;
+    for (at, _) in source.match_indices('<') {
+        if at < next {
+            continue;
+        }
+        let mut end = (at + WINDOW).min(source.len());
+        while !source.is_char_boundary(end) {
+            end -= 1;
+        }
+        if let Some(m) = HTML_AT.find(&source[at..end]).ok().flatten() {
+            out.push(places.hit("html-in-text", at, format!("HTML tag {} is in the text", cut(m.as_str(), 40))));
+            next = at + m.end();
+        }
     }
 }
 

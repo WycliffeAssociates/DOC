@@ -32,7 +32,9 @@ fn a_book_of_many_verses_and_paragraph_markers_is_parsed_in_linear_time() {
 fn a_single_line_of_numbers_after_sentences_is_checked_in_linear_time() {
     // 300 000 numbers on one line, each after a sentence end; the old check looked back for the line start from every one of them
     let s = format!("\\id JUD\n\\c 1\n\\p\n\\v 1 {}\n", "a. 7 ".repeat(300_000));
+    let parsed = Instant::now();
     let m = parse_book(&s);
+    eprintln!("parse_book of one long line: {:?}", parsed.elapsed());
     within(Duration::from_secs(20), "source check of one long line", || {
         let _ = hits(&s, &m);
     });

@@ -256,13 +256,18 @@ fn respace_runs(blocks: &mut [Block], verses: &[VerseModel]) {
         s.chars().filter(|c| !c.is_whitespace()).collect()
     }
     let mut current: Option<&VerseModel> = None;
+    // the first verse of each label (a label that is written twice is found as the first one, as `find` found it), looked up in a map and not by a scan of all the verses for each one
+    let mut first_of: std::collections::HashMap<&str, &VerseModel> = std::collections::HashMap::new();
+    for v in verses {
+        first_of.entry(v.label.as_str()).or_insert(v);
+    }
     for b in blocks {
         let Block::Para { runs, .. } = b else { continue };
         let mut out: Vec<Run> = Vec::with_capacity(runs.len());
         let mut i = 0;
         while i < runs.len() {
             if let Run::Verse(l) = &runs[i] {
-                current = verses.iter().find(|v| v.label == *l).or(current);
+                current = first_of.get(l.as_str()).copied().or(current);
                 out.push(runs[i].clone());
                 i += 1;
                 continue;
@@ -516,12 +521,17 @@ pub fn parse_book_with(source: &str, gaps: &Gaps) -> UsfmModel {
         // a heading with no verse after it in the chapter (`\s` just before the next `\c`) belongs to the next
         // chapter: DOC does not glue it onto the last verse, and neither does the model
         let last_verse_block = blocks.iter().rposition(|b| matches!(b, Block::Para { runs, .. } if runs.iter().any(|r| matches!(r, Run::Verse(_)))));
+        // the index of the first verse of each label, as `position` found it
+        let mut first_index: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
+        for (i, v) in verses.iter().enumerate() {
+            first_index.entry(v.label.clone()).or_insert(i);
+        }
         for (bi, b) in blocks.iter().enumerate() {
             match b {
                 Block::Para { runs, .. } => {
                     for r in runs {
                         if let Run::Verse(l) = r {
-                            vi = verses.iter().position(|v: &VerseModel| v.label == *l).or(vi);
+                            vi = first_index.get(l.as_str()).copied().or(vi);
                         }
                     }
                 }

@@ -18,7 +18,7 @@ mod tests {
     use std::time::Duration;
 
     /// A ticker on a runtime with ONE worker: while a task blocks that worker for 400 ms the ticker (every 10 ms) can run only if the work was handed off.
-    async fn ticks_during(work: impl FnOnce()) -> u32 {
+    async fn ticks_during(work: impl FnOnce() + Send + 'static) -> u32 {
         let n = Arc::new(AtomicU32::new(0));
         let ticker = {
             let n = n.clone();
@@ -32,7 +32,8 @@ mod tests {
         // let the ticker start before the work does
         tokio::time::sleep(Duration::from_millis(30)).await;
         let before = n.load(Ordering::SeqCst);
-        work();
+        // as a spawned task, like a job: the work runs on the one worker (a test's own thread is not a worker)
+        tokio::spawn(async move { work() }).await.unwrap();
         let after = n.load(Ordering::SeqCst);
         ticker.abort();
         after - before

@@ -778,9 +778,16 @@ fn chapter_range(ctx: &mut Ctx, book: BookCode, sel: &BookSel) -> u32 {
     if ctx.compat.static_chapter_table {
         table
     } else {
-        table.max(present)
+        // a chapter number is read from a file or directory name (`20240101`, or a number that does not fit and is saturated): the loops over the chapters would run to it, and write
+        // a part for each language and each chapter. The Bible's longest book has 150 chapters, so the chapters past `MAX_CHAPTER_NUMBER` are not walked (the finding above names
+        // the largest chapter the files have).
+        table.max(present.min(MAX_CHAPTER_NUMBER))
     }
 }
+
+/// The largest chapter number the chapter loops walk. No book has more than 150 chapters (Psalms); a book with files for a chapter above this one has a finding, and the loops
+/// stop here instead of running to a number that is a date or a count.
+pub const MAX_CHAPTER_NUMBER: u32 = 500;
 
 fn first_dir(sel: &BookSel) -> bool {
     sel.usfm.first().map(|b| b.lang_direction.is_rtl()).unwrap_or(false)

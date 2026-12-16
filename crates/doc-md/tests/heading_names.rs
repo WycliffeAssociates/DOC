@@ -95,3 +95,13 @@ fn a_right_to_left_heading_keeps_the_name_then_the_number_group_in_the_source_or
     // name, then (after the mark) the chapter and verse with ASCII digits
     assert!(html(&tn).starts_with(&format!("<h4>یہوداہ Jude\u{200F} 1:3</h4>")), "{}", html(&tn));
 }
+
+#[test]
+fn a_book_name_from_the_repository_is_text_in_the_heading_and_not_markup() {
+    // the name comes from a file of the repository: `<` and `&` in it are characters of the name, not tags or entities of the page (CORE-1)
+    let (tn, tq) = read("qxr", Direction::Ltr, &[("qxr", "jud", "A & <script>x</script>")]);
+    for h in [html(&tn), html(&tq)] {
+        assert!(h.starts_with("<h4>A &amp; &lt;script&gt;x&lt;/script&gt; 1:3</h4>"), "{h}");
+        assert!(!h.contains("<script>"), "{h}");
+    }
+}

@@ -124,7 +124,9 @@ fn every_list_link_goes_to_the_entry_of_its_own_word_and_a_word_with_no_heading_
         let mut linked = 0;
         for tag_and_text in list.split("<a href='#").skip(1) {
             let target = &tag_and_text[..tag_and_text.find('\'').unwrap()];
-            let word = &tag_and_text[tag_and_text.find('>').unwrap() + 1..tag_and_text.find("</a>").unwrap()];
+            // the link's text is HTML (`&` is written `&amp;`), as the heading's is: both are read as text
+            let word = &tag_and_text[tag_and_text.find('>').unwrap() + 1..tag_and_text.find("</a>").unwrap()].replace("&amp;", "&").replace("&quot;", "\"");
+            let word = word.as_str();
             let holders: Vec<&(String, String)> = entries.iter().filter(|(id, _)| id == target).collect();
             assert_eq!(holders.len(), 1, "{mode}: the link {word:?} goes to #{target}, which {} entries have", holders.len());
             let heading = holders[0].1.replace("&amp;", "&").replace("&quot;", "\"");
@@ -133,6 +135,8 @@ fn every_list_link_goes_to_the_entry_of_its_own_word_and_a_word_with_no_heading_
             linked += 1;
         }
         assert_eq!(linked, 9, "{mode}: the nine words that have a heading are links: {list}");
+        // a word with `&` in it is text in the link: written `&amp;`, not as a bare `&` that starts an entity (CORE-1)
+        assert!(list.contains(">Pan &amp; Vino</a>") && !list.contains(">Pan & Vino</a>"), "{mode}: {list}");
         // the article that does not start with its title has no heading to carry an id: its word is text, not a link to nowhere
         assert!(list.contains("<span>Sin título</span>"), "{mode}: {list}");
         assert!(!list.contains("sin-titulo") && !list.contains("untitled"), "{mode}: no link and no id for it: {list}");

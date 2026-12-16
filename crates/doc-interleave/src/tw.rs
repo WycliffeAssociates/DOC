@@ -392,8 +392,7 @@ pub fn definitions_heading(tw: &TwBook, requests: &[ResourceRequest]) -> Option<
     Some(heading)
 }
 
-/// `translation_words_section_for_book` (with `limit_words=False`, the only way DOC
-/// calls it): the heading, then every definition with `<h3>` anchors.
+/// `translation_words_section_for_book` (the whole-section way of calling it, the only one DOC's Python reached): the heading, then every definition with `<h3>` anchors.
 ///
 /// With `look` (the Proposed look's section, [`definitions_heading`] is the heading) the `<h2>` is not written and the links to another entry carry
 /// [`DEFINITION_LINK_CLASS`]; without it (the Python-parity compat) the section is what it always was.

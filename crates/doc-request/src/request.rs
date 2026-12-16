@@ -96,8 +96,7 @@ pub enum TwMode {
     /// Append every definition of the language's Translation Words.
     Include,
     /// Append only the definitions of words that occur in the requested scripture (the
-    /// size-saving middle way; DOC's unreachable `limit_words` branch, implemented with
-    /// the same matching rule as the per-chapter lists).
+    /// size-saving middle way, with the same matching rule as the per-chapter lists).
     #[serde(rename = "include_used")]
     IncludeUsed,
 }
@@ -139,7 +138,6 @@ pub struct ResourceRequest {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Options {
     pub generate_docx: bool,
-    pub limit_words: bool,
     pub use_chapter_labels: bool,
     pub use_prince: bool,
     pub show_tn_book_intro: bool,
@@ -323,7 +321,6 @@ pub fn validate(json: &Value) -> Result<ValidRequest, Vec<Violation>> {
     };
     let options = Options {
         generate_docx: get_bool(obj, "generate_docx", false, &mut errs),
-        limit_words: get_bool(obj, "limit_words", true, &mut errs),
         use_chapter_labels: get_bool(obj, "use_chapter_labels", false, &mut errs),
         use_prince: get_bool(obj, "use_prince", false, &mut errs),
         show_tn_book_intro: get_bool(obj, "show_tn_book_intro", true, &mut errs),
@@ -524,19 +521,19 @@ pub fn request_key(req: &ValidRequest) -> String {
     let o = &req.options;
     // DOC: `contains_tw` is `re.match("tw.*", type)`, a prefix test.
     let has_tw = req.resources.iter().any(|r| r.resource_type.starts_with("tw"));
-    let limit_words = if has_tw { Value::Bool(o.limit_words) } else { Value::Null };
     let mut settings = serde_json::Map::new();
     settings.insert("assembly_layout_kind".into(), Value::String(req.layout.code().into()));
     settings.insert("assembly_strategy_kind".into(), Value::String(req.strategy.code().into()));
     settings.insert("generate_docx".into(), Value::Bool(o.generate_docx));
-    settings.insert("limit_words".into(), limit_words);
     settings.insert("show_bc_book_intro".into(), Value::Bool(o.show_bc_book_intro));
     settings.insert("show_bc_chapter_commentary".into(), Value::Bool(o.show_bc_chapter_commentary));
     settings.insert("show_tn_book_intro".into(), Value::Bool(o.show_tn_book_intro));
     settings.insert("show_tn_chapter_intro".into(), Value::Bool(o.show_tn_chapter_intro));
     settings.insert("use_chapter_labels".into(), Value::Bool(o.use_chapter_labels));
     settings.insert("use_prince".into(), Value::Bool(o.use_prince));
-    // Python key compatibility: DOC's Python hashes these two settings, always `false`.
+    // Python key compatibility: DOC's Python hashes `limit_words` (no setting of this platform: nothing reads it, a request that carries it has it ignored like any
+    // unknown field) as `null`, so a document without Translation Words keeps its key; one with them has the key of a request that sent `null`. And these two, always `false`.
+    settings.insert("limit_words".into(), Value::Null);
     settings.insert("use_two_column_layout_for_tn_notes".into(), Value::Bool(false));
     settings.insert("use_two_column_layout_for_tq_notes".into(), Value::Bool(false));
     if has_tw && req.tw_mode.includes_definitions() {
@@ -601,6 +598,37 @@ mod tests {
             let v = validate(&with(extra.clone())).unwrap_or_else(|e| panic!("{extra} rejected: {e:?}"));
             assert_eq!(v.layout, Layout::OneColumn, "{extra}");
             assert_eq!(request_key(&v), key, "{extra}");
+        }
+    }
+
+    /// `limit_words` (Translation Words) was a setting once; nothing reads it, so it is an unknown field now: accepted, ignored, and not in the key. The request of
+    /// Translation Words (the case the key used to depend on it) gets one key whatever the field says, a boolean or not.
+    #[test]
+    fn limit_words_is_an_ignored_field_and_not_in_the_key() {
+        let tw = |extra: Value| {
+            let mut v = with(json!({"document_request_source": "ui", "resource_requests": [
+                {"lang_code": "en", "resource_type": "ulb", "book_code": "mat"},
+                {"lang_code": "en", "resource_type": "tw", "book_code": "mat"}]}));
+            for (k, val) in extra.as_object().unwrap() {
+                v[k] = val.clone();
+            }
+            v
+        };
+        let without = request_key(&validate(&tw(json!({}))).unwrap());
+        assert_eq!(without, "en_ulb-tw_mat_d97b3bfb941f", "the key of a request of Translation Words (it changed once, when `limit_words` left the key)");
+        for value in [json!(true), json!(false), json!(null), json!("x"), json!(7), json!([1])] {
+            let extra = json!({ "limit_words": value.clone() });
+            let v = validate(&tw(extra.clone())).unwrap_or_else(|e| panic!("{extra} rejected: {e:?}"));
+            assert_eq!(request_key(&v), without, "{extra}");
+            assert_eq!(v.options, validate(&tw(json!({}))).unwrap().options, "{extra}");
+        }
+        // a request without Translation Words: DOC's own golden key, with or without the field
+        for extra in [json!({}), json!({"limit_words": false}), json!({"limit_words": true})] {
+            let mut v = json!({"assembly_strategy_kind": "lbo", "resource_requests": [{"lang_code": "en", "resource_type": "ulb", "book_code": "mat"}]});
+            for (k, val) in extra.as_object().unwrap() {
+                v[k] = val.clone();
+            }
+            assert_eq!(request_key(&validate(&v).unwrap()), "en_ulb_mat_51e0ec31fcf6", "{extra}");
         }
     }
 

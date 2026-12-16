@@ -20,8 +20,12 @@ fn the_two_pinned_golden_keys() {
     // the literals, as written in DOC's test file
     let p = prepare(&cases()[0]["request"]).unwrap();
     assert_eq!(p.key, "en_ulb_mat_51e0ec31fcf6");
+    // DOC's second golden is en_ulb-tw_mat_3aedae0c17cc: its request sends `limit_words: false`, a setting the platform no longer has (the field is ignored and the
+    // key hashes `limit_words` as `null`), so the key of this request is a new one, the one DOC's `request_key.py` gives with `limit_words` null
+    // (`scripts/key_oracle.py`); a request without Translation Words keeps DOC's keys, the first golden above.
     let p = prepare(&cases()[1]["request"]).unwrap();
-    assert_eq!(p.key, "en_ulb-tw_mat_3aedae0c17cc");
+    assert_eq!(p.key, "en_ulb-tw_mat_d97b3bfb941f");
+    assert_ne!(p.key, "en_ulb-tw_mat_3aedae0c17cc");
 }
 
 #[test]
@@ -44,6 +48,21 @@ fn differential_against_docs_request_key_module() {
     }
     println!("checked {checked}, rejected by validation {rejected}");
     assert!(checked >= 100, "the differential run must cover many requests (checked {checked}, rejected {rejected})");
+}
+
+/// `limit_words` is no setting: a request that carries it (any value) has the key of the same request without it, one with Translation Words and one without.
+#[test]
+fn a_limit_words_field_does_not_change_the_key() {
+    for resource_types in [vec!["ulb", "tw"], vec!["tw"], vec!["ulb", "tn"]] {
+        let rr: Vec<Value> = resource_types.iter().map(|t| serde_json::json!({"lang_code": "en", "resource_type": t, "book_code": "jud"})).collect();
+        let base = serde_json::json!({"assembly_strategy_kind": "lbo", "document_request_source": "ui", "resource_requests": rr});
+        let key = prepare(&base).unwrap().key;
+        for value in [serde_json::json!(true), serde_json::json!(false), serde_json::json!(null), serde_json::json!("yes")] {
+            let mut other = base.clone();
+            other["limit_words"] = value.clone();
+            assert_eq!(prepare(&other).unwrap().key, key, "{resource_types:?} limit_words={value}");
+        }
+    }
 }
 
 #[test]

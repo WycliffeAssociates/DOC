@@ -69,8 +69,6 @@ pub struct DocumentRequestBody {
     pub generate_pdf: Option<bool>,
     pub generate_epub: Option<bool>,
     pub generate_docx: Option<bool>,
-    /// No longer read: kept so clients that send it (and DOC's Python, which has it) still validate. `tw_mode` is what chooses the definitions.
-    pub limit_words: Option<bool>,
     pub tw_mode: Option<TwMode>,
     pub use_chapter_labels: Option<bool>,
     pub use_prince: Option<bool>,

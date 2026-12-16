@@ -292,8 +292,6 @@ export interface components {
             generate_pdf?: boolean | null;
             generate_epub?: boolean | null;
             generate_docx?: boolean | null;
-            /** @description No longer read: kept so clients that send it (and DOC's Python, which has it) still validate. `tw_mode` is what chooses the definitions. */
-            limit_words?: boolean | null;
             tw_mode?: components["schemas"]["TwMode"] | null;
             use_chapter_labels?: boolean | null;
             use_prince?: boolean | null;
@@ -359,7 +357,10 @@ export interface components {
             boolean
         ];
         LocItem: string | number;
-        /** @description The platform's behaviour: `fixed` repairs the defects the earlier reports found, reports what it skipped or substituted as findings, and is the only mode of a product build. */
+        /**
+         * @description The platform's behaviour: `fixed` repairs the defects the earlier reports found, reports what it skipped or substituted as findings, and is the only mode of a product build.
+         * @enum {string}
+         */
         Mode: "fixed";
         RequestProblem: {
             loc: components["schemas"]["LocItem"][];

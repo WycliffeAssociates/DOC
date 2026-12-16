@@ -164,6 +164,11 @@ DOC repairs no USFM in any mode: a defect in the source is a finding of the docu
 A document whose labels are not English has `_l<8 hex>` appended to its cache key per distinct label set (the catalog version of the approved text used); English and unapproved languages have the key they always had.
 After approving or changing a label, the matching documents get a new key and are rebuilt once; nothing needs flushing. A fallback is an info finding `labels_fell_back` in the job's findings. See `docs/L10N.md`.
 
+### Cache keys of documents with Translation Words (the `limit_words` field removed)
+
+The request field `limit_words` (Translation Words) did nothing in this platform (the page stopped sending it, nothing read it) but it was part of the request and of the cache key, so two requests that differed only in it made the same document under two keys. It is removed: a request that still carries it is accepted (an unknown field is ignored) and has the key of the request without it.
+**Once, at the version that removes it, the cache key of every document whose request has a Translation Words resource (`tw`, with the Bible or alone) changes**: such a document cached before is made again on its first request and the old entry is left to expire (nothing needs flushing). The key of a document without Translation Words does not change.
+
 ## 2. Configuration (validated at start)
 
 Every setting is read once, at start. A wrong value makes the process print **every** problem and exit with status 2

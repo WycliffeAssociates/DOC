@@ -60,7 +60,6 @@ def body(kind: str, variant: int) -> dict[str, object]:
         "generate_pdf": kind == "pdf",
         "generate_epub": False,
         "generate_docx": kind == "docx",
-        "limit_words": True,
         "document_request_source": "ui",
         "resource_requests": [{"lang_code": "en", "resource_type": t, "book_code": book} for t in types],
     }

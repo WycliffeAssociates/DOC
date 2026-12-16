@@ -518,7 +518,7 @@ class Sampler(threading.Thread):
 Req = dict[str, str]
 
 
-def body_of(reqs: list[Req], kind: str, key_toggle: bool = False, limit_words: bool = True) -> Json:
+def body_of(reqs: list[Req], kind: str, key_toggle: bool = False, chapter_labels: bool = False) -> Json:
     b: Json = {
         "email_address": None,
         "assembly_strategy_kind": "lbo",
@@ -527,7 +527,7 @@ def body_of(reqs: list[Req], kind: str, key_toggle: bool = False, limit_words: b
         "generate_pdf": kind == "pdf",
         "generate_epub": False,
         "generate_docx": kind == "docx",
-        "limit_words": limit_words,
+        "use_chapter_labels": chapter_labels,
         "document_request_source": "test",
         "resource_requests": reqs,
     }
@@ -824,14 +824,14 @@ class Ctx:
         return self.plan("ordered_all_languages", build)
 
     def variant_body(self, i: int, kind: str = "docx") -> Json:
-        """Distinct small documents (a cache miss each): 20 books x 5 resource sets x key toggle x limit_words = 400 variants, all English."""
+        """Distinct small documents (a cache miss each): 20 books x 5 resource sets x key toggle x chapter labels = 400 variants, all English."""
         books = ["jud", "3jn", "2jn", "phm", "tit", "2th", "col", "1th", "php", "gal", "jas", "1pe", "2pe", "1jn", "eph", "2ti", "1ti", "jon", "oba", "nam"]
         sets = [("ulb", "tn"), ("ulb", "tn", "tq"), ("ulb", "tn", "tq", "tw"), ("ulb", "tq"), ("tn", "tq")]
         book = books[i % 20]
         ts = sets[(i // 20) % 5]
         key_toggle = (i // 100) % 2 == 1
-        lw = (i // 200) % 2 == 0
-        return body_of([{"lang_code": "en", "resource_type": t, "book_code": book} for t in ts], kind, key_toggle=key_toggle, limit_words=lw)
+        labels = (i // 200) % 2 == 1
+        return body_of([{"lang_code": "en", "resource_type": t, "book_code": book} for t in ts], kind, key_toggle=key_toggle, chapter_labels=labels)
 
     def medium_body(self, i: int, kind: str = "docx") -> Json:
         """Distinct medium documents: two New Testament books (a different pair each time, 253 pairs) with English ulb, tn, tw and bc."""
@@ -1051,12 +1051,12 @@ def g_bible_conc(c: Ctx) -> None:
     c.warm(bible, "bible")
 
     def four_at_once() -> Json:
-        # four different whole-Bible documents at once (chapter-commentary and word-limit toggles: different keys, the same size); never more than 4
-        combos = [(False, True), (True, True), (False, False), (True, False)]
+        # four different whole-Bible documents at once (chapter-commentary and chapter-label toggles: different keys, the same size); never more than 4
+        combos = [(False, False), (True, False), (False, True), (True, True)]
         recs: list[Json] = [{} for _ in combos]
 
         def one(i: int) -> None:
-            recs[i] = c.doc("docx", body_of(bible, "docx", key_toggle=combos[i][0], limit_words=combos[i][1]), timeout=600, poll=1.0, fetch=True)
+            recs[i] = c.doc("docx", body_of(bible, "docx", key_toggle=combos[i][0], chapter_labels=combos[i][1]), timeout=600, poll=1.0, fetch=True)
 
         t0 = time.time()
         ths = [threading.Thread(target=one, args=(i,)) for i in range(4)]

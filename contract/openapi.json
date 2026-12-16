@@ -879,13 +879,6 @@
               "null"
             ]
           },
-          "limit_words": {
-            "type": [
-              "boolean",
-              "null"
-            ],
-            "description": "No longer read: kept so clients that send it (and DOC's Python, which has it) still validate. `tw_mode` is what chooses the definitions."
-          },
           "tw_mode": {
             "oneOf": [
               {

@@ -46,7 +46,7 @@ export type L10n<Id extends string> = {
 const ENGLISH: WebLanguage = { code: 'en', name: 'English' }
 
 export function createL10n<Id extends string>(options: L10nOptions<Id>): L10n<Id> {
-  const doFetch = options.fetch ?? (typeof fetch === 'function' ? (input: RequestInfo | URL, init?: RequestInit) => fetch(input, init) : undefined) // the global fetch is read at each call, not once here (review mode answers the catalog calls of its own session)
+  const doFetch = options.fetch ?? (typeof fetch === 'function' ? (...args: Parameters<typeof fetch>) => fetch(...args) : undefined) // the global fetch is read at each call, not once here (review mode answers the catalog calls of its own session)
   const storage = options.storage !== undefined ? options.storage : browserStorage()
   const doc = options.document !== undefined ? options.document : typeof document === 'undefined' ? null : document
   const base = options.apiBase.replace(/\/+$/, '')

@@ -187,6 +187,8 @@ fn sha256(bytes: &[u8]) -> String {
 
 /// The six sample documents of the scout (made by the code before this change): the Passages document and its right-to-left variant with the new flags off, and
 /// DOC's two documents, are the same bytes as before. (The STET pair is checked in the STET handler's tests.)
+/// One deliberate change since: `doc-rtl.docx` (DOC's right-to-left document) has `w:xAlign="right"` on the frame of each chapter number, so Word puts the number at the right edge; its hash was
+/// updated for that and for nothing else (the other three are the bytes they were).
 #[test]
 fn the_passages_and_doc_sample_documents_are_byte_identical_with_the_flags_off() {
     let sections = sections();

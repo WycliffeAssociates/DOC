@@ -10,6 +10,7 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { INFO_ONLY, SOURCE_FINDINGS } from './source_findings_fixture'
+import { skipUnlessAvailable } from './real_data'
 
 const UI = process.env.UI_BASE ?? 'http://localhost:8001'
 const API = process.env.API_BASE ?? 'http://localhost:5005'
@@ -1213,7 +1214,7 @@ test.describe('the findings note on the result page', () => {
     if (chinese) await pick(page, 'chinese', /简体中文/)
     if (docType === 'pdf') {
       // a stack that has the PDF choice turned off (PUBLIC_TURN_OFF_PDF) has no PDF radio: there is nothing to test there
-      test.skip((await page.locator('input[name=docType][value=pdf]').count()) === 0, 'the PDF choice is turned off on this stack')
+      skipUnlessAvailable((await page.locator('input[name=docType][value=pdf]').count()) > 0, 'the PDF choice is turned off on this stack')
       await page.locator('input[name=docType][value=pdf]').check()
     }
     await page.getByRole('button', { name: 'Generate File' }).click()

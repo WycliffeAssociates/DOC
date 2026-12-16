@@ -102,6 +102,7 @@ fn squash(ps: &[String]) -> String {
 #[test]
 fn the_model_against_the_verse_maps_does_python_left() {
     let Ok(pins) = std::env::var("DOC_VERSE_PINS") else {
+        assert!(std::env::var("DOC_VERSE_PINS_REQUIRED").is_err(), "DOC_VERSE_PINS_REQUIRED is set but DOC_VERSE_PINS is not set: the real-corpus test must run here, not skip");
         eprintln!("DOC_VERSE_PINS is not set: the corpus test needs the pinned repositories (CI: the `verse-corpus` job); skipped");
         return;
     };

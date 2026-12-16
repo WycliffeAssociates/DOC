@@ -357,6 +357,8 @@ jobs:
     timeout-minutes: 45
     env:
       RUSTUP_TOOLCHAIN: "1.100.0"  # = RUST_VERSION
+      # every real-corpus test of this job must run: without it a test whose pins are missing says so and passes (the early return of a developer's machine)
+      DOC_VERSE_PINS_REQUIRED: "1"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: DOC's Python platform (the pinned commit, ci/fetch-python-platform.sh)
@@ -385,6 +387,7 @@ jobs:
       - name: The corpus test (doc-verse)
         run: |
           mkdir -p ci-out
+          set -o pipefail   # a step's default shell has no pipefail: without it the exit code of cargo test was swallowed by tee and tail
           DOC_VERSE_PINS="$RUNNER_TEMP/pins" DOC_VERSE_REPORT="$PWD/ci-out/verse-report.txt" DOC_VERSE_DUMP="$PWD/ci-out/verse-differences.jsonl" \
             cargo test -p doc-verse --locked --test corpus -- --nocapture 2>&1 | tee ci-out/verse-test.log | tail -40
       - name: "zh_cuv (real repository, 66 books): chapters and verse numbers against the verse tables, every verse with text, the known differences listed"
@@ -406,10 +409,12 @@ jobs:
       - name: Passages against DOC's Python (18 requests from the oracle and from the pinned USFM, 290 parser cases, 93 planner rows, keys, pairing)
         run: |
           mkdir -p ci-out
+          set -o pipefail
           DOC_VERSE_PINS="$RUNNER_TEMP/pins" cargo test -p doc-passages --locked -- --nocapture 2>&1 | tee ci-out/passages-test.log | grep -E '^(test |test result|18 requests|cells|rows of|keep-together|from USFM|error|failures)' 
       - name: STET against DOC's Python (1,324 entries of the 13 bundled files, 204 reference cases, 7 pairs of WordEntry[] = 9,728 passages, 11 keys, both fourth-column shapes of tpi, each bullet-style flag value)
         run: |
           mkdir -p ci-out
+          set -o pipefail
           DOC_STET_SAMPLE_OUT="$PWD/ci-out/stet-sample" cargo test -p doc-stet --locked -- --nocapture 2>&1 | tee ci-out/stet-test.log | grep -E '^(test |test result|F1|F2|F3|tpi|gu|id|error|failures)'
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:

@@ -262,6 +262,7 @@ fn eighteen_requests_as_built() {
 #[test]
 fn eighteen_requests_from_the_pinned_usfm() {
     let Ok(pins) = std::env::var("DOC_VERSE_PINS") else {
+        assert!(std::env::var("DOC_VERSE_PINS_REQUIRED").is_err(), "DOC_VERSE_PINS_REQUIRED is set but DOC_VERSE_PINS is not set: the real-corpus test must run here, not skip");
         eprintln!("DOC_VERSE_PINS not set: skipped");
         return;
     };

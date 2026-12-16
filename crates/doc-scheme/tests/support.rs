@@ -6,11 +6,12 @@ use std::path::{Path, PathBuf};
 
 use doc_scheme::BibleFacts;
 
-/// The directory of pinned checkouts (`DOC_VERSE_PINS`, as the other real-corpus tests), or `None` (the test says so and passes: it needs the network to produce them).
+/// The directory of pinned checkouts (`DOC_VERSE_PINS`, as the other real-corpus tests), or `None` (the test says so and passes: it needs the network to produce them; with `DOC_VERSE_PINS_REQUIRED` set, as CI does, it fails instead).
 pub fn pins() -> Option<PathBuf> {
     match std::env::var("DOC_VERSE_PINS") {
         Ok(p) if Path::new(&p).is_dir() => Some(PathBuf::from(p)),
         _ => {
+            assert!(std::env::var("DOC_VERSE_PINS_REQUIRED").is_err(), "DOC_VERSE_PINS_REQUIRED is set but DOC_VERSE_PINS is not set (or not a directory): the real-corpus test must run here, not skip");
             eprintln!("DOC_VERSE_PINS is not set (or not a directory): the real-repository test needs the pinned checkouts (CI: the `verse-corpus` job); skipped");
             None
         }

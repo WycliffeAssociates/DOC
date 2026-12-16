@@ -16,6 +16,13 @@ use shipped::{approved_ids, draft_ids, group_approved, reaches_approved_group};
 /// The notes read outside every label group: one of them still being a draft marks the set of a language and moves its version.
 const OUTSIDE_NOTES: [&str; 4] = ["common_stet_no_verse_text", "common_no_passage_text", "common_verse_missing_note", "common_tw_link_out"];
 
+/// Does the process run with the approval switch off? The variable's own reading decides, not whether it is set: CI exports `DOC_L10N_APPROVAL=required`, and a test
+/// that waited for the variable to be absent skipped its approval-off checks in exactly the job that is meant to run them. Only a process that exports `draft` skips them
+/// (its process-wide store is then the draft one).
+fn switch_is_off() -> bool {
+    Approval::parse(std::env::var(doc_l10n::APPROVAL_ENV).ok().as_deref()) == Approval::Required
+}
+
 /// Does a label set of `group` in `lang`, read under the switch `draft`, use draft text: a word of the group that is not approved, or one of the notes read outside it?
 fn uses_draft(lang: &str, group: Group) -> bool {
     !group_approved(lang, group) || OUTSIDE_NOTES.iter().any(|id| draft_ids(lang).contains(*id))
@@ -67,8 +74,8 @@ fn the_switch_reads_draft_and_nothing_else_is_draft() {
     assert_eq!(Approval::parse(Some(" Draft ")), Approval::Draft);
     assert_eq!(Approval::Draft.as_str(), "draft");
     assert_eq!(Approval::Required.as_str(), "required");
-    // this test binary runs without the variable: the shipped store is `required`
-    if std::env::var(doc_l10n::APPROVAL_ENV).is_err() {
+    // this test binary runs with the switch off (no variable, or `required` as CI exports it): the shipped store is `required`
+    if switch_is_off() {
         assert_eq!(doc_l10n::approval(), Approval::Required);
         assert!(!doc_l10n::store().accepts_drafts());
     }
@@ -156,7 +163,7 @@ fn off_the_drafts_are_never_read_and_the_labels_are_english_with_the_old_key() {
             assert!(set.draft_finding(group).is_none());
         }
         // and the process-wide shipped store, with no variable set, is the same
-        if std::env::var(doc_l10n::APPROVAL_ENV).is_err() {
+        if switch_is_off() {
             assert_eq!(Labeler::shipped().resolve(Group::Doc, lang).is_english(), !reaches_approved_group(lang, Group::Doc));
         }
     }
@@ -405,7 +412,7 @@ fn the_sentence_of_the_translation_words_link_page_is_english_with_the_switch_of
         assert!(!english.to_lowercase().contains(word), "{word}");
     }
     // the process runs with the switch off: no draft is read
-    if std::env::var(doc_l10n::APPROVAL_ENV).is_err() {
+    if switch_is_off() {
         for lang in langs() {
             if approved_ids(&lang).contains("common_tw_link_out") {
                 assert_ne!(read(&lang), english, "{lang}: approved text is read with the switch off");

@@ -498,8 +498,9 @@ mod part_tests {
     #[test]
     fn a_book_is_written_out_with_the_code_of_its_resource_type() {
         let tw = TwBook { lang_code: "fr".into(), lang_name: String::new(), resource_type_name: "Mots de traduction".into(), resource_type: "tw".into(), lang_direction: Direction::default(), name_content_pairs: vec![] };
-        assert_eq!(serde_json::to_value(&tw).unwrap_or_default()["resource_type"], "tw");
-        let back: TwBook = serde_json::from_value(serde_json::to_value(&tw).unwrap_or_default()).unwrap_or_else(|_| tw.clone());
+        assert_eq!(serde_json::to_value(&tw).unwrap()["resource_type"], "tw");
+        // a failed read back is a failure of the test: falling back to the original would compare the book with itself
+        let back: TwBook = serde_json::from_value(serde_json::to_value(&tw).unwrap()).expect("a TwBook written out reads back");
         assert_eq!(back, tw);
         let note = NoteBook { lang_code: "fr".into(), lang_name: String::new(), book_code: BookCode::parse("mat").unwrap(), resource_type_name: "Notes de traduction".into(), resource_type: "tn".into(), lang_direction: Direction::default(), book_intro: String::new(), chapters: Chapters::default() };
         assert_eq!(serde_json::to_value(&note).unwrap_or_default()["resource_type"], "tn");

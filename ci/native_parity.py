@@ -5,7 +5,7 @@
 Both directories hold junit XML (pytest: the CI's three groups; native: the one file `doc-e2e run --junit` wrote). A test is the pair (test file, test name
 with its parameters). Output: totals for each side, then every test whose outcome differs or that only one side has, then (to `--mapping`) the
 whole mapping, one line per test. A module that pytest skips as a whole is one line with no test name (pytest reports it per group): it is listed apart,
-the native suite has nothing to run for it. Exit 1 on any difference. Reads the junit through `e2e_table.load`. mypy --strict clean, no typing.Any.
+the native suite has nothing to run for it. Exit 1 on any difference, on a junit file that cannot be parsed and on a side with fewer than `--min` (default 1) tests. Reads the junit through `e2e_table.load`. mypy --strict clean, no typing.Any.
 """
 
 from __future__ import annotations
@@ -58,14 +58,35 @@ def render(pytest_all: dict[str, e2e_table.Outcome], native_all: dict[str, e2e_t
     return "\n".join(lines) + "\n", mapping, not differ
 
 
+def enough(pytest_all: dict[str, e2e_table.Outcome], native_all: dict[str, e2e_table.Outcome], minimum: int) -> str:
+    """Why the comparison cannot be trusted ('' when it can): a side with fewer than `minimum` tests (no junit read, a run killed before it wrote one) makes
+    "0 of 0 tests mapped" look like a match."""
+    problems = []
+    for label, side in (("pytest", pytest_all), ("native", native_all)):
+        n = len(split(side)[0])
+        if n < minimum:
+            problems.append(f"the {label} side has {n} test(s), fewer than the {minimum} required: no junit file was read, or the run wrote none")
+    return "; ".join(problems)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--pytest", type=Path, required=True)
     ap.add_argument("--native", type=Path, required=True)
     ap.add_argument("--out", type=Path)
     ap.add_argument("--mapping", type=Path)
+    ap.add_argument("--min", type=int, default=1, help="the fewest tests each side must have: a side with fewer (no junit file, an empty one) is an error, not a match of nothing with nothing")
     a = ap.parse_args()
-    text, mapping, same = render(e2e_table.load(a.pytest), e2e_table.load(a.native))
+    try:
+        pytest_all, native_all = e2e_table.load(a.pytest), e2e_table.load(a.native)
+    except e2e_table.JunitError as e:
+        sys.stderr.write(f"native_parity: {e}\n")
+        return 1
+    too_few = enough(pytest_all, native_all, a.min)
+    if too_few:
+        sys.stderr.write(f"native_parity: {too_few}\n")
+        return 1
+    text, mapping, same = render(pytest_all, native_all)
     if a.out:
         a.out.write_text(text, encoding="utf-8")
     if a.mapping:

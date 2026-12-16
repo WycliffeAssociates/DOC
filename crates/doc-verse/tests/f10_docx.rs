@@ -107,6 +107,7 @@ fn chapter_verses(html: &str) -> BTreeMap<String, String> {
 #[test]
 fn f10_docx_text_equals_pythons_on_the_real_repository() {
     let Ok(pins) = std::env::var("DOC_VERSE_PINS") else {
+        assert!(std::env::var("DOC_VERSE_PINS_REQUIRED").is_err(), "DOC_VERSE_PINS_REQUIRED is set but DOC_VERSE_PINS is not set: the real-corpus test must run here, not skip");
         eprintln!("DOC_VERSE_PINS not set: the fr_f10 comparison needs the pinned repository (CI only)");
         return;
     };

@@ -6,9 +6,10 @@
 //      books with no text. The real count is logged (`GUSTEP2 ...`).
 //   2. gu plus English: a book gu lacks and English has (Lamentations, else Ezekiel, else Daniel) is chosen, Next, and step 3 shows English's resource types (the ones the stack
 //      answers for en and these books) while the wait message ("Acquiring and analyzing resources") goes away. The real answers for en and gu are logged.
-// If the real UI does not offer Gujarati in the lane's data the tests are skipped with that reason; nothing is faked.
+// If the real UI does not offer Gujarati in the lane's data the tests are skipped with that reason on a developer's machine and fail in CI (`real_data.ts`); nothing is faked.
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
+import { skipUnlessAvailable } from './real_data'
 
 const UI = process.env.UI_BASE ?? 'http://localhost:8001'
 const LANGUAGES = `${UI}/languages`
@@ -16,18 +17,23 @@ const NO_TEXT = ['nam', 'lam', 'ezk', 'dan']
 
 test.use({ viewport: { width: 1200, height: 800 }, locale: 'en-US' })
 
-/** The Gujarati row of the language list (gateway or heart tab), by its English name; false when the real UI does not offer it. */
+/** The Gujarati row of the language list (gateway or heart tab), by its English name; false when the real UI does not offer it. A tab's list renders after the click, so each tab
+ * is waited on (up to 5 s) before Gujarati is declared not offered: a count taken at once reads the list as it was before the click and says "not offered" for a language that is. */
 async function chooseGujarati(page: Page): Promise<boolean> {
   await page.goto(LANGUAGES)
   await expect(page.getByText('English').first()).toBeVisible({ timeout: 90_000 })
   const gu = page.getByText(/\(Gujarati\)/).first()
-  if ((await gu.count()) === 0) {
-    const heart = page.getByRole('button', { name: 'Heart' }).first()
-    if ((await heart.count()) > 0) await heart.click()
+  for (const tab of [null, 'Heart', 'Gateway']) {
+    if (tab) {
+      const button = page.getByRole('button', { name: tab }).first()
+      if ((await button.count()) > 0) await button.click()
+    }
+    if (await gu.waitFor({ state: 'visible', timeout: 5_000 }).then(() => true, () => false)) {
+      await gu.click()
+      return true
+    }
   }
-  if ((await gu.count()) === 0) return false
-  await gu.click()
-  return true
+  return false
 }
 
 async function chooseEnglish(page: Page) {
@@ -52,7 +58,7 @@ test('gu alone: step 2 lists the books gu has text for and none of the four with
     if (/\/book_codes_for_lang\/gu$/.test(url.pathname) && url.searchParams.get('with_text') === 'true' && response.ok()) listed = (await response.json()) as [string, string][]
   })
   const offered = await chooseGujarati(page)
-  test.skip(!offered, 'the real language list does not offer Gujarati in this lane')
+  skipUnlessAvailable(offered, 'the real language list does not offer Gujarati in this lane')
   await page.locator('button.next-button:visible').click()
   await expect(page.getByPlaceholder('Search NT books')).toBeVisible({ timeout: 90_000 })
   await expect.poll(() => listed?.length ?? 0, { timeout: 90_000 }).toBeGreaterThan(0)
@@ -83,7 +89,7 @@ test('gu plus English, a book gu lacks: step 3 shows the English resource types 
     if (m && response.ok()) types[m[1]] = JSON.stringify(await response.json())
   })
   const offered = await chooseGujarati(page)
-  test.skip(!offered, 'the real language list does not offer Gujarati in this lane')
+  skipUnlessAvailable(offered, 'the real language list does not offer Gujarati in this lane')
   await chooseEnglish(page)
   await page.locator('button.next-button:visible').click()
   await expect(page.getByPlaceholder('Search NT books')).toBeVisible({ timeout: 90_000 })
@@ -96,7 +102,7 @@ test('gu plus English, a book gu lacks: step 3 shows the English resource types 
       break
     }
   }
-  test.skip(chosen === '', 'neither Lamentations, Ezekiel nor Daniel is offered for gu plus en in this lane')
+  skipUnlessAvailable(chosen !== '', 'neither Lamentations, Ezekiel nor Daniel is offered for gu plus en in this lane')
   console.log(`GUSTEP2 gu+en: chose ${chosen}`)
   await page.locator('button.next-button:visible').click()
   await page.waitForURL('**/resource_types', { timeout: 90_000 })

@@ -57,8 +57,14 @@ if submit pdf /documents "{\"email_address\":null,$REQ_BASE,\"generate_pdf\":tru
 if [ "${SMOKE_PRINCE:-0}" = 1 ]; then
   if submit pdf-prince /documents "{\"email_address\":null,$REQ_BASE,\"generate_pdf\":true,\"generate_docx\":false,\"use_prince\":true}"; then
     fetch pdf-prince "$(cat "$OUT/pdf-prince.key")" pdf 5000 '%PDF'
-    t=$(now); curl -fsS --max-time 30 "$FILES/$(cat "$OUT/pdf-prince.key").findings.json" -o "$OUT/pdf-prince.findings.json" 2>/dev/null || echo '[]' > "$OUT/pdf-prince.findings.json"
-    if grep -q pdf_engine_fallback "$OUT/pdf-prince.findings.json"; then bad pdf-prince-engine "Prince was not used: $(head -c 300 "$OUT/pdf-prince.findings.json")"; else ok pdf-prince-engine "$t" "no fallback finding"; fi
+    # With the findings setting on (the default) the findings file is written for every document, as `[]` when there is nothing to say. A file that cannot be fetched or is not
+    # a JSON list is a failed check, not an empty list: "no fallback finding" would be a claim about a file nobody read.
+    t=$(now); rm -f "$OUT/pdf-prince.findings.json"
+    if ! curl -fsS --max-time 30 "$FILES/$(cat "$OUT/pdf-prince.key").findings.json" -o "$OUT/pdf-prince.findings.json" 2>"$OUT/pdf-prince.findings.err"; then
+      bad pdf-prince-engine "the findings file of the PDF could not be fetched, so whether Prince was used is not known: $(head -c 200 "$OUT/pdf-prince.findings.err")"
+    elif ! python3 -c "import json,sys; assert isinstance(json.load(open(sys.argv[1])), list)" "$OUT/pdf-prince.findings.json" 2>/dev/null; then
+      bad pdf-prince-engine "the findings file of the PDF is not a JSON list: $(head -c 300 "$OUT/pdf-prince.findings.json")"
+    elif grep -q pdf_engine_fallback "$OUT/pdf-prince.findings.json"; then bad pdf-prince-engine "Prince was not used: $(head -c 300 "$OUT/pdf-prince.findings.json")"; else ok pdf-prince-engine "$t" "no fallback finding"; fi
   fi
 fi
 

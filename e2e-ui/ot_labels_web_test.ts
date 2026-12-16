@@ -17,6 +17,7 @@
 //     proves the chosen language, not the interface, picks the names.
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
+import { skipUnlessAvailable } from './real_data'
 
 const UI = process.env.UI_BASE ?? 'http://localhost:8001'
 const PASSAGES_LANGUAGE = `${UI}/passages/language`
@@ -190,7 +191,7 @@ test.describe('the OT survey checkboxes name the books in the language chosen in
   test('pmy chosen, English interface: the names the stack returns for pmy (kitchen\'s, else English)', async ({ page }) => {
     test.setTimeout(300_000)
     const seen = await openOtLabels(page, ['pmy'])
-    test.skip(seen === null, 'the stack shows no OT survey checkbox for pmy: no label to read')
+    skipUnlessAvailable(seen !== null, 'the stack shows no OT survey checkbox for pmy: no label to read')
     log('pmy chosen, interface en', seen!, 'pmy')
     const english = RANGES.every(([, a, b]) => expectedName(seen!.names['pmy'], a) === ENGLISH[a] && expectedName(seen!.names['pmy'], b) === ENGLISH[b])
     test.info().annotations.push({ type: 'pmy names', description: english ? 'English: the stack has no names for pmy' : "kitchen's (or the language's own) names" })
@@ -202,7 +203,7 @@ test.describe('the OT survey checkboxes name the books in the language chosen in
   test('ur chosen, English interface: records the current rule (own list, then kitchen, else English)', async ({ page }) => {
     test.setTimeout(300_000)
     const seen = await openOtLabels(page, ['ur'])
-    test.skip(seen === null, 'the stack shows no OT survey checkbox for ur: no label to read')
+    skipUnlessAvailable(seen !== null, 'the stack shows no OT survey checkbox for ur: no label to read')
     log('ur chosen, interface en', seen!, 'ur')
     const english = RANGES.every(([, a, b]) => expectedName(seen!.names['ur'], a) === ENGLISH[a] && expectedName(seen!.names['ur'], b) === ENGLISH[b])
     test.info().annotations.push({ type: 'ur names', description: english ? 'English: the stack has no names for ur' : "own list or kitchen's names" })

@@ -99,7 +99,7 @@ fn the_table_is_a_fixed_table_grid_indented_so_the_cell_text_starts_at_the_margi
 fn the_checkbox_cell_is_vertically_centred_with_a_centred_ballot_box_and_the_text_row_may_be_double_spaced() {
     let x = part(&write(&doc(vec![Block::Table(table())])).unwrap(), "word/document.xml");
     assert!(x.contains(r#"<w:tc><w:tcPr><w:tcW w:w="924" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:t xml:space="preserve">☐</w:t></w:r></w:p></w:tc>"#), "{x}");
-    assert!(x.contains(r#"<w:pPr><w:spacing w:line="480" w:lineRule="auto"/></w:pPr><w:r><w:t xml:space="preserve">He said, &quot;</w:t></w:r>"#) || x.contains(r#"<w:pPr><w:spacing w:line="480" w:lineRule="auto"/></w:pPr><w:r><w:t xml:space="preserve">He said, "</w:t></w:r>"#), "{x}");
+    assert!(x.contains(r#"<w:pPr><w:spacing w:line="480" w:lineRule="auto"/></w:pPr><w:r><w:t xml:space="preserve">He said, "</w:t></w:r>"#), "text is escaped for & < > only, so a quotation mark stays as written: {x}");
 }
 
 #[test]

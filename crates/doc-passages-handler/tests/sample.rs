@@ -66,6 +66,7 @@ fn request() -> PassagesRequest {
 #[test]
 fn sample_documents_for_the_word_check() {
     let (Ok(pins), Ok(out)) = (std::env::var("DOC_VERSE_PINS"), std::env::var("DOC_PASSAGES_SAMPLE_OUT")) else {
+        assert!(std::env::var("DOC_VERSE_PINS_REQUIRED").is_err(), "DOC_VERSE_PINS_REQUIRED is set but DOC_VERSE_PINS or DOC_PASSAGES_SAMPLE_OUT is not: the sample documents must be written here, not skipped");
         eprintln!("DOC_VERSE_PINS or DOC_PASSAGES_SAMPLE_OUT not set: skipped");
         return;
     };
@@ -81,6 +82,10 @@ fn sample_documents_for_the_word_check() {
         let Some(src) = read_usfm_source(&PathBuf::from(&pins).join(repo), repo, lang, book) else { continue };
         books.entry(lang.to_string()).or_default().push(BookVerses::from_usfm(&doc_usfm::usfm::parse_book(&src), &doc_verse::Compat::as_built()));
     }
+    // with the pins set, the pinned USFM of both languages must have been read: a document built from no verse text at all is a document that proves nothing
+    for lang in ["en", "es-419"] {
+        assert!(books.get(lang).is_some_and(|b| !b.is_empty()), "no {lang} book was read from the pins {pins}");
+    }
     let req = request();
     let types = |lang: &str| -> Vec<String> { if lang == "en" { vec!["tn-condensed".into(), "tn".into(), "tw".into(), "ulb".into()] } else { vec!["tn".into(), "tq".into(), "tw".into(), "ulb".into()] } };
     let refs_for = |lang: &str| req.bible_references.iter().filter(|b| b.reference.lang_code.as_deref() == Some(lang)).cloned().collect::<Vec<_>>();
@@ -92,6 +97,7 @@ fn sample_documents_for_the_word_check() {
         let empty: Vec<BookVerses> = Vec::new();
         let built = build(&req, &LangInput { usfm_type: &p0.usfm_type, books: books.get("en").unwrap_or(&empty), scheme: None }, &LangInput { usfm_type: &p1.usfm_type, books: books.get("es-419").unwrap_or(&empty), scheme: None }, &compat).unwrap();
         let job = build_job(&req, &built, &now, &compat);
+        assert!(!job.rows.is_empty(), "{label}: the job has no rows");
         let docx = passages_docx(&job).unwrap();
         for (n, bytes) in doc_docx::package::read_parts(&docx).unwrap() {
             roxmltree::Document::parse(std::str::from_utf8(&bytes).unwrap()).unwrap_or_else(|e| panic!("{label}/{n}: {e}"));

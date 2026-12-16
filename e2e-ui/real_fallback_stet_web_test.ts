@@ -5,9 +5,10 @@
 //      downloaded from the file server the way the document is) DOES hold a `resource_fell_back` entry for gu. The real file's entry is logged (`FALLBACK ...`).
 //   2. The STET early warning (`no-bible-warning`, docs/L10N.md "The early warning"): source ceb with target en shows no warning and Generate stays enabled; Papuan Malay (pmy, no Bible type)
 //      as the source or as the target shows the warning and Generate is disabled (STET's rule: a language with no Bible cannot make a STET document). If the real language lists do not offer
-//      a language in this lane the test is skipped with that reason; the real values are logged (`STETWARN ...`).
+//      a language in this lane the test is skipped with that reason on a developer's machine and fails in CI (`real_data.ts`); the real values are logged (`STETWARN ...`).
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
+import { skipUnlessAvailable } from './real_data'
 
 const UI = process.env.UI_BASE ?? 'http://localhost:8001'
 const API = process.env.API_BASE ?? 'http://localhost:5005'
@@ -42,7 +43,7 @@ test.describe('a document that reads another Bible text', () => {
     })
     await page.goto(`${UI}/passages/language`)
     await expect(page.getByRole('checkbox').first()).toBeVisible({ timeout: 90_000 })
-    test.skip(!(await choose(page, 'gu')), 'the real language list does not offer Gujarati in this lane')
+    skipUnlessAvailable(await choose(page, 'gu'), 'the real language list does not offer Gujarati in this lane')
     await page.getByRole('button', { name: 'Next' }).click()
     await page.waitForURL('**/passages/passages', { timeout: 90_000 })
     await page.getByText("Add NT Survey Reviewers'").click({ timeout: 120_000 })
@@ -99,7 +100,7 @@ test.describe('the STET early warning on the real language lists', () => {
   test('source ceb, target en: no warning, Generate enabled', async ({ page }) => {
     test.setTimeout(300_000)
     const why = await toSettings(page, 'ceb', 'en')
-    test.skip(why !== null, why ?? '')
+    skipUnlessAvailable(why === null, why ?? '')
     await expect(GENERATE(page)).toBeVisible({ timeout: 90_000 })
     await expect(WARNING(page)).toHaveCount(0)
     await expect(page.getByText(/no Bible text in our catalog/i)).toHaveCount(0)
@@ -110,7 +111,7 @@ test.describe('the STET early warning on the real language lists', () => {
   test('source en, target pmy: the warning names pmy, Generate is disabled', async ({ page }) => {
     test.setTimeout(300_000)
     const why = await toSettings(page, 'en', 'pmy')
-    test.skip(why !== null, why ?? '')
+    skipUnlessAvailable(why === null, why ?? '')
     await expect(WARNING(page)).toHaveCount(1, { timeout: 90_000 })
     await expect(WARNING(page)).toContainText('no Bible text in our catalog')
     await expect(GENERATE(page)).toBeDisabled()

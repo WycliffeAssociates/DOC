@@ -5,7 +5,8 @@
 Each directory holds one or more junit XML files (the CI runs three groups per stack; a directory is searched recursively for `*.xml`). The output is
 markdown: one row per test file (passed / failed / skipped on each stack), then every test whose outcome differs, with the first line of the
 failure message, then the failures both stacks share. A test the Rust stack skips under the named allowance `usfm-repair-off` (DOC does not repair
-USFM, see e2e/usfm_repair_off.py) and DOC's stack passes is listed apart, with its count, and is not counted as a difference. mypy --strict clean, no typing.Any.
+USFM, see e2e/usfm_repair_off.py) and DOC's stack passes is listed apart, with its count, and is not counted as a difference. A junit file that cannot be parsed is an error (exit 1), not a file to skip;
+a test id that appears twice keeps its worse outcome. mypy --strict clean, no typing.Any.
 """
 
 from __future__ import annotations
@@ -48,13 +49,27 @@ def first_line(text: str) -> str:
     return ""
 
 
+class JunitError(Exception):
+    """A junit file that cannot be read: a run killed half way leaves such a file, and a table built without it would look complete."""
+
+
+_RANK = {"passed": 0, "skipped": 1, "failed": 2}
+
+
+def _record(out: dict[str, Outcome], name: str, outcome: Outcome) -> None:
+    """A second result under the same test id (two groups, a repeated parameter set) does not hide the first: the worse of the two is kept, a failure always."""
+    earlier = out.get(name)
+    if earlier is None or _RANK[outcome.status] >= _RANK[earlier.status]:
+        out[name] = outcome
+
+
 def load(directory: Path) -> dict[str, Outcome]:
     out: dict[str, Outcome] = {}
     for path in sorted(directory.rglob("*.xml")):
         try:
             root = ET.parse(path).getroot()
-        except ET.ParseError:
-            continue
+        except ET.ParseError as e:
+            raise JunitError(f"{path}: not readable as junit XML ({e})") from e
         for case in root.iter("testcase"):
             classname = case.get("classname", "")
             if classname:
@@ -71,13 +86,13 @@ def load(directory: Path) -> dict[str, Outcome]:
             error = case.find("error")
             skipped = case.find("skipped")
             if failure is not None:
-                out[name] = Outcome("failed", first_line(failure.get("message", "") or (failure.text or "")))
+                _record(out, name, Outcome("failed", first_line(failure.get("message", "") or (failure.text or ""))))
             elif error is not None:
-                out[name] = Outcome("failed", first_line(error.get("message", "") or (error.text or "")))
+                _record(out, name, Outcome("failed", first_line(error.get("message", "") or (error.text or ""))))
             elif skipped is not None:
-                out[name] = Outcome("skipped", first_line(skipped.get("message", "")))
+                _record(out, name, Outcome("skipped", first_line(skipped.get("message", ""))))
             else:
-                out[name] = Outcome("passed", "")
+                _record(out, name, Outcome("passed", ""))
     return out
 
 
@@ -126,7 +141,11 @@ def main() -> int:
     parser.add_argument("--doc", type=Path, required=True)
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
-    text = render(load(args.rs), load(args.doc))
+    try:
+        text = render(load(args.rs), load(args.doc))
+    except JunitError as e:
+        sys.stderr.write(f"e2e_table: {e}\n")
+        return 1
     if args.out:
         args.out.write_text(text, encoding="utf-8")
     sys.stdout.write(text)

@@ -25,6 +25,7 @@ fn pins() -> Option<PathBuf> {
     match std::env::var("DOC_VERSE_PINS") {
         Ok(p) if std::path::Path::new(&p).is_dir() => Some(PathBuf::from(p)),
         _ => {
+            assert!(std::env::var("DOC_VERSE_PINS_REQUIRED").is_err(), "DOC_VERSE_PINS_REQUIRED is set but DOC_VERSE_PINS is not set (or not a directory): the real-corpus test must run here, not skip");
             eprintln!("DOC_VERSE_PINS is not set: the real-repository test needs the pinned checkouts (CI: the `verse-corpus` job); skipped");
             None
         }

@@ -23,8 +23,8 @@ wait_running() { # service seconds: running (and healthy when it has a check)
   done
   return 1
 }
-crash() { # service process-pattern: SIGKILL the service's main process from inside its container (a crash; `docker kill` counts as a manual stop and is not restarted)
-  docker exec "$(cid "$1")" sh -c "for p in /proc/[0-9]*; do pid=\${p#/proc/}; [ \"\$pid\" = \"\$\$\" ] && continue; if tr '\\0' ' ' < \$p/cmdline 2>/dev/null | grep -q '$2'; then kill -9 \$pid; fi; done" >/dev/null 2>&1
+crash() { # service process-pattern: SIGKILL the service's main process from inside its container (a crash; `docker kill` counts as a manual stop and is not restarted). Fails when no process matched or the exec failed: a crash that did not happen proves nothing about recovery
+  docker exec "$(cid "$1")" sh -c "n=0; for p in /proc/[0-9]*; do pid=\${p#/proc/}; [ \"\$pid\" = \"\$\$\" ] && continue; if tr '\\0' ' ' < \$p/cmdline 2>/dev/null | grep -q '$2'; then kill -9 \$pid && n=\$((n+1)); fi; done; [ \$n -gt 0 ]" >/dev/null 2>&1
 }
 wait_api() { # until the API answers through the gateway (a recreated container needs a moment before the gateway reaches it)
   for _ in $(seq 1 45); do curl -fsS --max-time 3 "$API/health/status" >/dev/null 2>&1 && return 0; sleep 2; done
@@ -52,6 +52,9 @@ until_state() { # task id, state substring, timeout: wait until the job reports 
     sleep 0.2
   done
   return 1
+}
+midjob() { # the stage a scenario printed when it saw the job working: empty (or the until_app marker) when the job was never seen mid-job, so the fault hit nothing and the scenario tested nothing
+  [ -n "$1" ] && [ "$1" != "(not seen working)" ]
 }
 until_app() { # task id, stet|passages, timeout: wait until the app job has left the queue and is working (its progress string is any state but PENDING)
   local deadline=$(( $(now) + $3 )) st
@@ -111,8 +114,9 @@ if want appkill; then
     pid=$(lg submit passages "$ppick")
     sst=$(until_app "$sid" stet 90); pst=$(until_app "$pid" passages 90)
     echo "appkill($how): stet $sid in '$sst', passages $pid in '$pst' when worker-apps is killed"
-    if [ "$how" = kill ]; then docker kill -s KILL "$(cid worker-apps)" >/dev/null 2>&1; before=0
-    else before=$(restart_count worker-apps); crash worker-apps '^/usr/local/bin/doc-jobd'; fi
+    killed=yes
+    if [ "$how" = kill ]; then docker kill -s KILL "$(cid worker-apps)" >/dev/null 2>&1 || killed=no; before=0
+    else before=$(restart_count worker-apps); crash worker-apps '^/usr/local/bin/doc-jobd' || killed=no; fi
     k0=$(now)
     if [ "$how" = kill ]; then
       restarted=no; for _ in $(seq 1 15); do sleep 2; [ "$(docker inspect -f '{{.State.Status}}' "$(cid worker-apps)" 2>/dev/null)" = running ] && { restarted=yes; break; }; done
@@ -125,9 +129,9 @@ if want appkill; then
     did=$(lg submit doc $(( 30 + ppick ))); dstate=$(lg wait "$did" 240 | appstate)
     sres=$(wait_app "$sid" 600 stet); pres=$(wait_app "$pid" 600 passages)
     docker compose logs --no-color --timestamps worker-apps > "$OUT/ops-appkill-$how-worker-apps.log" 2>&1
-    if [ "$sres" = SUCCESS ] && [ "$pres" = SUCCESS ] && [ "$dstate" = SUCCESS ]; then
+    if [ "$sres" = SUCCESS ] && [ "$pres" = SUCCESS ] && [ "$dstate" = SUCCESS ] && [ "$killed" = yes ] && midjob "$sst" && midjob "$pst"; then
       pass "appkill-$how-midjob-recovery" "$(( $(now) - t ))" "STET $sres (was '$sst') and Passages $pres (was '$pst') arrived after worker-apps was killed ($how); DOC document on the other worker $dstate; policy restarted by itself: $restarted"
-    else bad "appkill-$how-midjob-recovery" "$(( $(now) - t ))" "stet=$sres passages=$pres doc=$dstate"; fi
+    else bad "appkill-$how-midjob-recovery" "$(( $(now) - t ))" "stet=$sres passages=$pres doc=$dstate killed=$killed seen_working: stet='$sst' passages='$pst'"; fi
     # the same request again is the cached document: same key, and no new work
     t=$(now)
     sid2=$(lg submit stet "$spick"); sres2=$(wait_app "$sid2" 120 stet)
@@ -140,7 +144,7 @@ fi
 # ---------------------------------------------------------------------------------------------------------------------------------------------
 if want drain; then
   t=$(now)
-  id=$(lg submit doc 29) && stage=$(until_processing "$id" 60)
+  stage=; id=$(lg submit doc 29) && stage=$(until_processing "$id" 60)
   echo "drain: task $id in state '$stage' when SIGTERM is sent"
   s0=$(now); docker compose stop -t 130 worker >/dev/null 2>&1; stop_s=$(( $(now) - s0 ))
   code=$(docker inspect -f '{{.State.ExitCode}}' "$(cid worker)" 2>/dev/null)
@@ -149,34 +153,34 @@ if want drain; then
   # a job in flight when SIGTERM arrives either finishes during the drain or is recovered by the restarted worker: it must end SUCCESS either way
   docker compose start worker >/dev/null 2>&1; wait_running worker 120
   after=$(lg wait "$id" 180 | python3 -c 'import sys,json; print(json.load(sys.stdin)["state"])' 2>/dev/null)
-  if [ "$code" = 0 ] && grep -q "draining" "$OUT/ops-drain-worker.log" && [ "$after" = SUCCESS ]; then pass sigterm-drain "$(( $(now) - t ))" "exit $code after ${stop_s}s; state at exit: $final; final: $after"; else bad sigterm-drain "$(( $(now) - t ))" "exit=$code stop=${stop_s}s state_at_exit=$final final=$after"; fi
+  if [ "$code" = 0 ] && grep -q "draining" "$OUT/ops-drain-worker.log" && [ "$after" = SUCCESS ] && midjob "$stage"; then pass sigterm-drain "$(( $(now) - t ))" "exit $code after ${stop_s}s; state at exit: $final; final: $after"; else bad sigterm-drain "$(( $(now) - t ))" "exit=$code stop=${stop_s}s state_at_exit=$final final=$after seen_working='$stage'"; fi
 fi
 
 # ---------------------------------------------------------------------------------------------------------------------------------------------
 if want kill; then
   # (a) `docker kill -s KILL`: the engine treats it as a manual stop, so the restart policy does not act; an operator starts the service again. The job must still be recovered.
   t=$(now)
-  id=$(lg submit docx 28) && stage=$(until_processing "$id" 60)
+  stage=; id=$(lg submit docx 28) && stage=$(until_processing "$id" 60)
   echo "kill: task $id in state '$stage' when the worker is SIGKILLed with docker kill"
-  docker kill -s KILL "$(cid worker)" >/dev/null 2>&1; k0=$(now)
+  killed=yes; docker kill -s KILL "$(cid worker)" >/dev/null 2>&1 || killed=no; k0=$(now)
   restarted=no; for _ in $(seq 1 15); do sleep 2; [ "$(docker inspect -f '{{.State.Status}}' "$(cid worker)" 2>/dev/null)" = running ] && { restarted=yes; break; }; done
   [ "$restarted" = no ] && docker compose start worker >/dev/null 2>&1
   wait_running worker 120
   res=$(lg wait "$id" 240); state=$(echo "$res" | python3 -c 'import sys,json; print(json.load(sys.stdin)["state"])' 2>/dev/null)
   docker compose logs --no-color --timestamps worker > "$OUT/ops-kill-worker.log" 2>&1
-  if [ "$state" = SUCCESS ]; then pass sigkill-midjob-recovery "$(( $(now) - t ))" "document arrived after docker kill -s KILL; restart policy acted by itself: $restarted (manual kill: started by hand, healthy after $(( $(now) - k0 ))s)"; else bad sigkill-midjob-recovery "$(( $(now) - t ))" "state=$state restarted_by_policy=$restarted $res"; fi
+  if [ "$state" = SUCCESS ] && [ "$killed" = yes ] && midjob "$stage"; then pass sigkill-midjob-recovery "$(( $(now) - t ))" "document arrived after docker kill -s KILL; restart policy acted by itself: $restarted (manual kill: started by hand, healthy after $(( $(now) - k0 ))s)"; else bad sigkill-midjob-recovery "$(( $(now) - t ))" "state=$state restarted_by_policy=$restarted killed=$killed seen_working='$stage' $res"; fi
   # (b) a crash of the worker process inside its container (what an OOM kill or a segfault looks like to the engine): the restart policy acts and the job is recovered
   t=$(now)
-  id=$(lg submit docx 26) && stage=$(until_processing "$id" 60)
+  stage=; id=$(lg submit docx 26) && stage=$(until_processing "$id" 60)
   before=$(restart_count worker)
   echo "crash: task $id in state '$stage' when the worker process is SIGKILLed inside its container"
-  crash worker '^/usr/local/bin/doc-jobd'; k0=$(now)
+  crashed=yes; crash worker '^/usr/local/bin/doc-jobd' || crashed=no; k0=$(now)
   ok=no; for _ in $(seq 1 30); do sleep 2; [ "$(restart_count worker)" != "$before" ] && [ "$(docker inspect -f '{{.State.Status}}' "$(cid worker)" 2>/dev/null)" = running ] && { ok=yes; break; }; done
   wait_running worker 120; r_s=$(( $(now) - k0 ))
   res=$(lg wait "$id" 240); state=$(echo "$res" | python3 -c 'import sys,json; print(json.load(sys.stdin)["state"])' 2>/dev/null)
   docker compose logs --no-color --timestamps worker > "$OUT/ops-crash-worker.log" 2>&1
   if [ "$ok" = yes ]; then pass restart-policy-worker "$r_s" "unless-stopped restarted the crashed worker (restart count $before -> $(restart_count worker)), healthy again after ${r_s}s"; else bad restart-policy-worker "$r_s" "no restart by the policy within 60 s"; fi
-  if [ "$state" = SUCCESS ]; then pass crash-midjob-recovery "$(( $(now) - t ))" "document arrived after the worker process crashed mid-job"; else bad crash-midjob-recovery "$(( $(now) - t ))" "state=$state $res"; fi
+  if [ "$state" = SUCCESS ] && [ "$crashed" = yes ] && midjob "$stage"; then pass crash-midjob-recovery "$(( $(now) - t ))" "document arrived after the worker process crashed mid-job"; else bad crash-midjob-recovery "$(( $(now) - t ))" "state=$state crashed=$crashed seen_working='$stage' $res"; fi
 fi
 
 # ---------------------------------------------------------------------------------------------------------------------------------------------
@@ -184,14 +188,14 @@ if want engine; then
   # The DEFAULT path: the PDF engine (WeasyPrint here: the load generator does not ask for Prince) is a child of the worker; it is SIGKILLed mid-conversion. The worker is not
   # restarted (it is not the process that died); the attempt fails as a transient error (`pdf_engine_crashed`), is retried and the job ends with a PDF.
   t=$(now)
-  id=$(lg submit pdf 25) && stage=$(until_state "$id" "Converting to PDF" 120)
+  stage=; id=$(lg submit pdf 25) && stage=$(until_state "$id" "Converting to PDF" 120)
   before=$(restart_count worker)
   echo "engine: task $id in state '$stage' when the PDF engine (a child of the worker) is SIGKILLed"
-  crash worker 'weasyprint'; k0=$(now)
+  crashed=yes; crash worker 'weasyprint' || crashed=no; k0=$(now)
   res=$(lg wait "$id" 300); state=$(echo "$res" | python3 -c 'import sys,json; print(json.load(sys.stdin)["state"])' 2>/dev/null)
   docker compose logs --no-color --timestamps worker > "$OUT/ops-engine-crash.log" 2>&1
   if grep -q 'pdf_engine_crashed' "$OUT/ops-engine-crash.log"; then pass engine-crash-detected "$(( $(now) - k0 ))" "the worker saw the engine die (pdf_engine_crashed) and retried"; else bad engine-crash-detected "$(( $(now) - k0 ))" "no pdf_engine_crashed in the worker log (the engine was not running when it was killed?)"; fi
-  if [ "$state" = SUCCESS ]; then pass engine-crash-midjob-recovery "$(( $(now) - t ))" "PDF arrived after its engine was killed mid-conversion; worker restarts $before -> $(restart_count worker)"; else bad engine-crash-midjob-recovery "$(( $(now) - t ))" "state=$state $res"; fi
+  if [ "$state" = SUCCESS ] && [ "$crashed" = yes ] && midjob "$stage"; then pass engine-crash-midjob-recovery "$(( $(now) - t ))" "PDF arrived after its engine was killed mid-conversion; worker restarts $before -> $(restart_count worker)"; else bad engine-crash-midjob-recovery "$(( $(now) - t ))" "state=$state crashed=$crashed seen_working='$stage' $res"; fi
 fi
 
 # ---------------------------------------------------------------------------------------------------------------------------------------------

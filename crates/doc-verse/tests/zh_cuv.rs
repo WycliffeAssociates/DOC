@@ -33,11 +33,13 @@ const KNOWN: &[(&str, u32, &str, &str)] = &[
 #[test]
 fn the_chinese_union_version_matches_the_verse_tables_but_for_the_known_differences() {
     let Ok(pins) = std::env::var("DOC_VERSE_PINS") else {
+        assert!(std::env::var("DOC_VERSE_PINS_REQUIRED").is_err(), "DOC_VERSE_PINS_REQUIRED is set but DOC_VERSE_PINS is not set: the real-corpus test must run here, not skip");
         eprintln!("DOC_VERSE_PINS is not set: the zh_cuv test needs the checkout (CI: the `verse-corpus` job); skipped");
         return;
     };
     let dir = PathBuf::from(pins).join("zh_cuv");
     if !dir.is_dir() {
+        assert!(std::env::var("DOC_VERSE_PINS_REQUIRED").is_err(), "DOC_VERSE_PINS_REQUIRED is set but {} is not there", dir.display());
         eprintln!("{} is not there: skipped", dir.display());
         return;
     }

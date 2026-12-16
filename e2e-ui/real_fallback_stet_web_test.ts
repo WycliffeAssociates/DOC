@@ -4,7 +4,8 @@
 //      (the Regular): the page does NOT show "A different Bible text was used" (the line is file-only, docs/RESOURCE-FALLBACK.md), and the findings file of the run (`<key>.findings.json`,
 //      downloaded from the file server the way the document is) DOES hold a `resource_fell_back` entry for gu. The real file's entry is logged (`FALLBACK ...`).
 //   2. The STET early warning (`no-bible-warning`, docs/L10N.md "The early warning"): source ceb with target en shows no warning and Generate stays enabled; Papuan Malay (pmy, no Bible type)
-//      as the source or as the target shows the warning and Generate is disabled (STET's rule: a language with no Bible cannot make a STET document). If the real language lists do not offer
+//      as the source or as the target shows the notice and Generate stays enabled (the job makes the document with empty cells and a `no_usfm_resource` finding); a real request for
+//      en -> pmy is generated, the page shows the notice and the finding, and the API's summary of the findings file carries `no_usfm_resource` for pmy. If the real language lists do not offer
 //      a language in this lane the test is skipped with that reason on a developer's machine and fails in CI (`real_data.ts`); the real values are logged (`STETWARN ...`).
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
@@ -82,6 +83,7 @@ test.describe('a document that reads another Bible text', () => {
 test.describe('the STET early warning on the real language lists', () => {
   const WARNING = (page: Page) => page.getByTestId('no-bible-warning')
   const GENERATE = (page: Page) => page.getByRole('button', { name: 'Generate File' })
+  const STET_NOTICE = 'No Bible text was found for this language; its cells will be empty.'
 
   /** Source, Next, target, Next, to the settings page, with the real lists; null (with the reason) when a list does not offer the language. */
   async function toSettings(page: Page, source: string, target: string): Promise<string | null> {
@@ -103,19 +105,49 @@ test.describe('the STET early warning on the real language lists', () => {
     skipUnlessAvailable(why === null, why ?? '')
     await expect(GENERATE(page)).toBeVisible({ timeout: 90_000 })
     await expect(WARNING(page)).toHaveCount(0)
-    await expect(page.getByText(/no Bible text in our catalog/i)).toHaveCount(0)
+    await expect(page.getByText(/No Bible text was found for this language/i)).toHaveCount(0)
     await expect(GENERATE(page)).toBeEnabled()
     console.log('STETWARN ceb -> en: no warning, Generate enabled')
   })
 
-  test('source en, target pmy: the warning names pmy, Generate is disabled', async ({ page }) => {
+  test('source en, target pmy: the notice is shown for pmy and Generate stays enabled', async ({ page }) => {
     test.setTimeout(300_000)
     const why = await toSettings(page, 'en', 'pmy')
     skipUnlessAvailable(why === null, why ?? '')
     await expect(WARNING(page)).toHaveCount(1, { timeout: 90_000 })
-    await expect(WARNING(page)).toContainText('no Bible text in our catalog')
-    await expect(GENERATE(page)).toBeDisabled()
-    console.log(`STETWARN en -> pmy: warning "${(await WARNING(page).innerText()).trim()}", Generate disabled`)
+    await expect(WARNING(page)).toHaveAttribute('data-lang', 'pmy')
+    await expect(WARNING(page)).toHaveAttribute('role', 'status')
+    await expect(WARNING(page)).toHaveText(STET_NOTICE)
+    await expect(GENERATE(page)).toBeEnabled()
+    console.log(`STETWARN en -> pmy: notice "${(await WARNING(page).innerText()).trim()}", Generate enabled`)
+  })
+
+  // The request the notice is about, made for real: a language with no Bible text is not refused. The document is made (the Download button is enabled), the page shows the notice
+  // above Generate before the click and the finding note after it, and the API's summary of the findings file has `no_usfm_resource` for pmy and not as an error.
+  test('source en, target pmy: the document is made, and the result carries the no_usfm_resource finding', async ({ page }) => {
+    test.setTimeout(900_000)
+    let key = ''
+    page.on('request', (request) => {
+      const m = /\/stet\/findings\/([^/?]+)/.exec(request.url())
+      if (m) key = m[1]
+    })
+    const why = await toSettings(page, 'en', 'pmy')
+    skipUnlessAvailable(why === null, why ?? '')
+    await expect(WARNING(page)).toHaveText(STET_NOTICE, { timeout: 90_000 })
+    await expect(GENERATE(page)).toBeEnabled()
+    await GENERATE(page).click()
+    await expect(page.getByRole('button', { name: /Download/ }).first()).toBeEnabled({ timeout: 840_000 })
+    // the page did not show the failure (it is a made document)
+    await expect(page.getByTestId('failure-text')).toHaveCount(0)
+    await expect.poll(() => key, { timeout: 60_000 }).not.toBe('') // the page asked for the findings summary of the run
+    const summary = (await (await page.request.get(`${API}/stet/findings/${key}`)).json()) as { code: string; lang?: string; severity?: string }[]
+    console.log(`STETWARN en -> pmy: generated, key ${key}, findings ${JSON.stringify(summary.map((f) => `${f.code}:${f.lang ?? ''}:${f.severity ?? ''}`))}`)
+    const finding = summary.find((f) => f.code === 'no_usfm_resource' && f.lang === 'pmy')
+    expect(finding, 'the findings of the run hold no_usfm_resource for pmy').toBeDefined()
+    expect(finding!.severity, 'it is a warning (a finding does not block a document)').toBe('warning')
+    // and the page shows it, in plain words, under the download link
+    await expect(page.getByTestId('doc-findings')).toBeVisible({ timeout: 60_000 })
+    await expect(page.getByText('No Bible text for this language')).toBeVisible()
   })
 
   // What CI's data returned (run 49454681265): the STET source list does not offer pmy (a language with no Bible cannot be a STET source), so this case cannot reach the settings
@@ -138,8 +170,8 @@ test.describe('the STET early warning on the real language lists', () => {
     const why = await toSettings(page, 'pmy', 'en')
     expect(why, 'pmy is in the source list, so the page offers it').toBeNull()
     await expect(WARNING(page)).toHaveCount(1, { timeout: 90_000 })
-    await expect(WARNING(page)).toContainText('no Bible text in our catalog')
-    await expect(GENERATE(page)).toBeDisabled()
-    console.log(`STETWARN pmy -> en: warning "${(await WARNING(page).innerText()).trim()}", Generate disabled`)
+    await expect(WARNING(page)).toHaveText(STET_NOTICE)
+    await expect(GENERATE(page)).toBeEnabled()
+    console.log(`STETWARN pmy -> en: notice "${(await WARNING(page).innerText()).trim()}", Generate enabled`)
   })
 })

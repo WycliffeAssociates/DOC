@@ -195,7 +195,7 @@ async fn the_target_languages_leave_out_the_source_and_russian_which_has_no_new_
 
 #[tokio::test]
 async fn the_languages_without_a_bible_are_the_ones_the_catalog_lists_with_no_usfm_type() {
-    // pmy has tn, tq and tw but no Bible: a STET document cannot be made with it (the job fails `no_usfm_resource`); en and vi have a Bible
+    // pmy has tn, tq and tw but no Bible: a STET document is made with it, with empty cells and the `no_usfm_resource` finding; en and vi have a Bible
     let s = serve_with(NoBibleCatalog).await;
     let r = get(&s, "/stet/languages_without_bible", false).await;
     assert_eq!(r.status(), 200);

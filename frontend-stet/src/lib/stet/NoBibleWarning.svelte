@@ -4,11 +4,13 @@
   import NoBibleWarning from '$kit/NoBibleWarning.svelte'
   import { languagesLackingBibleStore, loadNoBibleLanguages } from '$lib/stet/stores/NoBibleStore'
 
-  // STET: a language with no Bible text cannot be used (the job fails with `no_usfm_resource`), so the alert is the blocking one and Generate is disabled (settings page).
+  // STET: a language with no Bible text is not a block. The document is still made, with empty verse cells for that language and a warning in the file (`no_usfm_resource`), so the
+  // note is the quiet one (not blocking) and Generate stays enabled (settings page).
 </script>
 
 <NoBibleWarning
+  blocking={false}
   languages={$languagesLackingBibleStore}
-  message={(language) => $t('stet_no_bible', { language })}
+  message={() => $t('stet_no_bible')}
   load={() => loadNoBibleLanguages(env.PUBLIC_BACKEND_API_URL)}
 />

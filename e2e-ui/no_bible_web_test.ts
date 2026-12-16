@@ -3,7 +3,8 @@
 //
 //   * Passages: a quiet note (role `status`) names the language on the language step and above the Generate button, and **Generate stays enabled**: the document is still made, with
 //     empty cells for that language. A language that has a Bible (en, vi) shows no note.
-//   * STET (unchanged by the move into the kit): the alert (role `alert`) names the language and Generate is disabled.
+//   * STET: the same quiet note (role `status`, "No Bible text was found for this language; its cells will be empty."), and **Generate stays enabled**: the job makes the document with
+//     empty cells and a `no_usfm_resource` finding, so the page does not block it.
 //   * the two routes answer on the stack (`/passages/languages_without_bible`, `/stet/languages_without_bible`): `{"lang_codes": [...]}`, whatever the catalog of the day holds.
 //
 // The page-level tests stub the language lists and the list of languages without a Bible, so they do not depend on the catalog of the day (the stack's own answer is checked once,
@@ -29,6 +30,7 @@ async function stubLists(page: Page) {
 }
 
 const NOTE = (page: Page) => page.getByTestId('no-bible-warning')
+const STET_SENTENCE = 'No Bible text was found for this language; its cells will be empty.'
 const PMY_SENTENCE = 'Papuan Malay has no Bible text in our catalog. You can still make this document, but the verse cells for Papuan Malay will be empty.'
 
 test.describe('Passages', () => {
@@ -99,11 +101,16 @@ test.describe('Passages', () => {
   })
 })
 
-test.describe('STET (unchanged)', () => {
+test.describe('STET', () => {
   test.use({ viewport: { width: 1200, height: 800 } })
 
-  test('the target page and the Generate page show the red alert for Papuan Malay and Generate is disabled', async ({ page }) => {
+  test('the target page and the Generate page show the note for Papuan Malay, as a status, and Generate stays enabled and sends the request', async ({ page }) => {
     await stubLists(page)
+    let body: Record<string, unknown> = {}
+    await page.route(/:5005\/stet\/documents_docx$/, (route) => {
+      body = route.request().postDataJSON() as Record<string, unknown>
+      return route.fulfill({ status: 500, json: { detail: 'stubbed by the test' } })
+    })
     await page.route(/:5005\/stet\/source_languages/, (route) => route.fulfill({ json: [ROWS[0], ROWS[3]] }))
     await page.route(/:5005\/stet\/target_languages\//, (route) => route.fulfill({ json: ROWS.slice(1) }))
     await page.goto(`${UI}/stet`)
@@ -111,12 +118,22 @@ test.describe('STET (unchanged)', () => {
     await page.getByRole('button', { name: 'Next' }).click()
     await page.getByLabel('Papuan Malay (pmy)').check()
     await expect(NOTE(page)).toHaveCount(1)
-    await expect(NOTE(page)).toHaveAttribute('role', 'alert')
-    await expect(NOTE(page)).toContainText('Papuan Malay has no Bible text in our catalog, so a STET document cannot be made with it.')
+    await expect(NOTE(page)).toHaveAttribute('data-lang', 'pmy')
+    await expect(NOTE(page)).toHaveAttribute('role', 'status')
+    await expect(NOTE(page)).toHaveText(STET_SENTENCE)
     await page.getByRole('button', { name: 'Next' }).click()
     await page.waitForURL('**/stet/settings', { timeout: 90_000 })
     await expect(NOTE(page)).toHaveCount(1)
-    await expect(page.getByRole('button', { name: 'Generate File' })).toBeDisabled()
+    await expect(NOTE(page)).toHaveText(STET_SENTENCE)
+    const generate = page.getByRole('button', { name: 'Generate File' })
+    await expect(generate).toBeEnabled()
+    // the note is above the button
+    const noteBox = await NOTE(page).boundingBox()
+    const buttonBox = await generate.boundingBox()
+    expect(noteBox!.y + noteBox!.height).toBeLessThanOrEqual(buttonBox!.y)
+    await generate.click()
+    await expect.poll(() => Object.keys(body).length).toBeGreaterThan(0)
+    expect([body.lang0_code, body.lang1_code]).toEqual(['en', 'pmy'])
   })
 })
 

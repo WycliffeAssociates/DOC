@@ -3,8 +3,8 @@
   import ErrorAlertIcon from './ErrorAlertIcon.svelte'
 
   // The language the person chose has no Bible text in the catalog: say so now, in words, next to the choice. Presentational: the app gives the languages to name, the words
-  // (its own message) and what to do when the page opens (ask the API once). `blocking` is STET's look (red, role `alert`: the document cannot be made); without it the note is
-  // amber and role `status` (Passages: the document is still made, with empty cells).
+  // (its own message) and what to do when the page opens (ask the API once). `blocking` is the red look (role `alert`: the document cannot be made; no app uses it now); without it the note is
+  // amber and role `status` (Passages and STET: the document is still made, with empty cells).
   export let languages: Array<[string, string]>
   export let message: (language: string) => string
   export let load: () => void

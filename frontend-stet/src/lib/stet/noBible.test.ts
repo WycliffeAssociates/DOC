@@ -5,6 +5,8 @@ import { get } from 'svelte/store'
 import { languagesLackingBibleStore, loadNoBibleLanguages, noBibleLanguagesStore } from './stores/NoBibleStore'
 import { lang0CodeAndNameStore, lang1CodeAndNameStore } from './stores/LanguagesStore'
 import stet from '../../../../crates/doc-l10n/catalog/web/stet/en.json'
+import generatePage from '../../routes/stet/settings/GenerateDocument.svelte?raw'
+import warningComponent from './NoBibleWarning.svelte?raw'
 
 // what the API answered for the product owner's catalog: Papuan Malay has only tn, tq and tw
 const WITHOUT_BIBLE = ['pmy']
@@ -39,8 +41,17 @@ describe('the store of the page', () => {
 })
 
 describe('the words', () => {
-  it('name the language and say a STET document cannot be made with it', () => {
-    expect(stet.stet_no_bible).toContain('{language}')
-    expect(stet.stet_no_bible).toContain('STET document cannot be made')
+  it('say, in the words the product owner agreed, that the cells will be empty (a notice: the document can still be made)', () => {
+    expect(stet.stet_no_bible).toBe('No Bible text was found for this language; its cells will be empty.')
+    expect(stet.stet_no_bible).not.toContain('cannot')
+  })
+})
+
+describe('the page', () => {
+  it('shows the quiet note (not the blocking alert) and does not gate Generate on it', () => {
+    expect(warningComponent).toContain('blocking={false}')
+    expect(generatePage).toContain('<NoBibleWarning />')
+    // the store that gated the button is not read by the Generate page any more (a language with no Bible text still makes a document)
+    expect(generatePage).not.toContain('languagesLackingBibleStore')
   })
 })

@@ -22,7 +22,6 @@
   import LogRocket from 'logrocket'
   import TaskStatus from './TaskStatus.svelte'
   import NoBibleWarning from '$lib/stet/NoBibleWarning.svelte'
-  import { languagesLackingBibleStore } from '$lib/stet/stores/NoBibleStore'
   import ErrorAlertIcon from '$kit/ErrorAlertIcon.svelte'
   import {
     failureWords,
@@ -233,7 +232,7 @@
     </div>
   {:else if (!generatingDocument && !$documentReadyStore) || $settingsUpdatedStore}
     <NoBibleWarning />
-    {#if $lang0CodeAndNameStore && $lang1CodeAndNameStore && $languagesLackingBibleStore.length === 0}
+    {#if $lang0CodeAndNameStore && $lang1CodeAndNameStore}
       <div class="pb-4">
         <button
           class="blue-gradient w-1/2 rounded-md p-4 text-center"

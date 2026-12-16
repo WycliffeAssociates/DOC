@@ -18,7 +18,7 @@ const PMY = { code: 'no_usfm_resource', message: 'pmy has no USFM resource type 
 describe('a job that failed', () => {
   it('says in words that the language has no Bible text, naming the language, for the failure the product owner met (vi to pmy)', () => {
     const { text, reference } = failureWords(jobFailure(PMY, 'req-1'), t, { source: ['vi', 'Tiếng Việt'], target: ['pmy', 'Papuan Malay'] })
-    expect(text).toBe('Papuan Malay has no Bible text in our catalog, so a STET document cannot be made with it. Please choose another language.')
+    expect(text).toBe('No Bible text was found for this language; its cells will be empty.')
     expect(reference).toBe('Reference for support: req-1')
     expect(text).not.toMatch(/Uh Oh|USFM|KeyError/)
   })

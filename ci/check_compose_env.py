@@ -140,7 +140,9 @@ def check(runbook_text: str, compose_text: str) -> list[str]:
     if not (isinstance(password, str) and re.fullmatch(r"\$\{DOC_REDIS_PASSWORD:\?[^}]+\}", password)):
         problems.append(f"compose: x-core-env DOC_REDIS_PASSWORD must be ${{DOC_REDIS_PASSWORD:?message}} (no default password in a shipped file), not {password!r}")
     valkey = as_dict(services.get("valkey"))
-    if "requirepass" not in " ".join(str(c) for c in (valkey.get("command") if isinstance(valkey.get("command"), list) else [])):
+    command = valkey.get("command")
+    words: list[object] = list(command) if isinstance(command, list) else []
+    if "requirepass" not in " ".join(str(c) for c in words):
         problems.append("compose: the valkey service is not started with --requirepass")
     conf = Path(__file__).resolve().parent.parent / "containers" / "valkey.conf"
     if conf.is_file():

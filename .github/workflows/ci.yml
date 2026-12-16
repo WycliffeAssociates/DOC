@@ -1343,6 +1343,8 @@ jobs:
           grep -q "rows read: $rows; approved (yes): $approved; left as draft: $((rows - approved))" ci-out/approve-dry-run.txt
           grep -q "nothing is written" ci-out/approve-dry-run.txt
           echo "approve_labels dry run on the file the browser wrote: $rows rows read, $approved approved" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: the production gateway's second layer refuses review addresses and routes (containers/gateway/review-refuse.conf, in the gateway image, nothing deployed)
+        run: bash ci/check_gateway_review_refuse.sh 2>&1 | tee ci-out/gateway-review-refuse.txt
       - name: Logs and state
         if: always()
         run: |

@@ -109,7 +109,7 @@ jobs:
           fi
           # the slug of the branch or tag name, for the tag of the images: see WHAT IT PUSHES (the rule is run by ci/check_workflow_pins.py)
           # slug:begin
-          slug=$(printf '%s' "$name" | LC_ALL=C tr 'A-Z' 'a-z' | LC_ALL=C sed -E 's/[^a-z0-9]+/-/g; s/^-+//; s/-+$//' | cut -c1-63 | LC_ALL=C sed -E 's/-+$//')
+          slug=$(printf '%s' "$name" | LC_ALL=C tr '[:upper:]' '[:lower:]' | LC_ALL=C sed -E 's/[^a-z0-9]+/-/g; s/^-+//; s/-+$//' | cut -c1-63 | LC_ALL=C sed -E 's/-+$//')
           [ -n "$slug" ] || slug=ref
           # slug:end
           if [ "$kind" = branch ]; then branch="$name"; else branch=""; fi

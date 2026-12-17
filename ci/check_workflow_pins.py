@@ -634,7 +634,7 @@ def self_test() -> int:
         ("no branch tag", ('            echo "$REPO:$SLUG"\n', ""), "the tags of a branch push"),
         ("the deploy for every branch", ("needs.gate.outputs.branch == 'doc-dev.walink.org'", "needs.gate.outputs.branch != ''"), "the deploy runs for a feature branch"),
         ("the deploy in the fork", ("github.repository == 'linearcombination/DOC' && needs.gate.outputs.branch", "needs.gate.outputs.branch"), "the deploy runs for the fork"),
-        ("the slug keeps upper case", ("LC_ALL=C tr 'A-Z' 'a-z' | ", ""), "the slug of"),
+        ("the slug keeps upper case", ("LC_ALL=C tr '[:upper:]' '[:lower:]' | ", ""), "the slug of"),
         ("the slug keeps a leading dash", ("s/^-+//; ", ""), "the slug of"),
         ("the slug is not truncated", ("cut -c1-63 | ", ""), "the slug of"),
         ("a tag without CI passes", ('[ "$found" -ge 1 ] ||', "true ||"), "without a successful push run of CI"),

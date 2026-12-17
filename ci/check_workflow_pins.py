@@ -349,7 +349,7 @@ def eval_if(expr: str, ctx: dict[str, str]) -> bool:
     body = expr.strip()
     if body.startswith("${{") and body.endswith("}}"):
         body = body[3:-2]
-    tokens = re.findall(r"\(|\)|&&|\|\||==|!=|'[^']*'|[A-Za-z_][A-Za-z0-9_.-]*", body)
+    tokens: list[str] = re.findall(r"\(|\)|&&|\|\||==|!=|'[^']*'|[A-Za-z_][A-Za-z0-9_.-]*", body)
     if "".join(tokens) != re.sub(r"\s+", "", body):
         raise ValueError(f"unsupported expression: {body}")
     pos = 0
@@ -421,7 +421,7 @@ def check_publish_behaviour(text: str) -> list[str]:
         "github.event.workflow_run.conclusion": "success", "github.event.workflow_run.event": "push", "github.event.workflow_run.head_branch": "feature/x",
         "github.event.workflow_run.head_repository.full_name": "linearcombination/DOC",
     }
-    gate_cases = (
+    gate_cases: tuple[tuple[str, dict[str, str], bool], ...] = (
         ("the CI run of a feature branch", {}, True),
         ("the CI run of the default branch", {"github.event.workflow_run.head_branch": "doc-dev.walink.org"}, True),
         ("the CI run of the production branch", {"github.event.workflow_run.head_branch": "doc.bibleineverylanguage.org"}, True),
@@ -471,13 +471,13 @@ def check_publish_behaviour(text: str) -> list[str]:
         ("a branch push of an older commit (rollback by re-run)", "branch", [f"{repo}:{SHA_A}", f"{repo}:{short}", f"{repo}:feature-x", f"{repo}:latest"]),
         ("a version tag", "tag", [f"{repo}:{SHA_A}", f"{repo}:{short}", f"{repo}:feature-x"]),
     )
-    for label, kind, want in tag_cases:
-        got = run_tags(tags_script, kind)
-        if got != want:
-            problems.append(f"docker-publish.yml: the tags of {label} are {got}, want {want}")
+    for label, kind, want_tags in tag_cases:
+        got_tags = run_tags(tags_script, kind)
+        if got_tags != want_tags:
+            problems.append(f"docker-publish.yml: the tags of {label} are {got_tags}, want {want_tags}")
     # the deploy: only doc-dev.walink.org in the upstream repository
     deploy_base = {"github.repository": "linearcombination/DOC", "needs.gate.outputs.branch": "doc-dev.walink.org"}
-    deploy_cases = (
+    deploy_cases: tuple[tuple[str, dict[str, str], bool], ...] = (
         ("a commit of doc-dev.walink.org (any, also an older one re-run for a rollback)", {}, True),
         ("a feature branch", {"needs.gate.outputs.branch": "feature/x"}, False),
         ("the production branch", {"needs.gate.outputs.branch": "doc.bibleineverylanguage.org"}, False),

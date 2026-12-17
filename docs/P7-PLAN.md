@@ -36,7 +36,7 @@ the product owner does the Word checks and the acceptance. STET and Passages are
 * **One Rust image, two roles.** `doc-jobd` with `DOC_JOBD_ROLE=api` and `=worker` (same binary, same image, scaled separately).
 * **Prince**: installed in the Python worker image exactly as DOC's Dockerfile does (`prince_16.1-1_debian12_amd64.deb`),
   same base (`python:3.13-slim-bookworm`) and fonts; WeasyPrint is the fallback when Prince is missing or fails. Licence stays
-  as in the P6 comparison (the product owner handles it; the unregistered Prince adds its notice to PDFs).
+  as in the P6 comparison (no commercial licence will be bought; the unregistered Prince adds its notice to PDFs).
 
 ## 3. Milestones, ordered, each with the test that proves it
 

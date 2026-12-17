@@ -56,8 +56,7 @@ WeasyPrint and the document's findings file (`<key>.findings.json`) carries `pdf
 
 **Prince and its licence.** The `worker` image installs the Prince `.deb` exactly as DOC's own Dockerfile does (same version, same source). There is no licence
 file, so Prince runs in its non-commercial mode and puts its notice on the first page, as DOC's PDFs do today. Where Prince has no package for the image's CPU
-architecture the build does not fail: the worker makes PDFs with WeasyPrint and the findings file says so. Installing a licence file is the product decision
-(not built here, INFERRED: Prince reads `license.dat` from its `license/` directory).
+architecture the build does not fail: the worker makes PDFs with WeasyPrint and the findings file says so. No commercial licence will be bought, so PDFs carry Prince's notice on the first page.
 
 **Not exercised in containers:** a container hitting its memory limit (the engine's OOM kill), CPU throttling, multi-host, arm64 images (CI built the
 x86_64 Prince package in CI; the Dockerfile asks for the package of its own architecture and falls back to WeasyPrint when there is none, which CI did not exercise), registry pushes, image scanning.

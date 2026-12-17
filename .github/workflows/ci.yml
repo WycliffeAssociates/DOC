@@ -2,7 +2,7 @@
 # runs the Rust and Python checks, brings the compose stack up and proves it, then runs DOC's own end-to-end tests against it and against DOC's
 # FastAPI + Celery stack in the same run (see docs/P7-PLAN.md, section 4).
 #
-# Which jobs run: a push or a pull request runs `static`, `rust` and `stack` (build + smoke). Markers in the head commit message add more: [e2e] the API end-to-end
+# When it runs: on a push to any branch (not a tag), on a pull request into any branch, on the weekly schedule and by hand. Which jobs run: a push or a pull request runs `static`, `rust` and `stack` (build + smoke). Markers in the head commit message add more: [e2e] the API end-to-end
 # jobs on both stacks, [e2e-ui] the frontend tests on both stacks (and the New Testament tab screenshots), [ops] the operations scenarios, [e2e-native] the
 # native Rust suite compared with DOC's pytest, [all66] the all-66-books test, [docx] the docx checks on real ceb+en content, [pdf] the PDF look against the docx (ceb+en Luke, both engines; files and page images attached), [tw-survey] the survey of every language's Translation Words repository (file names and titles, no document built) and the link-class check on the odd languages and a few big ones (a weekly schedule runs only this, once the workflow file is on the default branch), [verse] the verse model of STET and Passages against DOC's Python on the real corpus (needs the network: clones 34 pinned repositories), [all] everything. workflow_dispatch takes the
 # `jobs` input instead (it only works for a workflow file on the default branch, so on this experiment branch the markers are the way).
@@ -12,19 +12,16 @@
 name: CI
 
 on:
+  # A push to ANY branch (not a tag) runs CI, as the Python platform's one workflow did: the images of a branch are published by docker-publish.yml after this run succeeded
+  # (a push to doc.bibleineverylanguage.org, the promotion to production, is such a push). `**` matches a branch name with slashes.
   push:
     branches:
-      - exp/platform-rs
-      - exp/platform-rs/**
-      - rs-default
-      - doc-dev.walink.org
-  # A pull request into the default branch runs the same jobs (the merge result of the pull request). This is `pull_request`, not `pull_request_target`: the code of a
+      - "**"
+  # A pull request into any branch runs the same jobs (the merge result of the pull request). This is `pull_request`, not `pull_request_target`: the code of a
   # pull request from a fork runs with a read-only token and no secrets, and no job of this file uses a secret (the registry login and the deploy hook are in
-  # docker-publish.yml, which no pull request starts). A pull request has no head commit message, so it runs the plain set (`static`, `rust`, `stack`); the end-to-end
+  # docker-publish.yml, which no pull request starts: it follows only the CI run of a push). A pull request has no head commit message, so it runs the plain set (`static`, `rust`, `stack`); the end-to-end
   # markers are read from a push.
   pull_request:
-    branches:
-      - doc-dev.walink.org
   # weekly, Monday 04:17 UTC: only the Translation Words survey (a schedule runs the workflow file of the default branch)
   schedule:
     - cron: "17 4 * * 1"

@@ -207,7 +207,7 @@ if want valkey; then
   kept=$(state_text "$old")
   fin=$(lg wait "$pending" 240 | python3 -c 'import sys,json; print(json.load(sys.stdin)["state"])' 2>/dev/null)
   new=$(lg submit doc 12) && ns=$(lg wait "$new" 120 | python3 -c 'import sys,json; print(json.load(sys.stdin)["state"])' 2>/dev/null)
-  docker compose exec -T valkey sh -c 'valkey-cli info persistence | grep -E "aof_enabled|aof_last_write_status|loading"' > "$OUT/ops-valkey-persistence.txt" 2>&1
+  docker compose exec -T valkey sh -c 'REDISCLI_AUTH="$(cat /secrets/redis_password_in_use)" valkey-cli info persistence | grep -E "aof_enabled|aof_last_write_status|loading"' > "$OUT/ops-valkey-persistence.txt" 2>&1
   if [ "$kept" = SUCCESS ] && [ "$fin" = SUCCESS ] && [ "$ns" = SUCCESS ]; then pass valkey-restart "$(( $(now) - t ))" "old record $kept, in-flight job $fin, new job $ns (AOF)"; else bad valkey-restart "$(( $(now) - t ))" "old=$kept in_flight=$fin new=$ns"; fi
 fi
 

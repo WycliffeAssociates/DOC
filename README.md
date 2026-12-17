@@ -8,9 +8,10 @@ DOC's Python platform is not in the tree. It is archived by the tag `platform-py
 
 ```bash
 git fetch origin rs-default && git switch rs-default     # the fork linearcombination-ai/DOC; nothing is in upstream
-echo "DOC_REDIS_PASSWORD=$(openssl rand -hex 24)" >> .env   # the queue store's password: no file in the repository holds one, and compose does not start without it
 docker compose up --build        # first build: about 10 to 20 minutes (Rust, fonts, Prince, DOC's UI); later builds use the layer cache
 ```
+
+No setting is needed. The queue store (Valkey) is protected by a password that the first start generates (48 random hex characters) and keeps in a volume, and every service reads it from there: no file in the repository holds one and nobody has to make one. To use your own, set `DOC_REDIS_PASSWORD` (or `DOC_REDIS_PASSWORD_FILE`, the path of a file that holds it) in `.env` or the environment; see "The queue store's password" in `docs/RUNBOOK.md`.
 
 The page footer's "System version" shows the commit the images were built from when you build with `scripts/local-compose.sh` (same arguments as `docker compose`: `scripts/local-compose.sh build`, `scripts/local-compose.sh up --build`; `-dirty` is added when a tracked file has uncommitted changes). A plain `docker compose build` shows the placeholder `rs-build`; the one-line equivalent is `PUBLIC_DOC_VERSION=$(git rev-parse --short=8 HEAD) docker compose build`.
 
@@ -63,7 +64,7 @@ CI proves both on a clean checkout with only the pinned toolchain (commit marker
 
 | Path | What |
 |---|---|
-| `docker-compose.yml` | the full system (valkey, api, worker, worker-apps, gateway, frontend, frontend-passages, frontend-stet: exactly these eight services, no Python service); limits, restart policies, health checks, stop grace periods |
+| `docker-compose.yml` | the full system (redis-secret-init, valkey, api, worker, worker-apps, gateway, frontend, frontend-passages, frontend-stet: exactly these nine services, no Python service; the first makes the queue store's password and exits); limits, restart policies, health checks, stop grace periods |
 | `docker-compose.e2e.yml` | override for the CI end-to-end runs (DOC's own tests in DOC's own image, pointed at the gateway) |
 | `containers/` | `core.Dockerfile` (the Rust shell, core and job runner: one image, roles `api` and `worker`), its `worker` stage (the worker image: Prince, WeasyPrint's command (the only Python in any image, not DOC code), fonts), `gateway/` (nginx), `valkey.conf` |
 | `crates/` | the Rust workspace: contract, core, adapters, job runner, the `doc-jobd` binary |
@@ -124,7 +125,7 @@ The docx is made by the Rust writer **in-process** in the worker (`crates/doc-do
 
 **WeasyPrint is the only Python in any production image, and it is not DOC code**: a pip package in a venv (`/opt/weasyprint`) in the worker image, called as the command
 `weasyprint` (the PDF fallback when Prince is missing or fails), plus the `python3` it needs. The API image has no Python at all. No file of DOC's Python (`python/`) is copied
-into any image (`containers/core.Dockerfile.dockerignore` does not list it). CI proves all of this on the default stack (`ci/default-engine-proof.sh`: the eight services, the
+into any image (`containers/core.Dockerfile.dockerignore` does not list it). CI proves all of this on the default stack (`ci/default-engine-proof.sh`: the eight running services, the
 docx written by the core, the PDF by Prince run directly, no Python process, `weasyprint --version` works in the worker, no `python/docx` or `gen_docx.py` in the images).
 
 **Rollback** is the previous image tag, nothing else (same volumes, same Valkey; the `ops` scenario `rollback` proves it):

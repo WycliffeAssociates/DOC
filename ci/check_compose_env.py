@@ -23,6 +23,10 @@ It also keeps four rules of the compose file itself that devops depends on (each
 * review mode's two settings are passed to the api with the defaults of the product (`DOC_REVIEW_MODE` `on`, `DOC_REVIEW_DENY_HOSTS` `doc.bibleineverylanguage.org`: on everywhere except the
   production host, so a reviewer needs no setting), each has a row in the devops table, and `.env.example` shows each on a line of its own, commented out; `DOC_REVIEW_HOSTS` (the old
   allow list) is not passed or documented any more, and the review overlay `docker-compose.review.yml` (redundant once the mode is on by default) does not exist;
+* the queue store's password needs no setting: no `${DOC_REDIS_PASSWORD:?...}` or default password in the file; the one-shot `redis-secret-init` service (pinned image, takes the optional
+  `DOC_REDIS_PASSWORD` and `DOC_REDIS_PASSWORD_FILE`) is the only writer of the `redis-secret` volume; Valkey, the api and the workers mount it read-only and wait for the step to complete; the
+  services get `DOC_REDIS_PASSWORD_FILE` (not the password itself), the Valkey command line and environment hold no password, its health check reads the file, no port is published, and
+  `containers/valkey.conf` keeps protected-mode and the bind, holds no password and includes the file the step writes;
 * the settings the code reads but compose once did not pass (`EMAIL_SEND_SUBJECT` to both workers, the other four to the api and both workers) are passed on.
 
 And it keeps `.env.example` safe to copy to `.env` (`check_env_example`). Compose's `.env` reader takes one `NAME=value` per line: the value runs to the end of the line, and only
@@ -113,6 +117,101 @@ def code_lines(compose_text: str) -> str:
     return "\n".join(kept)
 
 
+REDIS_SECRET_DIR = "/secrets"
+REDIS_PASSWORD_IN_USE = "/secrets/redis_password_in_use"
+REDIS_SECRET_INIT = "redis-secret-init"
+REDIS_SECRET_VOLUME = "redis-secret"
+SECRET_CONSUMERS = ("valkey", "api", "worker")
+
+
+def depends_on_init(body: dict[str, object]) -> bool:
+    """True when the service waits for the init step to complete successfully (the dict form of depends_on with that condition)."""
+    deps = as_dict(body.get("depends_on"))
+    return as_dict(deps.get(REDIS_SECRET_INIT)).get("condition") == "service_completed_successfully"
+
+
+def mounts_secret_read_only(body: dict[str, object]) -> bool:
+    volumes = body.get("volumes")
+    return isinstance(volumes, list) and f"{REDIS_SECRET_VOLUME}:{REDIS_SECRET_DIR}:ro" in volumes
+
+
+def check_queue_password(compose: dict[str, object], compose_text: str, core: dict[str, object], envs: dict[str, dict[str, object]]) -> list[str]:
+    """The queue store's password: nobody has to set one. The init service makes it (or takes DOC_REDIS_PASSWORD / DOC_REDIS_PASSWORD_FILE), Valkey and the core services read it from the volume."""
+    problems: list[str] = []
+    code = code_lines(compose_text)
+    if re.search(r"\$\{DOC_REDIS_PASSWORD(_FILE)?:?\?", code):
+        problems.append("compose: DOC_REDIS_PASSWORD or DOC_REDIS_PASSWORD_FILE is a required variable (${NAME:?message}); nothing may need to be set, the init service makes the password")
+    for found in re.finditer(r"\$\{DOC_REDIS_PASSWORD:?-([^}]*)\}", code):
+        if found.group(1):
+            problems.append(f"compose: DOC_REDIS_PASSWORD has a default password ({found.group(1)!r}) in a shipped file; the default must be empty")
+    if "DOC_REDIS_PASSWORD" in core:
+        problems.append("compose: x-core-env passes DOC_REDIS_PASSWORD; the services read the password from the volume (DOC_REDIS_PASSWORD_FILE), the host's value reaches only the init service")
+    if core.get("DOC_REDIS_PASSWORD_FILE") != REDIS_PASSWORD_IN_USE:
+        problems.append(f"compose: x-core-env DOC_REDIS_PASSWORD_FILE must be {REDIS_PASSWORD_IN_USE} (the file the init service writes), not {core.get('DOC_REDIS_PASSWORD_FILE')!r}")
+    services = as_dict(compose.get("services"))
+    init = as_dict(services.get(REDIS_SECRET_INIT))
+    if not init:
+        problems.append(f"compose: the {REDIS_SECRET_INIT} service (it makes the queue store's password the first time) is missing")
+    else:
+        image = init.get("image")
+        if not (isinstance(image, str) and re.fullmatch(r"[^:@\s]+:[^:\s]*\d[^:\s]*", image)):
+            problems.append(f"compose: {REDIS_SECRET_INIT} image {image!r} must be pinned to a version tag (as the other images are), not a floating one")
+        if envs.get(REDIS_SECRET_INIT, {}).get("DOC_REDIS_PASSWORD") != "${DOC_REDIS_PASSWORD:-}":
+            problems.append(f"compose: {REDIS_SECRET_INIT} must pass DOC_REDIS_PASSWORD: ${{DOC_REDIS_PASSWORD:-}} (the override is optional)")
+        raw_volumes = init.get("volumes")
+        init_volumes: list[object] = list(raw_volumes) if isinstance(raw_volumes, list) else []
+        if f"{REDIS_SECRET_VOLUME}:{REDIS_SECRET_DIR}" not in init_volumes:
+            problems.append(f"compose: {REDIS_SECRET_INIT} must mount the {REDIS_SECRET_VOLUME} volume at {REDIS_SECRET_DIR} (it is the only service that writes it)")
+        if not any(isinstance(v, str) and v.startswith("${DOC_REDIS_PASSWORD_FILE:-/dev/null}:") for v in init_volumes):
+            problems.append(f"compose: {REDIS_SECRET_INIT} must mount ${{DOC_REDIS_PASSWORD_FILE:-/dev/null}} (the optional password file of the host)")
+        if init.get("restart") not in ("no", False, None):
+            problems.append(f"compose: {REDIS_SECRET_INIT} runs once and must not be restarted (restart: \"no\")")
+    for svc in SECRET_CONSUMERS:
+        body = as_dict(services.get(svc))
+        if not depends_on_init(body):
+            problems.append(f"compose: {svc} must depend on {REDIS_SECRET_INIT} with condition service_completed_successfully")
+        if not mounts_secret_read_only(body):
+            problems.append(f"compose: {svc} must mount {REDIS_SECRET_VOLUME}:{REDIS_SECRET_DIR}:ro (read-only)")
+    for svc, body_any in services.items():
+        body = as_dict(body_any)
+        if svc != REDIS_SECRET_INIT:
+            volumes = body.get("volumes")
+            if isinstance(volumes, list) and any(isinstance(v, str) and v.startswith(f"{REDIS_SECRET_VOLUME}:") and not v.endswith(":ro") for v in volumes):
+                problems.append(f"compose: {svc} mounts the {REDIS_SECRET_VOLUME} volume read-write; only {REDIS_SECRET_INIT} writes it")
+    if REDIS_SECRET_VOLUME not in as_dict(compose.get("volumes")):
+        problems.append(f"compose: the volume {REDIS_SECRET_VOLUME} is not declared")
+    valkey = as_dict(services.get("valkey"))
+    command = valkey.get("command")
+    words = [str(c) for c in command] if isinstance(command, list) else [str(command)] if command else []
+    joined = " ".join(words)
+    if "requirepass" in joined or "DOC_REDIS_PASSWORD" in joined or "$$" in joined:
+        problems.append("compose: the valkey command line holds the password or reads it from the environment; the password reaches Valkey through the config include (a command line shows in `ps`)")
+    valkey_env = envs.get("valkey", {})
+    for name in ("DOC_REDIS_PASSWORD", "REDISCLI_AUTH"):
+        if name in valkey_env:
+            problems.append(f"compose: the valkey service has {name} in its environment; the password is read from the file in the volume")
+    health = as_dict(valkey.get("healthcheck")).get("test")
+    if REDIS_PASSWORD_IN_USE not in " ".join(str(c) for c in health) if isinstance(health, list) else True:
+        problems.append(f"compose: the valkey health check must read the password from {REDIS_PASSWORD_IN_USE} (REDISCLI_AUTH)")
+    if valkey.get("ports"):
+        problems.append("compose: the valkey service publishes a port; the queue store stays private to the compose network")
+    return problems
+
+
+def check_valkey_conf(conf_text: str) -> list[str]:
+    """containers/valkey.conf: protected mode on, the bind kept, the password from the include file only, no password in the file."""
+    problems: list[str] = []
+    if re.search(r"^\s*protected-mode\s+no\b", conf_text, re.M) or not re.search(r"^\s*protected-mode\s+yes\b", conf_text, re.M):
+        problems.append("containers/valkey.conf: protected-mode is not `yes`")
+    if not re.search(r"^\s*bind\s+0\.0\.0\.0\s*$", conf_text, re.M):
+        problems.append("containers/valkey.conf: the bind (`bind 0.0.0.0`: the compose network; the port is not published) has changed")
+    if re.search(r"^\s*requirepass\s+\S", conf_text, re.M):
+        problems.append("containers/valkey.conf: a password is written in the file")
+    if not re.search(rf"^\s*include\s+{re.escape(REDIS_SECRET_DIR)}/valkey-auth\.conf\s*$", conf_text, re.M):
+        problems.append(f"containers/valkey.conf: it must include {REDIS_SECRET_DIR}/valkey-auth.conf (the `requirepass` the init service writes)")
+    return problems
+
+
 def check(runbook_text: str, compose_text: str) -> list[str]:
     problems: list[str] = []
     compose = as_dict(yaml.safe_load(compose_text))
@@ -165,21 +264,10 @@ def check(runbook_text: str, compose_text: str) -> list[str]:
     for name in REVIEW_NAMES:
         if name not in listed:
             problems.append(f"RUNBOOK: {name} has no row in the devops table")
-    password = core.get("DOC_REDIS_PASSWORD")
-    if not (isinstance(password, str) and re.fullmatch(r"\$\{DOC_REDIS_PASSWORD:\?[^}]+\}", password)):
-        problems.append(f"compose: x-core-env DOC_REDIS_PASSWORD must be ${{DOC_REDIS_PASSWORD:?message}} (no default password in a shipped file), not {password!r}")
-    valkey = as_dict(services.get("valkey"))
-    command = valkey.get("command")
-    words: list[object] = list(command) if isinstance(command, list) else []
-    if "requirepass" not in " ".join(str(c) for c in words):
-        problems.append("compose: the valkey service is not started with --requirepass")
+    problems += check_queue_password(compose, compose_text, core, envs)
     conf = Path(__file__).resolve().parent.parent / "containers" / "valkey.conf"
     if conf.is_file():
-        conf_text = conf.read_text(encoding="utf-8")
-        if re.search(r"^\s*protected-mode\s+no\b", conf_text, re.M):
-            problems.append("containers/valkey.conf: protected-mode is off")
-        if re.search(r"^\s*requirepass\s+\S", conf_text, re.M):
-            problems.append("containers/valkey.conf: a password is written in the file")
+        problems += check_valkey_conf(conf.read_text(encoding="utf-8"))
     for svc in FRONTENDS:
         env = envs.get(svc)
         if env is None:
@@ -318,18 +406,44 @@ x-core-env: &core-env
   DATA_API_CACHE_TTL_SECONDS: ${DATA_API_CACHE_TTL_SECONDS:-}
   ASSET_CACHING_ENABLED: ${ASSET_CACHING_ENABLED:-}
   DOC_L10N_APPROVAL: ${DOC_L10N_APPROVAL:-required}
-  DOC_REDIS_PASSWORD: ${DOC_REDIS_PASSWORD:?set it}
+  DOC_REDIS_PASSWORD_FILE: /secrets/redis_password_in_use
 services:
+  redis-secret-init:
+    image: valkey/valkey:9.2.0-alpine
+    environment:
+      DOC_REDIS_PASSWORD: ${DOC_REDIS_PASSWORD:-}
+    volumes:
+      - redis-secret:/secrets
+      - ./containers/redis-secret-init.sh:/init/redis-secret-init.sh:ro
+      - ${DOC_REDIS_PASSWORD_FILE:-/dev/null}:/override/redis_password:ro
+    restart: "no"
   valkey:
     image: valkey/valkey:9
-    command: ["sh", "-c", "exec valkey-server /conf --requirepass $$DOC_REDIS_PASSWORD"]
+    command: ["valkey-server", "/conf"]
+    volumes:
+      - redis-secret:/secrets:ro
+    depends_on:
+      redis-secret-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\\"$$(cat /secrets/redis_password_in_use)\\" valkey-cli ping | grep -q PONG"]
   api:
     image: doc-rs/core:${DOC_RS_TAG:-${IMAGE_TAG:-local}}
     environment: {<<: *core-env, DOC_REVIEW_MODE: "${DOC_REVIEW_MODE:-on}", DOC_REVIEW_DENY_HOSTS: "${DOC_REVIEW_DENY_HOSTS:-doc.bibleineverylanguage.org}"}
     mem_limit: ${API_MEM:-768m}
     cpus: ${API_CPUS:-1.0}
+    volumes:
+      - redis-secret:/secrets:ro
+    depends_on:
+      redis-secret-init:
+        condition: service_completed_successfully
   worker:
     image: doc-rs/worker:${DOC_RS_TAG:-${IMAGE_TAG:-local}}
+    volumes:
+      - redis-secret:/secrets:ro
+    depends_on:
+      redis-secret-init:
+        condition: service_completed_successfully
     environment: {<<: *core-env, EMAIL_SEND_SUBJECT: "${EMAIL_SEND_SUBJECT:-}"}
   worker-apps:
     image: doc-rs/worker:${DOC_RS_TAG:-${IMAGE_TAG:-local}}
@@ -345,20 +459,29 @@ services:
     image: doc-rs/frontend-stet:${DOC_RS_TAG:-${IMAGE_TAG:-local}}
     environment:
       PUBLIC_BACKEND_API_URL: ${PUBLIC_BACKEND_API_URL:-x}
+volumes:
+  redis-secret:
+"""
+
+SELF_CONF = """# valkey
+include /secrets/valkey-auth.conf
+bind 0.0.0.0
+protected-mode yes
+port 6379
 """
 
 
 # the shape of the old .env.example (several pairs on a line) and of the fixed one (one setting per line)
 SELF_ENV_NAMES = {"DOC_REDIS_PASSWORD", "API_HOST_PORT", "FILESERVER_HOST_PORT", "FRONTEND_HOST_PORT", "USER_AGENT_STR", "X_REQUESTED_WITH_VALUE", "BACKEND_CORS_ORIGINS", "COMPOSE_BAKE"}
 SELF_ENV_OLD = """# Copy to .env to override.
-DOC_REDIS_PASSWORD=                      # REQUIRED: the password of the queue store
+# DOC_REDIS_PASSWORD=                      # optional: the password of the queue store (generated when blank)
 # BACKEND_CORS_ORIGINS=["http://localhost:8001","http://127.0.0.1:8001"]
 # API_HOST_PORT=5005  FILESERVER_HOST_PORT=8089  FRONTEND_HOST_PORT=8001
 # USER_AGENT_STR=  X_REQUESTED_WITH_VALUE=   # blank = wa-doc, WA-Tool-Doc
 #   The old product's three names are enough: SEND_EMAIL=true, FROM_EMAIL_ADDRESS and SMTP_PASSWORD.
 """
 SELF_ENV_NEW = """# Copy to .env to override.
-DOC_REDIS_PASSWORD=                      # REQUIRED: the password of the queue store
+# DOC_REDIS_PASSWORD=                      # optional: the password of the queue store (generated when blank)
 # BACKEND_CORS_ORIGINS=["http://localhost:8001","http://127.0.0.1:8001"]
 # API_HOST_PORT=5005
 # FILESERVER_HOST_PORT=8089                # the documents' port
@@ -397,9 +520,31 @@ def self_test() -> int:
     expect("an image row that compose passes", SELF_RUNBOOK, SELF_COMPOSE.replace("environment: [PUBLIC_BACKEND_API_URL]", "environment: [PUBLIC_BACKEND_API_URL, PUBLIC_DOC_VERSION]"), "baked into the image")
     expect("a worker without the subject", SELF_RUNBOOK, SELF_COMPOSE.replace('environment: {<<: *core-env, EMAIL_SEND_SUBJECT: "${EMAIL_SEND_SUBJECT:-}"}\n  worker-apps', "environment: {<<: *core-env}\n  worker-apps"), "worker does not pass EMAIL_SEND_SUBJECT")
     expect("the approval defaults to draft", SELF_RUNBOOK, SELF_COMPOSE.replace("${DOC_L10N_APPROVAL:-required}", "${DOC_L10N_APPROVAL:-draft}"), "DOC_L10N_APPROVAL must be")
-    expect("the queue password has a default", SELF_RUNBOOK, SELF_COMPOSE.replace("${DOC_REDIS_PASSWORD:?set it}", "${DOC_REDIS_PASSWORD:-changeme}"), "DOC_REDIS_PASSWORD must be")
-    expect("the queue password is not passed", SELF_RUNBOOK, SELF_COMPOSE.replace("  DOC_REDIS_PASSWORD: ${DOC_REDIS_PASSWORD:?set it}\n", ""), "DOC_REDIS_PASSWORD must be")
-    expect("valkey without requirepass", SELF_RUNBOOK, SELF_COMPOSE.replace(" --requirepass", ""), "not started with --requirepass")
+    # the queue store's password (changed from "compose refuses to start without DOC_REDIS_PASSWORD" to "nothing needs setting; the init service makes it"):
+    # the three cases that asserted the old shape (a default password, the password not passed, valkey without --requirepass) now assert the new one
+    expect("the queue password has a default", SELF_RUNBOOK, SELF_COMPOSE.replace("DOC_REDIS_PASSWORD: ${DOC_REDIS_PASSWORD:-}", "DOC_REDIS_PASSWORD: ${DOC_REDIS_PASSWORD:-changeme}"), "has a default password")
+    expect("the queue password is a required variable again", SELF_RUNBOOK, SELF_COMPOSE.replace("DOC_REDIS_PASSWORD: ${DOC_REDIS_PASSWORD:-}", "DOC_REDIS_PASSWORD: ${DOC_REDIS_PASSWORD:?set it}"), "is a required variable")
+    expect("the password file is a required variable", SELF_RUNBOOK, SELF_COMPOSE.replace("${DOC_REDIS_PASSWORD_FILE:-/dev/null}", "${DOC_REDIS_PASSWORD_FILE:?set it}"), "is a required variable")
+    expect("the services are not given a password file", SELF_RUNBOOK, SELF_COMPOSE.replace("  DOC_REDIS_PASSWORD_FILE: /secrets/redis_password_in_use\n", ""), "x-core-env DOC_REDIS_PASSWORD_FILE must be")
+    expect("the services read another file", SELF_RUNBOOK, SELF_COMPOSE.replace("DOC_REDIS_PASSWORD_FILE: /secrets/redis_password_in_use", "DOC_REDIS_PASSWORD_FILE: /secrets/redis_password"), "x-core-env DOC_REDIS_PASSWORD_FILE must be")
+    expect("the host's password goes to the services in the environment", SELF_RUNBOOK, SELF_COMPOSE.replace("  DOC_REDIS_PASSWORD_FILE: /secrets/redis_password_in_use\n", "  DOC_REDIS_PASSWORD_FILE: /secrets/redis_password_in_use\n  DOC_REDIS_PASSWORD: ${DOC_REDIS_PASSWORD:-}\n"), "x-core-env passes DOC_REDIS_PASSWORD")
+    expect("no init service", SELF_RUNBOOK, SELF_COMPOSE.replace("  redis-secret-init:\n    image", "  redis-secret-other:\n    image"), "redis-secret-init service (it makes the queue store's password the first time) is missing")
+    expect("an unpinned init image", SELF_RUNBOOK, SELF_COMPOSE.replace("image: valkey/valkey:9.2.0-alpine", "image: valkey/valkey:latest"), "must be pinned to a version tag")
+    expect("an init image with no tag", SELF_RUNBOOK, SELF_COMPOSE.replace("image: valkey/valkey:9.2.0-alpine", "image: valkey/valkey"), "must be pinned to a version tag")
+    expect("the init service does not take the override", SELF_RUNBOOK, SELF_COMPOSE.replace("      DOC_REDIS_PASSWORD: ${DOC_REDIS_PASSWORD:-}\n    volumes:\n      - redis-secret:/secrets\n", "    volumes:\n      - redis-secret:/secrets\n"), "must pass DOC_REDIS_PASSWORD")
+    expect("the init service does not mount the host's password file", SELF_RUNBOOK, SELF_COMPOSE.replace("      - ${DOC_REDIS_PASSWORD_FILE:-/dev/null}:/override/redis_password:ro\n", ""), "must mount ${DOC_REDIS_PASSWORD_FILE:-/dev/null}")
+    expect("the init service does not write the volume", SELF_RUNBOOK, SELF_COMPOSE.replace("      - redis-secret:/secrets\n      - ./containers", "      - ./containers"), "must mount the redis-secret volume at /secrets")
+    expect("the init service is restarted", SELF_RUNBOOK, SELF_COMPOSE.replace('    restart: "no"\n', "    restart: always\n"), "must not be restarted")
+    expect("valkey does not wait for the init service", SELF_RUNBOOK, SELF_COMPOSE.replace("    depends_on:\n      redis-secret-init:\n        condition: service_completed_successfully\n    healthcheck:", "    healthcheck:"), "valkey must depend on redis-secret-init")
+    expect("the api waits for the start of the init service only", SELF_RUNBOOK, SELF_COMPOSE.replace("    cpus: ${API_CPUS:-1.0}\n    volumes:\n      - redis-secret:/secrets:ro\n    depends_on:\n      redis-secret-init:\n        condition: service_completed_successfully\n", "    cpus: ${API_CPUS:-1.0}\n    volumes:\n      - redis-secret:/secrets:ro\n    depends_on:\n      redis-secret-init:\n        condition: service_started\n"), "api must depend on redis-secret-init")
+    expect("the worker does not mount the volume", SELF_RUNBOOK, SELF_COMPOSE.replace("    volumes:\n      - redis-secret:/secrets:ro\n    depends_on:\n      redis-secret-init:\n        condition: service_completed_successfully\n    environment: {<<: *core-env, EMAIL_SEND_SUBJECT", "    depends_on:\n      redis-secret-init:\n        condition: service_completed_successfully\n    environment: {<<: *core-env, EMAIL_SEND_SUBJECT"), "worker must mount redis-secret:/secrets:ro")
+    expect("a service mounts the volume read-write", SELF_RUNBOOK, SELF_COMPOSE.replace("  worker:\n    image: doc-rs/worker:${DOC_RS_TAG:-${IMAGE_TAG:-local}}\n    volumes:\n      - redis-secret:/secrets:ro", "  worker:\n    image: doc-rs/worker:${DOC_RS_TAG:-${IMAGE_TAG:-local}}\n    volumes:\n      - redis-secret:/secrets"), "mounts the redis-secret volume read-write")
+    expect("the volume is not declared", SELF_RUNBOOK, SELF_COMPOSE.replace("volumes:\n  redis-secret:\n", ""), "the volume redis-secret is not declared")
+    expect("valkey is started with the password on its command line", SELF_RUNBOOK, SELF_COMPOSE.replace('["valkey-server", "/conf"]', '["valkey-server", "/conf", "--requirepass", "x"]'), "valkey command line holds the password")
+    expect("valkey reads the password from its environment", SELF_RUNBOOK, SELF_COMPOSE.replace('["valkey-server", "/conf"]', '["sh", "-c", "exec valkey-server /conf --requirepass $$DOC_REDIS_PASSWORD"]'), "valkey command line holds the password")
+    expect("valkey gets the password in its environment", SELF_RUNBOOK, SELF_COMPOSE.replace("  valkey:\n    image: valkey/valkey:9\n", "  valkey:\n    image: valkey/valkey:9\n    environment: {REDISCLI_AUTH: x}\n"), "valkey service has REDISCLI_AUTH in its environment")
+    expect("the health check does not read the file", SELF_RUNBOOK, SELF_COMPOSE.replace("REDISCLI_AUTH=", "REDIS=").replace("/secrets/redis_password_in_use)", "/secrets/other)"), "health check must read the password from")
+    expect("valkey publishes its port", SELF_RUNBOOK, SELF_COMPOSE.replace('    command: ["valkey-server", "/conf"]\n', '    command: ["valkey-server", "/conf"]\n    ports: ["6379:6379"]\n'), "publishes a port")
     expect("the approval has no default", SELF_RUNBOOK, SELF_COMPOSE.replace("  DOC_L10N_APPROVAL: ${DOC_L10N_APPROVAL:-required}\n", ""), "DOC_L10N_APPROVAL must be")
     # the review defaults: changed from "off, no host" to "on, production refused"
     expect("review mode defaults to off", SELF_RUNBOOK, SELF_COMPOSE.replace("${DOC_REVIEW_MODE:-on}", "${DOC_REVIEW_MODE:-off}"), "the api must pass DOC_REVIEW_MODE")
@@ -412,6 +557,21 @@ def self_test() -> int:
     expect("review mode passed to a worker only", SELF_RUNBOOK, SELF_COMPOSE.replace('DOC_REVIEW_MODE: "${DOC_REVIEW_MODE:-on}", ', "").replace('environment: {<<: *core-env, EMAIL_SEND_SUBJECT: "${EMAIL_SEND_SUBJECT:-}"}\n  worker-apps', 'environment: {<<: *core-env, DOC_REVIEW_MODE: "${DOC_REVIEW_MODE:-on}", EMAIL_SEND_SUBJECT: "${EMAIL_SEND_SUBJECT:-}"}\n  worker-apps'), "the api must pass DOC_REVIEW_MODE")
     expect("review mode without a RUNBOOK row", SELF_RUNBOOK.replace("| `DOC_REVIEW_MODE` | container | no | `on` | review mode |\n", ""), SELF_COMPOSE, "DOC_REVIEW_MODE has no row")
     expect("the deny list without a RUNBOOK row", SELF_RUNBOOK.replace("| `DOC_REVIEW_DENY_HOSTS` | container | no | `doc.bibleineverylanguage.org` | review deny list |\n", ""), SELF_COMPOSE, "DOC_REVIEW_DENY_HOSTS has no row")
+    conf_cases = (
+        ("conf good", SELF_CONF, None),
+        ("conf protected mode off", SELF_CONF.replace("protected-mode yes", "protected-mode no"), "protected-mode is not `yes`"),
+        ("conf protected mode removed", SELF_CONF.replace("protected-mode yes\n", ""), "protected-mode is not `yes`"),
+        ("conf bind changed", SELF_CONF.replace("bind 0.0.0.0", "bind 0.0.0.0 ::"), "the bind"),
+        ("conf password written in the file", SELF_CONF + "requirepass hunter2\n", "a password is written in the file"),
+        ("conf without the include", SELF_CONF.replace("include /secrets/valkey-auth.conf\n", ""), "it must include /secrets/valkey-auth.conf"),
+    )
+    for label, conf_text, fragment in conf_cases:
+        cases += 1
+        found = check_valkey_conf(conf_text)
+        if fragment is None and found:
+            failures.append(f"{label}: expected a pass, got {found}")
+        if fragment is not None and not any(fragment in p for p in found):
+            failures.append(f"{label}: expected a problem containing {fragment!r}, got {found}")
     review_cases = 0
 
     for label, exists, fragment in (("gone", False, None), ("still there", True, "is redundant and was removed")):

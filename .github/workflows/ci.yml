@@ -48,7 +48,8 @@ env:
   # part by part afterwards (ci/docx_compare.py).
   # The compose file's default for the translation drafts is `required` (the demo overlay docker-compose.demo.yml opts in to `draft`); every CI job compares documents with DOC's (English, byte for byte), so CI runs `required`.
   DOC_L10N_APPROVAL: required
-  # the queue store's password of every stack this workflow starts (docker-compose.yml has none by default); a value for throwaway CI containers, not a secret
+  # the queue store's password of every stack this workflow starts, so these jobs run the override path (DOC_REDIS_PASSWORD replaces the generated one); a value for throwaway CI containers, not a secret.
+  # The `smoke` job also runs the default path, with no password set at all (ci/generated-password.sh), and `static` runs the init script on a plain directory.
   DOC_REDIS_PASSWORD: ci-only-queue-store-password
   KITCHEN_REF: v0.1.29
   KITCHEN_REPO: https://github.com/WycliffeAssociates/scripture-kitchen
@@ -187,10 +188,36 @@ jobs:
           docker compose -f docker-compose.yml -f docker-compose.ui-tests.yml --profile ui config --quiet
       - name: shell scripts
         run: |
-          for f in ci/*.sh scripts/*.sh; do bash -n "$f"; done
-          shellcheck --severity=warning ci/*.sh scripts/local-compose.sh
+          for f in ci/*.sh scripts/*.sh containers/*.sh; do bash -n "$f"; done
+          shellcheck --severity=warning ci/*.sh scripts/local-compose.sh containers/redis-secret-init.sh
           # the local build wrapper that bakes the commit into the footer, against a stand-in docker, in throwaway git repositories (no Docker needed)
           bash ci/check_local_compose.sh
+      # The one-shot step that makes the queue store's password (containers/redis-secret-init.sh), run by two shells on a plain directory: 48 hex characters the first time,
+      # the same file on every later run, the three overrides (DOC_REDIS_PASSWORD, then the host's password file, then neither), the include file's escaping, no password in the output.
+      - name: queue store password init script (plain directory, no container)
+        run: |
+          set -eu
+          for sh in dash bash; do
+            d=$(mktemp -d); mkdir "$d/secrets"
+            run() { SECRETS_DIR="$d/secrets" OVERRIDE_FILE="$d/host-password" "$sh" containers/redis-secret-init.sh; }
+            out=$(run)
+            g=$(cat "$d/secrets/redis_password")
+            printf '%s' "$g" | grep -Eq '^[0-9a-f]{48}$' || { echo "$sh: not 48 hex characters"; exit 1; }
+            [ "$(cat "$d/secrets/redis_password_in_use")" = "$g" ] || { echo "$sh: in use is not the generated one"; exit 1; }
+            [ "$(stat -c %a "$d/secrets/redis_password")" = 444 ] || { echo "$sh: unexpected mode"; exit 1; }
+            printf '%s\n' "$out" | grep -qF "$g" && { echo "$sh: the password is in the output"; exit 1; }
+            out=$(run); [ "$(cat "$d/secrets/redis_password")" = "$g" ] || { echo "$sh: the generated password changed on a second run"; exit 1; }
+            [ "$(find "$d/secrets" -name '.tmp.*' | wc -l)" = 0 ] || { echo "$sh: a temporary file was left"; exit 1; }
+            printf 'from-file\n' > "$d/host-password"; run >/dev/null
+            [ "$(cat "$d/secrets/redis_password_in_use")" = from-file ] || { echo "$sh: the host password file is not used"; exit 1; }
+            DOC_REDIS_PASSWORD='from "env" \ x' run >/dev/null
+            [ "$(cat "$d/secrets/redis_password_in_use")" = 'from "env" \ x' ] || { echo "$sh: DOC_REDIS_PASSWORD does not win"; exit 1; }
+            [ "$(cat "$d/secrets/valkey-auth.conf")" = 'requirepass "from \"env\" \\ x"' ] || { echo "$sh: the include file is wrong: $(cat "$d/secrets/valkey-auth.conf")"; exit 1; }
+            rm "$d/host-password"; run >/dev/null
+            [ "$(cat "$d/secrets/redis_password_in_use")" = "$g" ] || { echo "$sh: back to the generated password failed"; exit 1; }
+            [ "$(cat "$d/secrets/redis_password")" = "$g" ] || { echo "$sh: the generated password was overwritten by an override"; exit 1; }
+            echo "$sh: ok"
+          done
       - name: mypy --strict, no typing.Any
         run: |
           MYPYPATH=python/docx mypy --strict e2e/e2e_remote.py e2e/usfm_repair_off.py ci/check_compose.py ci/check_compose_env.py ci/check_workflow_pins.py ci/check_compose_resolved.py ci/check_build_paths.py ci/e2e_table.py ci/loadgen.py ci/stats_summary.py \
@@ -636,7 +663,7 @@ jobs:
     needs: [plan, build]
     if: ${{ always() && needs.build.result == 'success' && needs.plan.outputs.stack == 'true' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
@@ -698,6 +725,14 @@ jobs:
             [ "$code" -ne 0 ] || { echo "the product image accepted $setting"; exit 1; }
             echo "$out" | grep -q "${setting%%=*}" || { echo "the refusal does not name ${setting%%=*}"; exit 1; }
           done
+      # The queue store's password with nothing set (a clean checkout: no .env, no DOC_REDIS_PASSWORD; this job's environment sets one, so the script unsets it and starts its own stack,
+      # which replaces the one above). NOAUTH from a second container, the generated password works, unchanged after a Valkey restart and after down and up, the override replaces it.
+      - name: The queue store's generated password (no setting, NOAUTH, restart, down and up, overrides)
+        run: |
+          set -o pipefail
+          mkdir -p ci-out
+          OUT=ci-out/generated-password bash ci/generated-password.sh 2>&1 | tee ci-out/generated-password.txt
+          { echo '### The queue store password'; echo '```'; cat ci-out/generated-password.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Memory and CPU at rest and after the smoke test
         if: always()
         run: |

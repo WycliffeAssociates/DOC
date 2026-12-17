@@ -11,7 +11,8 @@ docker compose logs --no-color worker > "$log" 2>&1
 fail() { echo "FAIL default engine: $*"; exit 1; }
 
 # 1. exactly the eight services (the second worker serves the STET and Passages kinds; the Passages and STET UIs are their own services)
-services=$(docker compose ps --services | sort | tr '\n' ' ')
+# redis-secret-init is the one-shot step that makes the queue store's password: it exits when done, so it is not a running service (listed or not, the answer is the same)
+services=$(docker compose ps --services | grep -vx redis-secret-init | sort | tr '\n' ' ')
 echo "running services: $services"
 [ "$services" = "api frontend frontend-passages frontend-stet gateway valkey worker worker-apps " ] || fail "the running services are not exactly api frontend frontend-passages frontend-stet gateway valkey worker worker-apps: $services"
 

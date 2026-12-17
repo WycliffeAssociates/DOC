@@ -23,9 +23,11 @@ x-core-env: &core-env
   DATA_API_URL: ${DATA_API_URL:-https://api.bibleineverylanguage.org/v1/graphql}
   # the queue store: DOC_JOBD_REDIS_URL, else the bundled Valkey (there is no Celery here: CELERY_BROKER_URL is ignored)
   DOC_JOBD_REDIS_URL: ${DOC_JOBD_REDIS_URL:-redis://valkey:6379/0}
-  # the password of the queue store: the bundled Valkey is started with it (`requirepass`) and every core service sends it. There is no default: a stack with no password does not start
-  # (docker compose says so), so no shipped file holds one. Set it in .env (openssl rand -hex 24). With DOC_JOBD_REDIS_URL naming another server, it is that server's password.
-  DOC_REDIS_PASSWORD: ${DOC_REDIS_PASSWORD:?set DOC_REDIS_PASSWORD (the password of the queue store) in .env or the environment}
+  # the password of the queue store: nobody has to set one. The one-shot `redis-secret-init` service makes a random one the first time and keeps it in the `redis-secret` volume; Valkey (an included
+  # config file) and every core service (this file, read-only) take it from there. DOC_REDIS_PASSWORD, or DOC_REDIS_PASSWORD_FILE (a file on the host), replaces it: both are read by `redis-secret-init`,
+  # which writes the password in use to the same file (the settings reader prefers a *_FILE to the plain variable, so the services look in this one place). With DOC_JOBD_REDIS_URL naming another
+  # server, set DOC_REDIS_PASSWORD to that server's password. See docs/RUNBOOK.md, "The queue store's password".
+  DOC_REDIS_PASSWORD_FILE: /secrets/redis_password_in_use
   DOC_JOBD_STORE: redis
   # `fixed` is the only mode of a product image; DOC's Python behaviour (`as_built`) is compiled only into the CI comparison image (see docs/COMPARISON.md) and a product image refuses it at start
   DOC_SHELL_MODE: ${DOC_SHELL_MODE:-fixed}
@@ -70,18 +72,41 @@ x-core-env: &core-env
   DOC_JOBD_FIXED_CLOCK_UNIX: ${DOC_JOBD_FIXED_CLOCK_UNIX:-}  # TEST HOOK, never in production: seconds since the epoch used instead of the system clock for "generated on" and the copyright year
 
 services:
+  # Makes the queue store's password the first time and keeps it (containers/redis-secret-init.sh; the same image as Valkey, so nothing new is pulled). It runs to the end and exits: the
+  # services that need the password wait for it to complete successfully. Only this service writes the volume; every other mount of it is read-only.
+  redis-secret-init:
+    image: valkey/valkey:9.2.0-alpine
+    entrypoint: ["sh", "/init/redis-secret-init.sh"]
+    user: "0:0"
+    environment:
+      DOC_REDIS_PASSWORD: ${DOC_REDIS_PASSWORD:-}   # optional: replaces the generated password
+    volumes:
+      - redis-secret:/secrets
+      - ./containers/redis-secret-init.sh:/init/redis-secret-init.sh:ro
+      - ${DOC_REDIS_PASSWORD_FILE:-/dev/null}:/override/redis_password:ro   # optional: a file on the host with the password (/dev/null: none)
+    network_mode: none
+    read_only: true
+    restart: "no"
+    init: true
+    mem_limit: 32m
+    cpus: 0.5
+    pids_limit: 16
+    logging: *logging
+
   valkey:
     image: valkey/valkey:9.2.0-alpine
-    # the password comes from the environment, not from the file (the file is in the repository); `$$` is the shell's, not compose's. protected-mode is on (valkey.conf).
-    command: ["sh", "-c", "exec valkey-server /usr/local/etc/valkey/valkey.conf --requirepass \"$$DOC_REDIS_PASSWORD\""]
-    environment:
-      DOC_REDIS_PASSWORD: ${DOC_REDIS_PASSWORD:?set DOC_REDIS_PASSWORD (the password of the queue store) in .env or the environment}
-      REDISCLI_AUTH: ${DOC_REDIS_PASSWORD:?set DOC_REDIS_PASSWORD (the password of the queue store) in .env or the environment}  # valkey-cli (the health check, ops.sh) reads it
+    # no password on the command line: containers/valkey.conf includes /secrets/valkey-auth.conf (`requirepass`, written by redis-secret-init). protected-mode is on (valkey.conf).
+    command: ["valkey-server", "/usr/local/etc/valkey/valkey.conf"]
     volumes:
       - valkey-data:/data
       - ./containers/valkey.conf:/usr/local/etc/valkey/valkey.conf:ro
+      - redis-secret:/secrets:ro
+    depends_on:
+      redis-secret-init:
+        condition: service_completed_successfully
     healthcheck:
-      test: ["CMD-SHELL", "valkey-cli ping | grep -q PONG"]
+      # valkey-cli reads the password from REDISCLI_AUTH (`$$` is the shell's, not compose's); the same one-liner is in ci/ops.sh and docs/RUNBOOK.md
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$(cat /secrets/redis_password_in_use)\" valkey-cli ping | grep -q PONG"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -108,7 +133,10 @@ services:
     volumes:
       - output:/app/document_output
       - assets:/app/assets_download
+      - redis-secret:/secrets:ro
     depends_on:
+      redis-secret-init:
+        condition: service_completed_successfully
       valkey:
         condition: service_healthy
     restart: unless-stopped
@@ -145,7 +173,10 @@ services:
     volumes:
       - output:/app/document_output
       - assets:/app/assets_download
+      - redis-secret:/secrets:ro
     depends_on:
+      redis-secret-init:
+        condition: service_completed_successfully
       valkey:
         condition: service_healthy
     restart: unless-stopped
@@ -314,3 +345,4 @@ volumes:
   output:        # generated documents (<key>.docx|html|pdf, <key>.findings.json) and per-job scratch
   assets:        # git clones of the content repositories (the 30-minute cache)
   valkey-data:   # the append-only file: queued and running jobs survive a restart
+  redis-secret:  # the queue store's password (generated the first time, kept across `down`; `down -v` makes a new one) and Valkey's include file

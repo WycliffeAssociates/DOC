@@ -19,7 +19,7 @@ name: Docker
 # Ordering is that of the Python workflow, on purpose (a decision of the captain): any commit that passed CI moves the branch tag and `latest`, and the doc-dev.walink.org one calls the deploy
 # hook, even when a newer commit exists on the branch. There is no tip-of-branch check: re-running an older CI run (or an older publish) is how an older build is restored (rollback), and that must keep working.
 # The price is that a slower CI run of an older commit (one with end-to-end markers is not cancelled by a later push) can move the tags back; the later publish wins.
-# The publish runs of different branches do not cancel each other (the concurrency group names the branch of the CI run); a newer run of the same branch replaces an older one.
+# No publish cancels another (the concurrency group is the commit and cancel-in-progress is false), so a publish of one branch never cancels that of another and a rollback re-run is not cancelled by a newer run.
 # The deploy job runs only for the doc-dev.walink.org branch of the upstream repository (for any commit of it that passed CI, see above).
 #
 # WHAT IT PUSHES: six repositories (names in the env block below), each tagged
@@ -44,10 +44,12 @@ on:
     types: [completed]
   workflow_dispatch:
 
-# For a workflow_run the event's own ref is always the default branch, so the group names the branch of the CI run: the publish of one branch must not cancel that of another.
+# For a workflow_run the event's own ref is always the default branch, so a group on the ref would put every branch in one group. The group is the commit (the CI run's head_sha, or
+# the sha of a tag or manual run) and nothing is cancelled: no publish cancels another, so the publish of one branch never cancels that of another and a re-run of an old run (rollback)
+# is not cancelled by a newer one. Two publishes of the same commit queue one after the other.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.workflow_run.head_branch || github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event.workflow_run.head_sha || github.sha }}
+  cancel-in-progress: false
 
 permissions:
   contents: read

@@ -97,8 +97,10 @@ def check_publish_gate(text: str) -> list[str]:
     if not re.search(r"^    workflows:\s*\[\s*CI\s*\]\s*$", text, re.M) or not re.search(r"^    types:\s*\[\s*completed\s*\]\s*$", text, re.M):
         problems.append("docker-publish.yml: the workflow_run trigger is not `workflows: [CI]` with `types: [completed]`")
     group = " ".join(ln for ln in text.splitlines() if ln.strip().startswith("group:"))
-    if "workflow_run.head_branch" not in group:
-        problems.append("docker-publish.yml: the concurrency group does not name the branch of the CI run (a workflow_run's own ref is always the default branch, so one branch's publish would cancel another's)")
+    if "workflow_run.head_sha" not in group or "github.sha" not in group or "github.ref" in group:
+        problems.append("docker-publish.yml: the concurrency group is not the commit (`workflow_run.head_sha || github.sha`); a group on github.ref is the default branch for every workflow_run, so one branch's publish would be queued behind or cancel another's")
+    if not re.search(r"^  cancel-in-progress:\s*false\s*$", text, re.M):
+        problems.append("docker-publish.yml: the concurrency does not set `cancel-in-progress: false`; no publish may cancel another (a rollback re-run must not be cancelled by a newer run)")
     gate = job_block(text, "gate")
     gate_if = " ".join(ln for ln in gate.splitlines() if ln.lstrip().startswith("if:"))
     if "head_branch ==" in gate_if or "head_branch==" in gate_if:
@@ -522,7 +524,8 @@ on:
     types: [completed]
   workflow_dispatch:
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.workflow_run.head_branch || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.workflow_run.head_sha || github.sha }}
+  cancel-in-progress: false
 jobs:
   gate:
     if: ${{ github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository && github.repository == 'linearcombination/DOC') }}
@@ -607,7 +610,10 @@ def self_test() -> int:
         ("the upstream condition is gone", GOOD_PUBLISH.replace(" && github.repository == 'linearcombination/DOC') }}", ") }}"), "the repository is the upstream one"),
         ("no lookup for a tag", GOOD_PUBLISH.replace("status=success", "status=completed"), "does not look up a successful push run"),
         ("the gate does not read the branch from the run", GOOD_PUBLISH.replace("github.event.workflow_run.head_branch }}", "github.ref_name }}"), "does not read the branch from the CI run"),
-        ("the concurrency group is the ref", GOOD_PUBLISH.replace("github.event.workflow_run.head_branch || github.ref", "github.ref"), "concurrency group does not name the branch"),
+        ("the concurrency group is the ref", GOOD_PUBLISH.replace("github.event.workflow_run.head_sha || github.sha", "github.ref"), "concurrency group is not the commit"),
+        ("the concurrency group is the branch", GOOD_PUBLISH.replace("github.event.workflow_run.head_sha || github.sha", "github.event.workflow_run.head_branch || github.ref"), "concurrency group is not the commit"),
+        ("a publish cancels another", GOOD_PUBLISH.replace("cancel-in-progress: false", "cancel-in-progress: true"), "cancel-in-progress: false"),
+        ("no cancel setting", GOOD_PUBLISH.replace("  cancel-in-progress: false\n", ""), "cancel-in-progress: false"),
         ("the push job does not need the gate", GOOD_PUBLISH.replace("    needs: [gate]\n", ""), "does not need the gate job"),
         ("no checkout of the gate's sha", GOOD_PUBLISH.replace("        with:\n          ref: ${{ needs.gate.outputs.sha }}\n", ""), "does not check out the sha the gate names"),
         ("a tag from GITHUB_SHA", GOOD_PUBLISH.replace("  Deploy-develop:", '      - run: echo "$REPO:$GITHUB_SHA"\n  Deploy-develop:'), "tags with GITHUB_SHA"),

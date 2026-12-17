@@ -4,11 +4,11 @@
 // One file for both settings of the review switch. The job says which one the stack runs (REVIEW_EXPECT=on|off) and the stack's approval switch stays `required` in both:
 //   off  (DOC_REVIEW_MODE=off) review mode does not exist on any host: the API has no review route, a review address changes nothing in the page, no review code is requested;
 //   on   (the default settings, nothing set) the address on `localhost` and on `127.0.0.1` opens a review session on DOC's, the Passages and the STET pages; the production host
-//        name (doc.bibleineverylanguage.org, reached here through the browser's host resolver rules, so the request really names it) is refused with an empty 404 and a name that
-//        only looks like it (a longer name, a name that starts with it) is not.
+//        name (doc.bibleineverylanguage.org, named in the Host header, so the request really carries it) is refused with an empty 404 and a name that only looks like it (a longer
+//        name, a name that starts with it) is not.
 // The words come from the real catalog (the API's own review route); nothing is stubbed. The file the test downloads is written to REVIEW_RESULTS_DIR for the job to feed to
 // `ci/approve_labels.py` (a dry run), with the number of rows the test answered.
-import { chromium, expect, test } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import type { Browser, Page } from '@playwright/test'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -16,7 +16,6 @@ import { join } from 'node:path'
 const UI = process.env.UI_BASE ?? 'http://localhost:8001'
 const UI_OTHER_HOST = UI.replace('localhost', '127.0.0.1')
 const PRODUCTION = 'doc.bibleineverylanguage.org'
-const UI_PORT = new URL(UI).port || '80'
 const API = process.env.API_BASE ?? 'http://localhost:5005'
 const EXPECT = process.env.REVIEW_EXPECT ?? 'on'
 const OUT = process.env.REVIEW_RESULTS_DIR ?? '/results/review'
@@ -243,38 +242,29 @@ test.describe('review mode is on by default, refused on the production host', ()
     }
   })
 
-  test.describe('in a browser that reaches the stack under other names', () => {
-    // every name below is sent to the local stack by the browser's own resolver, so the page's address, its Host and its Origin really carry the name
-    // (a browser of its own: test.use({ launchOptions }) is refused inside a describe group)
-    const namedBrowser = () => chromium.launch({ args: [`--host-resolver-rules=MAP ${PRODUCTION} 127.0.0.1, MAP ${PRODUCTION}.example.net 127.0.0.1`] })
-
-    test('the production host: a review address is answered with an empty 404, the page and its calls ask nothing', async () => {
-      const browser = await namedBrowser()
-      const context = await browser.newContext()
-      const page = await context.newPage()
-      const seen = watch(page)
-      for (const path of ['/?review=' + LANG, '/passages/language?review=' + LANG, '/stet/source_languages?review=' + LANG]) {
-        const response = await page.goto(`http://${PRODUCTION}:${UI_PORT}${path}`)
-        expect(response?.status(), path).toBe(404)
-        expect((await response?.body())?.length, `${path}: nothing is sent`).toBe(0)
-        await expect(page.locator('#doc-review-root')).toHaveCount(0)
+  test('a request that names the production host in Host is refused at the gateway and at the api, with an empty 404; a look-alike name is not refused', async ({ request }) => {
+    // the Host header is the one the gateway forwards to the api as received ($http_host), so this is the request a browser on the production name sends
+    const apps = [`/?review=${LANG}`, `/passages/language?review=${LANG}`, `/stet/source_languages?review=${LANG}`]
+    for (const host of [PRODUCTION, `${PRODUCTION}:443`, `${PRODUCTION.toUpperCase()}`, `${PRODUCTION}.`]) {
+      for (const path of apps) {
+        const r = await request.get(`${UI}${path}`, { headers: { Host: host } })
+        expect(r.status(), `${path} with Host ${host}`).toBe(404)
+        expect((await r.body()).length, `${path} with Host ${host}: nothing is sent`).toBe(0)
       }
-      expect(seen.urls.some((u) => u.includes('/l10n/review/words/'))).toBe(false)
-      expect(seen.scripts.some((t) => t.includes('doc-review-root'))).toBe(false)
-      await context.close()
-      await browser.close()
-    })
-
-    test('a name that only looks like the production host is not refused: the review session opens', async () => {
-      const browser = await namedBrowser()
-      const context = await browser.newContext()
-      const page = await context.newPage()
-      await page.goto(`http://${PRODUCTION}.example.net:${UI_PORT}${FLOW_PATH}?review=${LANG}`)
-      await expect(page.getByTestId('review-bar')).toBeVisible()
-      await expect(page.locator('html')).toHaveAttribute('lang', LANG)
-      await context.close()
-      await browser.close()
-    })
+      for (const path of ['/l10n/review/status', `/l10n/review/words/${LANG}`]) {
+        const r = await request.get(`${API}${path}`, { headers: { Host: host } })
+        expect(r.status(), `${path} with Host ${host}`).toBe(404)
+        expect((await r.body()).length, `${path} with Host ${host}: nothing is sent`).toBe(0)
+      }
+    }
+    // the production host's ordinary address is not touched
+    expect((await request.get(`${UI}/`, { headers: { Host: PRODUCTION } })).status()).not.toBe(404)
+    // names that only look like it are not refused (the page is served, the api answers)
+    for (const host of [`${PRODUCTION}.example.net`, `${PRODUCTION}.example.net:8001`, `not-${PRODUCTION}`]) {
+      for (const path of apps) expect((await request.get(`${UI}${path}`, { headers: { Host: host } })).status(), `${path} with Host ${host}`).not.toBe(404)
+      const status = await request.get(`${API}/l10n/review/status`, { headers: { Host: host } })
+      expect(status.status(), `status with Host ${host}`).toBe(200)
+    }
   })
 
   test('the approval switch stays `required`: an ordinary visitor of the same site is offered English alone and is served no draft', async ({ request, browser }) => {

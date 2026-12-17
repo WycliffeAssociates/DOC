@@ -1,6 +1,7 @@
 // Review mode: the bar, the answer panel and the list of every word. Plain DOM (no framework), one root element, English words from `strings.ts`.
 // Everything the reviewer does is kept through `setAnswers` (the browser's own storage); the only thing that leaves the page is the file the reviewer asks for.
 import type { Marking } from './dom'
+import { directionOf } from '../l10n/messages'
 import { s } from './strings'
 import { DESCRIBED, isAnswered, isPunctuationOnly, ordered, PLACES, placeholders, pluralView, progress, toCsv, visibleChars, whereAppears } from './sheet'
 import type { Answers, Choice, Word } from './sheet'
@@ -57,8 +58,53 @@ function h(doc: Document, tag: string, attrs: H = {}, ...children: (Node | strin
   return el
 }
 
+/** The text with each piece in curly brackets in an element of its own that runs left to right (`{count}`, `{language}`, or a whole `{count, plural, ...}` left as written). */
+function isolatePieces(doc: Document, text: string): (Node | string)[] {
+  const out: (Node | string)[] = []
+  let depth = 0
+  let from = 0
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === '{') {
+      if (depth === 0) {
+        if (i > from) out.push(text.slice(from, i))
+        from = i
+      }
+      depth++
+    } else if (text[i] === '}' && depth > 0) {
+      depth--
+      if (depth === 0) {
+        out.push(h(doc, 'bdi', { dir: 'ltr' }, text.slice(from, i + 1)))
+        from = i + 1
+      }
+    }
+  }
+  if (from < text.length) out.push(text.slice(from))
+  return out
+}
+
+/** The label of a plural form: the CLDR category in plain words (the words of `strings.ts`), or the category as written when it is not one of the six. */
+function categoryLabel(category: string): string {
+  switch (category) {
+    case 'zero':
+      return s('review_plural_zero')
+    case 'one':
+      return s('review_plural_one')
+    case 'two':
+      return s('review_plural_two')
+    case 'few':
+      return s('review_plural_few')
+    case 'many':
+      return s('review_plural_many')
+    case 'other':
+      return s('review_plural_other')
+    default:
+      return category
+  }
+}
+
 export function mountReview(o: Options): ReviewUi {
   const { document: doc, lang, words, marking } = o
+  const ownDir = directionOf(lang)
   const style = doc.createElement('style')
   style.textContent = CSS
   doc.head.append(style)
@@ -114,12 +160,15 @@ export function mountReview(o: Options): ReviewUi {
     const characters = isPunctuationOnly(w.english)
     const plurals: string[] = []
     // A message with a plural is shown as one labelled line per form; English and draft are each shown by their own shape (one may be plural and the other plain).
+    // The language's own text runs in the language's direction and the English stays left to right; a piece in curly brackets is isolated left to right so that it is not scrambled or
+    // detached from its words in a right-to-left line. The characters of a punctuation-only entry are shown left to right whatever the language.
     const show = (label: string, text: string, own: boolean, testid: string) => {
-      const attrs: H = { class: 'rv-text', lang: own ? lang : undefined, dir: own ? 'auto' : undefined, 'data-testid': testid }
+      const dir = own && !characters ? ownDir : 'ltr'
+      const attrs: H = { class: 'rv-text', lang: own ? lang : undefined, dir, 'data-testid': testid }
       const view = characters ? null : pluralView(text)
       el.append(h(doc, 'div', { class: 'rv-label' }, label))
       if (!view) {
-        el.append(h(doc, 'div', attrs, characters ? visibleChars(text) : text))
+        el.append(h(doc, 'div', attrs, ...(characters ? [visibleChars(text)] : isolatePieces(doc, text))))
         return
       }
       plurals.push(view.name)
@@ -129,7 +178,14 @@ export function mountReview(o: Options): ReviewUi {
           'div',
           attrs,
           ...view.forms.map((f) =>
-            h(doc, 'div', { class: 'rv-form', 'data-form': f.category }, h(doc, 'span', { class: 'rv-cat' }, f.exact ? s('review_plural_exact', { value: f.value }) : f.category), ' ', f.text)
+            h(
+              doc,
+              'div',
+              { class: 'rv-form', 'data-form': f.category, dir },
+              h(doc, 'span', { class: 'rv-cat', dir: 'ltr', lang: 'en' }, f.exact ? s('review_plural_exact', { value: f.value }) : categoryLabel(f.category)),
+              ' ',
+              ...isolatePieces(doc, f.text)
+            )
           )
         )
       )
@@ -146,7 +202,7 @@ export function mountReview(o: Options): ReviewUi {
     const good = h(doc, 'button', { type: 'button', 'data-choice': 'good' }, s('review_looks_good'))
     const change = h(doc, 'button', { type: 'button', 'data-choice': 'change' }, s('review_change'))
     const skip = h(doc, 'button', { type: 'button', 'data-choice': 'skip' }, s('review_skip'))
-    const box = h(doc, 'textarea', { 'aria-label': s('review_change_label'), lang, dir: 'auto', 'data-testid': `review-text-${w.id}` }) as HTMLTextAreaElement
+    const box = h(doc, 'textarea', { 'aria-label': s('review_change_label'), lang, dir: ownDir, 'data-testid': `review-text-${w.id}` }) as HTMLTextAreaElement
     const warn = h(doc, 'div', { class: 'rv-warn', hidden: true })
     el.append(h(doc, 'div', { class: 'rv-choices' }, good, change, skip), box, warn)
     good.addEventListener('click', () => set(w.id, 'good'))

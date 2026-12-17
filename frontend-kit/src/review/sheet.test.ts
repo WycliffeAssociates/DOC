@@ -228,6 +228,15 @@ describe('the place of a document word and the plural messages', () => {
     }
   })
 
+  it('the drafts of every language use only the six CLDR categories and exact numbers, so every form has a label', () => {
+    const seen = new Set<string>()
+    for (const [, text] of everyText()) for (const f of pluralView(text)?.forms ?? []) seen.add(f.exact ? '=N' : f.category)
+    expect([...seen].filter((c) => !['zero', 'one', 'two', 'few', 'many', 'other', '=N'].includes(c))).toEqual([])
+    for (const c of ['zero', 'one', 'two', 'few', 'many', 'other']) expect(`review_plural_${c}` in EN, c).toBe(true)
+    const arabic = pluralView(readJson('web/common/draft/arb.json').common_findings_note ?? '')
+    expect(arabic?.forms.map((f) => f.category)).toEqual(['zero', 'one', 'two', 'few', 'many', 'other'])
+  })
+
   it('reads forms in the whole sentence, keeps the pieces, and handles the exact number', () => {
     const v = pluralView('Acquiring and analyzing books available for {count, plural, =0 {language} one {language} other {languages}} chosen, please be patient')
     expect(v?.name).toBe('count')

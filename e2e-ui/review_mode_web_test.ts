@@ -354,6 +354,87 @@ test.describe('review mode is on for localhost only', () => {
     await context.close()
   })
 
+  // Right-to-left sessions (Arabic `arb`, Urdu `ur`): the language's text, its Draft box and its Change it to box run right to left, the English stays left to right, the pieces in curly
+  // brackets are kept whole and in order, every plural form the draft uses has its label, and the separator shows its characters.
+  for (const rtl of [
+    { code: 'arb', categories: ['zero', 'one', 'two', 'few', 'many', 'other'] },
+    { code: 'ur', categories: ['one', 'other'] }
+  ]) {
+    test(`${rtl.code}: the list reads right to left for the draft, left to right for English, with the plural forms, the pieces and the separator intact`, async ({ browser }) => {
+      const context = await browser.newContext({ acceptDownloads: true, viewport: { width: 1200, height: 900 } })
+      const page = await context.newPage()
+      await page.goto(`${UI}${FLOW_PATH}?review=${rtl.code}`)
+      await expect(page.getByTestId('review-bar')).toBeVisible()
+      const r = await page.request.get(`${API}/l10n/review/words/${rtl.code}`, { headers: { Origin: UI } })
+      expect(r.status()).toBe(200)
+      const all = ((await r.json()) as { words: Word[] }).words
+      const sep = all.find((x) => x.id === 'common_list_separator')
+      if (!sep) throw new Error('no separator')
+      await page.getByTestId('review-list-open').click()
+      const list = page.getByTestId('review-list')
+      const dirOf = (loc: ReturnType<Page['locator']>) => loc.evaluate((el) => getComputedStyle(el).direction)
+
+      // the separator: its description, and its characters (the language's own comma and a visible space) left to right
+      const sepCard = list.getByTestId('review-card-common_list_separator')
+      await sepCard.scrollIntoViewIfNeeded()
+      await expect(sepCard.getByTestId('review-what-common_list_separator')).toHaveText('Punctuation placed between items in a list.')
+      await expect(sepCard.getByTestId('review-english-common_list_separator')).toHaveText('“,␣”')
+      await expect(sepCard.getByTestId('review-draft-common_list_separator')).toHaveText(`“${sep.draft.replace(/ /g, '␣')}”`)
+      expect(sep.draft.trim()).toBe('،')
+
+      // the plural: one line per form the draft uses, each with its label, the draft's lines right to left, the labels and the English left to right
+      const loading = list.getByTestId('review-card-passages_loading_books')
+      await loading.scrollIntoViewIfNeeded()
+      const draft = loading.getByTestId('review-draft-passages_loading_books')
+      await expect(draft.locator('.rv-form')).toHaveCount(rtl.categories.length)
+      for (const [i, c] of rtl.categories.entries()) {
+        const row = draft.locator('.rv-form').nth(i)
+        await expect(row).toHaveAttribute('data-form', c)
+        await expect(row.locator('.rv-cat')).toHaveText(new RegExp(`^${c}: `))
+        expect(await dirOf(row)).toBe('rtl')
+        expect(await dirOf(row.locator('.rv-cat'))).toBe('ltr')
+      }
+      expect(await dirOf(draft)).toBe('rtl')
+      expect(await dirOf(loading.getByTestId('review-english-passages_loading_books'))).toBe('ltr')
+      await expect(loading.getByTestId('review-english-passages_loading_books').locator('.rv-form').first()).toContainText('when the number is 0')
+
+      // a piece in curly brackets stays whole, left to right, on the left of the words that come before it in the draft
+      const hidden = list.getByTestId('review-card-doc_items_hidden')
+      await hidden.scrollIntoViewIfNeeded()
+      const hiddenDraft = hidden.getByTestId('review-draft-doc_items_hidden')
+      expect(await dirOf(hiddenDraft)).toBe('rtl')
+      const piece = hiddenDraft.locator('bdi')
+      await expect(piece).toHaveText('{count}')
+      expect(await dirOf(piece)).toBe('ltr')
+      const words0 = await hiddenDraft.evaluate((el) => {
+        const text = [...el.childNodes].find((n) => n.nodeType === 3 && (n.textContent ?? '').trim() !== '')
+        if (!text) return null
+        const range = document.createRange()
+        range.selectNodeContents(text)
+        const a = range.getBoundingClientRect()
+        const b = el.querySelector('bdi')?.getBoundingClientRect()
+        return b ? { wordsLeft: a.left, pieceRight: b.right } : null
+      })
+      if (!words0) throw new Error('no words before the piece')
+      expect(words0.pieceRight).toBeLessThanOrEqual(words0.wordsLeft + 1)
+      // two pieces in one line keep their order: {page} is read before {pages}, so it stands to the right of it
+      const footer = list.getByTestId('review-draft-doc_page_footer')
+      await footer.scrollIntoViewIfNeeded()
+      expect(await dirOf(footer)).toBe('rtl')
+      await expect(footer.locator('bdi')).toHaveText(['{page}', '{pages}'])
+      const [pageBox, pagesBox] = await Promise.all([footer.locator('bdi').nth(0).boundingBox(), footer.locator('bdi').nth(1).boundingBox()])
+      if (!pageBox || !pagesBox) throw new Error('no box')
+      expect(pageBox.x).toBeGreaterThan(pagesBox.x + pagesBox.width - 1)
+      expect(await dirOf(list.getByTestId('review-english-doc_page_footer'))).toBe('ltr')
+
+      // the Change it to box runs right to left, the answer is the reviewer's own text, and the card's English stays left to right
+      await hidden.getByRole('button', { name: 'Change it to' }).click()
+      expect(await dirOf(hidden.getByTestId('review-text-doc_items_hidden'))).toBe('rtl')
+      await page.screenshot({ path: join(OUT, `shots/list-rtl-${rtl.code}.png`) })
+      await context.close()
+    })
+  }
+
   test('answers are kept in the browser, survive a reload, fill the list, and are downloaded as the file the approve script reads', async ({ browser }) => {
     const { context, page, seen } = await openReview(browser, UI, FLOW_PATH)
     await expect(page.getByTestId('review-bar')).toBeVisible()

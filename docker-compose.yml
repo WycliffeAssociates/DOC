@@ -102,9 +102,9 @@ services:
     environment:
       <<: *core-env
       DOC_JOBD_ROLE: api
-      # Review mode (docs/RUNBOOK.md, "Review mode"): off unless `on`; the host names it is allowed on (no port). The API alone reads them. The production gateway also refuses it, whatever these say.
-      DOC_REVIEW_MODE: ${DOC_REVIEW_MODE:-off}
-      DOC_REVIEW_HOSTS: ${DOC_REVIEW_HOSTS:-}
+      # Review mode (docs/RUNBOOK.md, "Review mode"): on unless `off`; refused on the host names of DOC_REVIEW_DENY_HOSTS (no port; the production host by default). The API alone reads them. The production gateway also refuses it, whatever these say.
+      DOC_REVIEW_MODE: ${DOC_REVIEW_MODE:-on}
+      DOC_REVIEW_DENY_HOSTS: ${DOC_REVIEW_DENY_HOSTS:-doc.bibleineverylanguage.org}
     volumes:
       - output:/app/document_output
       - assets:/app/assets_download

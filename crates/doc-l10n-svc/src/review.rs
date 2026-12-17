@@ -1,10 +1,11 @@
-//! Review mode (a spike, `docs/REVIEW-MODE.md`): the machine-drafted words of one language, served to a review session only.
+//! Review mode (`docs/REVIEW-MODE.md`): the machine-drafted words of one language, served to a review session only.
 //!
-//! The platform's approval switch (`DOC_L10N_APPROVAL`) is global and stays as it is: these routes do not read it and do not change what any other route serves. They are
-//! mounted only when the setting `DOC_REVIEW_MODE=on` is present (default off: no route exists, every other answer is byte for byte what it was), and each request is
-//! answered only when the host of the page that asks is on the list `DOC_REVIEW_HOSTS` (comma separated host names, no port). The page's host is read from `Origin` (a browser
-//! sends it on a call from the page to this API) and, when there is none, from `Host`. On any other host the answer is `404` with an empty body, the answer of a route
-//! that does not exist. Nothing is stored and nothing is logged about a reviewer.
+//! The platform's approval switch (`DOC_L10N_APPROVAL`) is global and stays as it is: these routes do not read it and do not change what any other route serves. Review mode is on
+//! unless the setting `DOC_REVIEW_MODE=off` says otherwise (off: no route exists, every other answer is byte for byte what it was), and each request is refused when the host of the
+//! page that asks is on the deny list `DOC_REVIEW_DENY_HOSTS` (comma separated host names, no port; default `doc.bibleineverylanguage.org`), or when no host can be read. The page's
+//! host is read from `Origin` (a browser sends it on a call from the page to this API) and, when there is none that can be read, from `Host`; when both are present and either one is
+//! on the deny list the request is refused. `X-Forwarded-Host` is not read: a client can send it. A refused request gets `404` with an empty body, the answer of a route that does
+//! not exist. Nothing is stored and nothing is logged about a reviewer.
 //!
 //! | route | what |
 //! |---|---|
@@ -20,49 +21,62 @@ use axum::routing::get;
 use axum::Router;
 use doc_l10n::{Approval, Store, WebStore};
 
-/// The setting that turns review mode on: `on` (any case); anything else, or nothing, is off.
+/// The setting that turns review mode off: `off` (any case) is off; anything else, or nothing, is on.
 pub const MODE_ENV: &str = "DOC_REVIEW_MODE";
-/// The host names review mode is allowed on, comma separated, without a port (for example `doc-dev.walink.org`, or `localhost,127.0.0.1` on a development machine).
-pub const HOSTS_ENV: &str = "DOC_REVIEW_HOSTS";
+/// The host names review mode is refused on, comma separated, without a port. Unset or blank means [`DEFAULT_DENY_HOSTS`].
+pub const DENY_HOSTS_ENV: &str = "DOC_REVIEW_DENY_HOSTS";
+/// The production site, which serves DOC, STET and Passages as paths on one host.
+pub const DEFAULT_DENY_HOSTS: &str = "doc.bibleineverylanguage.org";
 
 /// The longest language tag read (as the web catalog route).
 const MAX_TAG: usize = 35;
 
-/// Whether review mode is on and for which hosts.
+/// Whether review mode is on and for which hosts it is refused.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ReviewGate {
     on: bool,
-    hosts: Vec<String>,
+    deny: Vec<String>,
 }
 
 impl ReviewGate {
-    pub fn new(on: bool, hosts: &str) -> ReviewGate {
-        let hosts = hosts.split(',').map(|h| h.trim().to_ascii_lowercase()).filter(|h| !h.is_empty()).collect();
-        ReviewGate { on, hosts }
+    pub fn new(on: bool, deny_hosts: &str) -> ReviewGate {
+        let deny = deny_hosts.split(',').filter_map(host_name).collect();
+        ReviewGate { on, deny }
     }
 
-    /// The gate of the environment: off unless `DOC_REVIEW_MODE` is `on`; no host is allowed unless `DOC_REVIEW_HOSTS` lists it.
+    /// The gate of the environment: on unless `DOC_REVIEW_MODE` is `off`; refused on the hosts of `DOC_REVIEW_DENY_HOSTS`, or on the production host when it is unset or blank.
     pub fn from_env() -> ReviewGate {
-        let on = std::env::var(MODE_ENV).map(|v| v.trim().eq_ignore_ascii_case("on")).unwrap_or(false);
-        let hosts = std::env::var(HOSTS_ENV).unwrap_or_default();
-        ReviewGate::new(on, &hosts)
+        ReviewGate::from_values(std::env::var(MODE_ENV).ok().as_deref(), std::env::var(DENY_HOSTS_ENV).ok().as_deref())
+    }
+
+    /// The gate of the two setting values (`None` is a setting that is not set).
+    pub fn from_values(mode: Option<&str>, deny_hosts: Option<&str>) -> ReviewGate {
+        let off = mode.is_some_and(|v| v.trim().eq_ignore_ascii_case("off"));
+        let deny = deny_hosts.filter(|d| !d.trim().is_empty()).unwrap_or(DEFAULT_DENY_HOSTS);
+        ReviewGate::new(!off, deny)
     }
 
     pub fn is_on(&self) -> bool {
         self.on
     }
 
-    /// Whether a request that carries these headers comes from a page on an allowed host.
+    /// Whether a request that carries these headers comes from a page on a host that is not refused. `Origin` is read first and `Host` when `Origin` has no readable host (it is
+    /// absent or `null`); a host that is neither readable nor on the deny list is still refused, and so is a request whose `Origin` or `Host` is on the deny list.
     pub fn allows(&self, headers: &HeaderMap) -> bool {
         if !self.on {
             return false;
         }
-        let raw = headers.get(header::ORIGIN).or_else(|| headers.get(header::HOST)).and_then(|v| v.to_str().ok());
-        raw.and_then(host_name).is_some_and(|h| self.hosts.contains(&h))
+        let read = |name| headers.get(name).and_then(|v| v.to_str().ok()).and_then(host_name);
+        let (origin, host) = (read(header::ORIGIN), read(header::HOST));
+        if origin.is_none() && host.is_none() {
+            return false;
+        }
+        ![origin, host].iter().flatten().any(|h| self.deny.contains(h))
     }
 }
 
-/// The host name of an `Origin` (`http://localhost:8001`) or `Host` (`localhost:5005`) value, lower case, without scheme, user, port or path.
+/// The host name of an `Origin` (`http://localhost:8001`) or `Host` (`localhost:5005`) value, lower case, without scheme, user, port, path or the final dot of a fully qualified
+/// name (`doc.bibleineverylanguage.org.` is the same host). The opaque origin `null` has no host.
 pub fn host_name(raw: &str) -> Option<String> {
     let rest = raw.trim().rsplit("://").next()?;
     let authority = rest.split('/').next()?;
@@ -72,7 +86,8 @@ pub fn host_name(raw: &str) -> Option<String> {
         None => authority.split(':').next()?,
     };
     let host = host.to_ascii_lowercase();
-    (!host.is_empty()).then_some(host)
+    let host = host.strip_suffix('.').unwrap_or(&host);
+    (!host.is_empty() && host != "null").then(|| host.to_string())
 }
 
 fn not_found() -> Response {
@@ -141,7 +156,7 @@ pub fn review_routes(gate: ReviewGate) -> Router {
     Router::new().route("/l10n/review/status", get(status)).route("/l10n/review/words/{lang}", get(words)).with_state(Arc::new(gate))
 }
 
-/// The routes of this process, from `DOC_REVIEW_MODE` and `DOC_REVIEW_HOSTS`.
+/// The routes of this process, from `DOC_REVIEW_MODE` and `DOC_REVIEW_DENY_HOSTS`.
 pub fn review_routes_from_env() -> Router {
     review_routes(ReviewGate::from_env())
 }

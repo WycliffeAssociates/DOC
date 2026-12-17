@@ -1284,11 +1284,11 @@ jobs:
           path: ci-out
           retention-days: 14
 
-  # Review mode (a spike, docs/REVIEW-MODE.md): e2e-ui/review_mode_web_test.ts on the real stack, with review mode off (the default: no route, a review address changes nothing, no review
-  # code is sent) and with the overlay docker-compose.review.yml for `localhost` only (a review session on the three apps, the answers, the download; the same address on 127.0.0.1 does
-  # nothing). The file the test downloads is then read by the project's own ci/approve_labels.py (a dry run).
+  # Review mode (docs/REVIEW-MODE.md): e2e-ui/review_mode_web_test.ts on the real stack, first with the default settings (nothing set: review mode is on for localhost and 127.0.0.1, refused for the
+  # production host name and not for a look-alike of it; a review session on the three apps, the answers, the download, and the right-to-left screens of Arabic and Urdu with their screenshots),
+  # then with DOC_REVIEW_MODE=off (no route and no review code on any host, production name or not). The file the test downloads is then read by the project's own ci/approve_labels.py (a dry run).
   e2e-ui-review:
-    name: Review mode on the Rust stack (off by default, on for an allowed host)
+    name: Review mode on the Rust stack (on by default, refused on the production host, off with DOC_REVIEW_MODE=off)
     needs: [plan, build, build-ui-tests]
     if: ${{ always() && needs.build.result == 'success' && needs.build-ui-tests.result == 'success' && needs.plan.outputs.e2e_ui == 'true' }}
     runs-on: ubuntu-24.04
@@ -1302,32 +1302,23 @@ jobs:
           merge-multiple: true
       - name: Load images
         run: for f in "${{ runner.temp }}"/images/*.tar; do docker load -i "$f"; done
-      - name: Start the stack as it is by default (review mode off)
+      - name: Start the stack as it is by default (plain docker compose up, no review setting)
         run: |
           mkdir -p -m 0777 ci-out e2e-results
+          if env | grep -q '^DOC_REVIEW'; then echo "a review setting is set in the runner's environment"; exit 1; fi
           docker compose up -d --no-build
           bash ci/wait-healthy.sh 300 valkey api worker worker-apps gateway frontend frontend-passages frontend-stet
-      - name: review mode off, no route, a review address changes nothing, no review code is sent
-        run: |
-          set +e
-          docker run --rm --network host --ipc host -e CI=true -e REVIEW_EXPECT=off -e REVIEW_RESULTS_DIR=/results/review -e PLAYWRIGHT_JUNIT_OUTPUT_NAME=/results/junit-review-off.xml -v "$PWD/e2e-results:/results" -v "$PWD/e2e-ui:/app/tests/rs:ro" wycliffeassociates/doc-ui-tests:local \
-            sh -c 'exec npx playwright test --reporter=list,junit review_mode_web_test' 2>&1 | tee ci-out/playwright-review-off.txt
-          code=${PIPESTATUS[0]}
-          echo "review mode off, exit=$code" | tee -a "$GITHUB_STEP_SUMMARY"
-          exit "$code"
-      - name: Restart the stack with review mode on for localhost only (docker-compose.review.yml)
-        run: |
-          docker compose down
-          DOC_REVIEW_HOSTS=localhost docker compose -f docker-compose.yml -f docker-compose.review.yml up -d --no-build
-          bash ci/wait-healthy.sh 300 valkey api worker worker-apps gateway frontend frontend-passages frontend-stet
-      - name: review mode on, the gate, a review session on the three apps, the answers, the download
+          docker compose config | grep 'DOC_REVIEW' | tee ci-out/api-review-env-default.txt
+          grep -Eq 'DOC_REVIEW_MODE: "?on"?$' ci-out/api-review-env-default.txt
+          grep -Eq 'DOC_REVIEW_DENY_HOSTS: "?doc\.bibleineverylanguage\.org"?$' ci-out/api-review-env-default.txt
+      - name: review mode on by default, the gate, a review session on the three apps, the answers, the download, the right-to-left screens
         run: |
           set +e
           chmod 0777 e2e-results
           docker run --rm --network host --ipc host -e CI=true -e REVIEW_EXPECT=on -e REVIEW_RESULTS_DIR=/results/review -e PLAYWRIGHT_JUNIT_OUTPUT_NAME=/results/junit-review-on.xml -v "$PWD/e2e-results:/results" -v "$PWD/e2e-ui:/app/tests/rs:ro" wycliffeassociates/doc-ui-tests:local \
             sh -c 'exec npx playwright test --reporter=list,junit review_mode_web_test' 2>&1 | tee ci-out/playwright-review-on.txt
           code=${PIPESTATUS[0]}
-          echo "review mode on, exit=$code" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "review mode on by default, exit=$code" | tee -a "$GITHUB_STEP_SUMMARY"
           exit "$code"
       - name: the downloaded answers file is accepted by the project's own approve script (dry run, nothing written)
         run: |
@@ -1339,6 +1330,31 @@ jobs:
           grep -q "rows read: $rows; approved (yes): $approved; left as draft: $((rows - approved))" ci-out/approve-dry-run.txt
           grep -q "nothing is written" ci-out/approve-dry-run.txt
           echo "approve_labels dry run on the file the browser wrote: $rows rows read, $approved approved" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: the right-to-left screenshots exist (Arabic and Urdu, the list and the open Change it to box)
+        run: |
+          set -e
+          for l in arb ur; do
+            for k in items change; do
+              f="e2e-results/review/shots/list-rtl-$l-$k.png"
+              test -s "$f"
+              ls -l "$f"
+            done
+          done
+      - name: Restart the stack with DOC_REVIEW_MODE=off
+        run: |
+          docker compose down
+          DOC_REVIEW_MODE=off docker compose up -d --no-build
+          bash ci/wait-healthy.sh 300 valkey api worker worker-apps gateway frontend frontend-passages frontend-stet
+          DOC_REVIEW_MODE=off docker compose config | grep 'DOC_REVIEW_MODE' | tee ci-out/api-review-env-off.txt
+          grep -Eq 'DOC_REVIEW_MODE: "?off"?$' ci-out/api-review-env-off.txt
+      - name: review mode off on every host, no route, a review address changes nothing, no review code is sent
+        run: |
+          set +e
+          docker run --rm --network host --ipc host -e CI=true -e REVIEW_EXPECT=off -e REVIEW_RESULTS_DIR=/results/review-off -e PLAYWRIGHT_JUNIT_OUTPUT_NAME=/results/junit-review-off.xml -v "$PWD/e2e-results:/results" -v "$PWD/e2e-ui:/app/tests/rs:ro" wycliffeassociates/doc-ui-tests:local \
+            sh -c 'exec npx playwright test --reporter=list,junit review_mode_web_test' 2>&1 | tee ci-out/playwright-review-off.txt
+          code=${PIPESTATUS[0]}
+          echo "review mode off, exit=$code" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "$code"
       - name: the gateway refuses review addresses and routes for the production host (containers/gateway/default.conf as the gateway image carries it, production host refused and other hosts not)
         run: bash ci/check_gateway_review_refuse.sh 2>&1 | tee ci-out/gateway-review-refuse.txt
       - name: Logs and state

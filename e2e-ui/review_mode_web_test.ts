@@ -1,10 +1,11 @@
-// Review mode (a spike, docs/REVIEW-MODE.md) through the real stack: a review address, the drafts of one language shown to that session only, the marked words, the answer panel, the
-// answers kept in the browser, the list of every word, the file the reviewer downloads, and the gate (off by default, allowed hosts only).
+// Review mode (docs/REVIEW-MODE.md) through the real stack: a review address, the drafts of one language shown to that session only, the marked words, the answer panel, the
+// answers kept in the browser, the list of every word, the file the reviewer downloads, and the gate (on by default, refused on the deny list, off with DOC_REVIEW_MODE=off).
 //
 // One file for both settings of the review switch. The job says which one the stack runs (REVIEW_EXPECT=on|off) and the stack's approval switch stays `required` in both:
-//   off  review mode does not exist: the API has no review route, a review address changes nothing in the page, no review code is requested, the pages are as they were;
-//   on   (DOC_REVIEW_HOSTS=localhost) the address on `localhost` opens a review session on DOC's, the Passages and the STET pages; the same address on `127.0.0.1`, a host that is
-//        not on the list, does nothing: no review code is sent, no draft is asked for or shown.
+//   off  (DOC_REVIEW_MODE=off) review mode does not exist on any host: the API has no review route, a review address changes nothing in the page, no review code is requested;
+//   on   (the default settings, nothing set) the address on `localhost` and on `127.0.0.1` opens a review session on DOC's, the Passages and the STET pages; the production host
+//        name (doc.bibleineverylanguage.org, reached here through the browser's host resolver rules, so the request really names it) is refused with an empty 404 and a name that
+//        only looks like it (a longer name, a name that starts with it) is not.
 // The words come from the real catalog (the API's own review route); nothing is stubbed. The file the test downloads is written to REVIEW_RESULTS_DIR for the job to feed to
 // `ci/approve_labels.py` (a dry run), with the number of rows the test answered.
 import { expect, test } from '@playwright/test'
@@ -14,6 +15,8 @@ import { join } from 'node:path'
 
 const UI = process.env.UI_BASE ?? 'http://localhost:8001'
 const UI_OTHER_HOST = UI.replace('localhost', '127.0.0.1')
+const PRODUCTION = 'doc.bibleineverylanguage.org'
+const UI_PORT = new URL(UI).port || '80'
 const API = process.env.API_BASE ?? 'http://localhost:5005'
 const EXPECT = process.env.REVIEW_EXPECT ?? 'on'
 const OUT = process.env.REVIEW_RESULTS_DIR ?? '/results/review'
@@ -164,14 +167,14 @@ test.describe('analytics', () => {
   })
 })
 
-test.describe('review mode is off', () => {
+test.describe('review mode is off (DOC_REVIEW_MODE=off)', () => {
   test.skip(EXPECT !== 'off', 'this stack runs with review mode on')
 
   test('the API has no review route, whatever the host: the answer is the one of any route that does not exist', async ({ request }) => {
     const nothing = await request.get(`${API}/no/such/route`)
     expect(nothing.status()).toBe(404)
     const nothingBody = await nothing.text()
-    for (const origin of [UI, UI_OTHER_HOST, 'https://doc-dev.walink.org']) {
+    for (const origin of [UI, UI_OTHER_HOST, 'https://doc-dev.walink.org', `https://${PRODUCTION}`, `https://${PRODUCTION}.example.net`]) {
       for (const path of ['/l10n/review/status', `/l10n/review/words/${LANG}`]) {
         const r = await request.get(`${API}${path}`, { headers: { Origin: origin } })
         expect(r.status(), `${path} from ${origin}`).toBe(404)
@@ -219,20 +222,54 @@ test.describe('review mode is off', () => {
   })
 })
 
-test.describe('review mode is on for localhost only', () => {
+test.describe('review mode is on by default, refused on the production host', () => {
   test.skip(EXPECT !== 'on', 'this stack runs with review mode off')
 
-  test('the gate: the allowed host is answered, every other host gets the answer of a route that does not exist', async ({ request }) => {
-    const ok = await request.get(`${API}/l10n/review/status`, { headers: { Origin: UI } })
-    expect(ok.status()).toBe(200)
-    expect(await ok.json()).toEqual({ review: 'on' })
-    for (const origin of [UI_OTHER_HOST, 'https://doc.bibleineverylanguage.org', 'https://doc-dev.walink.org']) {
+  test('the gate: with the default settings every host is answered except the production host, which gets the answer of a route that does not exist', async ({ request }) => {
+    // changed from "only localhost is answered": the default is now on for every host, refused on the deny list (default doc.bibleineverylanguage.org)
+    for (const origin of [UI, UI_OTHER_HOST, 'https://doc-dev.walink.org', `https://${PRODUCTION}.example.net`, `https://${PRODUCTION}.attacker.net:8443`, `https://not-${PRODUCTION}`]) {
+      const ok = await request.get(`${API}/l10n/review/status`, { headers: { Origin: origin } })
+      expect(ok.status(), origin).toBe(200)
+      expect(await ok.json(), origin).toEqual({ review: 'on' })
+    }
+    const words = await request.get(`${API}/l10n/review/words/${LANG}`, { headers: { Origin: UI } })
+    expect(words.status()).toBe(200)
+    for (const origin of [`https://${PRODUCTION}`, `https://${PRODUCTION.toUpperCase()}`, `https://${PRODUCTION}:8443`, `https://${PRODUCTION}.`]) {
       for (const path of ['/l10n/review/status', `/l10n/review/words/${LANG}`]) {
         const r = await request.get(`${API}${path}`, { headers: { Origin: origin } })
         expect(r.status(), `${path} from ${origin}`).toBe(404)
         expect((await r.body()).length, `${path} from ${origin}: nothing is sent`).toBe(0)
       }
     }
+  })
+
+  test.describe('in a browser that reaches the stack under other names', () => {
+    // every name below is sent to the local stack by the browser's own resolver, so the page's address, its Host and its Origin really carry the name
+    test.use({ launchOptions: { args: [`--host-resolver-rules=MAP ${PRODUCTION} 127.0.0.1, MAP ${PRODUCTION}.example.net 127.0.0.1, MAP doc-dev.example.net 127.0.0.1`] } })
+
+    test('the production host: a review address is answered with an empty 404, the page and its calls ask nothing', async ({ browser }) => {
+      const context = await browser.newContext()
+      const page = await context.newPage()
+      const seen = watch(page)
+      for (const path of ['/?review=' + LANG, '/passages/language?review=' + LANG, '/stet/source_languages?review=' + LANG]) {
+        const response = await page.goto(`http://${PRODUCTION}:${UI_PORT}${path}`)
+        expect(response?.status(), path).toBe(404)
+        expect((await response?.body())?.length, `${path}: nothing is sent`).toBe(0)
+        await expect(page.locator('#doc-review-root')).toHaveCount(0)
+      }
+      expect(seen.urls.some((u) => u.includes('/l10n/review/words/'))).toBe(false)
+      expect(seen.scripts.some((t) => t.includes('doc-review-root'))).toBe(false)
+      await context.close()
+    })
+
+    test('a name that only looks like the production host is not refused: the review session opens', async ({ browser }) => {
+      const context = await browser.newContext()
+      const page = await context.newPage()
+      await page.goto(`http://${PRODUCTION}.example.net:${UI_PORT}${FLOW_PATH}?review=${LANG}`)
+      await expect(page.getByTestId('review-bar')).toBeVisible()
+      await expect(page.locator('html')).toHaveAttribute('lang', LANG)
+      await context.close()
+    })
   })
 
   test('the approval switch stays `required`: an ordinary visitor of the same site is offered English alone and is served no draft', async ({ request, browser }) => {
@@ -253,17 +290,13 @@ test.describe('review mode is on for localhost only', () => {
     await context.close()
   })
 
-  test('a not allowed host: the review address does nothing, no review code is sent and no draft is asked for or shown', async ({ browser }) => {
+  test('127.0.0.1, a host the old allow list did not name, opens a review session too (the default is on)', async ({ browser }) => {
+    // changed from "a not allowed host: the review address does nothing": the host list no longer decides, the deny list does
     const context = await browser.newContext()
     const page = await context.newPage()
-    const seen = watch(page)
-    await page.goto(`${UI_OTHER_HOST}/passages/language?review=${LANG}`)
-    await page.waitForLoadState('networkidle')
-    await expect(page.locator('#doc-review-root')).toHaveCount(0)
-    expect(await page.locator('html').getAttribute('lang')).toBe('en')
-    expect(seen.urls.filter((u) => u.includes('/l10n/review/'))).toEqual([`${API}/l10n/review/status`])
-    expect(seen.urls.some((u) => u.includes('/l10n/web/catalog/'))).toBe(false)
-    expect(seen.scripts.some((s) => s.includes('doc-review-root'))).toBe(false)
+    await page.goto(`${UI_OTHER_HOST}${FLOW_PATH}?review=${LANG}`)
+    await expect(page.getByTestId('review-bar')).toBeVisible()
+    await expect(page.locator('html')).toHaveAttribute('lang', LANG)
     await context.close()
   })
 
@@ -381,11 +414,12 @@ test.describe('review mode is on for localhost only', () => {
   // Right-to-left sessions (Arabic `arb`, Urdu `ur`): the language's text, its Draft box and its Change it to box run right to left, the English stays left to right, the pieces in curly
   // brackets are kept whole and in order, every plural form the draft uses has its label, and the separator shows its characters.
   for (const rtl of [
-    { code: 'arb', categories: ['zero', 'one', 'two', 'few', 'many', 'other'] },
-    { code: 'ur', categories: ['one', 'other'] }
+    { code: 'arb', categories: ['zero', 'one', 'two', 'few', 'many', 'other'], typed: 'عناصر مخفية' },
+    { code: 'ur', categories: ['one', 'other'], typed: 'چھپی ہوئی اشیا' }
   ]) {
     test(`${rtl.code}: the list reads right to left for the draft, left to right for English, with the plural forms, the pieces and the separator intact`, async ({ browser }) => {
-      const context = await browser.newContext({ acceptDownloads: true, viewport: { width: 1200, height: 900 } })
+      // a tall window: the screenshots of the list are taken at the full width of the window (1200) and show the whole of the few cards that are left on the screen
+      const context = await browser.newContext({ acceptDownloads: true, viewport: { width: 1200, height: 1500 } })
       const page = await context.newPage()
       await page.goto(`${UI}${FLOW_PATH}?review=${rtl.code}`)
       await expect(page.getByTestId('review-bar')).toBeVisible()
@@ -422,6 +456,21 @@ test.describe('review mode is on for localhost only', () => {
       expect(await dirOf(loading.getByTestId('review-english-passages_loading_books'))).toBe('ltr')
       await expect(loading.getByTestId('review-english-passages_loading_books').locator('.rv-form').first()).toContainText('when the number is 0')
 
+      // common_findings_note (the findings note, "{count, plural, ...}"): one labelled line per form of the language, right to left, the label left to right, English left to right
+      const note = list.getByTestId('review-card-common_findings_note')
+      await note.scrollIntoViewIfNeeded()
+      const noteDraft = note.getByTestId('review-draft-common_findings_note')
+      await expect(noteDraft.locator('.rv-form')).toHaveCount(rtl.categories.length)
+      for (const [i, c] of rtl.categories.entries()) {
+        const row = noteDraft.locator('.rv-form').nth(i)
+        await expect(row).toHaveAttribute('data-form', c)
+        await expect(row.locator('.rv-cat')).toHaveText(new RegExp(`^${c}: `))
+        expect(await dirOf(row)).toBe('rtl')
+        expect(await dirOf(row.locator('.rv-cat'))).toBe('ltr')
+      }
+      expect(await dirOf(noteDraft)).toBe('rtl')
+      expect(await dirOf(note.getByTestId('review-english-common_findings_note'))).toBe('ltr')
+
       // a piece in curly brackets stays whole, left to right, on the left of the words that come before it in the draft
       const hidden = list.getByTestId('review-card-doc_items_hidden')
       await hidden.scrollIntoViewIfNeeded()
@@ -441,6 +490,46 @@ test.describe('review mode is on for localhost only', () => {
       })
       if (!words0) throw new Error('no words before the piece')
       expect(words0.pieceRight).toBeLessThanOrEqual(words0.wordsLeft + 1)
+      // the round brackets around {count}: the draft is `<words> ({count})`. Seen right to left, the opening bracket stands on the right of the group (between the words and {count}) and
+      // the closing one on its left; there is one of each (not doubled), and the piece between them is {count}, left to right
+      const brackets = await hiddenDraft.evaluate((el) => {
+        const bdi = el.querySelector('bdi')
+        const before = bdi?.previousSibling
+        const after = bdi?.nextSibling
+        if (!bdi || before?.nodeType !== 3 || after?.nodeType !== 3) return null
+        const charRect = (node: Text, index: number) => {
+          const range = document.createRange()
+          range.setStart(node, index)
+          range.setEnd(node, index + 1)
+          return range.getBoundingClientRect()
+        }
+        const b = before as Text
+        const a = after as Text
+        const open = charRect(b, b.data.lastIndexOf('('))
+        const close = charRect(a, a.data.indexOf(')'))
+        const piece = bdi.getBoundingClientRect()
+        const text = el.textContent ?? ''
+        return {
+          opens: text.split('(').length - 1,
+          closes: text.split(')').length - 1,
+          openLeft: open.left,
+          openRight: open.right,
+          closeLeft: close.left,
+          closeRight: close.right,
+          pieceLeft: piece.left,
+          pieceRight: piece.right,
+          openIndex: b.data.lastIndexOf('('),
+          closeIndex: a.data.indexOf(')')
+        }
+      })
+      if (!brackets) throw new Error('doc_items_hidden: the piece has no text on each side')
+      expect(brackets.opens, 'one opening bracket, not doubled').toBe(1)
+      expect(brackets.closes, 'one closing bracket, not doubled').toBe(1)
+      expect(brackets.openIndex, 'the opening bracket is in the text before the piece').toBeGreaterThanOrEqual(0)
+      expect(brackets.closeIndex, 'the closing bracket is in the text after the piece').toBeGreaterThanOrEqual(0)
+      expect(brackets.openLeft, 'the opening bracket stands on the right of {count}').toBeGreaterThanOrEqual(brackets.pieceRight - 1)
+      expect(brackets.closeRight, 'the closing bracket stands on the left of {count}').toBeLessThanOrEqual(brackets.pieceLeft + 1)
+      expect(brackets.openLeft, 'the opening bracket is on the right of the closing one').toBeGreaterThan(brackets.closeRight)
       // two pieces in one line keep their order: {page} is read before {pages}, so it stands to the right of it
       const footer = list.getByTestId('review-draft-doc_page_footer')
       await footer.scrollIntoViewIfNeeded()
@@ -451,9 +540,58 @@ test.describe('review mode is on for localhost only', () => {
       expect(pageBox.x).toBeGreaterThan(pagesBox.x + pagesBox.width - 1)
       expect(await dirOf(list.getByTestId('review-english-doc_page_footer'))).toBe('ltr')
 
+      // screenshot 1, at the full width of the window: the All words list with only doc_items_hidden, common_findings_note (its plural lines) and common_list_separator left on the screen
+      // (the other cards are hidden for the picture only; every assertion above ran with the whole list)
+      const shown = ['review-card-doc_items_hidden', 'review-card-common_findings_note', 'review-card-common_list_separator']
+      const showOnly = (keep: string[]) =>
+        page.evaluate((ids) => {
+          for (const card of document.querySelectorAll<HTMLElement>('[data-testid^="review-card-"]')) card.style.display = ids.includes(card.dataset.testid ?? '') ? '' : 'none'
+        }, keep)
+      await showOnly(shown)
+      await expect(list.locator('[data-testid^="review-card-"]:visible')).toHaveCount(3)
+      await page.screenshot({ path: join(OUT, `shots/list-rtl-${rtl.code}-items.png`), fullPage: true })
+
       // the Change it to box runs right to left, the answer is the reviewer's own text, and the card's English stays left to right
       await hidden.getByRole('button', { name: 'Change it to' }).click()
-      expect(await dirOf(hidden.getByTestId('review-text-doc_items_hidden'))).toBe('rtl')
+      const box = hidden.getByTestId('review-text-doc_items_hidden')
+      expect(await dirOf(box)).toBe('rtl')
+      await box.fill(rtl.typed)
+      await expect(box).toHaveValue(rtl.typed)
+      // the typed text is right-aligned: the same text, in a block of the box's own width, font, padding and direction, ends at the right edge of the box and starts away from its left edge
+      const aligned = await box.evaluate((el, text) => {
+        const cs = getComputedStyle(el)
+        const mirror = document.createElement('div')
+        for (const name of ['font', 'letterSpacing', 'wordSpacing', 'lineHeight', 'direction', 'unicodeBidi', 'textAlign', 'boxSizing', 'width', 'paddingLeft', 'paddingRight', 'paddingTop', 'paddingBottom', 'borderLeftWidth', 'borderRightWidth', 'borderStyle'] as const) {
+          mirror.style[name] = cs[name]
+        }
+        mirror.style.position = 'absolute'
+        mirror.style.visibility = 'hidden'
+        mirror.style.whiteSpace = 'pre-wrap'
+        const span = document.createElement('span')
+        span.textContent = text
+        mirror.appendChild(span)
+        el.parentElement?.appendChild(mirror)
+        const boxRect = el.getBoundingClientRect()
+        const mirrorRect = mirror.getBoundingClientRect()
+        const textRect = span.getBoundingClientRect()
+        const result = {
+          direction: cs.direction,
+          textAlign: cs.textAlign,
+          rightGap: mirrorRect.right - textRect.right,
+          leftGap: textRect.left - mirrorRect.left,
+          inset: parseFloat(cs.paddingRight) + parseFloat(cs.borderRightWidth),
+          boxWidth: boxRect.width
+        }
+        mirror.remove()
+        return result
+      }, rtl.typed)
+      expect(aligned.direction).toBe('rtl')
+      expect(['start', 'right']).toContain(aligned.textAlign)
+      expect(aligned.rightGap, 'the typed text ends at the right edge of the box').toBeLessThanOrEqual(aligned.inset + 2)
+      expect(aligned.leftGap, 'and does not start at its left edge').toBeGreaterThan(aligned.rightGap + 10)
+      // screenshot 2, full width: the open Change it to box of doc_items_hidden with the typed answer
+      await showOnly(['review-card-doc_items_hidden'])
+      await page.screenshot({ path: join(OUT, `shots/list-rtl-${rtl.code}-change.png`), fullPage: true })
       await page.screenshot({ path: join(OUT, `shots/list-rtl-${rtl.code}.png`) })
       await context.close()
     })

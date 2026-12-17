@@ -1,11 +1,11 @@
-# Review mode (a spike)
+# Review mode
 
-A way for native speakers to check the machine-drafted words of DOC, STET and Passages where the words appear, and to answer by downloading a file. **This is a spike on the branch
-`spike/review-mode`: it is not part of the platform, it can be thrown away, and with review mode off nothing in the platform changes.**
+A way for native speakers to check the machine-drafted words of DOC, STET and Passages where the words appear, and to answer by downloading a file. It is a feature of the platform, on by default on every
+host except the production host (`doc.bibleineverylanguage.org`), so a reviewer who opens a link on a running site needs no setting changed by anyone. With `DOC_REVIEW_MODE=off` nothing in the platform changes.
 
 ## What it does
 
-* `https://<host>/?review=fr` (or `/passages/language?review=fr`, `/stet/source_languages?review=fr`) opens a review session in that tab, on a host that is allowed.
+* `https://<host>/?review=fr` (or `/passages/language?review=fr`, `/stet/source_languages?review=fr`) opens a review session in that tab, on any host that is not refused (see below).
 * The page shows the language with the machine drafts. Each drafted word is highlighted; clicking one opens a panel with the English, the draft and the choices
   **Looks good**, **Change it to** (a text box) and **Skip**.
 * Answers are kept in the browser (autosave; they survive a reload) and nothing is sent anywhere. **Download my answers** writes `fr.csv`: UTF-8 with a byte order mark, the headings
@@ -13,21 +13,21 @@ A way for native speakers to check the machine-drafted words of DOC, STET and Pa
   `corrected text`, Skip is empty. `python ci/approve_labels.py fr.csv` reads it unchanged.
 * **All words** lists every word of the language, grouped as in the sheet, so a word that is not on any page (the document words) can be answered.
 
-## How it is kept out of production
+## How it is kept off the production host
 
 | layer | what |
 |---|---|
-| setting | `DOC_REVIEW_MODE` is off unless it is `on`. Off: the API has no review route, the pages ask nothing but one question, answered 404, when the address has `?review=`. |
-| allowed hosts | `DOC_REVIEW_HOSTS` (comma separated host names, no port). The host is read from `Origin` (else `Host`). Any other host gets `404` with an empty body. |
-| gateway | `containers/gateway/default.conf` (the file every host runs) answers `404` to `/l10n/review/*` and to any address with a `review` argument when the request is for `doc.bibleineverylanguage.org` (its `Host`, or the `Origin` of a call from that site's page), whatever the two settings say. Proved by `ci/check_gateway_review_refuse.sh`. |
+| setting | `DOC_REVIEW_MODE` is on unless it is `off`. Off: the API has no review route on any host, the pages ask nothing but one question, answered 404, when the address has `?review=`. To turn review mode off, set `DOC_REVIEW_MODE=off` and recreate the api. |
+| deny list | `DOC_REVIEW_DENY_HOSTS` (comma separated host names, no port, matched exactly and in any case; default `doc.bibleineverylanguage.org`). The host is read from `Origin` and `Host` (a request is refused when either is on the list). A host on the list, or no readable host, gets `404` with an empty body. A look-alike name such as `doc.bibleineverylanguage.org.example.net` is not refused. To add a second production name, list both names here and add the name to the two `map` blocks of the gateway file. |
+| gateway | `containers/gateway/default.conf` (the file every host runs) answers `404` to `/l10n/review/*` and to any address with a `review` argument when the request is for `doc.bibleineverylanguage.org` (its `Host`, or the `Origin` of a call from that site's page), whatever the settings say. Proved by `ci/check_gateway_review_refuse.sh`; the API's own refusal is proved by `crates/doc-l10n-svc/tests/review.rs` with no gateway. |
 | analytics | a review session loads no Google Analytics (the tag is decided in each app's `app.html` from the address and the tab's session); an ordinary visit loads it as before. |
-| approval switch | not touched: `DOC_L10N_APPROVAL` stays `required`; an ordinary visit is served approved words only. Drafts reach a review session through its own route. |
+| approval switch | not touched: `DOC_L10N_APPROVAL` stays `required` on a shared host; an ordinary visit is served approved words only. Drafts reach a review session through its own route. |
 
 ## Try it on a development machine
 
 ```
-git clone -b spike/review-mode https://github.com/linearcombination-ai/DOC.git && cd DOC
-docker compose -f docker-compose.yml -f docker-compose.review.yml up -d
+git clone https://github.com/linearcombination-ai/DOC.git && cd DOC
+docker compose up -d
 ```
 
 Open <http://localhost:8001/?review=fr>. Answer, reload, press **Download my answers**, then `python3 ci/approve_labels.py ~/Downloads/fr.csv --lang fr` (a dry run: nothing is written).
@@ -41,6 +41,6 @@ Open <http://localhost:8001/?review=fr>. Answer, reload, press **Download my ans
 
 ## Files
 
-* `frontend-kit/src/review/` the review module (loaded only for a review address on an allowed site); `frontend/src/lib/kit/review/` is its byte-identical copy for DOC's own frontend.
+* `frontend-kit/src/review/` the review module (loaded only for a review address on a site that is not refused); `frontend/src/lib/kit/review/` is its byte-identical copy for DOC's own frontend.
 * `crates/doc-l10n-svc/src/review.rs` the two routes and the gate; `crates/doc-l10n-svc/tests/review.rs` their tests.
 * `e2e-ui/review_mode_web_test.ts` the real-data Playwright test; job `e2e-ui-review` in `.github/workflows/ci.yml`.

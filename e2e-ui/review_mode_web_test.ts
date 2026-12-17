@@ -173,12 +173,18 @@ test.describe('review mode is off (DOC_REVIEW_MODE=off)', () => {
     const nothing = await request.get(`${API}/no/such/route`)
     expect(nothing.status()).toBe(404)
     const nothingBody = await nothing.text()
-    for (const origin of [UI, UI_OTHER_HOST, 'https://doc-dev.walink.org', `https://${PRODUCTION}`, `https://${PRODUCTION}.example.net`]) {
+    for (const origin of [UI, UI_OTHER_HOST, 'https://doc-dev.walink.org', `https://${PRODUCTION}.example.net`]) {
       for (const path of ['/l10n/review/status', `/l10n/review/words/${LANG}`]) {
         const r = await request.get(`${API}${path}`, { headers: { Origin: origin } })
         expect(r.status(), `${path} from ${origin}`).toBe(404)
         expect(await r.text(), `${path} from ${origin}`).toBe(nothingBody)
       }
+    }
+    // the production host is refused by the gateway first: an empty 404 (no body at all), also with the mode off
+    for (const path of ['/l10n/review/status', `/l10n/review/words/${LANG}`]) {
+      const r = await request.get(`${API}${path}`, { headers: { Origin: `https://${PRODUCTION}` } })
+      expect(r.status(), `${path} from production`).toBe(404)
+      expect((await r.body()).length, `${path} from production`).toBe(0)
     }
   })
 

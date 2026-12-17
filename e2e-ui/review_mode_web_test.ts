@@ -149,13 +149,13 @@ test.describe('analytics', () => {
         const calls = await watchGoogle(page)
         await page.goto(`${UI}${app.path}?review=${LANG}`)
         await expect(page.getByTestId('review-bar')).toBeVisible()
-        await page.waitForLoadState('networkidle')
+        await page.waitForTimeout(3000) // a review page does not reach network idle; the tag, if it were loaded, is requested within the first moments
         expect(calls).toEqual([])
         expect(await dataLayerCommands(page)).toBeNull()
         // the same tab, the plain address: the tab is still in its review session, so the page still loads nothing from Google
         await page.goto(`${UI}${app.path}`)
         await expect(page.getByTestId('review-bar')).toBeVisible()
-        await page.waitForLoadState('networkidle')
+        await page.waitForTimeout(3000) // a review page does not reach network idle; the tag, if it were loaded, is requested within the first moments
         expect(calls).toEqual([])
         expect(await dataLayerCommands(page)).toBeNull()
         await context.close()

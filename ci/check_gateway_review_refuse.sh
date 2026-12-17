@@ -48,4 +48,9 @@ expect not404 18001 '/?review=fr'                                "Host: localhos
 expect not404 15005 '/l10n/review/status'                        "Origin: http://localhost:8001"
 expect not404 18001 '/?review=fr'                                "Host: $prod.attacker.net"
 expect not404 15005 '/l10n/review/status'                        "Origin: https://not-$prod"
+# the refusal is an empty 404, like the platform's own answer
+for u in "http://127.0.0.1:15005/l10n/review/status" "http://127.0.0.1:18001/?review=fr"; do
+  n="$(curl -s -H "Host: $prod" -H "Origin: https://$prod" "$u" | wc -c)"
+  if [ "$n" != 0 ]; then echo "FAIL $u: the refusal has a body of $n bytes"; fail=1; else echo "ok   $u: the refusal has no body"; fi
+done
 exit "$fail"

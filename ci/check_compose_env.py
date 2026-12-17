@@ -20,6 +20,8 @@ It also keeps four rules of the compose file itself that devops depends on (each
   (a `${...:-default}`, even an empty default, replaces them; a bare name passes "delete this variable" to Docker when the host has none: found by CI run 48419190039);
 * `DOC_L10N_APPROVAL` defaults to `required` in the compose file (approved text only, as the code does and as a production deployment needs), and the demo overlay
   `docker-compose.demo.yml` is what sets `draft`, for the three services that read it (INF-8);
+* review mode's two settings are passed to the api with the safe defaults (`DOC_REVIEW_MODE` `off`, `DOC_REVIEW_HOSTS` blank), each has a row in the devops table, and `.env.example` shows
+  each on a line of its own; the review overlay `docker-compose.review.yml` turns the mode on for the api and does not touch `DOC_L10N_APPROVAL` (review mode leaves the approval setting alone);
 * the settings the code reads but compose once did not pass (`EMAIL_SEND_SUBJECT` to both workers, the other four to the api and both workers) are passed on.
 
 And it keeps `.env.example` safe to copy to `.env` (`check_env_example`). Compose's `.env` reader takes one `NAME=value` per line: the value runs to the end of the line, and only
@@ -44,6 +46,7 @@ INTERPOLATED = re.compile(r"\$\{([A-Z][A-Z0-9_]*)")
 FRONTENDS = ("frontend", "frontend-passages", "frontend-stet")
 VERSION_NAMES = ("PUBLIC_DOC_VERSION", "PUBLIC_DOC_BUILD_TIMESTAMP")
 WORKERS = ("worker", "worker-apps")
+REVIEW_NAMES = ("DOC_REVIEW_MODE", "DOC_REVIEW_HOSTS")
 # names `.env.example` may hold that neither compose nor DOC reads: variables of the docker command itself (COMPOSE_BAKE: build with Buildx Bake)
 OUTSIDE_NAMES = frozenset({"COMPOSE_BAKE"})
 ENV_SETTING = re.compile(r"([A-Z][A-Z0-9_]*)=(.*)$")
@@ -146,6 +149,15 @@ def check(runbook_text: str, compose_text: str) -> list[str]:
     approval = core.get("DOC_L10N_APPROVAL")
     if not (isinstance(approval, str) and re.fullmatch(r"\$\{DOC_L10N_APPROVAL:-required\}", approval)):
         problems.append(f"compose: x-core-env DOC_L10N_APPROVAL must be ${{DOC_L10N_APPROVAL:-required}} (the demo opts in to draft in docker-compose.demo.yml), not {approval!r}")
+    api_env = envs.get("api", {})
+    for name, default in (("DOC_REVIEW_MODE", "off"), ("DOC_REVIEW_HOSTS", "")):
+        value = api_env.get(name)
+        if not (isinstance(value, str) and value == "${" + name + ":-" + default + "}"):
+            problems.append(f"compose: the api must pass {name}: ${{{name}:-{default}}} (review mode is off and has no host unless a deployment sets it), not {value!r}")
+    listed = {n for _, names, _ in rows for n in names}
+    for name in REVIEW_NAMES:
+        if name not in listed:
+            problems.append(f"RUNBOOK: {name} has no row in the devops table")
     password = core.get("DOC_REDIS_PASSWORD")
     if not (isinstance(password, str) and re.fullmatch(r"\$\{DOC_REDIS_PASSWORD:\?[^}]+\}", password)):
         problems.append(f"compose: x-core-env DOC_REDIS_PASSWORD must be ${{DOC_REDIS_PASSWORD:?message}} (no default password in a shipped file), not {password!r}")
@@ -247,6 +259,42 @@ def check_demo(demo_text: str) -> list[str]:
     return problems
 
 
+def check_review_overlay(text: str) -> list[str]:
+    """The review overlay turns the mode on for the api (with the host list) and does not set DOC_L10N_APPROVAL anywhere."""
+    overlay = as_dict(yaml.safe_load(text))
+    services = as_dict(overlay.get("services"))
+    problems: list[str] = []
+    env = as_dict(as_dict(services.get("api")).get("environment"))
+    if env.get("DOC_REVIEW_MODE") != "${DOC_REVIEW_MODE:-on}":
+        problems.append(f"review overlay: the api must set DOC_REVIEW_MODE: ${{DOC_REVIEW_MODE:-on}}, not {env.get('DOC_REVIEW_MODE')!r}")
+    if not isinstance(env.get("DOC_REVIEW_HOSTS"), str) or not str(env.get("DOC_REVIEW_HOSTS")).startswith("${DOC_REVIEW_HOSTS:-"):
+        problems.append(f"review overlay: the api must set DOC_REVIEW_HOSTS: ${{DOC_REVIEW_HOSTS:-<hosts>}}, not {env.get('DOC_REVIEW_HOSTS')!r}")
+    for svc, body in services.items():
+        if "DOC_L10N_APPROVAL" in as_dict(as_dict(body).get("environment")):
+            problems.append(f"review overlay: {svc} sets DOC_L10N_APPROVAL; review mode leaves the approval setting alone")
+    return problems
+
+
+def check_env_example_review(text: str) -> list[str]:
+    """.env.example shows each review setting once, commented out, on a line of its own, with the off default for the mode."""
+    problems: list[str] = []
+    for name in REVIEW_NAMES:
+        lines = [ln for ln in text.splitlines() if re.match(rf"#?\s*{name}=", ln)]
+        if len(lines) != 1:
+            problems.append(f".env.example: {name} must be shown on exactly one line, found {len(lines)}")
+        elif not lines[0].startswith("# "):
+            problems.append(f".env.example: {name} must be commented out (review mode is off unless a deployment sets it)")
+    return problems
+
+
+SELF_REVIEW_OVERLAY = """
+services:
+  api:
+    environment:
+      DOC_REVIEW_MODE: ${DOC_REVIEW_MODE:-on}
+      DOC_REVIEW_HOSTS: ${DOC_REVIEW_HOSTS:-localhost,127.0.0.1}
+"""
+
 SELF_DEMO = """
 services:
   api: {environment: {DOC_L10N_APPROVAL: "${DOC_L10N_APPROVAL:-draft}"}}
@@ -262,6 +310,8 @@ SELF_RUNBOOK = f"""## 2. Configuration
 |---|---|---|---|---|
 | `DATA_API_URL` | container | yes | none | data API |
 | `DOC_SOURCE_FIX_HINT` | container | no | `neutral` | hint |
+| `DOC_REVIEW_MODE` | container | no | `off` | review mode |
+| `DOC_REVIEW_HOSTS` | container | no | blank | review hosts |
 | `DOC_RS_TAG` (alias `IMAGE_TAG`) | compose | no | `local` | tag |
 | `PUBLIC_DOC_VERSION` | image | no | the sha | footer |
 | `API_MEM`, `API_CPUS` | compose | no | 768m | sizing |
@@ -285,7 +335,7 @@ services:
     command: ["sh", "-c", "exec valkey-server /conf --requirepass $$DOC_REDIS_PASSWORD"]
   api:
     image: doc-rs/core:${DOC_RS_TAG:-${IMAGE_TAG:-local}}
-    environment: {<<: *core-env}
+    environment: {<<: *core-env, DOC_REVIEW_MODE: "${DOC_REVIEW_MODE:-off}", DOC_REVIEW_HOSTS: "${DOC_REVIEW_HOSTS:-}"}
     mem_limit: ${API_MEM:-768m}
     cpus: ${API_CPUS:-1.0}
   worker:
@@ -361,6 +411,42 @@ def self_test() -> int:
     expect("the queue password is not passed", SELF_RUNBOOK, SELF_COMPOSE.replace("  DOC_REDIS_PASSWORD: ${DOC_REDIS_PASSWORD:?set it}\n", ""), "DOC_REDIS_PASSWORD must be")
     expect("valkey without requirepass", SELF_RUNBOOK, SELF_COMPOSE.replace(" --requirepass", ""), "not started with --requirepass")
     expect("the approval has no default", SELF_RUNBOOK, SELF_COMPOSE.replace("  DOC_L10N_APPROVAL: ${DOC_L10N_APPROVAL:-required}\n", ""), "DOC_L10N_APPROVAL must be")
+    expect("review mode defaults to on", SELF_RUNBOOK, SELF_COMPOSE.replace("${DOC_REVIEW_MODE:-off}", "${DOC_REVIEW_MODE:-on}"), "the api must pass DOC_REVIEW_MODE")
+    expect("review mode is not passed", SELF_RUNBOOK, SELF_COMPOSE.replace('DOC_REVIEW_MODE: "${DOC_REVIEW_MODE:-off}", ', ""), "the api must pass DOC_REVIEW_MODE")
+    expect("review hosts default to a host", SELF_RUNBOOK, SELF_COMPOSE.replace("${DOC_REVIEW_HOSTS:-}", "${DOC_REVIEW_HOSTS:-doc-dev.walink.org}"), "the api must pass DOC_REVIEW_HOSTS")
+    expect("review hosts are not passed", SELF_RUNBOOK, SELF_COMPOSE.replace(', DOC_REVIEW_HOSTS: "${DOC_REVIEW_HOSTS:-}"', ""), "the api must pass DOC_REVIEW_HOSTS")
+    expect("review mode passed to a worker only", SELF_RUNBOOK, SELF_COMPOSE.replace('DOC_REVIEW_MODE: "${DOC_REVIEW_MODE:-off}", ', "").replace('environment: {<<: *core-env, EMAIL_SEND_SUBJECT: "${EMAIL_SEND_SUBJECT:-}"}\n  worker-apps', 'environment: {<<: *core-env, DOC_REVIEW_MODE: "${DOC_REVIEW_MODE:-off}", EMAIL_SEND_SUBJECT: "${EMAIL_SEND_SUBJECT:-}"}\n  worker-apps'), "the api must pass DOC_REVIEW_MODE")
+    expect("review mode without a RUNBOOK row", SELF_RUNBOOK.replace("| `DOC_REVIEW_MODE` | container | no | `off` | review mode |\n", ""), SELF_COMPOSE, "DOC_REVIEW_MODE has no row")
+    expect("review hosts without a RUNBOOK row", SELF_RUNBOOK.replace("| `DOC_REVIEW_HOSTS` | container | no | blank | review hosts |\n", ""), SELF_COMPOSE, "DOC_REVIEW_HOSTS has no row")
+    review_cases = 0
+
+    def expect_overlay(label: str, text: str, fragment: str | None) -> None:
+        nonlocal review_cases
+        review_cases += 1
+        found = check_review_overlay(text)
+        if fragment is None and found:
+            failures.append(f"review overlay {label}: expected a pass, got {found}")
+        if fragment is not None and not any(fragment in p for p in found):
+            failures.append(f"review overlay {label}: expected a problem containing {fragment!r}, got {found}")
+
+    expect_overlay("good", SELF_REVIEW_OVERLAY, None)
+    expect_overlay("the mode is not turned on", SELF_REVIEW_OVERLAY.replace(":-on}", ":-off}"), "must set DOC_REVIEW_MODE")
+    expect_overlay("no hosts", SELF_REVIEW_OVERLAY.replace("      DOC_REVIEW_HOSTS: ${DOC_REVIEW_HOSTS:-localhost,127.0.0.1}\n", ""), "must set DOC_REVIEW_HOSTS")
+    expect_overlay("it touches the approval of the api", SELF_REVIEW_OVERLAY + "      DOC_L10N_APPROVAL: ${DOC_L10N_APPROVAL:-draft}\n", "api sets DOC_L10N_APPROVAL")
+    expect_overlay("it touches the approval of a worker", SELF_REVIEW_OVERLAY + "  worker:\n    environment:\n      DOC_L10N_APPROVAL: draft\n", "worker sets DOC_L10N_APPROVAL")
+    env_review_good = "# DOC_REVIEW_MODE=off                    # review mode\n# DOC_REVIEW_HOSTS=                       # hosts\n"
+    for label, text, fragment in (
+        ("good", env_review_good, None),
+        ("the mode is missing", "# DOC_REVIEW_HOSTS=\n", "DOC_REVIEW_MODE must be shown on exactly one line, found 0"),
+        ("the hosts twice", env_review_good + "# DOC_REVIEW_HOSTS=x\n", "DOC_REVIEW_HOSTS must be shown on exactly one line, found 2"),
+        ("the mode switched on", env_review_good.replace("# DOC_REVIEW_MODE=off", "DOC_REVIEW_MODE=on"), "DOC_REVIEW_MODE must be commented out"),
+    ):
+        review_cases += 1
+        found = check_env_example_review(text)
+        if fragment is None and found:
+            failures.append(f".env.example review {label}: expected a pass, got {found}")
+        if fragment is not None and not any(fragment in p for p in found):
+            failures.append(f".env.example review {label}: expected a problem containing {fragment!r}, got {found}")
     env_cases = 0
 
     def expect_env(label: str, text: str, fragment: str | None, known: set[str] = SELF_ENV_NAMES) -> None:
@@ -398,7 +484,7 @@ def self_test() -> int:
     for f in failures:
         print("SELF-TEST FAILED:", f)
     if not failures:
-        print(f"self-test ok ({cases} cases + the demo overlay + {env_cases} for .env.example)")
+        print(f"self-test ok ({cases} cases + the demo overlay + {env_cases} for .env.example + {review_cases} for review mode)")
     return 1 if failures else 0
 
 
@@ -426,7 +512,13 @@ def main(argv: list[str]) -> int:
         problems += check_demo(demo.read_text(encoding="utf-8"))
     else:
         problems.append(f"{demo.name} is missing: the demo opts in to draft there")
+    review = compose.parent / "docker-compose.review.yml"
+    if review.exists():
+        problems += check_review_overlay(review.read_text(encoding="utf-8"))
+    else:
+        problems.append(f"{review.name} is missing")
     if env_example.exists():
+        problems += check_env_example_review(env_example.read_text(encoding="utf-8"))
         problems += check_env_example(env_example.read_text(encoding="utf-8"), known_names(runbook.read_text(encoding="utf-8"), compose.read_text(encoding="utf-8")))
     else:
         problems.append(f"{env_example.name} is missing")

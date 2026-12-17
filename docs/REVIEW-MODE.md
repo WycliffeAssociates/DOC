@@ -19,7 +19,8 @@ A way for native speakers to check the machine-drafted words of DOC, STET and Pa
 |---|---|
 | setting | `DOC_REVIEW_MODE` is off unless it is `on`. Off: the API has no review route, the pages ask nothing but one question, answered 404, when the address has `?review=`. |
 | allowed hosts | `DOC_REVIEW_HOSTS` (comma separated host names, no port). The host is read from `Origin` (else `Host`). Any other host gets `404` with an empty body. |
-| gateway | `containers/gateway/review-refuse.conf` (shown, not deployed) refuses `/l10n/review/*` and any address with a `review` argument on the production gateway. |
+| gateway | `containers/gateway/default.conf` (the file every host runs) answers `404` to `/l10n/review/*` and to any address with a `review` argument when the request is for `doc.bibleineverylanguage.org` (its `Host`, or the `Origin` of a call from that site's page), whatever the two settings say. Proved by `ci/check_gateway_review_refuse.sh`. |
+| analytics | a review session loads no Google Analytics (the tag is decided in each app's `app.html` from the address and the tab's session); an ordinary visit loads it as before. |
 | approval switch | not touched: `DOC_L10N_APPROVAL` stays `required`; an ordinary visit is served approved words only. Drafts reach a review session through its own route. |
 
 ## Try it on a development machine

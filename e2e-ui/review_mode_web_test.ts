@@ -103,6 +103,67 @@ async function openReview(browser: Browser, base: string, path: string) {
   return { context, page, seen }
 }
 
+// Analytics. Each app's page (app.html of frontend, frontend-passages, frontend-stet) loads Google Analytics' tag (G-ZJECQPPTKR) from googletagmanager.com for an ordinary visitor. A review session
+// (a tab whose address asks for review, or that is already in one) loads nothing from Google at all: no tag, no call to google-analytics.com, no dataLayer. The calls to Google are answered with an
+// abort here (the test is not about the network of the runner): a request is recorded when the page makes it, whatever its answer, so what is asserted is what the page does.
+const GOOGLE = /(^|\.)(googletagmanager\.com|google-analytics\.com|analytics\.google\.com)$/
+const TAG_SCRIPT = 'https://www.googletagmanager.com/gtag/js?id=G-ZJECQPPTKR'
+
+async function watchGoogle(page: Page): Promise<string[]> {
+  const calls: string[] = []
+  await page.route((url) => GOOGLE.test(url.hostname), (route) => route.abort())
+  page.on('request', (req) => {
+    if (GOOGLE.test(new URL(req.url()).hostname)) calls.push(`${req.method()} ${req.url()}`)
+  })
+  return calls
+}
+
+async function dataLayerCommands(page: Page): Promise<string[] | null> {
+  return page.evaluate(() => {
+    const layer = (window as unknown as { dataLayer?: ArrayLike<ArrayLike<unknown>> }).dataLayer
+    return layer === undefined ? null : Array.from(layer, (entry) => String(entry[0]))
+  })
+}
+
+test.describe('analytics', () => {
+  for (const app of APPS) {
+    test(`${app.name}: an ordinary visit loads the tag as it always did (the address has no review)`, async ({ browser }) => {
+      const context = await browser.newContext()
+      const page = await context.newPage()
+      const calls = await watchGoogle(page)
+      await page.goto(`${UI}${app.path}`)
+      await page.waitForLoadState('networkidle')
+      expect(calls).toContain(`GET ${TAG_SCRIPT}`)
+      expect(await dataLayerCommands(page)).toEqual(['js', 'config'])
+      await context.close()
+    })
+  }
+
+  test.describe('in a review session', () => {
+    test.skip(EXPECT !== 'on', 'this stack runs with review mode off')
+
+    for (const app of APPS) {
+      test(`${app.name}: nothing is loaded from or sent to Google, also after the tab goes to an address without review`, async ({ browser }) => {
+        const context = await browser.newContext()
+        const page = await context.newPage()
+        const calls = await watchGoogle(page)
+        await page.goto(`${UI}${app.path}?review=${LANG}`)
+        await expect(page.getByTestId('review-bar')).toBeVisible()
+        await page.waitForLoadState('networkidle')
+        expect(calls).toEqual([])
+        expect(await dataLayerCommands(page)).toBeNull()
+        // the same tab, the plain address: the tab is still in its review session, so the page still loads nothing from Google
+        await page.goto(`${UI}${app.path}`)
+        await expect(page.getByTestId('review-bar')).toBeVisible()
+        await page.waitForLoadState('networkidle')
+        expect(calls).toEqual([])
+        expect(await dataLayerCommands(page)).toBeNull()
+        await context.close()
+      })
+    }
+  })
+})
+
 test.describe('review mode is off', () => {
   test.skip(EXPECT !== 'off', 'this stack runs with review mode on')
 
@@ -280,8 +341,7 @@ test.describe('review mode is on for localhost only', () => {
     expect(text).toContain('Mon texte corrigé')
     writeFileSync(join(OUT, 'answers/expected.txt'), `rows=${total}\napproved=3\n`)
 
-    // nothing of the review was sent anywhere. The pages' own analytics (DOC's page loads Google Analytics, as it did before review mode) are not review mode's and are not asked about:
-    // what is asked is that the platform's own site and API got no write, and that no request of the session, to anyone, carries an answer, a word id or the typed wording.
+    // nothing of the review was sent anywhere. A review session loads no analytics (see the 'analytics' tests above, which also cover DOC's page); what is asked here is that the platform's own site and API got no write, and that no request of the session, to anyone, carries an answer, a word id or the typed wording.
     expect(seen.posts.filter((r) => r.url.startsWith(UI) || r.url.startsWith(API))).toEqual([])
     const answered = [good.id, changed.id, skipped.id, doc.id, 'Mon texte corrig']
     for (const r of [...seen.posts.map((p) => `${p.url} ${p.body}`), ...seen.urls]) {

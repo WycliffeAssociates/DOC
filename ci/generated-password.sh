@@ -41,8 +41,8 @@ cli() { # password, then the valkey-cli arguments; the password goes in REDISCLI
 }
 cli_noauth() { docker run --rm --network "$NET" "$IMG" valkey-cli -h valkey "$@" 2>&1; }  # no REDISCLI_AUTH at all: an empty one would still send AUTH
 
-doc_request() { # one docx for a book nobody asked for yet (a repeated request is answered from the output volume and does not reach the queue)
-  local book="${BOOKS[$book_no]}"; book_no=$((book_no + 1))
+doc_request() { # book: one docx for a book nobody asked for yet (a repeated request is answered from the output volume and does not reach the queue)
+  local book="$1"
   local body="{\"email_address\":null,\"assembly_strategy_kind\":\"lbo\",\"generate_epub\":false,\"tw_mode\":\"link\",\"document_request_source\":\"ui\",\"resource_requests\":[{\"lang_code\":\"en\",\"resource_type\":\"ulb\",\"book_code\":\"$book\"},{\"lang_code\":\"en\",\"resource_type\":\"tn\",\"book_code\":\"$book\"}],\"generate_pdf\":false,\"generate_docx\":true}"
   local id state key deadline resp
   id=$(curl -fsS --max-time 30 -X POST "$API/documents_docx" -H 'content-type: application/json' -d "$body" | python3 -c "import sys,json; print(json.load(sys.stdin)['task_id'])") || return 1
@@ -62,7 +62,9 @@ doc_request() { # one docx for a book nobody asked for yet (a repeated request i
   echo "no SUCCESS within 300 s"; return 1
 }
 document_works() { # label
-  local book; book=$(doc_request) || fail "$1: a document request did not complete: $book"
+  local book="${BOOKS[$book_no]}" out; book_no=$((book_no + 1))   # the counter is advanced here, not in the command substitution below (a subshell would lose it)
+  [ -n "$book" ] || fail "$1: the list of books for the document requests is used up"
+  out=$(doc_request "$book") || fail "$1: a document request for $book did not complete: $out"
   pass "$1: a document request went through the queue end to end (en ulb + tn, $book, docx)"
 }
 

@@ -197,6 +197,7 @@ jobs:
       - name: queue store password init script (plain directory, no container)
         run: |
           set -eu
+          unset DOC_REDIS_PASSWORD DOC_REDIS_PASSWORD_FILE   # this workflow sets one for every job: the generated path is the one tested first
           for sh in dash bash; do
             d=$(mktemp -d); mkdir "$d/secrets"
             run() { SECRETS_DIR="$d/secrets" OVERRIDE_FILE="$d/host-password" "$sh" containers/redis-secret-init.sh; }

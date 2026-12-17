@@ -471,7 +471,7 @@ fn the_copies_of_the_kit_and_the_english_catalogs_in_docs_own_frontend_are_the_o
     let mut kit = Vec::new();
     files_below(&kit_copy, &mut kit, "");
     kit.sort();
-    assert_eq!(kit, ["DocumentFindings.svelte", "FindingItem.svelte", "LanguagePicker.svelte", "findings.ts", "findingsLoad.ts", "l10n/context.ts", "l10n/createL10n.ts", "l10n/filterLanguages.ts", "l10n/messages.ts", "l10n/taskStates.ts"], "the files DOC's frontend takes from the kit");
+    assert_eq!(kit, ["DocumentFindings.svelte", "FindingItem.svelte", "LanguagePicker.svelte", "findings.ts", "findingsLoad.ts", "l10n/context.ts", "l10n/createL10n.ts", "l10n/filterLanguages.ts", "l10n/messages.ts", "l10n/taskStates.ts", "review/ask.ts", "review/dom.ts", "review/markers.ts", "review/sheet.ts", "review/start.ts", "review/strings.ts", "review/ui.ts"], "the files DOC's frontend takes from the kit");
     for rel in &kit {
         let (copy, original) = (fs::read(kit_copy.join(rel)).unwrap(), fs::read(root().join("frontend-kit/src").join(rel)).unwrap());
         assert!(copy == original, "frontend/src/lib/kit/{rel} differs from frontend-kit/src/{rel}: copy it again (cp), do not edit the copy");

@@ -5,6 +5,8 @@
 //   Skip / nothing -> both empty
 // One row per word of the language, the words printed in documents first and then the words of the pages, each group ordered by where it appears and then by id (as the sheets).
 
+import type { ReviewId } from './strings'
+
 export type Word = { id: string; kind: 'web' | 'document'; english: string; draft: string }
 export type Choice = 'good' | 'change' | 'skip'
 export type Answer = { choice: Choice; text?: string }
@@ -26,6 +28,115 @@ const DOCUMENT_WHERE = 'Document words (printed in the Word file and the PDF)'
 export function whereAppears(word: Pick<Word, 'id' | 'kind'>): string {
   if (word.kind === 'document') return DOCUMENT_WHERE
   return WHERE.find(([prefix]) => word.id.startsWith(prefix))?.[1] ?? DOCUMENT_WHERE
+}
+
+/**
+ * Entries whose text does not say what they are: the message id mapped to the review string that describes it (`strings.ts`). Every entry whose English text is only punctuation or
+ * whitespace must be here (`sheet.test.ts` fails otherwise). The answers file does not carry these descriptions.
+ */
+export const DESCRIBED: Readonly<Record<string, ReviewId>> = {
+  common_list_separator: 'review_describe_common_list_separator',
+  common_language_name: 'review_describe_common_language_name',
+  common_language_english_name: 'review_describe_common_language_english_name'
+}
+
+/** True when the text has no letter and no digit (punctuation, symbols, whitespace, or nothing): a reader cannot tell from it alone what it is for. */
+export function isPunctuationOnly(text: string): boolean {
+  return !/[\p{L}\p{N}]/u.test(text)
+}
+
+/** The text shown between quotes with its spaces made visible (a space as ␣, a no-break space as ⍽, a tab as →, a line break as ↵), so that ", " reads as “,␣”. */
+export function visibleChars(text: string): string {
+  return `“${text.replace(/ /g, '␣').replace(/\u00a0/g, '⍽').replace(/\t/g, '→').replace(/\r?\n/g, '↵')}”`
+}
+
+/**
+ * The place of a document word that the code makes certain (where the program prints it): the message id mapped to the review string that says it. Shown on the screen in place of
+ * the generic line; the answers file keeps the generic `whereAppears` text in its second column, so the file and the order of the words are unchanged. A document word that is not
+ * here keeps the generic line, and the audit in the report lists it.
+ */
+export const PLACES: Readonly<Record<string, ReviewId>> = {
+  common_bridge_note: 'review_place_common_bridge_note',
+  common_list_separator: 'review_place_common_list_separator',
+  common_no_passage_text: 'review_place_common_no_passage_text',
+  common_source_note_general: 'review_place_common_source_note_general',
+  common_source_note_no_verse_numbers: 'review_place_common_source_note_no_verse_numbers',
+  common_source_note_run_together: 'review_place_common_source_note_run_together',
+  common_source_note_unclosed_note: 'review_place_common_source_note_unclosed_note',
+  common_source_note_verses_irregular: 'review_place_common_source_note_verses_irregular',
+  common_stet_no_verse_text: 'review_place_common_stet_no_verse_text',
+  common_tw_link_out: 'review_place_common_tw_link_out',
+  common_verse_missing_note: 'review_place_common_verse_missing_note',
+  doc_chapter_label: 'review_place_doc_chapter_label',
+  doc_generated_on: 'review_place_doc_generated_on',
+  doc_page_footer: 'review_place_doc_page_footer',
+  doc_testament_both: 'review_place_doc_testament_both',
+  doc_testament_new: 'review_place_doc_testament_new',
+  doc_testament_old: 'review_place_doc_testament_old',
+  doc_title_page_line: 'review_place_doc_title_page_line',
+  doc_tw_used_in: 'review_place_doc_tw_used_in',
+  doc_tw_used_in_more: 'review_place_doc_tw_used_in_more',
+  passages_generated_on: 'review_place_passages_generated_on',
+  passages_header_pair: 'review_place_passages_header_pair',
+  passages_header_single: 'review_place_passages_header_single',
+  passages_title: 'review_place_passages_title',
+  doc_resource_name_bc: 'review_place_doc_resource_name_bc',
+  doc_resource_name_reg: 'review_place_doc_resource_name_reg',
+  doc_resource_name_rg: 'review_place_doc_resource_name_rg',
+  doc_resource_name_tn: 'review_place_doc_resource_name_tn',
+  doc_resource_name_tn_condensed: 'review_place_doc_resource_name_tn_condensed',
+  doc_resource_name_tq: 'review_place_doc_resource_name_tq',
+  doc_resource_name_tw: 'review_place_doc_resource_name_tw',
+  doc_resource_name_ugnt: 'review_place_doc_resource_name_ugnt',
+  doc_resource_name_uhb: 'review_place_doc_resource_name_uhb',
+  doc_resource_name_ulb: 'review_place_doc_resource_name_ulb'
+}
+
+/** One form of a plural message: the category as written (`one`, `other`, `few`, `many`, `zero`, `two`, or an exact number `=0`) and the whole text with that form's words in place. */
+export type PluralForm = { category: string; exact: boolean; value: string; text: string }
+/** A message with one `{name, plural, ...}` at its top level, read into its forms. */
+export type PluralView = { name: string; forms: PluralForm[] }
+
+/**
+ * Reads `... {count, plural, one {...} other {...}} ...` into one line per form, each the whole sentence with that form's words put in the place of the plural (the `#` and every other
+ * `{piece}` stay as written). Returns null when the text has no plural, or has a shape not read here (a second plural, `select`, unbalanced brackets): the text is then shown as written.
+ */
+export function pluralView(text: string): PluralView | null {
+  const head = /\{\s*([A-Za-z_]\w*)\s*,\s*plural\s*,/.exec(text)
+  if (!head) return null
+  const open = head.index
+  const name = head[1] ?? ''
+  const forms: PluralForm[] = []
+  let i = open + head[0].length
+  let close = -1
+  while (i < text.length) {
+    while (i < text.length && /\s/.test(text[i] ?? '')) i++
+    if (text[i] === '}') {
+      close = i
+      break
+    }
+    const key = /^(=\d+|[a-z]+)\s*\{/.exec(text.slice(i))
+    if (!key) return null
+    const category = key[1] ?? ''
+    let depth = 1
+    let j = i + key[0].length
+    const bodyStart = j
+    while (j < text.length && depth > 0) {
+      if (text[j] === '{') depth++
+      else if (text[j] === '}') depth--
+      j++
+    }
+    if (depth !== 0) return null
+    const body = text.slice(bodyStart, j - 1)
+    forms.push({ category, exact: category.startsWith('='), value: category.startsWith('=') ? category.slice(1) : '', text: body })
+    i = j
+  }
+  if (close < 0 || forms.length === 0) return null
+  const before = text.slice(0, open)
+  const after = text.slice(close + 1)
+  if (/,\s*(plural|select|selectordinal)\s*,/.test(before + after)) return null
+  for (const f of forms) if (/,\s*(plural|select|selectordinal)\s*,/.test(f.text)) return null
+  return { name, forms: forms.map((f) => ({ ...f, text: before + f.text + after })) }
 }
 
 /** The words in the order of the sheet: documents first, then pages; each by where it appears, then id. */

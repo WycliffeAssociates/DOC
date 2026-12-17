@@ -284,6 +284,76 @@ test.describe('review mode is on for localhost only', () => {
     })
   }
 
+  test('the list explains the entries that are only punctuation or a language name, and shows the punctuation as characters', async ({ browser }) => {
+    const { context, page } = await openReview(browser, UI, FLOW_PATH)
+    await expect(page.getByTestId('review-bar')).toBeVisible()
+    const all = await words(page.request)
+    const separator = all.find((x) => x.id === 'common_list_separator')
+    if (!separator) throw new Error('the language has no common_list_separator')
+    expect(separator.english).toBe(', ')
+    await page.getByTestId('review-list-open').click()
+    const card = page.getByTestId('review-list').getByTestId('review-card-common_list_separator')
+    await card.scrollIntoViewIfNeeded()
+    await expect(card.getByTestId('review-what-common_list_separator')).toHaveText('Punctuation placed between items in a list.')
+    await expect(card.getByTestId('review-english-common_list_separator')).toHaveText('“,␣”')
+    await expect(card.getByTestId('review-draft-common_list_separator')).toHaveText(`“${separator.draft.replace(/ /g, '␣')}”`)
+    // the place is the specific one the code makes certain; the group heading above it keeps the generic words
+    await expect(card).toContainText('Where it appears')
+    await expect(card.getByTestId('review-where-common_list_separator')).toContainText('Between the items of a list')
+    await expect(page.getByTestId('review-where-doc_page_footer')).toHaveText('Page footer of the Word file and the PDF: the page number.')
+    // the two names of the language say what they are; their text is shown as it is written
+    await expect(page.getByTestId('review-what-common_language_name')).toHaveText("The language's name written in that language.")
+    await expect(page.getByTestId('review-what-common_language_english_name')).toHaveText("The language's name written in English.")
+    await expect(page.getByTestId('review-english-common_language_name')).toHaveText('English')
+    await page.screenshot({ path: join(OUT, 'shots/list-separator.png') })
+    await context.close()
+  })
+
+  test('the list shows a message with a plural as one labelled line per form, each side by its own shape', async ({ browser }) => {
+    const { context, page } = await openReview(browser, UI, FLOW_PATH)
+    await expect(page.getByTestId('review-bar')).toBeVisible()
+    const all = await words(page.request)
+    const byId = (id: string) => all.find((x) => x.id === id)
+    const loading = byId('passages_loading_books')
+    const hidden = byId('doc_items_hidden')
+    const passagesHidden = byId('passages_items_hidden')
+    if (!loading || !hidden || !passagesHidden) throw new Error('the language lacks a word the test reads')
+    expect(loading.english).toContain('=0 {language}')
+    expect(hidden.english).toBe('({count}) items hidden')
+    expect(hidden.draft).toContain('plural')
+    expect(passagesHidden.draft).not.toContain('plural')
+    await page.getByTestId('review-list-open').click()
+    const list = page.getByTestId('review-list')
+
+    // an exact number is read as "when the number is 0", then one and other; {count} is kept as written
+    const card = list.getByTestId('review-card-passages_loading_books')
+    await card.scrollIntoViewIfNeeded()
+    const english = card.getByTestId('review-english-passages_loading_books')
+    await expect(english.locator('.rv-form')).toHaveCount(3)
+    await expect(english.locator('.rv-form').nth(0)).toContainText('when the number is 0')
+    await expect(english.locator('.rv-form').nth(0)).toContainText('books available for language chosen')
+    await expect(english.locator('.rv-form').nth(2)).toContainText('books available for languages chosen')
+    await expect(english).not.toContainText('plural')
+    await expect(card.getByTestId('review-plural-hint-passages_loading_books')).toBeVisible()
+    await expect(card.getByTestId('review-plural-hint-passages_loading_books')).toContainText('{count} stands for a number')
+
+    // English plain, draft plural: only the draft is shown as forms, and the hint is there for it
+    const mixed = list.getByTestId('review-card-doc_items_hidden')
+    await mixed.scrollIntoViewIfNeeded()
+    await expect(mixed.getByTestId('review-english-doc_items_hidden')).toHaveText('({count}) items hidden')
+    await expect(mixed.getByTestId('review-english-doc_items_hidden').locator('.rv-form')).toHaveCount(0)
+    await expect(mixed.getByTestId('review-draft-doc_items_hidden').locator('.rv-form').first()).toBeVisible()
+    await expect(mixed.getByTestId('review-draft-doc_items_hidden')).not.toContainText('plural')
+    await expect(mixed.getByTestId('review-plural-hint-doc_items_hidden')).toBeVisible()
+
+    // plain on both sides: no forms, no hint
+    const plain = list.getByTestId('review-card-passages_items_hidden')
+    await expect(plain.locator('.rv-form')).toHaveCount(0)
+    await expect(plain.getByTestId('review-plural-hint-passages_items_hidden')).toBeHidden()
+    await page.screenshot({ path: join(OUT, 'shots/list-plural.png') })
+    await context.close()
+  })
+
   test('answers are kept in the browser, survive a reload, fill the list, and are downloaded as the file the approve script reads', async ({ browser }) => {
     const { context, page, seen } = await openReview(browser, UI, FLOW_PATH)
     await expect(page.getByTestId('review-bar')).toBeVisible()

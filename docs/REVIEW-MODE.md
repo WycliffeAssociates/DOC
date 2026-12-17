@@ -32,6 +32,12 @@ docker compose -f docker-compose.yml -f docker-compose.review.yml up -d
 
 Open <http://localhost:8001/?review=fr>. Answer, reload, press **Download my answers**, then `python3 ci/approve_labels.py ~/Downloads/fr.csv --lang fr` (a dry run: nothing is written).
 
+## What the list shows besides the words
+
+* An entry whose English text is only punctuation (today `common_list_separator`) and the two language-name entries have a one-line "What it is" (`DESCRIBED` in `sheet.ts`, words in `strings.ts`); the punctuation is shown in quotes with its spaces visible (`“,␣”`). A unit test fails when a new punctuation-only English label has no description.
+* A document word shows the place the code makes certain (`PLACES`), not the generic "Document words" line; the answers file still carries the generic text in its second column, unchanged. A word without an entry keeps the generic line.
+* A message with a plural is shown as one labelled line per form (`one`, `other`, `when the number is 0`, ...) with a hint that `{count}` stands for a number; English and draft are each read by their own shape. The stored text and the file are unchanged.
+
 ## Files
 
 * `frontend-kit/src/review/` the review module (loaded only for a review address on an allowed site); `frontend/src/lib/kit/review/` is its byte-identical copy for DOC's own frontend.

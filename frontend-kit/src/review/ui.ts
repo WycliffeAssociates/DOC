@@ -2,7 +2,7 @@
 // Everything the reviewer does is kept through `setAnswers` (the browser's own storage); the only thing that leaves the page is the file the reviewer asks for.
 import type { Marking } from './dom'
 import { s } from './strings'
-import { isAnswered, ordered, placeholders, progress, toCsv, whereAppears } from './sheet'
+import { DESCRIBED, isAnswered, isPunctuationOnly, ordered, PLACES, placeholders, pluralView, progress, toCsv, visibleChars, whereAppears } from './sheet'
 import type { Answers, Choice, Word } from './sheet'
 
 export type ReviewUi = { refresh: () => void }
@@ -34,6 +34,9 @@ const CSS = `
 #doc-review-root .rv-id{font:11px ui-monospace,monospace;color:#555}
 #doc-review-root .rv-label{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#555;margin-block-start:4px}
 #doc-review-root .rv-text{white-space:pre-wrap;overflow-wrap:anywhere}
+#doc-review-root .rv-form{margin-block:2px}
+#doc-review-root .rv-cat{font:11px ui-monospace,monospace;background:#e6e9f0;border-radius:3px;padding:0 4px;color:#333}
+#doc-review-root .rv-hint{font-size:12px;color:#555;margin-block-start:2px}
 #doc-review-root .rv-choices{display:flex;flex-wrap:wrap;gap:6px;margin-block-start:6px}
 #doc-review-root .rv-choices button{border:1px solid #1f2a44;background:#fff;border-radius:4px;padding:4px 9px;cursor:pointer;font:inherit}
 #doc-review-root .rv-choices button[aria-pressed=true]{background:#1f2a44;color:#fff}
@@ -107,12 +110,39 @@ export function mountReview(o: Options): ReviewUi {
     const w = words[index]
     if (!w) return null
     const el = h(doc, 'div', { class: 'rv-card', 'data-testid': `review-card-${w.id}`, 'data-id': w.id })
-    const show = (label: string, text: string, own = false) =>
-      el.append(h(doc, 'div', { class: 'rv-label' }, label), h(doc, 'div', own ? { class: 'rv-text', lang, dir: 'auto' } : { class: 'rv-text' }, text))
+    // An entry that is only punctuation is shown with its characters in quotes and its spaces visible, so that the reviewer sees what it is.
+    const characters = isPunctuationOnly(w.english)
+    const plurals: string[] = []
+    // A message with a plural is shown as one labelled line per form; English and draft are each shown by their own shape (one may be plural and the other plain).
+    const show = (label: string, text: string, own: boolean, testid: string) => {
+      const attrs: H = { class: 'rv-text', lang: own ? lang : undefined, dir: own ? 'auto' : undefined, 'data-testid': testid }
+      const view = characters ? null : pluralView(text)
+      el.append(h(doc, 'div', { class: 'rv-label' }, label))
+      if (!view) {
+        el.append(h(doc, 'div', attrs, characters ? visibleChars(text) : text))
+        return
+      }
+      plurals.push(view.name)
+      el.append(
+        h(
+          doc,
+          'div',
+          attrs,
+          ...view.forms.map((f) =>
+            h(doc, 'div', { class: 'rv-form', 'data-form': f.category }, h(doc, 'span', { class: 'rv-cat' }, f.exact ? s('review_plural_exact', { value: f.value }) : f.category), ' ', f.text)
+          )
+        )
+      )
+    }
     el.append(h(doc, 'div', { class: 'rv-id' }, w.id))
-    if (inList) el.append(h(doc, 'div', { class: 'rv-label' }, s('review_where_hint')), h(doc, 'div', {}, whereAppears(w)))
-    show(s('review_english'), w.english)
-    show(s('review_draft'), w.draft, true)
+    const what = DESCRIBED[w.id]
+    if (what) el.append(h(doc, 'div', { class: 'rv-label' }, s('review_what_hint')), h(doc, 'div', { 'data-testid': `review-what-${w.id}` }, s(what)))
+    const place = PLACES[w.id]
+    if (inList) el.append(h(doc, 'div', { class: 'rv-label' }, s('review_where_hint')), h(doc, 'div', { 'data-testid': `review-where-${w.id}` }, place ? s(place) : whereAppears(w)))
+    show(s('review_english'), w.english, false, `review-english-${w.id}`)
+    show(s('review_draft'), w.draft, true, `review-draft-${w.id}`)
+    const hint = h(doc, 'div', { class: 'rv-hint', 'data-testid': `review-plural-hint-${w.id}`, hidden: plurals.length === 0 }, plurals.length ? s('review_plural_hint', { name: `{${plurals[0] ?? ''}}` }) : '')
+    el.append(hint)
     const good = h(doc, 'button', { type: 'button', 'data-choice': 'good' }, s('review_looks_good'))
     const change = h(doc, 'button', { type: 'button', 'data-choice': 'change' }, s('review_change'))
     const skip = h(doc, 'button', { type: 'button', 'data-choice': 'skip' }, s('review_skip'))

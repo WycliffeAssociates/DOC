@@ -1,10 +1,11 @@
 // Review mode (spike): the answers file and the answers kept in the browser, on the real draft catalog of the platform.
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { HEADINGS, isAnswered, loadAnswers, ordered, placeholders, progress, saveAnswers, toCsv, whereAppears } from './sheet'
+import { DESCRIBED, HEADINGS, isAnswered, isPunctuationOnly, loadAnswers, ordered, PLACES, placeholders, pluralView, progress, saveAnswers, toCsv, visibleChars, whereAppears } from './sheet'
 import type { Answers, Word } from './sheet'
+import { EN } from './strings'
 
 const catalog = resolve(dirname(fileURLToPath(import.meta.url)), '../../../crates/doc-l10n/catalog')
 const readJson = (rel: string): Record<string, string> => {
@@ -151,5 +152,105 @@ describe('kept in the browser', () => {
     expect(whereAppears({ id: 'common_finding_x', kind: 'web' })).toContain('note about the document')
     expect(whereAppears({ id: 'doc_resource_type_x', kind: 'web' })).toContain('resource types')
     expect(whereAppears({ id: 'whatever', kind: 'document' })).toContain('Word file')
+  })
+})
+
+describe('entries that do not say what they are', () => {
+  const english = (): [string, string][] => ['en.json', ...['doc', 'passages', 'stet', 'common'].map((a) => `web/${a}/en.json`)].flatMap((f) => Object.entries(readJson(f)))
+
+  it('every English label that is only punctuation or whitespace has a description (add one in strings.ts and DESCRIBED when a new one appears)', () => {
+    const bare = english().filter(([, text]) => isPunctuationOnly(text))
+    expect(bare.map(([id]) => id)).toContain('common_list_separator')
+    for (const [id] of bare) {
+      const key = DESCRIBED[id]
+      expect(key, `${id} is only punctuation and has no description`).toBeDefined()
+      if (key) expect(EN[key].trim().length).toBeGreaterThan(10)
+    }
+  })
+
+  it('every described id is a real English label, and its description is a string of the review screens', () => {
+    const ids = new Set(english().map(([id]) => id))
+    for (const [id, key] of Object.entries(DESCRIBED)) {
+      expect(ids.has(id), id).toBe(true)
+      expect(key in EN, key).toBe(true)
+    }
+    expect(EN.review_describe_common_list_separator).toBe('Punctuation placed between items in a list.')
+  })
+
+  it('shows the characters in quotes with the spaces visible', () => {
+    expect(visibleChars(', ')).toBe('“,␣”')
+    expect(visibleChars('፣ ')).toBe('“፣␣”')
+    expect(visibleChars('\u00a0|\t')).toBe('“⍽|→”')
+    expect(isPunctuationOnly(', ')).toBe(true)
+    expect(isPunctuationOnly('، ')).toBe(true)
+    expect(isPunctuationOnly('English')).toBe(false)
+    expect(isPunctuationOnly('{count}')).toBe(false)
+  })
+
+  it('the answers file is unchanged by the descriptions: the separator row carries its own where-text and text as before', () => {
+    const w: Word = { id: 'common_list_separator', kind: 'document', english: ', ', draft: '، ' }
+    const rows = parseCsv(toCsv([w], {}).slice(1))
+    expect(rows[1]).toEqual(['common_list_separator', 'Document words (printed in the Word file and the PDF)', ', ', '، ', '', '', ''])
+  })
+})
+
+describe('the place of a document word and the plural messages', () => {
+  const drafted = (): string[] => {
+    const ids = new Set<string>()
+    for (const f of readdirSync(resolve(catalog, 'draft'))) for (const id of Object.keys(readJson(`draft/${f}`))) ids.add(id)
+    return [...ids]
+  }
+  const everyText = (): [string, string][] => {
+    const out: [string, string][] = []
+    for (const f of ['en.json', ...['doc', 'passages', 'stet', 'common'].map((a) => `web/${a}/en.json`)]) out.push(...Object.entries(readJson(f)))
+    for (const a of ['doc', 'passages', 'stet', 'common']) for (const f of readdirSync(resolve(catalog, `web/${a}/draft`))) out.push(...Object.entries(readJson(`web/${a}/draft/${f}`)))
+    for (const f of readdirSync(resolve(catalog, 'draft'))) out.push(...Object.entries(readJson(`draft/${f}`)))
+    return out.filter(([, v]) => typeof v === 'string')
+  }
+
+  it('every document word that any language drafts has its place, and every place is a string of the review screens', () => {
+    const english = readJson('en.json')
+    for (const id of drafted().filter((x) => english[x] !== undefined)) expect(PLACES[id], `${id} has no place`).toBeDefined()
+    for (const [id, key] of Object.entries(PLACES)) {
+      expect(english[id], `${id} is not an English document word`).toBeDefined()
+      expect(key in EN, key).toBe(true)
+    }
+  })
+
+  it('every message with a plural, in English or in any draft, is read into its forms (and none is left raw by a new shape)', () => {
+    const plural = everyText().filter(([, v]) => /\{\s*\w+\s*,\s*plural\s*,/.test(v))
+    expect(plural.length).toBeGreaterThan(50)
+    for (const [id, text] of plural) {
+      const view = pluralView(text)
+      expect(view, `${id}: ${text}`).not.toBeNull()
+      expect(view?.forms.length).toBeGreaterThan(0)
+      for (const f of view?.forms ?? []) expect(f.text).not.toMatch(/plural\s*,/)
+    }
+  })
+
+  it('reads forms in the whole sentence, keeps the pieces, and handles the exact number', () => {
+    const v = pluralView('Acquiring and analyzing books available for {count, plural, =0 {language} one {language} other {languages}} chosen, please be patient')
+    expect(v?.name).toBe('count')
+    expect(v?.forms.map((f) => [f.category, f.exact, f.value])).toEqual([['=0', true, '0'], ['one', false, ''], ['other', false, '']])
+    expect(v?.forms[2]?.text).toBe('Acquiring and analyzing books available for languages chosen, please be patient')
+    const n = pluralView('{count, plural, one {# note about this document} other {# notes about this document}}')
+    expect(n?.forms.map((f) => f.text)).toEqual(['# note about this document', '# notes about this document'])
+    expect(pluralView('{lang} has {count, plural, one {# book} few {# books} many {# many} other {# b}} in {x}')?.forms.map((f) => f.category)).toEqual(['one', 'few', 'many', 'other'])
+    expect(pluralView('({count}) items hidden')).toBeNull()
+    expect(pluralView('Plain')).toBeNull()
+    expect(pluralView('{a, plural, one {x} other {y}} {b, plural, one {x} other {y}}')).toBeNull()
+    expect(pluralView('{a, plural, one {x')).toBeNull()
+  })
+
+  it('doc_items_hidden: plain English with a plural draft; passages_items_hidden: plain in both; passages_loading_books: an exact selector in English', () => {
+    const web = (area: string) => readJson(`web/${area}/en.json`)
+    expect(pluralView(web('doc').doc_items_hidden ?? '')).toBeNull()
+    expect(pluralView(web('passages').passages_items_hidden ?? '')).toBeNull()
+    expect(pluralView(web('passages').passages_loading_books ?? '')?.forms[0]?.category).toBe('=0')
+    const drafts = readdirSync(resolve(catalog, 'web/doc/draft')).map((f) => readJson(`web/doc/draft/${f}`).doc_items_hidden ?? '')
+    expect(drafts.some((d) => pluralView(d) !== null)).toBe(true)
+    expect(drafts.some((d) => pluralView(d) === null)).toBe(true)
+    expect(pluralView(readJson('web/passages/draft/fr.json').passages_items_hidden ?? '')).toBeNull()
+    expect(pluralView(readJson('web/doc/draft/fr.json').doc_items_hidden ?? '')).not.toBeNull()
   })
 })

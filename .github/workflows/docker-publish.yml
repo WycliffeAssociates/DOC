@@ -1,47 +1,55 @@
 name: Docker
 
-# Publishes the six images of the Rust stack (docker-compose.yml) to Docker Hub and, for the develop branch, calls the deploy hook of the develop host.
+# Publishes the six images of the Rust stack (docker-compose.yml) to Docker Hub and, for the doc-dev.walink.org branch, calls the deploy hook of the develop host.
 # It builds each image, tags it with the commit and the branch, pushes it with the Docker Hub secrets below, then calls the hook. It does not re-run the
-# tests: ci.yml does, and the image builds themselves are proven there.
+# tests: ci.yml does, and the image builds themselves are proven there. The behaviour is that of the earlier Python platform's one workflow: a push of ANY branch, once its
+# tests passed, publishes images tagged with the commit, the branch and `latest`; a merge into doc.bibleineverylanguage.org (the promotion to production) is such a push.
 #
-# WHEN IT RUNS: only after the CI workflow (ci.yml) has completed with success on the commit it publishes. A push to the default branch (doc-dev.walink.org) does not start it; the
-# completion of the CI run of that push does (`workflow_run`, types completed, branch doc-dev.walink.org), and the `gate` job lets it through only when that run
+# WHEN IT RUNS: only after the CI workflow (ci.yml) has completed with success on the commit it publishes. CI (ci.yml) runs on a push to any branch (not a tag) and on every pull request;
+# a push to a branch does not start THIS workflow, the completion of the CI run of that push does (`workflow_run`, types completed, any branch), and the `gate` job lets it through only when that run
 #   * concluded `success` (a failed, cancelled or skipped run does not),
 #   * was started by a `push` (not a pull request, a schedule or a manual run that picked a few jobs),
-#   * ran in this repository (a pull request from a fork whose branch is named doc-dev.walink.org has another head repository), and
+#   * ran in this repository (a pull request from a fork has another head repository; so does a fork's own push, which never reaches this repository's workflow_run), and
 #   * the repository is the upstream one (linearcombination/DOC).
 # Every job then checks out and tags `workflow_run.head_sha`, the commit CI tested, not the tip of the branch (a later push may have moved it).
 # A push of a version tag (v*) and a manual run of the default branch or of a version tag also pass through `gate`, which asks the API for a successful push run of ci.yml
-# on the very same commit (branch doc-dev.walink.org); a commit without one (CI failed, was cancelled, is still running, was skipped by `[skip ci]`, or is older than the run
-# retention) does not publish: re-run CI for it, then start the publish again. A manual run of any other branch starts nothing that pushes. Every other event, including a pull
-# request or a push to any other branch, does not start it. In a fork the workflow_run path does not run at all, and a tag or manual run there has no registry secrets.
-# `latest` and the deploy hook are only for the commit that is still the tip of the default branch when `gate` runs: a slower CI run (one with end-to-end markers is not cancelled by a later
-# push) of an older commit pushes its sha tags but does not move `latest` back or redeploy it.
-# The deploy job runs only on doc-dev.walink.org of the upstream repository.
+# on the very same commit (any branch); a commit without one (CI failed, was cancelled, is still running, was skipped by `[skip ci]`, or is older than the run
+# retention) does not publish: re-run CI for it, then start the publish again. A manual run of any other branch starts nothing that pushes. A pull request does not start it
+# (its CI run is not a push), and the workflow_run path does not run in a fork; a tag or manual run in a fork has no registry secrets.
+# Ordering is that of the Python workflow, on purpose (a decision of the captain): any commit that passed CI moves the branch tag and `latest`, and the doc-dev.walink.org one calls the deploy
+# hook, even when a newer commit exists on the branch. There is no tip-of-branch check: re-running an older CI run (or an older publish) is how an older build is restored (rollback), and that must keep working.
+# The price is that a slower CI run of an older commit (one with end-to-end markers is not cancelled by a later push) can move the tags back; the later publish wins.
+# No publish cancels another (the concurrency group is the commit and cancel-in-progress is false), so a publish of one branch never cancels that of another and a rollback re-run is not cancelled by a newer run.
+# The deploy job runs only for the doc-dev.walink.org branch of the upstream repository (for any commit of it that passed CI, see above).
 #
 # WHAT IT PUSHES: six repositories (names in the env block below), each tagged
 #   <full commit sha>   |   <short sha (8)>   the footer's version, so a page leads to its image
-#   <branch or tag slug>   (doc-dev.walink.org -> doc-dev-walink-org)
-#   latest              only from the default branch
+#   <branch or tag slug>   (doc-dev.walink.org -> doc-dev-walink-org, feature/X.y -> feature-x-y, v1.2.3 -> v1-2-3)
+#   latest              every publish: a branch push (any branch), a push of a version tag (v*) and a manual run of the default branch or of a version tag (as in the Python workflow); not for a pull request, which does not publish
+# The slug rule is the Python workflow's (FranzDiebold/github-env-vars-action, CI_REF_NAME_SLUG): lower case, every run of characters outside a-z and 0-9 becomes one `-`, no leading or
+# trailing `-`, at most 63 characters (so a name starting with `.` or `-`, or longer than 128 characters, is still a valid Docker tag: [A-Za-z0-9_.-]{1,128}, not starting with `.` or `-`);
+# a name with nothing left becomes `ref`. Two branch names can share a slug (feature/a and feature-a); the later publish wins, as it did in the Python workflow. ci/check_workflow_pins.py runs this rule.
 # The `worker-apps` service of the compose file runs the `worker` image (a second container of the same image), so there is no seventh repository.
 #
 # SECRETS: DOCKER_HUB_USER, DOCKER_HUB_TOKEN (login), OP_SERVICE_ACCOUNT_TOKEN and the 1Password item
 # op://DevOps/DEPLOY-doc-dev-walink-org-token/url (the deploy hook of the develop host).
 on:
-  # no `branches:` here: a push to the default branch must not start this workflow, its CI run's completion does (below)
+  # no `branches:` here: a push to a branch must not start this workflow, its CI run's completion does (below)
   push:
     tags:
       - "v*"
+  # no `branches:` here either: the CI run of a push to any branch starts the gate (the conditions are in the `gate` job)
   workflow_run:
     workflows: [CI]
     types: [completed]
-    branches:
-      - doc-dev.walink.org
   workflow_dispatch:
 
+# For a workflow_run the event's own ref is always the default branch, so a group on the ref would put every branch in one group. The group is the commit (the CI run's head_sha, or
+# the sha of a tag or manual run) and nothing is cancelled: no publish cancels another, so the publish of one branch never cancels that of another and a re-run of an old run (rollback)
+# is not cancelled by a newer one. Two publishes of the same commit queue one after the other.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event.workflow_run.head_sha || github.sha }}
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -58,11 +66,13 @@ env:
   REPO_FRONTEND_STET: wycliffeassociates/doc-rs-frontend-stet
 
 jobs:
-  # The hard gate: CI succeeded on the commit that is published. Holds no secret; reads only the run list and the branch tip of this repository.
+  # The hard gate: CI succeeded on the commit that is published. Holds no secret; reads only the run list of this repository.
+  # It also names what the tags need (the kind of ref, the branch, its slug); there is no tip check (see WHEN IT RUNS). A workflow_run has the default branch as its own ref, so
+  # the branch pushed is read from the CI run (`workflow_run.head_branch`), never from `github.ref`.
   gate:
     name: CI succeeded on this commit
-    # for workflow_run: see WHEN IT RUNS (the same four conditions); any other event is checked by the step below
-    if: ${{ github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == github.event.repository.default_branch && github.event.workflow_run.head_repository.full_name == github.repository && github.repository == 'linearcombination/DOC') }}
+    # for workflow_run: see WHEN IT RUNS (the same four conditions, for a CI run of any branch); any other event is checked by the step below
+    if: ${{ github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository && github.repository == 'linearcombination/DOC') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -70,28 +80,42 @@ jobs:
       actions: read
     outputs:
       sha: ${{ steps.ci.outputs.sha }}
-      tip: ${{ steps.ci.outputs.tip }}
+      kind: ${{ steps.ci.outputs.kind }}
+      branch: ${{ steps.ci.outputs.branch }}
+      slug: ${{ steps.ci.outputs.slug }}
     steps:
-      - name: A successful CI run of this commit, and is it still the tip
+      - name: A successful CI run of this commit
         id: ci
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           EVENT: ${{ github.event_name }}
           RUN_SHA: ${{ github.event.workflow_run.head_sha }}
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          RUN_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
           set -eu
-          if [ "$EVENT" = workflow_run ]; then sha="$RUN_SHA"; else sha="$GITHUB_SHA"; fi
-          printf '%s' "$sha" | grep -Eq '^[0-9a-f]{40}$' || { echo "::error::not a commit sha: $sha"; exit 1; }
-          if [ "$EVENT" != workflow_run ]; then
-            # a tag or a manual run: the same condition the workflow_run event states, read from the API (a push run of ci.yml on the default branch, same sha, success)
-            found=$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$sha&event=push&branch=$DEFAULT_BRANCH&status=success&per_page=1" --jq '.total_count')
-            [ "$found" -ge 1 ] || { echo "::error::CI has not succeeded on $sha (a push run of ci.yml on $DEFAULT_BRANCH): nothing is published; re-run CI for this commit first"; exit 1; }
+          # sha: the commit CI tested. kind: `branch` (a push of a branch, or a manual run of one) or `tag` (a version tag, pushed or run by hand). name: that branch or tag
+          if [ "$EVENT" = workflow_run ]; then sha="$RUN_SHA"; kind=branch; name="$RUN_BRANCH"
+          else
+            sha="$GITHUB_SHA"; name="$REF_NAME"
+            if [ "$REF_TYPE" = tag ]; then kind=tag; else kind=branch; fi
           fi
-          tip=$(gh api "repos/$REPO/commits/$DEFAULT_BRANCH" --jq '.sha')
-          if [ "$tip" = "$sha" ]; then is_tip=true; else is_tip=false; echo "::notice::$sha is not the tip of $DEFAULT_BRANCH ($tip): no latest tag, no deploy"; fi
-          { echo "sha=$sha"; echo "tip=$is_tip"; } >> "$GITHUB_OUTPUT"
+          printf '%s' "$sha" | grep -Eq '^[0-9a-f]{40}$' || { echo "::error::not a commit sha: $sha"; exit 1; }
+          [ -n "$name" ] || { echo "::error::no branch or tag name for this run"; exit 1; }
+          if [ "$EVENT" != workflow_run ]; then
+            # a tag or a manual run: the same condition the workflow_run event states, read from the API (a push run of ci.yml on this very sha, success; CI runs on every branch)
+            found=$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$sha&event=push&status=success&per_page=1" --jq '.total_count')
+            [ "$found" -ge 1 ] || { echo "::error::CI has not succeeded on $sha (a push run of ci.yml): nothing is published; re-run CI for this commit first"; exit 1; }
+          fi
+          # the slug of the branch or tag name, for the tag of the images: see WHAT IT PUSHES (the rule is run by ci/check_workflow_pins.py)
+          # slug:begin
+          slug=$(printf '%s' "$name" | LC_ALL=C tr '[:upper:]' '[:lower:]' | LC_ALL=C sed -E 's/[^a-z0-9]+/-/g; s/^-+//; s/-+$//' | cut -c1-63 | LC_ALL=C sed -E 's/-+$//')
+          [ -n "$slug" ] || slug=ref
+          # slug:end
+          if [ "$kind" = branch ]; then branch="$name"; else branch=""; fi
+          { echo "sha=$sha"; echo "kind=$kind"; echo "branch=$branch"; echo "slug=$slug"; } >> "$GITHUB_OUTPUT"
 
   Push-Images:
     name: Build and push ${{ matrix.name }}
@@ -148,7 +172,6 @@ jobs:
         env:
           NAMED: ${{ env[matrix.repo_var] }}
         run: echo "REPO=$NAMED" >> "$GITHUB_ENV"
-      - uses: FranzDiebold/github-env-vars-action@eca289d258cab206fbf074441d993b76882cdd5e # v2.10.0
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
       - name: Login to Docker Hub
         uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
@@ -162,7 +185,8 @@ jobs:
       - name: Tags and build arguments
         id: meta
         env:
-          IS_DEFAULT_BRANCH: ${{ github.ref_name == github.event.repository.default_branch && needs.gate.outputs.tip == 'true' }}
+          KIND: ${{ needs.gate.outputs.kind }}
+          SLUG: ${{ needs.gate.outputs.slug }}
           IS_FRONTEND: ${{ matrix.frontend }}
           BUILD_SHA: ${{ needs.gate.outputs.sha }}
         run: |
@@ -175,8 +199,9 @@ jobs:
             echo "tags<<EOF"
             echo "$REPO:$BUILD_SHA"
             echo "$REPO:$short"
-            echo "$REPO:$CI_REF_NAME_SLUG"
-            if [ "$IS_DEFAULT_BRANCH" = true ]; then echo "$REPO:latest"; fi
+            # no tip check, on purpose: re-running an older commit restores it (rollback). latest on every publish (a branch or a version tag), as in the Python workflow
+            echo "$REPO:$SLUG"
+            echo "$REPO:latest"
             echo "EOF"
             echo "build_args<<EOF"
             if [ "$IS_FRONTEND" = true ]; then
@@ -226,7 +251,8 @@ jobs:
   Deploy-develop:
     name: Develop deploy on successful develop build
     needs: [gate, Push-Images]
-    if: ${{ github.repository == 'linearcombination/DOC' && github.ref_name == 'doc-dev.walink.org' && needs.gate.outputs.tip == 'true' }}
+    # the branch is the one the gate read from the CI run (for a workflow_run, github.ref_name is the default branch whatever was pushed)
+    if: ${{ github.repository == 'linearcombination/DOC' && needs.gate.outputs.branch == 'doc-dev.walink.org' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: doc-dev.walink.org

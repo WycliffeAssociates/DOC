@@ -61,16 +61,12 @@ pub struct Compat {
     /// names; the order is the column's own language, its parent, its approved related gateway, the first language (the source), English (`doc_l10n::Labeler::note_words`). As built every note is
     /// in the source language's words. The header, footer and column titles stay in the source language either way.
     pub note_language_in_context: bool,
-    /// Decision of 2026-12-12: the words to bold in the fourth column may be written one term to a paragraph (`doc_wordread::terms_per_line`): each line is one term as written, so a term may contain a
-    /// comma (`God, and Father`), and the terms are tried longest first. As built (Python) the paragraphs are joined and split on commas only, so such a cell bolds nothing. A list in one
-    /// paragraph, a list wrapped over lines that end with a comma and a line with several commas are read as before, so every bundled word list has the terms it always had.
-    pub bold_terms_per_line: bool,
     /// The project rule that a finding does not block a document: a language with no USFM resource type in the catalog (a language that has no Bible) is a warning finding (`no_usfm_resource`) and
     /// empty verse cells for that language, and the rest of the document is made. As built DOC fails the whole document with a `KeyError` at the first passage.
     pub no_bible_is_finding: bool,
 }
 
-pub const FLAG_NAMES: [&str; 20] = [
+pub const FLAG_NAMES: [&str; 19] = [
     "accumulate_verses",
     "badge_counts_references",
     "bridge_aware_lookup",
@@ -89,13 +85,12 @@ pub const FLAG_NAMES: [&str; 20] = [
     "bridge_printed_once",
     "missing_verse_note",
     "note_language_in_context",
-    "bold_terms_per_line",
     "no_bible_is_finding",
 ];
 
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum CompatError {
-    #[error("unknown compat flag `{0}` (known: accumulate_verses, badge_counts_references, bridge_aware_lookup, lenient_verse_grammar, localize_any_tail, bullet_styles, skip_suspect_rows, heading_separator, headings_apart, spaced_flat_text, tight_word_markup, tight_notes, verse_numbers_shown, verse_label_as_written, segments_together, bridge_printed_once, missing_verse_note, note_language_in_context, bold_terms_per_line, no_bible_is_finding)")]
+    #[error("unknown compat flag `{0}` (known: accumulate_verses, badge_counts_references, bridge_aware_lookup, lenient_verse_grammar, localize_any_tail, bullet_styles, skip_suspect_rows, heading_separator, headings_apart, spaced_flat_text, tight_word_markup, tight_notes, verse_numbers_shown, verse_label_as_written, segments_together, bridge_printed_once, missing_verse_note, note_language_in_context, no_bible_is_finding)")]
     UnknownFlag(String),
     #[error("unknown mode `{0}` (known: fixed; `as_built` exists only in a build with the Cargo feature `python-parity`)")]
     UnknownMode(String),
@@ -125,7 +120,6 @@ impl Compat {
             bridge_printed_once: false,
             missing_verse_note: false,
             note_language_in_context: false,
-            bold_terms_per_line: false,
             no_bible_is_finding: false,
         }
     }
@@ -173,7 +167,6 @@ impl Compat {
         c.bridge_printed_once = true;
         c.missing_verse_note = true;
         c.note_language_in_context = true;
-        c.bold_terms_per_line = true;
         c.no_bible_is_finding = true;
         c
     }
@@ -197,7 +190,6 @@ impl Compat {
             bridge_printed_once: true,
             missing_verse_note: true,
             note_language_in_context: true,
-            bold_terms_per_line: true,
             no_bible_is_finding: true,
         }
     }
@@ -209,7 +201,7 @@ impl Compat {
         }
     }
 
-    fn flags(&self) -> [bool; 20] {
+    fn flags(&self) -> [bool; 19] {
         [
             self.accumulate_verses,
             self.badge_counts_references,
@@ -229,7 +221,6 @@ impl Compat {
             self.bridge_printed_once,
             self.missing_verse_note,
             self.note_language_in_context,
-            self.bold_terms_per_line,
             self.no_bible_is_finding,
         ]
     }
@@ -266,7 +257,6 @@ impl Compat {
                 "bridge_printed_once" => self.bridge_printed_once = on,
                 "missing_verse_note" => self.missing_verse_note = on,
                 "note_language_in_context" => self.note_language_in_context = on,
-                "bold_terms_per_line" => self.bold_terms_per_line = on,
                 "no_bible_is_finding" => self.no_bible_is_finding = on,
                 other => return Err(CompatError::UnknownFlag(other.to_string())),
             }

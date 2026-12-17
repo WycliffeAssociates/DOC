@@ -52,9 +52,8 @@ the product owner does the Word checks and the acceptance. STET and Passages are
 
 ## 4. The CI plan (workflow `.github/workflows/ci.yml`, name "CI")
 
-Triggers: `push` on the development branches (the `on:` block of the workflow), and `workflow_dispatch` (inputs choose which job groups to run, so a
-fix does not rerun everything). DOC's own `docker-publish.yml` is switched to `workflow_dispatch` only on this branch (it pushes images
-and is red by design on the fork). **No registry push, no secrets**: images are built into the runner (`type=docker,dest=tar` plus the
+Triggers: `push` on any branch (not a tag) and `pull_request` into any branch (the `on:` block of the workflow), and `workflow_dispatch` (inputs choose which job groups to run, so a
+fix does not rerun everything). `docker-publish.yml` follows a successful CI run of a push (any branch) and publishes the images (it does not run in the fork: no registry secrets). **No registry push, no secrets**: images are built into the runner (`type=docker,dest=tar` plus the
 Actions cache for layers, as DOC's own workflow does), passed between jobs as artifacts.
 
 | Job | What | Artifacts |

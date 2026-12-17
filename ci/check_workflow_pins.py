@@ -8,20 +8,27 @@
 * A manual run of docker-publish.yml pushes only from the default branch or a version tag (the `if:` of the push job says so), and the deploy hook is read from the environment in
   the shell, not pasted into the script with `${{ }}`.
 
-* docker-publish.yml is not started by a push to a branch: its `push:` trigger has no `branches:`, and it runs after CI through `workflow_run` (workflow CI, types completed, branch doc-dev.walink.org). Its `gate`
-  job runs only when that CI run concluded `success`, was a `push`, and came from this repository, and every publish job needs `gate` and checks out the sha `gate` names (R-GATE).
+* docker-publish.yml is not started by a push to a branch: its `push:` trigger has no `branches:`, and it runs after CI through `workflow_run` (workflow CI, types completed, ANY branch:
+  no `branches:` filter, as the Python platform published from every branch). Its `gate` job runs only when that CI run concluded `success`, was a `push`, came from this repository, and the
+  repository is the upstream one, and every publish job needs `gate` and checks out the sha `gate` names (R-GATE). The tags are checked by running the real steps of the file (`check_publish_behaviour`):
+  the commit tags and the slug tag always, `latest` always (a branch, a version tag and a manual run alike), the slug rule (lower case, runs of other characters to one `-`, at most 63 characters, a valid Docker tag for
+  any branch name), and the deploy only for doc-dev.walink.org in the upstream repository. There is NO tip-of-branch check, on purpose (captain's decision, as in the Python platform): a re-run of
+  an older commit that passed CI still moves the branch tag and `latest` and deploys, which is how an older build is restored (rollback).
   ci.yml has a `result` job that fails a push or pull request run when the plan or a required job did not succeed.
 
-* ci.yml runs on a push to the default branch (doc-dev.walink.org) and on a pull request into it, and nothing in it uses `pull_request_target` or a secret: a pull request from a
-  fork runs the code it brings, so it must not have a secret to read. (docker-publish.yml relies on ci.yml having run on the pull request: it does not re-run the tests.)
+* ci.yml runs on a push to any branch (`branches: ["**"]`, not a tag) and on a pull request into any branch (no `branches:`), and nothing in it uses `pull_request_target` or a secret: a pull request from a
+  fork runs the code it brings, so it must not have a secret to read. (docker-publish.yml relies on ci.yml having run on the push: it does not re-run the tests.)
 
 Standard library only; mypy --strict clean, no typing.Any.
 """
 
 from __future__ import annotations
 
+import os
 import re
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 USES = re.compile(r"^\s*(?:-\s+)?uses:\s*(\S+?)(?:@(\S+))?(?:\s+#\s*(.*))?\s*$")
@@ -82,22 +89,34 @@ def check_publish_gate(text: str) -> list[str]:
     problems: list[str] = []
     events = trigger_branches(text)
     if events.get("push"):
-        problems.append(f"docker-publish.yml: a push to {events['push']} starts the publish without waiting for CI; a push may only name tags, the default branch goes through workflow_run")
-    if "workflow_run" not in events or "doc-dev.walink.org" not in events["workflow_run"]:
-        problems.append("docker-publish.yml: no workflow_run trigger on the default branch (the publish must start from the completion of CI)")
+        problems.append(f"docker-publish.yml: a push to {events['push']} starts the publish without waiting for CI; a push may only name tags, a branch goes through workflow_run")
+    if "workflow_run" not in events:
+        problems.append("docker-publish.yml: no workflow_run trigger (the publish must start from the completion of CI)")
+    elif events["workflow_run"]:
+        problems.append(f"docker-publish.yml: the workflow_run trigger has a `branches:` filter {events['workflow_run']}; the CI run of any branch must start the publish")
     if not re.search(r"^    workflows:\s*\[\s*CI\s*\]\s*$", text, re.M) or not re.search(r"^    types:\s*\[\s*completed\s*\]\s*$", text, re.M):
         problems.append("docker-publish.yml: the workflow_run trigger is not `workflows: [CI]` with `types: [completed]`")
+    group = " ".join(ln for ln in text.splitlines() if ln.strip().startswith("group:"))
+    if "workflow_run.head_sha" not in group or "github.sha" not in group or "github.ref" in group:
+        problems.append("docker-publish.yml: the concurrency group is not the commit (`workflow_run.head_sha || github.sha`); a group on github.ref is the default branch for every workflow_run, so one branch's publish would be queued behind or cancel another's")
+    if not re.search(r"^  cancel-in-progress:\s*false\s*$", text, re.M):
+        problems.append("docker-publish.yml: the concurrency does not set `cancel-in-progress: false`; no publish may cancel another (a rollback re-run must not be cancelled by a newer run)")
     gate = job_block(text, "gate")
     gate_if = " ".join(ln for ln in gate.splitlines() if ln.lstrip().startswith("if:"))
+    if "head_branch ==" in gate_if or "head_branch==" in gate_if:
+        problems.append("docker-publish.yml: the gate job limits the CI run to one branch (head_branch); the CI run of any branch passes")
     for needle, why in (
+        ("github.repository == 'linearcombination/DOC'", "the repository is the upstream one"),
         ("github.event.workflow_run.conclusion == 'success'", "CI concluded success"),
         ("github.event.workflow_run.event == 'push'", "the CI run was a push (not a pull request, a schedule or a partial manual run)"),
         ("github.event.workflow_run.head_repository.full_name == github.repository", "the CI run came from this repository (not a fork's pull request)"),
     ):
         if needle not in gate_if:
             problems.append(f"docker-publish.yml: the gate job does not require that {why} ({needle})")
-    if "ci.yml/runs?head_sha=" not in gate or "status=success" not in gate:
-        problems.append("docker-publish.yml: the gate job does not look up a successful CI run of the same commit for a tag or a manual run")
+    if "ci.yml/runs?head_sha=" not in gate or "status=success" not in gate or "event=push" not in gate:
+        problems.append("docker-publish.yml: the gate job does not look up a successful push run of CI on the same commit for a tag or a manual run")
+    if "github.event.workflow_run.head_branch" not in gate:
+        problems.append("docker-publish.yml: the gate job does not read the branch from the CI run (github.event.workflow_run.head_branch); github.ref_name of a workflow_run is the default branch")
     push = job_block(text, "Push-Images")
     if not re.search(r"^    needs:\s*\[[^\]]*\bgate\b[^\]]*\]", push, re.M):
         problems.append("docker-publish.yml: Push-Images does not need the gate job")
@@ -106,8 +125,14 @@ def check_publish_gate(text: str) -> list[str]:
     if "GITHUB_SHA" in push or "CI_SHA_SHORT" in push:
         problems.append("docker-publish.yml: Push-Images tags with GITHUB_SHA / CI_SHA_SHORT, which for a workflow_run is the branch tip, not the commit CI tested")
     deploy = job_block(text, "Deploy-develop")
-    if not re.search(r"^    needs:\s*\[[^\]]*\bgate\b[^\]]*\bPush-Images\b[^\]]*\]", deploy, re.M) or "needs.gate.outputs.tip == 'true'" not in deploy:
-        problems.append("docker-publish.yml: the deploy job does not need the gate and Push-Images, or does not require the commit to be the branch tip")
+    if not re.search(r"^    needs:\s*\[[^\]]*\bgate\b[^\]]*\bPush-Images\b[^\]]*\]", deploy, re.M):
+        problems.append("docker-publish.yml: the deploy job does not need the gate and Push-Images")
+    if re.search(r"\btip\b", "\n".join(ln for ln in (deploy + push + gate).splitlines() if not ln.lstrip().startswith("#"))):
+        problems.append("docker-publish.yml: a `tip` of the branch is checked again; a publish of an older commit that passed CI must still move the branch tag and latest and deploy (rollback by re-run)")
+    if "needs.gate.outputs.branch == 'doc-dev.walink.org'" not in deploy or "github.ref_name" in "\n".join(ln for ln in deploy.splitlines() if not ln.lstrip().startswith("#")):
+        problems.append("docker-publish.yml: the deploy job does not name the doc-dev.walink.org branch from the gate's output (github.ref_name of a workflow_run is the default branch, whatever was pushed)")
+    if "CI_REF_NAME_SLUG" in push or "github-env-vars-action" in push:
+        problems.append("docker-publish.yml: Push-Images tags with the slug of github.ref (for a workflow_run the default branch), not the branch that was pushed; use the gate's slug")
     return problems
 
 
@@ -138,16 +163,46 @@ def trigger_branches(text: str) -> dict[str, list[str]]:
     return events
 
 
+def trigger_keys(text: str) -> dict[str, set[str]]:
+    """The keys directly under each event of the top-level `on:` (the same text scan as trigger_branches)."""
+    events: dict[str, set[str]] = {}
+    in_on = False
+    event: str | None = None
+    for line in text.splitlines():
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        indent = len(line) - len(line.lstrip())
+        if indent == 0:
+            in_on = line.split("#")[0].strip() == "on:"
+            event = None
+            continue
+        if not in_on:
+            continue
+        content = line.split("#")[0].strip()
+        if indent == 2 and content.endswith(":"):
+            event = content[:-1]
+            events.setdefault(event, set())
+        elif event is not None and indent == 4 and content.endswith(":"):
+            events[event].add(content[:-1])
+    return events
+
+
 def check_ci(text: str) -> list[str]:
     problems: list[str] = []
     events = trigger_branches(text)
-    if "doc-dev.walink.org" not in events.get("push", []):
-        problems.append("ci.yml: no push trigger on doc-dev.walink.org (docker-publish.yml publishes from it and relies on ci.yml having run)")
-    if "doc-dev.walink.org" not in events.get("pull_request", []):
-        problems.append("ci.yml: no pull_request trigger into doc-dev.walink.org")
-    for branch in ("exp/platform-rs", "exp/platform-rs/**", "rs-default"):
-        if branch not in events.get("push", []):
-            problems.append(f"ci.yml: the push trigger lost {branch}")
+    keys = trigger_keys(text)
+    if "**" not in events.get("push", []):
+        problems.append('ci.yml: the push trigger is not `branches: ["**"]` (a push to any branch, not a tag, runs CI: docker-publish.yml publishes every branch and relies on it)')
+    for key in sorted(keys.get("push", set()) & {"branches-ignore", "paths", "paths-ignore", "tags", "tags-ignore"}):
+        problems.append(f"ci.yml: the push trigger has `{key}:`, which narrows the branches that run CI")
+    if "pull_request" not in keys:
+        problems.append("ci.yml: no pull_request trigger (a pull request into any branch runs CI)")
+    else:
+        for key in sorted(keys["pull_request"] & {"branches", "branches-ignore", "paths", "paths-ignore"}):
+            problems.append(f"ci.yml: the pull_request trigger has `{key}:`; a pull request into any branch must run CI")
+    for event in ("schedule", "workflow_dispatch"):
+        if event not in keys:
+            problems.append(f"ci.yml: the {event} trigger is gone")
     result = job_block(text, "result")
     if not result or "always()" not in result or "push|pull_request" not in result:
         problems.append("ci.yml: no `result` job that fails a push or pull request run when the plan or a required job did not succeed (the publish gate relies on it)")
@@ -157,6 +212,290 @@ def check_ci(text: str) -> list[str]:
             problems.append(f"ci.yml:{number}: pull_request_target runs with secrets and a write token; a pull request from a fork brings code that would run there")
         if "secrets." in code:
             problems.append(f"ci.yml:{number}: a secret is not available to a pull request from a fork (and must not be): keep secrets in docker-publish.yml")
+    return problems
+
+
+def step_run(text: str, step_id: str) -> str:
+    """The script of the `run: |` of the step with `id: <step_id>` (the steps of this file are block-style YAML with the step keys at eight spaces), dedented."""
+    lines = text.splitlines()
+    start = next((i for i, ln in enumerate(lines) if ln == f"        id: {step_id}"), None)
+    if start is None:
+        return ""
+    run = next((i for i in range(start, len(lines)) if lines[i] == "        run: |"), None)
+    if run is None:
+        return ""
+    out: list[str] = []
+    for ln in lines[run + 1 :]:
+        if ln.strip() and not ln.startswith("          "):
+            break
+        out.append(ln[10:])
+    return "\n".join(out)
+
+
+def slug_snippet(gate_script: str) -> str:
+    lines = gate_script.splitlines()
+    try:
+        first = next(i for i, ln in enumerate(lines) if ln.strip() == "# slug:begin")
+        last = next(i for i, ln in enumerate(lines) if ln.strip() == "# slug:end")
+    except StopIteration:
+        return ""
+    return "\n".join(lines[first + 1 : last])
+
+
+DOCKER_TAG = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}")
+
+# (branch or tag name, its slug): the rule of the Python platform's slug action (lower case, other characters to `-`, no leading or trailing `-`, 63 characters at most)
+SLUG_CASES: tuple[tuple[str, str], ...] = (
+    ("doc-dev.walink.org", "doc-dev-walink-org"),
+    ("doc.bibleineverylanguage.org", "doc-bibleineverylanguage-org"),
+    ("feature/Add-Thing", "feature-add-thing"),
+    ("Release.1.2.X", "release-1-2-x"),
+    ("exp/platform-rs", "exp-platform-rs"),
+    ("v1.2.3", "v1-2-3"),
+    ("a" * 200, "a" * 63),
+    ("a" * 62 + "/b", "a" * 62),
+    ("-leading-dash", "leading-dash"),
+    (".leading.dot", "leading-dot"),
+    ("--x--", "x"),
+    ("fix#42_\u00e9", "fix-42"),
+    ("...", "ref"),
+)
+
+
+def run_bash(script: str, env: dict[str, str], extra_path: str | None = None) -> tuple[int, str]:
+    full = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": os.environ.get("HOME", "/"), **env}
+    if extra_path is not None:
+        full["PATH"] = f"{extra_path}:{full['PATH']}"
+    proc = subprocess.run(["bash", "-c", script], env=full, capture_output=True, text=True, check=False)
+    return proc.returncode, proc.stdout + proc.stderr
+
+
+def check_slug(gate_script: str) -> list[str]:
+    problems: list[str] = []
+    snippet = slug_snippet(gate_script)
+    if not snippet:
+        return ["docker-publish.yml: the gate step has no `# slug:begin` ... `# slug:end` block (the rule that makes a branch name a Docker tag)"]
+    for name, want in SLUG_CASES:
+        code, out = run_bash('set -eu\nname="$NAME_IN"\n' + snippet + '\nprintf "%s" "$slug"', {"NAME_IN": name})
+        if code != 0 or out != want:
+            problems.append(f"docker-publish.yml: the slug of {name[:40]!r} is {out!r} (exit {code}), want {want!r}")
+        elif DOCKER_TAG.fullmatch(out) is None:
+            problems.append(f"docker-publish.yml: the slug {out!r} is not a valid Docker tag")
+    return problems
+
+
+def parse_output(path: Path) -> dict[str, str]:
+    """`name=value` lines and `name<<EOF ... EOF` blocks of a GITHUB_OUTPUT file."""
+    out: dict[str, str] = {}
+    block: str | None = None
+    body: list[str] = []
+    for ln in path.read_text(encoding="utf-8").splitlines():
+        if block is not None:
+            if ln == "EOF":
+                out[block] = "\n".join(body)
+                block = None
+            else:
+                body.append(ln)
+        elif "<<EOF" in ln:
+            block, body = ln.split("<<", 1)[0], []
+        elif "=" in ln:
+            k, v = ln.split("=", 1)
+            out[k] = v
+    return out
+
+
+FAKE_GH = """#!/bin/bash
+echo "$*" >> "$FAKE_LOG"
+case "$*" in
+  *git/ref/heads*) [ "${FAKE_TIP:-}" = none ] && exit 1; echo "$FAKE_TIP" ;;
+  *ci.yml/runs*) echo "${FAKE_FOUND:-0}" ;;
+  *) exit 2 ;;
+esac
+"""
+
+SHA_A = "a" * 40
+SHA_B = "b" * 40
+
+
+def run_gate(script: str, scenario: dict[str, str], tip: str, found: int) -> tuple[int, dict[str, str], str]:
+    """Run the real gate step with a stub `gh` (no network): returns the exit code, the step outputs and the stub's log."""
+    with tempfile.TemporaryDirectory() as tmp:
+        d = Path(tmp)
+        (d / "gh").write_text(FAKE_GH, encoding="utf-8")
+        (d / "gh").chmod(0o755)
+        out_file = d / "out"
+        out_file.write_text("", encoding="utf-8")
+        env = {
+            "GH_TOKEN": "x", "REPO": "linearcombination/DOC", "RUN_SHA": "", "RUN_BRANCH": "", "REF_TYPE": "branch", "REF_NAME": "",
+            "GITHUB_SHA": SHA_A, "GITHUB_OUTPUT": str(out_file), "FAKE_LOG": str(d / "log"), "FAKE_TIP": tip, "FAKE_FOUND": str(found),
+        }
+        env.update(scenario)
+        code, text = run_bash(script, env, extra_path=str(d))
+        log = (d / "log").read_text(encoding="utf-8") if (d / "log").exists() else ""
+        return code, parse_output(out_file), log + text
+
+
+def run_tags(script: str, kind: str, slug: str = "feature-x") -> list[str]:
+    with tempfile.TemporaryDirectory() as tmp:
+        out_file = Path(tmp) / "out"
+        out_file.write_text("", encoding="utf-8")
+        env = {"REPO": "wycliffeassociates/doc-rs-core", "KIND": kind, "SLUG": slug, "IS_FRONTEND": "false", "BUILD_SHA": SHA_A, "GITHUB_OUTPUT": str(out_file)}
+        code, text = run_bash(script, env)
+        if code != 0:
+            return [f"exit {code}: {text}"]
+        return parse_output(out_file).get("tags", "").splitlines()
+
+
+def eval_if(expr: str, ctx: dict[str, str]) -> bool:
+    """Evaluate the `if:` of a job: `||`, `&&`, `==`, `!=`, parentheses, 'string' literals and context names (a name missing from ctx is the empty string). Nothing else is accepted."""
+    body = expr.strip()
+    if body.startswith("${{") and body.endswith("}}"):
+        body = body[3:-2]
+    tokens: list[str] = re.findall(r"\(|\)|&&|\|\||==|!=|'[^']*'|[A-Za-z_][A-Za-z0-9_.-]*", body)
+    if "".join(tokens) != re.sub(r"\s+", "", body):
+        raise ValueError(f"unsupported expression: {body}")
+    pos = 0
+
+    def peek() -> str:
+        return tokens[pos] if pos < len(tokens) else ""
+
+    def take() -> str:
+        nonlocal pos
+        pos += 1
+        return tokens[pos - 1]
+
+    def atom() -> str:
+        tok = take()
+        if tok == "(":
+            value = "true" if either() else "false"
+            take()
+            return value
+        if tok.startswith("'"):
+            return tok[1:-1]
+        return ctx.get(tok, "")
+
+    def compare() -> bool:
+        left = atom()
+        if peek() in ("==", "!="):
+            op = take()
+            right = atom()
+            return (left == right) if op == "==" else (left != right)
+        return left == "true"
+
+    def both() -> bool:
+        value = compare()
+        while peek() == "&&":
+            take()
+            right = compare()
+            value = value and right
+        return value
+
+    def either() -> bool:
+        value = both()
+        while peek() == "||":
+            take()
+            right = both()
+            value = value or right
+        return value
+
+    result = either()
+    if pos != len(tokens):
+        raise ValueError(f"unsupported expression: {body}")
+    return result
+
+
+def job_if(text: str, job: str) -> str:
+    return " ".join(ln.split("if:", 1)[1].strip() for ln in job_block(text, job).splitlines() if ln.startswith("    if:"))
+
+
+def check_publish_behaviour(text: str) -> list[str]:
+    """Run what the file says: the gate's `if:`, the gate step, the tag step and the deploy `if:` (the same code the workflow runs; only `gh` is a stub)."""
+    problems: list[str] = []
+    gate_if = job_if(text, "gate")
+    deploy_if = job_if(text, "Deploy-develop")
+    gate_script = step_run(text, "ci")
+    tags_script = step_run(text, "meta")
+    if not gate_if or not deploy_if or not gate_script or not tags_script:
+        return ["docker-publish.yml: the gate `if:`, the gate step (id ci), the tag step (id meta) or the deploy `if:` could not be found"]
+    # the gate: which CI runs start a publish
+    base = {
+        "github.event_name": "workflow_run", "github.repository": "linearcombination/DOC", "github.event.repository.default_branch": "doc-dev.walink.org",
+        "github.event.workflow_run.conclusion": "success", "github.event.workflow_run.event": "push", "github.event.workflow_run.head_branch": "feature/x",
+        "github.event.workflow_run.head_repository.full_name": "linearcombination/DOC",
+    }
+    gate_cases: tuple[tuple[str, dict[str, str], bool], ...] = (
+        ("the CI run of a feature branch", {}, True),
+        ("the CI run of the default branch", {"github.event.workflow_run.head_branch": "doc-dev.walink.org"}, True),
+        ("the CI run of the production branch", {"github.event.workflow_run.head_branch": "doc.bibleineverylanguage.org"}, True),
+        ("the CI run of a branch with slashes", {"github.event.workflow_run.head_branch": "exp/platform-rs/a/b"}, True),
+        ("a failed CI run", {"github.event.workflow_run.conclusion": "failure"}, False),
+        ("a cancelled CI run", {"github.event.workflow_run.conclusion": "cancelled"}, False),
+        ("a skipped CI run", {"github.event.workflow_run.conclusion": "skipped"}, False),
+        ("the CI run of a pull request", {"github.event.workflow_run.event": "pull_request"}, False),
+        ("the CI run of a schedule", {"github.event.workflow_run.event": "schedule"}, False),
+        ("the CI run of a fork's pull request", {"github.event.workflow_run.head_repository.full_name": "someone/DOC"}, False),
+        ("a run in a fork repository", {"github.repository": "linearcombination-ai/DOC", "github.event.workflow_run.head_repository.full_name": "linearcombination-ai/DOC"}, False),
+        ("a tag push (checked by the step)", {"github.event_name": "push"}, True),
+        ("a manual run (checked by the step)", {"github.event_name": "workflow_dispatch"}, True),
+    )
+    for label, change, want in gate_cases:
+        try:
+            got = eval_if(gate_if, {**base, **change})
+        except ValueError as e:
+            return [f"docker-publish.yml: the gate `if:` cannot be evaluated: {e}"]
+        if got != want:
+            problems.append(f"docker-publish.yml: the gate {'lets through' if got else 'stops'} {label}; want {'through' if want else 'stopped'}")
+    # the gate step: the branch, its slug, the tip
+    code, out, log = run_gate(gate_script, {"EVENT": "workflow_run", "RUN_SHA": SHA_A, "RUN_BRANCH": "Feature/X"}, SHA_A, 0)
+    if code != 0 or (out.get("sha"), out.get("kind"), out.get("branch"), out.get("slug")) != (SHA_A, "branch", "Feature/X", "feature-x"):
+        problems.append(f"docker-publish.yml: the gate step for a push of Feature/X gave {code} {out} (log: {log.strip()[:200]})")
+    # an older commit (not the tip of anything: the stub's branch tip is another commit) still publishes: rollback by re-run
+    code, out, _ = run_gate(gate_script, {"EVENT": "workflow_run", "RUN_SHA": SHA_A, "RUN_BRANCH": "doc-dev.walink.org"}, SHA_B, 0)
+    if code != 0 or (out.get("sha"), out.get("kind"), out.get("branch")) != (SHA_A, "branch", "doc-dev.walink.org") or "tip" in out:
+        problems.append(f"docker-publish.yml: the gate step does not let an older commit that passed CI through unchanged ({code} {out})")
+    code, out, _ = run_gate(gate_script, {"EVENT": "push", "REF_TYPE": "tag", "REF_NAME": "v1.2.3"}, SHA_A, 1)
+    if code != 0 or (out.get("kind"), out.get("branch"), out.get("slug")) != ("tag", "", "v1-2-3"):
+        problems.append(f"docker-publish.yml: the gate step for a version tag gave {code} {out}")
+    code, out, _ = run_gate(gate_script, {"EVENT": "push", "REF_TYPE": "tag", "REF_NAME": "v1.2.3"}, SHA_A, 0)
+    if code == 0:
+        problems.append("docker-publish.yml: the gate step lets a version tag through without a successful push run of CI on the commit")
+    code, out, _ = run_gate(gate_script, {"EVENT": "workflow_dispatch", "REF_NAME": "doc-dev.walink.org"}, SHA_A, 0)
+    if code == 0:
+        problems.append("docker-publish.yml: the gate step lets a manual run through without a successful push run of CI on the commit")
+    code, out, _ = run_gate(gate_script, {"EVENT": "workflow_dispatch", "REF_NAME": "doc-dev.walink.org"}, SHA_A, 1)
+    if code != 0 or (out.get("kind"), out.get("branch")) != ("branch", "doc-dev.walink.org"):
+        problems.append(f"docker-publish.yml: the gate step for a manual run of the default branch gave {code} {out}")
+    # the tags
+    repo = "wycliffeassociates/doc-rs-core"
+    short = SHA_A[:8]
+    tag_cases = (
+        ("a branch push", "branch", [f"{repo}:{SHA_A}", f"{repo}:{short}", f"{repo}:feature-x", f"{repo}:latest"]),
+        ("a branch push of an older commit (rollback by re-run)", "branch", [f"{repo}:{SHA_A}", f"{repo}:{short}", f"{repo}:feature-x", f"{repo}:latest"]),
+        ("a version tag", "tag", [f"{repo}:{SHA_A}", f"{repo}:{short}", f"{repo}:feature-x", f"{repo}:latest"]),
+        ("a manual run of a version tag", "tag", [f"{repo}:{SHA_A}", f"{repo}:{short}", f"{repo}:feature-x", f"{repo}:latest"]),
+        ("a manual run of the default branch", "branch", [f"{repo}:{SHA_A}", f"{repo}:{short}", f"{repo}:feature-x", f"{repo}:latest"]),
+    )
+    for label, kind, want_tags in tag_cases:
+        got_tags = run_tags(tags_script, kind)
+        if got_tags != want_tags:
+            problems.append(f"docker-publish.yml: the tags of {label} are {got_tags}, want {want_tags}")
+    # the deploy: only doc-dev.walink.org in the upstream repository
+    deploy_base = {"github.repository": "linearcombination/DOC", "needs.gate.outputs.branch": "doc-dev.walink.org"}
+    deploy_cases: tuple[tuple[str, dict[str, str], bool], ...] = (
+        ("a commit of doc-dev.walink.org (any, also an older one re-run for a rollback)", {}, True),
+        ("a feature branch", {"needs.gate.outputs.branch": "feature/x"}, False),
+        ("the production branch", {"needs.gate.outputs.branch": "doc.bibleineverylanguage.org"}, False),
+        ("a version tag (no branch)", {"needs.gate.outputs.branch": ""}, False),
+        ("the fork", {"github.repository": "linearcombination-ai/DOC"}, False),
+    )
+    for label, change, want in deploy_cases:
+        try:
+            got = eval_if(deploy_if, {**deploy_base, **change})
+        except ValueError as e:
+            return problems + [f"docker-publish.yml: the deploy `if:` cannot be evaluated: {e}"]
+        if got != want:
+            problems.append(f"docker-publish.yml: the deploy {'runs' if got else 'does not run'} for {label}; want {'run' if want else 'no run'}")
+    problems += check_slug(gate_script)
     return problems
 
 
@@ -170,6 +509,7 @@ def check(root: Path) -> list[str]:
         problems += check_pins(f.name, text)
         if f.name == "docker-publish.yml":
             problems += check_publish(text)
+            problems += check_publish_behaviour(text)
         if f.name == "ci.yml":
             problems += check_ci(text)
     return problems
@@ -184,14 +524,15 @@ on:
   workflow_run:
     workflows: [CI]
     types: [completed]
-    branches:
-      - doc-dev.walink.org
   workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.workflow_run.head_sha || github.sha }}
+  cancel-in-progress: false
 jobs:
   gate:
-    if: ${{ github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository) }}
+    if: ${{ github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository && github.repository == 'linearcombination/DOC') }}
     steps:
-      - run: gh api "repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$sha&event=push&status=success"
+      - run: gh api "repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$sha&event=push&status=success" "$RUN_BRANCH" ${{ github.event.workflow_run.head_branch }}
   Push-Images:
     needs: [gate]
     if: ${{ (github.repository == 'x' || github.event_name == 'workflow_dispatch') && (github.event_name != 'workflow_dispatch' || github.ref_name == github.event.repository.default_branch || startsWith(github.ref, 'refs/tags/')) }}
@@ -201,7 +542,7 @@ jobs:
           ref: ${{ needs.gate.outputs.sha }}
   Deploy-develop:
     needs: [gate, Push-Images]
-    if: ${{ needs.gate.outputs.tip == 'true' }}
+    if: ${{ github.repository == 'linearcombination/DOC' && needs.gate.outputs.branch == 'doc-dev.walink.org' }}
     timeout-minutes: 10
     steps:
       - run: curl --fail -- "$DEV_DEPLOY_HOOK"
@@ -213,16 +554,12 @@ name: CI
 on:
   push:
     branches:
-      - exp/platform-rs
-      - exp/platform-rs/**
-      - rs-default
-      - doc-dev.walink.org
+      - "**"
   # a comment
   pull_request:
-    branches:
-      - doc-dev.walink.org
   schedule:
     - cron: "17 4 * * 1"
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -233,6 +570,10 @@ jobs:
   plan:
     runs-on: x
 """
+
+
+def real_publish() -> str:
+    return (Path(__file__).resolve().parent.parent / ".github" / "workflows" / "docker-publish.yml").read_text(encoding="utf-8")
 
 
 def self_test() -> int:
@@ -259,29 +600,70 @@ def self_test() -> int:
     expect("the hook is pasted", check_publish(GOOD_PUBLISH.replace('"$DEV_DEPLOY_HOOK"', "${{ env.DEV_DEPLOY_HOOK }}")), "pasted into the script")
     expect("no timeout", check_publish(GOOD_PUBLISH.replace("    timeout-minutes: 10\n", "")), "no timeout-minutes")
     gate_cases = (
-        ("a push to the default branch starts the publish", GOOD_PUBLISH.replace("  push:\n    tags:", "  push:\n    branches:\n      - doc-dev.walink.org\n    tags:"), "starts the publish without waiting for CI"),
-        ("no workflow_run", GOOD_PUBLISH.replace("  workflow_run:\n    workflows: [CI]\n    types: [completed]\n    branches:\n      - doc-dev.walink.org\n", ""), "no workflow_run trigger"),
-        ("workflow_run on another branch", GOOD_PUBLISH.replace("    branches:\n      - doc-dev.walink.org\n  workflow_dispatch", "    branches:\n      - rs-default\n  workflow_dispatch"), "no workflow_run trigger"),
+        ("a push to a branch starts the publish", GOOD_PUBLISH.replace("  push:\n    tags:", "  push:\n    branches:\n      - doc-dev.walink.org\n    tags:"), "starts the publish without waiting for CI"),
+        ("no workflow_run", GOOD_PUBLISH.replace("  workflow_run:\n    workflows: [CI]\n    types: [completed]\n", ""), "no workflow_run trigger"),
+        ("workflow_run on one branch only", GOOD_PUBLISH.replace("    types: [completed]\n", "    types: [completed]\n    branches:\n      - doc-dev.walink.org\n"), "has a `branches:` filter"),
         ("workflow_run of another workflow", GOOD_PUBLISH.replace("workflows: [CI]", "workflows: [Lint]"), "is not `workflows: [CI]`"),
         ("workflow_run on requested", GOOD_PUBLISH.replace("types: [completed]", "types: [requested]"), "`types: [completed]`"),
+        ("the gate is limited to the default branch", GOOD_PUBLISH.replace("github.event.workflow_run.conclusion == 'success' &&", "github.event.workflow_run.head_branch == github.event.repository.default_branch && github.event.workflow_run.conclusion == 'success' &&"), "limits the CI run to one branch"),
         ("the success condition is gone", GOOD_PUBLISH.replace("github.event.workflow_run.conclusion == 'success' && ", ""), "CI concluded success"),
         ("the push-event condition is gone", GOOD_PUBLISH.replace("github.event.workflow_run.event == 'push' && ", ""), "the CI run was a push"),
         ("the repository condition is gone", GOOD_PUBLISH.replace(" && github.event.workflow_run.head_repository.full_name == github.repository", ""), "came from this repository"),
-        ("no lookup for a tag", GOOD_PUBLISH.replace("status=success", "status=completed"), "does not look up a successful CI run"),
+        ("the upstream condition is gone", GOOD_PUBLISH.replace(" && github.repository == 'linearcombination/DOC') }}", ") }}"), "the repository is the upstream one"),
+        ("no lookup for a tag", GOOD_PUBLISH.replace("status=success", "status=completed"), "does not look up a successful push run"),
+        ("the gate does not read the branch from the run", GOOD_PUBLISH.replace("github.event.workflow_run.head_branch }}", "github.ref_name }}"), "does not read the branch from the CI run"),
+        ("the concurrency group is the ref", GOOD_PUBLISH.replace("github.event.workflow_run.head_sha || github.sha", "github.ref"), "concurrency group is not the commit"),
+        ("the concurrency group is the branch", GOOD_PUBLISH.replace("github.event.workflow_run.head_sha || github.sha", "github.event.workflow_run.head_branch || github.ref"), "concurrency group is not the commit"),
+        ("a publish cancels another", GOOD_PUBLISH.replace("cancel-in-progress: false", "cancel-in-progress: true"), "cancel-in-progress: false"),
+        ("no cancel setting", GOOD_PUBLISH.replace("  cancel-in-progress: false\n", ""), "cancel-in-progress: false"),
         ("the push job does not need the gate", GOOD_PUBLISH.replace("    needs: [gate]\n", ""), "does not need the gate job"),
         ("no checkout of the gate's sha", GOOD_PUBLISH.replace("        with:\n          ref: ${{ needs.gate.outputs.sha }}\n", ""), "does not check out the sha the gate names"),
         ("a tag from GITHUB_SHA", GOOD_PUBLISH.replace("  Deploy-develop:", '      - run: echo "$REPO:$GITHUB_SHA"\n  Deploy-develop:'), "tags with GITHUB_SHA"),
-        ("the deploy ignores the tip", GOOD_PUBLISH.replace("needs.gate.outputs.tip == 'true'", "true"), "does not need the gate and Push-Images"),
+        ("the slug of github.ref", GOOD_PUBLISH.replace("  Deploy-develop:", '      - run: echo "$REPO:$CI_REF_NAME_SLUG"\n  Deploy-develop:'), "slug of github.ref"),
+        ("the deploy does not need the push", GOOD_PUBLISH.replace("needs: [gate, Push-Images]", "needs: [gate]"), "does not need the gate and Push-Images"),
+        ("the deploy for any branch", GOOD_PUBLISH.replace("needs.gate.outputs.branch == 'doc-dev.walink.org'", "true"), "does not name the doc-dev.walink.org branch"),
+        ("the deploy by github.ref_name", GOOD_PUBLISH.replace("needs.gate.outputs.branch == 'doc-dev.walink.org'", "needs.gate.outputs.branch == 'doc-dev.walink.org' && github.ref_name == 'doc-dev.walink.org'"), "does not name the doc-dev.walink.org branch"),
+        ("a tip check returns", GOOD_PUBLISH.replace("    timeout-minutes: 10\n", "    timeout-minutes: 10\n    # x\n").replace("'doc-dev.walink.org' }}", "'doc-dev.walink.org' && needs.gate.outputs.tip == 'true' }}"), "a `tip` of the branch is checked again"),
     )
     for label, doc, fragment in gate_cases:
         expect(label, check_publish(doc), fragment)
+    # the real file: what it does, run (the gate `if:`, the gate step with a stub `gh`, the tag step, the deploy `if:`, the slug rule)
+    real = real_publish()
+    expect("the real docker-publish.yml, structure", check_publish(real) + check_pins("docker-publish.yml", real), None)
+    expect("the real docker-publish.yml, behaviour", check_publish_behaviour(real), None)
+    mutations = (
+        ("a failed CI run passes the gate", ("github.event.workflow_run.conclusion == 'success' && ", ""), "the gate lets through a failed CI run"),
+        ("a pull request CI run passes the gate", ("github.event.workflow_run.event == 'push' && ", ""), "the gate lets through the CI run of a pull request"),
+        ("a fork's run passes the gate", (" && github.event.workflow_run.head_repository.full_name == github.repository", ""), "the gate lets through the CI run of a fork's pull request"),
+        ("the fork repository passes the gate", (" && github.repository == 'linearcombination/DOC') }}", ") }}"), "the gate lets through a run in a fork repository"),
+        ("the gate is limited to the default branch", ("github.event.workflow_run.conclusion == 'success' &&", "github.event.workflow_run.head_branch == github.event.repository.default_branch && github.event.workflow_run.conclusion == 'success' &&"), "the gate stops the CI run of a feature branch"),
+        ("no latest for a version tag", ('            echo "$REPO:latest"\n', '            if [ "$KIND" = branch ]; then echo "$REPO:latest"; fi\n'), "the tags of a version tag"),
+        ("no latest at all", ('            echo "$REPO:latest"\n', ""), "the tags of a branch push"),
+        ("no branch tag", ('            echo "$REPO:$SLUG"\n', ""), "the tags of a branch push"),
+        ("the deploy for every branch", ("needs.gate.outputs.branch == 'doc-dev.walink.org'", "needs.gate.outputs.branch != ''"), "the deploy runs for a feature branch"),
+        ("the deploy in the fork", ("github.repository == 'linearcombination/DOC' && needs.gate.outputs.branch", "needs.gate.outputs.branch"), "the deploy runs for the fork"),
+        ("the slug keeps upper case", ("LC_ALL=C tr '[:upper:]' '[:lower:]' | ", ""), "the slug of"),
+        ("the slug keeps a leading dash", ("s/^-+//; ", ""), "the slug of"),
+        ("the slug is not truncated", ("cut -c1-63 | ", ""), "the slug of"),
+        ("a tag without CI passes", ('[ "$found" -ge 1 ] ||', "true ||"), "without a successful push run of CI"),
+    )
+    for label, (old, new), fragment in mutations:
+        if real.count(old) != 1:
+            failures.append(f"{label}: the mutation text is not in docker-publish.yml exactly once")
+            continue
+        expect(label, check_publish_behaviour(real.replace(old, new)), fragment)
     expect("a good ci.yml", check_ci(GOOD_CI), None)
+    expect("the real ci.yml", check_ci((Path(__file__).resolve().parent.parent / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")), None)
     expect("no result job", check_ci(GOOD_CI.replace("  result:\n    if: ${{ always() }}\n    steps:\n      - run: case \"$EVENT\" in push|pull_request) ;; *) exit 0;; esac\n", "")), "no `result` job")
     expect("a result job that checks nothing", check_ci(GOOD_CI.replace("push|pull_request", "push")), "no `result` job")
-    expect("no pull_request", check_ci(GOOD_CI.replace("  pull_request:\n    branches:\n      - doc-dev.walink.org\n", "")), "no pull_request trigger")
-    expect("pull_request into another branch", check_ci(GOOD_CI.replace("  pull_request:\n    branches:\n      - doc-dev.walink.org\n", "  pull_request:\n    branches:\n      - rs-default\n")), "no pull_request trigger")
-    expect("no push on the default branch", check_ci(GOOD_CI.replace("      - doc-dev.walink.org\n  # a comment", "  # a comment")), "no push trigger on doc-dev.walink.org")
-    expect("rs-default dropped", check_ci(GOOD_CI.replace("      - rs-default\n", "")), "lost rs-default")
+    expect("no pull_request", check_ci(GOOD_CI.replace("  pull_request:\n", "")), "no pull_request trigger")
+    expect("pull_request into named branches", check_ci(GOOD_CI.replace("  pull_request:\n", "  pull_request:\n    branches:\n      - doc-dev.walink.org\n")), "the pull_request trigger has `branches:`")
+    expect("push on named branches", check_ci(GOOD_CI.replace('      - "**"\n', "      - rs-default\n      - doc-dev.walink.org\n")), "not `branches:")
+    expect("no push branches", check_ci(GOOD_CI.replace('    branches:\n      - "**"\n', "")), "not `branches:")
+    expect("push ignores a branch", check_ci(GOOD_CI.replace('      - "**"\n', '      - "**"\n    branches-ignore:\n      - x\n')), "narrows the branches")
+    expect("push is limited by paths", check_ci(GOOD_CI.replace('      - "**"\n', '      - "**"\n    paths:\n      - x\n')), "narrows the branches")
+    expect("no schedule", check_ci(GOOD_CI.replace('  schedule:\n    - cron: "17 4 * * 1"\n', "")), "the schedule trigger is gone")
+    expect("no workflow_dispatch", check_ci(GOOD_CI.replace("  workflow_dispatch:\n", "")), "the workflow_dispatch trigger is gone")
     expect("pull_request_target", check_ci(GOOD_CI.replace("  pull_request:", "  pull_request_target:")), "pull_request_target runs")
     expect("a secret", check_ci(GOOD_CI + "      - run: echo ${{ secrets.TOKEN }}\n"), "a secret is not available")
     expect("a commented secret is ignored", check_ci(GOOD_CI + "      # ${{ secrets.TOKEN }}\n"), None)
@@ -307,7 +689,7 @@ def main(argv: list[str]) -> int:
     for p in problems:
         print(p)
     if not problems:
-        print(f"ok: every action of {len(list((root / '.github' / 'workflows').glob('*.yml')))} workflows is pinned by commit SHA, and the publish workflow limits a manual run")
+        print(f"ok: every action of {len(list((root / '.github' / 'workflows').glob('*.yml')))} workflows is pinned by commit SHA, the publish workflow limits a manual run and its gate, tags and deploy behave as documented")
     return 1 if problems else 0
 
 

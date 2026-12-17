@@ -36,6 +36,7 @@ Open <http://localhost:8001/?review=fr>. Answer, reload, press **Download my ans
 
 * An entry whose English text is only punctuation (today `common_list_separator`) and the two language-name entries have a one-line "What it is" (`DESCRIBED` in `sheet.ts`, words in `strings.ts`); the punctuation is shown in quotes with its spaces visible (`“,␣”`). A unit test fails when a new punctuation-only English label has no description.
 * A document word shows the place the code makes certain (`PLACES`), not the generic "Document words" line; the answers file still carries the generic text in its second column, unchanged. A word without an entry keeps the generic line.
+* A web word that the area text alone names ("DOC pages", "Passages pages", "STET pages", "All three apps") shows the page or step that shows it (`WEB_PLACES`), read from the frontend code that uses the id; `common_finding_*` and `doc_resource_type_*` already name their place. `NO_PLACE_FOUND` lists the ids with no use found (none today). `sheet.test.ts` fails when a drafted web word has neither. The answers file keeps the area text in its second column.
 * A message with a plural is shown as one labelled line per form (`one`, `other`, `when the number is 0`, ...) with a hint that `{count}` stands for a number; English and draft are each read by their own shape. The stored text and the file are unchanged.
 
 ## Files

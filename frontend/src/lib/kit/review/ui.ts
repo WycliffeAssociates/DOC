@@ -3,7 +3,7 @@
 import type { Marking } from './dom'
 import { directionOf } from '../l10n/messages'
 import { s } from './strings'
-import { DESCRIBED, isAnswered, isPunctuationOnly, ordered, PLACES, placeholders, pluralView, progress, toCsv, visibleChars, whereAppears } from './sheet'
+import { DESCRIBED, isAnswered, isPunctuationOnly, ordered, PLACES, placeholders, pluralView, progress, toCsv, visibleChars, WEB_PLACES, whereAppears } from './sheet'
 import type { Answers, Choice, Word } from './sheet'
 
 export type ReviewUi = { refresh: () => void }
@@ -193,7 +193,7 @@ export function mountReview(o: Options): ReviewUi {
     el.append(h(doc, 'div', { class: 'rv-id' }, w.id))
     const what = DESCRIBED[w.id]
     if (what) el.append(h(doc, 'div', { class: 'rv-label' }, s('review_what_hint')), h(doc, 'div', { 'data-testid': `review-what-${w.id}` }, s(what)))
-    const place = PLACES[w.id]
+    const place = PLACES[w.id] ?? WEB_PLACES[w.id]
     if (inList) el.append(h(doc, 'div', { class: 'rv-label' }, s('review_where_hint')), h(doc, 'div', { 'data-testid': `review-where-${w.id}` }, place ? s(place) : whereAppears(w)))
     show(s('review_english'), w.english, false, `review-english-${w.id}`)
     show(s('review_draft'), w.draft, true, `review-draft-${w.id}`)

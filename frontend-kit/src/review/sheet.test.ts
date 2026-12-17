@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { DESCRIBED, HEADINGS, isAnswered, isPunctuationOnly, loadAnswers, ordered, PLACES, placeholders, pluralView, progress, saveAnswers, toCsv, visibleChars, whereAppears } from './sheet'
+import { DESCRIBED, HEADINGS, isAnswered, isPunctuationOnly, loadAnswers, NO_PLACE_FOUND, ordered, PLACES, placeholders, pluralView, progress, saveAnswers, toCsv, visibleChars, WEB_PLACES, whereAppears } from './sheet'
 import type { Answers, Word } from './sheet'
 import { EN } from './strings'
 
@@ -261,5 +261,66 @@ describe('the place of a document word and the plural messages', () => {
     expect(drafts.some((d) => pluralView(d) === null)).toBe(true)
     expect(pluralView(readJson('web/passages/draft/fr.json').passages_items_hidden ?? '')).toBeNull()
     expect(pluralView(readJson('web/doc/draft/fr.json').doc_items_hidden ?? '')).not.toBeNull()
+  })
+})
+
+describe('the place of a web word (the page or step that shows it)', () => {
+  const AREAS = ['All three apps', 'DOC pages', 'Passages pages', 'STET pages']
+  const areas = ['doc', 'passages', 'stet', 'common']
+  /** Every web word that any language drafts (a drafted message that has an English source), with its English text. */
+  const draftedWeb = (): Map<string, string> => {
+    const out = new Map<string, string>()
+    for (const area of areas) {
+      const en = readJson(`web/${area}/en.json`)
+      for (const f of readdirSync(resolve(catalog, `web/${area}/draft`))) for (const id of Object.keys(readJson(`web/${area}/draft/${f}`))) if (en[id] !== undefined) out.set(id, en[id])
+    }
+    return out
+  }
+  const english = (): Record<string, string> => Object.assign({}, ...areas.map((a) => readJson(`web/${a}/en.json`)))
+  const areaOnly = (id: string): boolean => AREAS.includes(whereAppears({ id, kind: 'web' }))
+
+  it('every web word that any language drafts has a place, or is on the short list of words with no use found (add one of the two when a new word appears)', () => {
+    const words = draftedWeb()
+    expect(words.size).toBeGreaterThan(300)
+    const missing = [...words.keys()].filter((id) => areaOnly(id) && WEB_PLACES[id] === undefined && !NO_PLACE_FOUND.includes(id))
+    expect(missing, `no place and not on the list of words with no use found: ${missing.join(', ')}`).toEqual([])
+  })
+
+  it('every place is the place of a real web word that the area text does not already name, and is a string of the review screens', () => {
+    const real = english()
+    for (const [id, key] of Object.entries(WEB_PLACES)) {
+      expect(real[id], `${id} is not an English web word`).toBeDefined()
+      expect(areaOnly(id), `${id} is already named by its area text`).toBe(true)
+      expect(PLACES[id], `${id} is a document word's place as well`).toBeUndefined()
+      expect(key in EN, key).toBe(true)
+      expect(key).toBe(`review_place_${id}`)
+    }
+  })
+
+  it('the short list of words with no use found is short, holds real web words, and does not hold a word that has a place', () => {
+    expect(NO_PLACE_FOUND.length).toBeLessThanOrEqual(5)
+    const real = english()
+    for (const id of NO_PLACE_FOUND) {
+      expect(real[id], `${id} is not an English web word`).toBeDefined()
+      expect(WEB_PLACES[id], `${id} has a place and is also on the list`).toBeUndefined()
+    }
+  })
+
+  it('every place string of the review screens belongs to a word (no string is left without one)', () => {
+    const used = new Set<string>([...Object.values(PLACES), ...Object.values(WEB_PLACES)])
+    const unused = Object.keys(EN).filter((k) => k.startsWith('review_place_') && !used.has(k as never))
+    expect(unused).toEqual([])
+  })
+
+  it('the places read as the page or step of the app, and a word shared by the apps names them', () => {
+    const text = (id: string) => EN[WEB_PLACES[id] as keyof typeof EN]
+    expect(text('doc_select_languages')).toMatch(/^DOC, step 1 Languages/)
+    expect(text('passages_add_passages')).toMatch(/^Passages, step 2 Passages/)
+    expect(text('stet_select_source_language')).toMatch(/^STET, step 1 Source language/)
+    expect(text('common_back')).toMatch(/^All three apps/)
+    for (const id of Object.keys(WEB_PLACES)) {
+      expect(text(id), id).toMatch(/^(All three apps|DOC|Passages|STET|The error box|The heading of the error box|Passages and STET)/)
+      expect(text(id).endsWith('.'), id).toBe(true)
+    }
   })
 })

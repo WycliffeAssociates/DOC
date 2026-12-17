@@ -309,6 +309,30 @@ test.describe('review mode is on for localhost only', () => {
     await context.close()
   })
 
+  test('the list names the page or step that shows a web word: one DOC word, one Passages word, one STET word and one word of all three apps', async ({ browser }) => {
+    const { context, page } = await openReview(browser, UI, FLOW_PATH)
+    await expect(page.getByTestId('review-bar')).toBeVisible()
+    const all = await words(page.request)
+    // the place is read from the frontend code that uses the word; the words are drafted in French, so the list has them
+    const expected: [string, string][] = [
+      ['doc_select_languages', 'DOC, step 1 Languages: the page heading.'],
+      ['passages_add_passages', 'Passages, step 2 Passages: the page heading.'],
+      ['stet_select_source_language', 'STET, step 1 Source language: the page heading.'],
+      ['common_back', 'All three apps, every step page: the Back button (the word shows on larger screens).']
+    ]
+    for (const [id] of expected) if (!all.some((x) => x.id === id && x.kind === 'web')) throw new Error(`the language has no web word ${id}`)
+    await page.getByTestId('review-list-open').click()
+    for (const [id, place] of expected) {
+      const card = page.getByTestId('review-list').getByTestId(`review-card-${id}`)
+      await card.scrollIntoViewIfNeeded()
+      await expect(card).toContainText('Where it appears')
+      // the whole line: no longer only the area ("DOC pages", "Passages pages", "STET pages", "All three apps")
+      await expect(card.getByTestId(`review-where-${id}`)).toHaveText(place)
+    }
+    await page.screenshot({ path: join(OUT, 'shots/list-web-places.png') })
+    await context.close()
+  })
+
   test('the list shows a message with a plural as one labelled line per form, each side by its own shape', async ({ browser }) => {
     const { context, page } = await openReview(browser, UI, FLOW_PATH)
     await expect(page.getByTestId('review-bar')).toBeVisible()

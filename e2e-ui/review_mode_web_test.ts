@@ -8,7 +8,7 @@
 //        only looks like it (a longer name, a name that starts with it) is not.
 // The words come from the real catalog (the API's own review route); nothing is stubbed. The file the test downloads is written to REVIEW_RESULTS_DIR for the job to feed to
 // `ci/approve_labels.py` (a dry run), with the number of rows the test answered.
-import { expect, test } from '@playwright/test'
+import { chromium, expect, test } from '@playwright/test'
 import type { Browser, Page } from '@playwright/test'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -245,9 +245,11 @@ test.describe('review mode is on by default, refused on the production host', ()
 
   test.describe('in a browser that reaches the stack under other names', () => {
     // every name below is sent to the local stack by the browser's own resolver, so the page's address, its Host and its Origin really carry the name
-    test.use({ launchOptions: { args: [`--host-resolver-rules=MAP ${PRODUCTION} 127.0.0.1, MAP ${PRODUCTION}.example.net 127.0.0.1, MAP doc-dev.example.net 127.0.0.1`] } })
+    // (a browser of its own: test.use({ launchOptions }) is refused inside a describe group)
+    const namedBrowser = () => chromium.launch({ args: [`--host-resolver-rules=MAP ${PRODUCTION} 127.0.0.1, MAP ${PRODUCTION}.example.net 127.0.0.1`] })
 
-    test('the production host: a review address is answered with an empty 404, the page and its calls ask nothing', async ({ browser }) => {
+    test('the production host: a review address is answered with an empty 404, the page and its calls ask nothing', async () => {
+      const browser = await namedBrowser()
       const context = await browser.newContext()
       const page = await context.newPage()
       const seen = watch(page)
@@ -260,15 +262,18 @@ test.describe('review mode is on by default, refused on the production host', ()
       expect(seen.urls.some((u) => u.includes('/l10n/review/words/'))).toBe(false)
       expect(seen.scripts.some((t) => t.includes('doc-review-root'))).toBe(false)
       await context.close()
+      await browser.close()
     })
 
-    test('a name that only looks like the production host is not refused: the review session opens', async ({ browser }) => {
+    test('a name that only looks like the production host is not refused: the review session opens', async () => {
+      const browser = await namedBrowser()
       const context = await browser.newContext()
       const page = await context.newPage()
       await page.goto(`http://${PRODUCTION}.example.net:${UI_PORT}${FLOW_PATH}?review=${LANG}`)
       await expect(page.getByTestId('review-bar')).toBeVisible()
       await expect(page.locator('html')).toHaveAttribute('lang', LANG)
       await context.close()
+      await browser.close()
     })
   })
 

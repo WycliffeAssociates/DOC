@@ -103,7 +103,7 @@ What was done, the evidence and what has no PDF equivalent: `docs/FEEDBACK-ROUND
 
 CI runs as the workflow `CI` (`.github/workflows/ci.yml`): images are built on the runner (never pushed), the stack is brought up with `docker compose`, and DOC's own tests run against it next to the same tests on DOC's FastAPI + Celery stack, in the same run:
 
-The images are published by `.github/workflows/docker-publish.yml` only after this workflow has succeeded on the same commit (CI runs on a push to any branch and on every pull request; a push does not start the publish, the completion of its CI run does, for any branch; a tag or a manual run is checked against the CI result of its commit); see `docs/RUNBOOK.md`, Publishing and Branch protection.
+The images are published by `.github/workflows/docker-publish.yml` only after this workflow has succeeded on the same commit (CI runs on a push to any branch and on every pull request; a push does not start the publish, the completion of its CI run does, for any branch; a tag or a manual run is checked against the CI result of its commit; every publish, of a branch or of a version tag, moves `latest`); see `docs/RUNBOOK.md`, Publishing and Branch protection.
 
 | DOC's own tests | this build | DOC's FastAPI stack |
 |---|---|---|

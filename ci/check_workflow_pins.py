@@ -11,7 +11,7 @@
 * docker-publish.yml is not started by a push to a branch: its `push:` trigger has no `branches:`, and it runs after CI through `workflow_run` (workflow CI, types completed, ANY branch:
   no `branches:` filter, as the Python platform published from every branch). Its `gate` job runs only when that CI run concluded `success`, was a `push`, came from this repository, and the
   repository is the upstream one, and every publish job needs `gate` and checks out the sha `gate` names (R-GATE). The tags are checked by running the real steps of the file (`check_publish_behaviour`):
-  the commit tags and the slug tag always, `latest` for a branch (not a version tag), the slug rule (lower case, runs of other characters to one `-`, at most 63 characters, a valid Docker tag for
+  the commit tags and the slug tag always, `latest` always (a branch, a version tag and a manual run alike), the slug rule (lower case, runs of other characters to one `-`, at most 63 characters, a valid Docker tag for
   any branch name), and the deploy only for doc-dev.walink.org in the upstream repository. There is NO tip-of-branch check, on purpose (captain's decision, as in the Python platform): a re-run of
   an older commit that passed CI still moves the branch tag and `latest` and deploys, which is how an older build is restored (rollback).
   ci.yml has a `result` job that fails a push or pull request run when the plan or a required job did not succeed.
@@ -471,7 +471,9 @@ def check_publish_behaviour(text: str) -> list[str]:
     tag_cases = (
         ("a branch push", "branch", [f"{repo}:{SHA_A}", f"{repo}:{short}", f"{repo}:feature-x", f"{repo}:latest"]),
         ("a branch push of an older commit (rollback by re-run)", "branch", [f"{repo}:{SHA_A}", f"{repo}:{short}", f"{repo}:feature-x", f"{repo}:latest"]),
-        ("a version tag", "tag", [f"{repo}:{SHA_A}", f"{repo}:{short}", f"{repo}:feature-x"]),
+        ("a version tag", "tag", [f"{repo}:{SHA_A}", f"{repo}:{short}", f"{repo}:feature-x", f"{repo}:latest"]),
+        ("a manual run of a version tag", "tag", [f"{repo}:{SHA_A}", f"{repo}:{short}", f"{repo}:feature-x", f"{repo}:latest"]),
+        ("a manual run of the default branch", "branch", [f"{repo}:{SHA_A}", f"{repo}:{short}", f"{repo}:feature-x", f"{repo}:latest"]),
     )
     for label, kind, want_tags in tag_cases:
         got_tags = run_tags(tags_script, kind)
@@ -635,8 +637,8 @@ def self_test() -> int:
         ("a fork's run passes the gate", (" && github.event.workflow_run.head_repository.full_name == github.repository", ""), "the gate lets through the CI run of a fork's pull request"),
         ("the fork repository passes the gate", (" && github.repository == 'linearcombination/DOC') }}", ") }}"), "the gate lets through a run in a fork repository"),
         ("the gate is limited to the default branch", ("github.event.workflow_run.conclusion == 'success' &&", "github.event.workflow_run.head_branch == github.event.repository.default_branch && github.event.workflow_run.conclusion == 'success' &&"), "the gate stops the CI run of a feature branch"),
-        ("latest for a version tag", ('if [ "$KIND" = branch ]; then echo "$REPO:latest"; fi', 'echo "$REPO:latest"'), "the tags of a version tag"),
-        ("no latest for a branch", ('if [ "$KIND" = branch ]; then echo "$REPO:latest"; fi', ":"), "the tags of a branch push"),
+        ("no latest for a version tag", ('            echo "$REPO:latest"\n', '            if [ "$KIND" = branch ]; then echo "$REPO:latest"; fi\n'), "the tags of a version tag"),
+        ("no latest at all", ('            echo "$REPO:latest"\n', ""), "the tags of a branch push"),
         ("no branch tag", ('            echo "$REPO:$SLUG"\n', ""), "the tags of a branch push"),
         ("the deploy for every branch", ("needs.gate.outputs.branch == 'doc-dev.walink.org'", "needs.gate.outputs.branch != ''"), "the deploy runs for a feature branch"),
         ("the deploy in the fork", ("github.repository == 'linearcombination/DOC' && needs.gate.outputs.branch", "needs.gate.outputs.branch"), "the deploy runs for the fork"),

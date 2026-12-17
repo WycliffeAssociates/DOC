@@ -25,7 +25,7 @@ name: Docker
 # WHAT IT PUSHES: six repositories (names in the env block below), each tagged
 #   <full commit sha>   |   <short sha (8)>   the footer's version, so a page leads to its image
 #   <branch or tag slug>   (doc-dev.walink.org -> doc-dev-walink-org, feature/X.y -> feature-x-y, v1.2.3 -> v1-2-3)
-#   latest              a branch push (any branch) or the manual run of the default branch; not for a version tag, not for a pull request
+#   latest              every publish: a branch push (any branch), a push of a version tag (v*) and a manual run of the default branch or of a version tag (as in the Python workflow); not for a pull request, which does not publish
 # The slug rule is the Python workflow's (FranzDiebold/github-env-vars-action, CI_REF_NAME_SLUG): lower case, every run of characters outside a-z and 0-9 becomes one `-`, no leading or
 # trailing `-`, at most 63 characters (so a name starting with `.` or `-`, or longer than 128 characters, is still a valid Docker tag: [A-Za-z0-9_.-]{1,128}, not starting with `.` or `-`);
 # a name with nothing left becomes `ref`. Two branch names can share a slug (feature/a and feature-a); the later publish wins, as it did in the Python workflow. ci/check_workflow_pins.py runs this rule.
@@ -199,9 +199,9 @@ jobs:
             echo "tags<<EOF"
             echo "$REPO:$BUILD_SHA"
             echo "$REPO:$short"
-            # no tip check, on purpose: re-running an older commit restores it (rollback). latest only for a branch, not for a version tag
+            # no tip check, on purpose: re-running an older commit restores it (rollback). latest on every publish (a branch or a version tag), as in the Python workflow
             echo "$REPO:$SLUG"
-            if [ "$KIND" = branch ]; then echo "$REPO:latest"; fi
+            echo "$REPO:latest"
             echo "EOF"
             echo "build_args<<EOF"
             if [ "$IS_FRONTEND" = true ]; then

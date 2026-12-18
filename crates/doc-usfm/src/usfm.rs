@@ -30,7 +30,8 @@ pub struct VerseModel {
     pub label: String,
     /// The label as DOC's sidecar path produces it: the leading number or `N-M` range; anything
     /// after it (a segment letter, or the first word of a verse written without a space) is
-    /// moved into the text. Equal to `label` for ordinary verses.
+    /// moved into the text. Equal to `label` for ordinary verses. STET and Passages find a verse by it; a DOC document
+    /// prints [`VerseModel::printed_label`].
     pub label_doc: String,
     pub first: u16,
     pub last: u16,
@@ -73,6 +74,27 @@ pub(crate) fn starts_line(name: &str) -> bool {
 }
 
 impl VerseModel {
+    /// The label a DOC document prints for the verse: the designator as the source wrote it when it is a label and nothing more (`5`, `5a`, `6-7a`, `8,9`:
+    /// [`is_designator`]), so a segment letter stays in the label. For a number with a word written straight after it (`14Ɖeka`) it is the number alone (`label_doc`),
+    /// and the word is the start of [`Self::printed_text`].
+    pub fn printed_label(&self) -> &str {
+        if is_designator(&self.label) {
+            &self.label
+        } else {
+            &self.label_doc
+        }
+    }
+
+    /// The verse text a DOC document prints under [`Self::printed_label`]: the text as the mask reads it when the whole designator is the label, else `text_doc` (the
+    /// designator's remainder in front: it is the first word of the verse).
+    pub fn printed_text(&self) -> &str {
+        if is_designator(&self.label) {
+            &self.text
+        } else {
+            &self.text_doc
+        }
+    }
+
     /// The verse text as DOC's sidecar path leaves it: `text_doc` with the following section
     /// heading(s) glued on (defect D34). Only the as_built oracle comparisons use this.
     pub fn as_built_text(&self) -> String {
@@ -243,6 +265,35 @@ fn split_designator(label: &str) -> (String, &str) {
         }
     }
     (label[..end].to_string(), &label[end..])
+}
+
+/// Whether a verse designator is a label and nothing more: a number, a bridge or a list, each number with at most one segment letter (`5`, `5a`, `5-6`, `6-7a`, `8,9`; a
+/// right-to-left mark may stand before a separator, and a bridge may be written with a dash). A segment letter is one lower-case letter: more letters, or a capital, are the
+/// first word of a verse written with no space after its number (`14Ɖeka`, `7The`, `7I`), which the finding `verse-number-glued` is about, and any other character (`8"`) is
+/// text too.
+pub fn is_designator(label: &str) -> bool {
+    /// A number and at most one segment letter at the start of `s`: what follows them.
+    fn point(s: &str) -> Option<&str> {
+        let digits = s.bytes().take_while(u8::is_ascii_digit).count();
+        if digits == 0 {
+            return None;
+        }
+        let rest = &s[digits..];
+        match rest.chars().next() {
+            Some(c) if c.is_lowercase() => Some(&rest[c.len_utf8()..]),
+            _ => Some(rest),
+        }
+    }
+    let Some(mut rest) = point(label) else { return false };
+    while !rest.is_empty() {
+        let separator = rest.strip_prefix('\u{200f}').unwrap_or(rest);
+        let Some(next) = separator.strip_prefix(['-', ',', '\u{2013}', '\u{2014}']) else { return false };
+        match point(next) {
+            Some(r) => rest = r,
+            None => return false,
+        }
+    }
+    true
 }
 
 /// Parse one book's USFM text with the kitchen-gap workarounds on.
@@ -827,7 +878,7 @@ pub fn verse_html(text: &str) -> String {
 pub fn chapter_html_plain(number: u32, verses: &[VerseModel], has_p: bool) -> String {
     let mut out = format!("<div class=\"chapter\">\n<span class=\"chaptermarker\">{number}</span>\n{}", if has_p { "<p>\n" } else { "" });
     for v in verses {
-        out.push_str(&format!("<span class=\"verse\">\n<sup class=\"versemarker\">{}</sup>{}\n</span>\n", escape(&v.label_doc), escape(&doc_interior(&v.text_doc))));
+        out.push_str(&format!("<span class=\"verse\">\n<sup class=\"versemarker\">{}</sup>{}\n</span>\n", escape(v.printed_label()), escape(&doc_interior(v.printed_text()))));
     }
     out.push_str(if has_p { "</p>\n</div>\n" } else { "</div>\n" });
     out

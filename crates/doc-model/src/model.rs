@@ -98,6 +98,8 @@ impl VerseLabel {
             VerseKey::Single(n)
         } else if let Some((Some(a), Some(b))) = trimmed.split_once('-').map(|(a, b)| (number(a), number(b))) {
             VerseKey::Span(a, b)
+        } else if let Some(key) = designator_key(trimmed) {
+            key
         } else {
             VerseKey::Other(trimmed.to_string())
         };
@@ -111,6 +113,40 @@ impl VerseLabel {
             self.key == other.key
         }
     }
+}
+
+/// The key of a label that is a verse designator with segment letters, a list, or a bridge written with a dash (`5a`, `6-7a`, `8,9`, `3\u{2013}4`): the number or bridge
+/// of its first member, the segment letters left out. A Bible verse row is labelled as its source wrote it, and the notes of verse 5 are still found under `5a` and `5b`.
+/// A segment letter is one lower-case letter after a number; anything else (`14Deka`, `intro`) is no designator (`None`), as in `doc_usfm::usfm::is_designator`.
+fn designator_key(label: &str) -> Option<VerseKey> {
+    /// A number and at most one segment letter at the start of `s`: the number, and what follows them.
+    fn point(s: &str) -> Option<(u32, &str)> {
+        let digits = s.bytes().take_while(u8::is_ascii_digit).count();
+        let n: u32 = s[..digits].parse().ok()?;
+        let rest = &s[digits..];
+        match rest.chars().next() {
+            Some(c) if c.is_lowercase() => Some((n, &rest[c.len_utf8()..])),
+            _ => Some((n, rest)),
+        }
+    }
+    let (first, mut rest) = point(label)?;
+    let mut key = VerseKey::Single(first);
+    let mut in_first_member = true;
+    while !rest.is_empty() {
+        let at = rest.strip_prefix('\u{200f}').unwrap_or(rest);
+        let separator = at.chars().next()?;
+        let list = separator == ',';
+        if !list && !matches!(separator, '-' | '\u{2013}' | '\u{2014}') {
+            return None;
+        }
+        let (n, after) = point(&at[separator.len_utf8()..])?;
+        if in_first_member && !list && key == VerseKey::Single(first) {
+            key = VerseKey::Span(first, n);
+        }
+        in_first_member &= !list;
+        rest = after;
+    }
+    Some(key)
 }
 
 /// One verse: label plus HTML, and the verse's own notes (footnotes and cross references) as HTML when it has any. JSON form `["01", "<p>..."]`, or `["01", "<p>...", "<p>notes"]`
@@ -506,5 +542,27 @@ mod part_tests {
         assert_eq!(serde_json::to_value(&note).unwrap_or_default()["resource_type"], "tn");
         let bc = BcBook { lang_code: "fr".into(), lang_name: String::new(), book_code: BookCode::parse("mat").unwrap(), resource_type_name: "Commentaire biblique".into(), resource_type: "bc".into(), lang_direction: Direction::default(), book_intro: String::new(), chapters: Chapters::default() };
         assert_eq!(serde_json::to_value(&bc).unwrap_or_default()["resource_type"], "bc");
+    }
+
+    /// LKP-8: a verse row is labelled as the source wrote it (`5a`), and is still found by its number: the key leaves the segment letters out, and a list is keyed by its
+    /// first member (the number the row was labelled with before). A word glued to the number (`14Deka`) is no designator and keeps a key of its own.
+    #[test]
+    fn a_label_with_a_segment_letter_is_keyed_by_its_number() {
+        let key = |raw: &str| VerseLabel::parse(raw).key;
+        assert_eq!(key("5"), VerseKey::Single(5));
+        assert_eq!(key("05"), VerseKey::Single(5));
+        assert_eq!(key("5-6"), VerseKey::Span(5, 6));
+        assert_eq!(key("5a"), VerseKey::Single(5));
+        assert_eq!(key("5b"), VerseKey::Single(5));
+        assert_eq!(key("6-7a"), VerseKey::Span(6, 7));
+        assert_eq!(key("6a-7b"), VerseKey::Span(6, 7));
+        assert_eq!(key("8,9"), VerseKey::Single(8));
+        assert_eq!(key("14Deka"), VerseKey::Other("14Deka".into()));
+        assert_eq!(key("intro"), VerseKey::Other("intro".into()));
+        assert_eq!(key("5-"), VerseKey::Other("5-".into()));
+        // the label itself is kept as written
+        assert_eq!(VerseLabel::parse("5a").raw, "5a");
+        assert!(VerseLabel::parse("5a").matches(&VerseLabel::parse("5"), false));
+        assert!(!VerseLabel::parse("5a").matches(&VerseLabel::parse("5"), true));
     }
 }

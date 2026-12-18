@@ -311,18 +311,21 @@ fn after_caller(caller: &str, piece: &str) -> String {
 /// The inside of a verse span: the text with a caller where each note stood, as `clean_chapter_html` leaves it. Python cuts the verse at each caller, tidies each piece and
 /// joins the pieces with a line break; so does this.
 fn verse_inner(v: &VerseModel, es: &[&NoteEntry<'_>], chapter: u32, ids: &NoteIds, shape: Shape, marker: bool) -> String {
-    let lead = &v.text_doc[..v.text_doc.len() - v.text.len()];
+    // what of the designator is text and not label (`Ɖeka ` of `\v 14Ɖeka`; nothing for a label such as `5a`)
+    let printed = v.printed_text();
+    let lead = &printed[..printed.len() - v.text.len()];
     // the cut of the text at the notes; when it does not fit the notes (it always does for a chapter the reader made) the whole text comes first and the callers follow it
     let pieces: Vec<&str> = if v.note_pieces.len() == es.len() + 1 { v.note_pieces.iter().map(String::as_str).collect() } else { std::iter::once(v.text.as_str()).chain(std::iter::repeat_n("", es.len())).collect() };
     let first = escape(&crate::usfm::doc_interior(&format!("{lead}{}", pieces[0])));
-    let mut parts: Vec<String> = vec![if marker { format!("<sup class=\"versemarker\">{}</sup>{first}", escape(&v.label_doc)) } else { first }];
+    let mut parts: Vec<String> = vec![if marker { format!("<sup class=\"versemarker\">{}</sup>{first}", escape(v.printed_label())) } else { first }];
     for (i, e) in es.iter().enumerate() {
         parts.push(after_caller(&caller_html(e, chapter, ids, shape), pieces[i + 1]));
     }
     parts.join("\n")
 }
 
-/// One verse for a verse layout: its label, its HTML (a verse span as ever; the callers where the notes stood) and the HTML of its notes (empty when it has none).
+/// One verse for a verse layout: its label as the document prints it ([`VerseModel::printed_label`]: `5a` as written; the notes of verse 5 still find the row, because a
+/// label is keyed by its number, `doc_model::model::VerseLabel`), its HTML (a verse span as ever; the callers where the notes stood) and the HTML of its notes (empty when it has none).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct VerseRow {
     pub label: String,
@@ -339,10 +342,10 @@ pub fn chapter_verses(c: &ChapterModel, ids: &NoteIds, shape: Shape) -> Vec<Vers
         .map(|(i, v)| {
             let mine: Vec<&NoteEntry<'_>> = es.iter().filter(|e| e.verse == Some(i)).collect();
             if mine.is_empty() {
-                return VerseRow { label: v.label_doc.clone(), html: crate::usfm::verse_html(&v.text_doc), notes: String::new() };
+                return VerseRow { label: v.printed_label().to_string(), html: crate::usfm::verse_html(v.printed_text()), notes: String::new() };
             }
             VerseRow {
-                label: v.label_doc.clone(),
+                label: v.printed_label().to_string(),
                 html: format!("<span class=\"verse\">\n{}\n</span>", verse_inner(v, &mine, c.number, ids, shape, false)),
                 notes: block_html(&mine, c.number, ids, shape, false),
             }
@@ -361,7 +364,7 @@ pub fn chapter_html_doc(c: &ChapterModel, ids: &NoteIds) -> String {
     for (i, v) in c.verses.iter().enumerate() {
         let mine: Vec<&NoteEntry<'_>> = es.iter().filter(|e| e.verse == Some(i)).collect();
         if mine.is_empty() {
-            out.push_str(&format!("<span class=\"verse\">\n<sup class=\"versemarker\">{}</sup>{}\n</span>\n", escape(&v.label_doc), escape(&crate::usfm::doc_interior(&v.text_doc))));
+            out.push_str(&format!("<span class=\"verse\">\n<sup class=\"versemarker\">{}</sup>{}\n</span>\n", escape(v.printed_label()), escape(&crate::usfm::doc_interior(v.printed_text()))));
         } else {
             out.push_str(&format!("<span class=\"verse\">\n{}\n</span>\n", verse_inner(v, &mine, c.number, ids, Shape::Doc, true)));
         }

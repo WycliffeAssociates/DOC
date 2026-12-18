@@ -110,6 +110,8 @@
   "common_finding_second_unused_title": "The second language has no name",
   "common_finding_source_defects_explain": "The source text has formatting problems that DOC could not fully correct.",
   "common_finding_source_defects_title": "Defects in the source text",
+  "common_finding_source_file_too_large_explain": "A file in a source repository is larger than the largest file that is read, so it was not read and its content is not in the document. The details name the file, its size and the limit.",
+  "common_finding_source_file_too_large_title": "A source file is too large to be read",
   "common_finding_source_repaired_explain": "This resource is known to have formatting defects, and DOC repaired them before building the document.",
   "common_finding_source_repaired_title": "Source text repaired",
   "common_finding_src_bare_explain": "A number stands where a verse begins, but without the verse marker, so the document does not see that verse.",

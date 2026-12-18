@@ -110,6 +110,8 @@
   "common_finding_second_unused_title": "第二种语言没有名称",
   "common_finding_source_defects_explain": "来源文本有格式问题，DOC 无法完全修正。",
   "common_finding_source_defects_title": "来源文本有缺陷",
+  "common_finding_source_file_too_large_explain": "A file in a source repository is larger than the largest file that is read, so it was not read and its content is not in the document. The details name the file, its size and the limit.",
+  "common_finding_source_file_too_large_title": "A source file is too large to be read",
   "common_finding_source_repaired_explain": "已知此资源存在格式缺陷，DOC 在生成文档前已将其修复。",
   "common_finding_source_repaired_title": "来源文本已修复",
   "common_finding_src_bare_explain": "在应当是一节开头的地方有一个数字，但没有节标记，因此文档看不到这一节。",

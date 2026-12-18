@@ -110,6 +110,8 @@
   "common_finding_second_unused_title": "दोस्रो भाषाको नाम छैन",
   "common_finding_source_defects_explain": "मूल पाठमा ढाँचासम्बन्धी समस्या छन् जसलाई DOC ले पूरै सच्याउन सकेन।",
   "common_finding_source_defects_title": "मूल पाठमा त्रुटिहरू",
+  "common_finding_source_file_too_large_explain": "A file in a source repository is larger than the largest file that is read, so it was not read and its content is not in the document. The details name the file, its size and the limit.",
+  "common_finding_source_file_too_large_title": "A source file is too large to be read",
   "common_finding_source_repaired_explain": "यो स्रोत सामग्रीमा ढाँचासम्बन्धी त्रुटि भएको थाहा छ, र कागजात बनाउनुअघि DOC ले ती मर्मत गरेको छ।",
   "common_finding_source_repaired_title": "मूल पाठ मर्मत गरियो",
   "common_finding_src_bare_explain": "पद सुरु हुने ठाउँमा नम्बर छ, तर पदको चिन्ह बिना, त्यसैले कागजातले त्यो पद देख्दैन।",

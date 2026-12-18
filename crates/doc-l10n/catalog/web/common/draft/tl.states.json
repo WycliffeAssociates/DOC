@@ -443,6 +443,14 @@
     "en": "676e5c76",
     "state": "draft"
   },
+  "common_finding_source_file_too_large_explain": {
+    "en": "6eb9fbae",
+    "state": "draft"
+  },
+  "common_finding_source_file_too_large_title": {
+    "en": "0b009d6e",
+    "state": "draft"
+  },
   "common_finding_source_repaired_explain": {
     "en": "a1c57f9f",
     "state": "draft"

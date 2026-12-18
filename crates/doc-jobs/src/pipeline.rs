@@ -1202,6 +1202,8 @@ impl<C: Catalog, A: Acquirer, S: JobStore> DocPipeline<C, A, S> {
             .collect();
         let all_on_disk = infos.iter().all(|i| prov.roots.contains_key(&i.segment));
         if self.cfg.core.mode == CoreMode::Child && all_on_disk {
+            // the child opens the repositories itself: it reads with the limit the provisioned readers have
+            let max_source_file_bytes = prov.readers.values().filter_map(|r| r.max_file_bytes()).min().unwrap_or(doc_acquire::DEFAULT_MAX_FILE_BYTES);
             let items = infos
                 .iter()
                 .map(|i| CoreItem {
@@ -1215,7 +1217,7 @@ impl<C: Catalog, A: Acquirer, S: JobStore> DocPipeline<C, A, S> {
                     dir: prov.roots.get(&i.segment).cloned().unwrap_or_default(),
                 })
                 .collect();
-            let input = CoreInput { request: p.raw.clone(), items, unresolved, structure: structure.to_string(), generate_docx, html_shapes: !generate_docx, labels: labels.clone(), source_notes: self.source_note_words(p, labels), xref_links: p.xref_links };
+            let input = CoreInput { request: p.raw.clone(), items, unresolved, structure: structure.to_string(), generate_docx, html_shapes: !generate_docx, labels: labels.clone(), source_notes: self.source_note_words(p, labels), xref_links: p.xref_links, max_source_file_bytes };
             return run_core_child(&self.cfg.core, &input, scratch, Some(ctx)).await;
         }
         let (request, readers, structure, labels, words, xref_links) = (p.raw.clone(), prov.readers.clone(), structure.to_string(), labels.clone(), self.source_note_words(p, &labels), p.xref_links);

@@ -110,6 +110,8 @@
   "common_finding_second_unused_title": "બીજી ભાષાનું કોઈ નામ નથી",
   "common_finding_source_defects_explain": "સ્રોત લખાણમાં ફોર્મેટિંગની સમસ્યાઓ છે જે DOC પૂરેપૂરી સુધારી શક્યું નથી.",
   "common_finding_source_defects_title": "સ્રોત લખાણમાં ખામીઓ",
+  "common_finding_source_file_too_large_explain": "A file in a source repository is larger than the largest file that is read, so it was not read and its content is not in the document. The details name the file, its size and the limit.",
+  "common_finding_source_file_too_large_title": "A source file is too large to be read",
   "common_finding_source_repaired_explain": "આ સંસાધનમાં જાણીતી ફોર્મેટિંગ ખામીઓ છે, અને દસ્તાવેજ બનાવતાં પહેલાં DOC એ તેમને સુધારી છે.",
   "common_finding_source_repaired_title": "સ્રોત લખાણ સુધારાયું",
   "common_finding_src_bare_explain": "જ્યાં કલમ શરૂ થાય છે ત્યાં એક નંબર છે, પણ કલમના ચિહ્ન વગર, તેથી દસ્તાવેજ તે કલમને ઓળખતો નથી.",

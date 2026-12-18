@@ -110,6 +110,8 @@
   "common_finding_second_unused_title": "ሁለተኛው ቋንቋ ስም የለውም",
   "common_finding_source_defects_explain": "የምንጭ ጽሑፉ DOC ሙሉ በሙሉ ማስተካከል ያልቻለው የአቀማመጥ ችግሮች አሉት።",
   "common_finding_source_defects_title": "በምንጭ ጽሑፍ ውስጥ ጉድለቶች",
+  "common_finding_source_file_too_large_explain": "A file in a source repository is larger than the largest file that is read, so it was not read and its content is not in the document. The details name the file, its size and the limit.",
+  "common_finding_source_file_too_large_title": "A source file is too large to be read",
   "common_finding_source_repaired_explain": "ይህ ግብዓት የአቀማመጥ ጉድለቶች እንዳሉት ይታወቃል፤ DOC ሰነዱን ከመገንባቱ በፊት አስተካክሏቸዋል።",
   "common_finding_source_repaired_title": "የምንጭ ጽሑፍ ተስተካክሏል",
   "common_finding_src_bare_explain": "አንድ ቁጥር ቁጥር በሚጀምርበት ቦታ ይገኛል፣ ነገር ግን የቁጥር ምልክት የለውም፤ ስለዚህ ሰነዱ ያንን ቁጥር አያየውም።",

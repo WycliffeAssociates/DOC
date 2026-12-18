@@ -110,6 +110,8 @@
   "common_finding_second_unused_title": "ಎರಡನೇ ಭಾಷೆಗೆ ಹೆಸರಿಲ್ಲ",
   "common_finding_source_defects_explain": "ಮೂಲ ಪಠ್ಯದಲ್ಲಿ ರೂಪಣೆಯ ಸಮಸ್ಯೆಗಳಿವೆ, ಅವನ್ನು DOC ಗೆ ಸಂಪೂರ್ಣವಾಗಿ ಸರಿಪಡಿಸಲಾಗಲಿಲ್ಲ.",
   "common_finding_source_defects_title": "ಮೂಲ ಪಠ್ಯದಲ್ಲಿ ದೋಷಗಳು",
+  "common_finding_source_file_too_large_explain": "A file in a source repository is larger than the largest file that is read, so it was not read and its content is not in the document. The details name the file, its size and the limit.",
+  "common_finding_source_file_too_large_title": "A source file is too large to be read",
   "common_finding_source_repaired_explain": "ಈ ಸಂಪನ್ಮೂಲದಲ್ಲಿ ರೂಪಣೆಯ ದೋಷಗಳಿರುವುದು ತಿಳಿದಿದೆ, ಮತ್ತು DOC ದಾಖಲೆಯನ್ನು ರಚಿಸುವ ಮೊದಲು ಅವನ್ನು ಸರಿಪಡಿಸಿದೆ.",
   "common_finding_source_repaired_title": "ಮೂಲ ಪಠ್ಯ ಸರಿಪಡಿಸಲಾಗಿದೆ",
   "common_finding_src_bare_explain": "ವಚನ ಆರಂಭವಾಗುವಲ್ಲಿ ಒಂದು ಸಂಖ್ಯೆ ಇದೆ, ಆದರೆ ವಚನದ ಗುರುತಿಲ್ಲ, ಆದ್ದರಿಂದ ದಸ್ತಾವೇಜು ಆ ವಚನವನ್ನು ಗುರುತಿಸುವುದಿಲ್ಲ.",

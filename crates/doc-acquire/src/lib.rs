@@ -21,5 +21,5 @@ mod disk;
 mod git;
 mod lock;
 
-pub use disk::DiskRepo;
+pub use disk::{DiskRepo, DEFAULT_MAX_FILE_BYTES};
 pub use git::{GitAcquirer, GitConfig};

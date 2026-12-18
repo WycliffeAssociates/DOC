@@ -110,6 +110,8 @@
   "common_finding_second_unused_title": "La deuxième langue n'a pas de nom",
   "common_finding_source_defects_explain": "Le texte source présente des problèmes de mise en forme que DOC n'a pas pu corriger entièrement.",
   "common_finding_source_defects_title": "Défauts dans le texte source",
+  "common_finding_source_file_too_large_explain": "A file in a source repository is larger than the largest file that is read, so it was not read and its content is not in the document. The details name the file, its size and the limit.",
+  "common_finding_source_file_too_large_title": "A source file is too large to be read",
   "common_finding_source_repaired_explain": "Cette ressource présente des défauts de mise en forme connus, et DOC les a corrigés avant de créer le document.",
   "common_finding_source_repaired_title": "Texte source corrigé",
   "common_finding_src_bare_explain": "Un numéro se trouve là où un verset commence, mais sans le marqueur de verset ; le document ne voit donc pas ce verset.",

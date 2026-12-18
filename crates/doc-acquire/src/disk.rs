@@ -1,22 +1,55 @@
 //! A cloned repository on disk as a `RepoReader`.
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Component, Path, PathBuf};
-use std::sync::OnceLock;
+use std::sync::{Mutex, OnceLock};
 
-use doc_lookup::reader::{py_decode, ReadError, RepoReader};
+use doc_lookup::reader::{py_decode, OversizedFile, ReadError, RepoReader};
+
+/// The largest file a document reads from a repository unless the deployment says otherwise (`DOC_MAX_SOURCE_FILE_MIB`): 64 MiB. The largest file of the pinned
+/// repositories is under 4 MiB (the Translation Words of the Old Testament in one file).
+pub const DEFAULT_MAX_FILE_BYTES: u64 = 64 * 1024 * 1024;
+
+/// The kinds of file a document is made from (by extension, any case): one of these above the limit is left out of the listing, so a reader of the repository finds the
+/// book or the article absent, as it finds one the repository does not have. A large file of another kind (a picture, a recording) stays listed as it was: no document
+/// reads it, and it is no finding.
+const SOURCE_EXTENSIONS: [&str; 7] = ["usfm", "txt", "md", "yaml", "yml", "json", "tsv"];
+
+fn is_source(name: &str) -> bool {
+    name.rsplit_once('.').is_some_and(|(_, ext)| SOURCE_EXTENSIONS.iter().any(|s| ext.eq_ignore_ascii_case(s)))
+}
 
 /// Files up to three levels deep and directories up to two, `.git` excluded: the deepest DOC's
 /// globs (`<dir>**/**/*.txt`, `<dir>/**/manifest.yaml`) and `scandir` calls reach.
+///
+/// A file larger than `max_file_bytes` is not read: its size is asked of the file system (metadata) before any of it is read, in the listing and at each read.
 pub struct DiskRepo {
     root: PathBuf,
+    max_file_bytes: u64,
     /// The listing is computed once per version directory: a version never changes after the swap.
     listing: OnceLock<(Vec<String>, Vec<String>)>,
+    /// path -> size of each file that was left out of the listing or not read because it is above the limit
+    oversized: Mutex<BTreeMap<String, u64>>,
 }
 
 impl DiskRepo {
+    /// A repository read with the default limit ([`DEFAULT_MAX_FILE_BYTES`]).
     pub fn new(root: PathBuf) -> DiskRepo {
-        DiskRepo { root, listing: OnceLock::new() }
+        DiskRepo::with_limit(root, DEFAULT_MAX_FILE_BYTES)
+    }
+
+    /// A repository of which no file larger than `max_file_bytes` is read.
+    pub fn with_limit(root: PathBuf, max_file_bytes: u64) -> DiskRepo {
+        DiskRepo { root, max_file_bytes, listing: OnceLock::new(), oversized: Mutex::new(BTreeMap::new()) }
+    }
+
+    fn note_oversized(&self, rel: &str, bytes: u64) {
+        let mut map = match self.oversized.lock() {
+            Ok(g) => g,
+            Err(p) => p.into_inner(),
+        };
+        map.insert(rel.to_string(), bytes);
     }
 
     pub fn root(&self) -> &Path {
@@ -43,7 +76,11 @@ impl DiskRepo {
                         stack.push((entry.path(), rel_path, depth + 1));
                     }
                 } else if kind.is_file() && depth < 3 {
-                    files.push(rel_path);
+                    // the size comes from the directory entry's metadata: nothing of the file is read
+                    match entry.metadata() {
+                        Ok(m) if m.len() > self.max_file_bytes && is_source(&name) => self.note_oversized(&rel_path, m.len()),
+                        _ => files.push(rel_path),
+                    }
                 }
             }
         }
@@ -75,11 +112,30 @@ impl RepoReader for DiskRepo {
         if !inside {
             return Ok(None);
         }
+        // the size before the bytes: a file above the limit is not opened (whatever its kind: this is the one place a file's content enters the process)
+        if let Ok(m) = fs::metadata(&path) {
+            if m.is_file() && m.len() > self.max_file_bytes {
+                self.note_oversized(rel.trim_start_matches("./"), m.len());
+                return Ok(None);
+            }
+        }
         match fs::read(&path) {
             Ok(bytes) => py_decode(&bytes).map(Some),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
             Err(e) => Err(ReadError::Io(format!("{rel}: {e}"))),
         }
+    }
+    fn oversized(&self) -> Vec<OversizedFile> {
+        // the listing is what finds the files of a repository nobody asked for by name yet
+        self.listing.get_or_init(|| self.walk());
+        let map = match self.oversized.lock() {
+            Ok(g) => g,
+            Err(p) => p.into_inner(),
+        };
+        map.iter().map(|(path, bytes)| OversizedFile { path: path.clone(), bytes: *bytes, limit: self.max_file_bytes }).collect()
+    }
+    fn max_file_bytes(&self) -> Option<u64> {
+        Some(self.max_file_bytes)
     }
 }
 

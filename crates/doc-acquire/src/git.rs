@@ -42,6 +42,8 @@ pub struct GitConfig {
     pub cross_process_lock: bool,
     /// How long a process waits for another process's clone of the same repository (above the holder's own `fetch_ceiling`), then clones itself.
     pub lock_wait: Duration,
+    /// The largest file of a repository that is read for a document, in bytes (`DOC_MAX_SOURCE_FILE_MIB`; [`crate::DEFAULT_MAX_FILE_BYTES`]). A larger file is not read.
+    pub max_source_file_bytes: u64,
 }
 
 impl GitConfig {
@@ -63,6 +65,7 @@ impl GitConfig {
             gc_grace: Duration::from_secs(600),
             cross_process_lock: true,
             lock_wait: Duration::from_secs(660),
+            max_source_file_bytes: crate::DEFAULT_MAX_FILE_BYTES,
         }
     }
 }
@@ -157,6 +160,12 @@ impl RepoReader for LeasedRepo {
     fn read_text(&self, rel: &str) -> Result<Option<String>, ReadError> {
         self.repo.read_text(rel)
     }
+    fn oversized(&self) -> Vec<doc_lookup::reader::OversizedFile> {
+        self.repo.oversized()
+    }
+    fn max_file_bytes(&self) -> Option<u64> {
+        self.repo.max_file_bytes()
+    }
 }
 
 pub struct GitAcquirer {
@@ -214,7 +223,7 @@ impl GitAcquirer {
                 return reader.clone();
             }
         }
-        let reader = Arc::new(DiskRepo::new(live_dir.to_path_buf()));
+        let reader = Arc::new(DiskRepo::with_limit(live_dir.to_path_buf(), self.inner.cfg.max_source_file_bytes));
         map.insert(repo_dir.to_path_buf(), (live_dir.to_path_buf(), reader.clone()));
         reader
     }

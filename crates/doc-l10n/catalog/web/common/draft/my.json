@@ -110,6 +110,8 @@
   "common_finding_second_unused_title": "ဒုတိယဘာသာစကားတွင် အမည်မရှိပါ",
   "common_finding_source_defects_explain": "မူလစာသားတွင် ပုံစံချမှုပြဿနာများ ရှိပြီး DOC က အပြည့်အဝ မပြင်နိုင်ခဲ့ပါ။",
   "common_finding_source_defects_title": "မူလစာသားတွင် ချို့ယွင်းချက်များ",
+  "common_finding_source_file_too_large_explain": "A file in a source repository is larger than the largest file that is read, so it was not read and its content is not in the document. The details name the file, its size and the limit.",
+  "common_finding_source_file_too_large_title": "A source file is too large to be read",
   "common_finding_source_repaired_explain": "ဤအရင်းအမြစ်တွင် ပုံစံချမှု ချို့ယွင်းချက်များ ရှိကြောင်း သိရှိပြီးဖြစ်ပြီး DOC က စာရွက်စာတမ်း မဖန်တီးမီ ၎င်းတို့ကို ပြုပြင်ခဲ့သည်။",
   "common_finding_source_repaired_title": "မူလစာသား ပြုပြင်ပြီး",
   "common_finding_src_bare_explain": "အပိုဒ်စသည့်နေရာတွင် နံပါတ်ရှိသော်လည်း အပိုဒ်အမှတ်အသားမပါသဖြင့် စာရွက်စာတမ်းက ထိုအပိုဒ်ကို မမြင်ပါ။",

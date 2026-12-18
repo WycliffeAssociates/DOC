@@ -110,6 +110,8 @@
   "common_finding_second_unused_title": "ਦੂਜੀ ਭਾਸ਼ਾ ਦਾ ਕੋਈ ਨਾਮ ਨਹੀਂ ਹੈ",
   "common_finding_source_defects_explain": "ਮੂਲ ਪਾਠ ਵਿੱਚ ਫਾਰਮੈਟਿੰਗ ਦੀਆਂ ਸਮੱਸਿਆਵਾਂ ਹਨ ਜੋ DOC ਪੂਰੀ ਤਰ੍ਹਾਂ ਠੀਕ ਨਹੀਂ ਕਰ ਸਕਿਆ।",
   "common_finding_source_defects_title": "ਮੂਲ ਪਾਠ ਵਿੱਚ ਕਮੀਆਂ",
+  "common_finding_source_file_too_large_explain": "A file in a source repository is larger than the largest file that is read, so it was not read and its content is not in the document. The details name the file, its size and the limit.",
+  "common_finding_source_file_too_large_title": "A source file is too large to be read",
   "common_finding_source_repaired_explain": "ਇਸ ਸਰੋਤ ਵਿੱਚ ਫਾਰਮੈਟਿੰਗ ਦੀਆਂ ਕਮੀਆਂ ਜਾਣੀਆਂ ਜਾਂਦੀਆਂ ਹਨ, ਅਤੇ DOC ਨੇ ਦਸਤਾਵੇਜ਼ ਬਣਾਉਣ ਤੋਂ ਪਹਿਲਾਂ ਉਨ੍ਹਾਂ ਨੂੰ ਠੀਕ ਕਰ ਦਿੱਤਾ।",
   "common_finding_source_repaired_title": "ਮੂਲ ਪਾਠ ਠੀਕ ਕੀਤਾ ਗਿਆ",
   "common_finding_src_bare_explain": "ਜਿੱਥੇ ਆਇਤ ਸ਼ੁਰੂ ਹੁੰਦੀ ਹੈ ਉੱਥੇ ਨੰਬਰ ਹੈ, ਪਰ ਆਇਤ ਨਿਸ਼ਾਨ ਤੋਂ ਬਿਨਾਂ, ਇਸ ਲਈ ਦਸਤਾਵੇਜ਼ ਉਸ ਆਇਤ ਨੂੰ ਨਹੀਂ ਵੇਖਦਾ।",

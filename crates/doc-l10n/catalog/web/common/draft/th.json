@@ -110,6 +110,8 @@
   "common_finding_second_unused_title": "ภาษาที่สองไม่มีชื่อ",
   "common_finding_source_defects_explain": "ข้อความต้นทางมีปัญหาด้านการจัดรูปแบบที่ DOC แก้ไขได้ไม่หมด",
   "common_finding_source_defects_title": "ข้อบกพร่องในข้อความต้นทาง",
+  "common_finding_source_file_too_large_explain": "A file in a source repository is larger than the largest file that is read, so it was not read and its content is not in the document. The details name the file, its size and the limit.",
+  "common_finding_source_file_too_large_title": "A source file is too large to be read",
   "common_finding_source_repaired_explain": "ทรัพยากรนี้มีข้อบกพร่องด้านการจัดรูปแบบที่ทราบอยู่แล้ว และ DOC ได้แก้ไขก่อนสร้างเอกสาร",
   "common_finding_source_repaired_title": "แก้ไขข้อความต้นทางแล้ว",
   "common_finding_src_bare_explain": "มีตัวเลขอยู่ตรงที่ข้อเริ่มต้น แต่ไม่มีเครื่องหมายข้อ เอกสารจึงไม่เห็นข้อนั้น",

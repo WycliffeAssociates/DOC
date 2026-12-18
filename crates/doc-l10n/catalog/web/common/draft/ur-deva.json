@@ -110,6 +110,8 @@
   "common_finding_second_unused_title": "दूसरी ज़बान का कोई नाम नहीं है",
   "common_finding_source_defects_explain": "माख़ज़ मतन में तरतीब की ऐसी ख़राबियाँ हैं जिन्हें DOC पूरी तरह दुरुस्त न कर सका।",
   "common_finding_source_defects_title": "माख़ज़ मतन में ख़राबियाँ",
+  "common_finding_source_file_too_large_explain": "A file in a source repository is larger than the largest file that is read, so it was not read and its content is not in the document. The details name the file, its size and the limit.",
+  "common_finding_source_file_too_large_title": "A source file is too large to be read",
   "common_finding_source_repaired_explain": "इस वसीले में तरतीब की ख़राबियाँ मालूम हैं, और DOC ने दस्तावेज़ बनाने से पहले उन्हें दुरुस्त कर दिया।",
   "common_finding_source_repaired_title": "माख़ज़ मतन दुरुस्त किया गया",
   "common_finding_src_bare_explain": "जहाँ आयत शुरू होती है वहाँ एक नंबर है मगर आयत के निशान के बग़ैर, इसलिए दस्तावेज़ उस आयत को नहीं देख पाता।",

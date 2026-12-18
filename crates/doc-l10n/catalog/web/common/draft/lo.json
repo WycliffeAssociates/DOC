@@ -110,6 +110,8 @@
   "common_finding_second_unused_title": "ພາສາທີສອງບໍ່ມີຊື່",
   "common_finding_source_defects_explain": "ຂໍ້ຄວາມຕົ້ນສະບັບມີບັນຫາດ້ານການຈັດຮູບແບບທີ່ DOC ແກ້ໄຂໄດ້ບໍ່ໝົດ.",
   "common_finding_source_defects_title": "ຂໍ້ບົກຜ່ອງໃນຂໍ້ຄວາມຕົ້ນສະບັບ",
+  "common_finding_source_file_too_large_explain": "A file in a source repository is larger than the largest file that is read, so it was not read and its content is not in the document. The details name the file, its size and the limit.",
+  "common_finding_source_file_too_large_title": "A source file is too large to be read",
   "common_finding_source_repaired_explain": "ຊັບພະຍາກອນນີ້ເປັນທີ່ຮູ້ວ່າມີຂໍ້ບົກຜ່ອງດ້ານການຈັດຮູບແບບ ແລະ DOC ໄດ້ແກ້ໄຂກ່ອນສ້າງເອກະສານ.",
   "common_finding_source_repaired_title": "ແກ້ໄຂຂໍ້ຄວາມຕົ້ນສະບັບແລ້ວ",
   "common_finding_src_bare_explain": "ມີເລກຢູ່ບ່ອນທີ່ຂໍ້ເລີ່ມ, ແຕ່ບໍ່ມີເຄື່ອງໝາຍຂໍ້, ດັ່ງນັ້ນເອກະສານບໍ່ເຫັນຂໍ້ນັ້ນ.",

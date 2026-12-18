@@ -110,6 +110,8 @@
   "common_finding_second_unused_title": "రెండవ భాషకు పేరు లేదు",
   "common_finding_source_defects_explain": "మూల పాఠ్యంలో DOC పూర్తిగా సరిచేయలేని ఫార్మాటింగ్ సమస్యలు ఉన్నాయి.",
   "common_finding_source_defects_title": "మూల పాఠ్యంలో లోపాలు",
+  "common_finding_source_file_too_large_explain": "A file in a source repository is larger than the largest file that is read, so it was not read and its content is not in the document. The details name the file, its size and the limit.",
+  "common_finding_source_file_too_large_title": "A source file is too large to be read",
   "common_finding_source_repaired_explain": "ఈ వనరులో ఫార్మాటింగ్ లోపాలు ఉన్నట్లు తెలుసు, పత్రాన్ని తయారుచేసే ముందు DOC వాటిని సరిచేసింది.",
   "common_finding_source_repaired_title": "మూల పాఠ్యం సరిచేయబడింది",
   "common_finding_src_bare_explain": "వచనం మొదలయ్యే చోట సంఖ్య ఉంది, కానీ వచన గుర్తు లేదు, అందువల్ల పత్రం ఆ వచనాన్ని గుర్తించదు.",

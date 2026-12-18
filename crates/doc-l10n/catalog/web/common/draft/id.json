@@ -110,6 +110,8 @@
   "common_finding_second_unused_title": "Bahasa kedua tidak memiliki nama",
   "common_finding_source_defects_explain": "Teks sumber memiliki masalah format yang tidak dapat diperbaiki sepenuhnya oleh DOC.",
   "common_finding_source_defects_title": "Cacat pada teks sumber",
+  "common_finding_source_file_too_large_explain": "A file in a source repository is larger than the largest file that is read, so it was not read and its content is not in the document. The details name the file, its size and the limit.",
+  "common_finding_source_file_too_large_title": "A source file is too large to be read",
   "common_finding_source_repaired_explain": "Sumber daya ini diketahui memiliki cacat format, dan DOC memperbaikinya sebelum menyusun dokumen.",
   "common_finding_source_repaired_title": "Teks sumber diperbaiki",
   "common_finding_src_bare_explain": "Ada angka di tempat sebuah ayat dimulai, tetapi tanpa penanda ayat, sehingga dokumen tidak mengenali ayat itu.",

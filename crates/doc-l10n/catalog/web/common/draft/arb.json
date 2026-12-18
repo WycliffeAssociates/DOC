@@ -110,6 +110,8 @@
   "common_finding_second_unused_title": "اللغة الثانية بلا اسم",
   "common_finding_source_defects_explain": "في نص المصدر مشكلات تنسيق لم يستطع DOC تصحيحها بالكامل.",
   "common_finding_source_defects_title": "عيوب في نص المصدر",
+  "common_finding_source_file_too_large_explain": "A file in a source repository is larger than the largest file that is read, so it was not read and its content is not in the document. The details name the file, its size and the limit.",
+  "common_finding_source_file_too_large_title": "A source file is too large to be read",
   "common_finding_source_repaired_explain": "من المعروف أن في هذا المورد عيوبًا في التنسيق، وقد أصلحها DOC قبل إنشاء المستند.",
   "common_finding_source_repaired_title": "تم إصلاح نص المصدر",
   "common_finding_src_bare_explain": "يوجد رقم في موضع بداية آية، لكن بلا علامة الآية، لذا لا يرى المستند تلك الآية.",

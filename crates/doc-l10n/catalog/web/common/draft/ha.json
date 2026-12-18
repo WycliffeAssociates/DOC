@@ -110,6 +110,8 @@
   "common_finding_second_unused_title": "Harshe na biyu ba shi da suna",
   "common_finding_source_defects_explain": "Rubutun tushe yana da matsalolin tsarin rubutu da DOC bai iya gyarawa gaba ɗaya ba.",
   "common_finding_source_defects_title": "Lahani a rubutun tushe",
+  "common_finding_source_file_too_large_explain": "A file in a source repository is larger than the largest file that is read, so it was not read and its content is not in the document. The details name the file, its size and the limit.",
+  "common_finding_source_file_too_large_title": "A source file is too large to be read",
   "common_finding_source_repaired_explain": "An san wannan kayan aiki yana da lahani a tsarin rubutu, kuma DOC ya gyara su kafin ya gina takardar.",
   "common_finding_source_repaired_title": "An gyara rubutun tushe",
   "common_finding_src_bare_explain": "Akwai lamba a inda aya ta fara, amma ba tare da alamar aya ba, don haka takardar ba ta ganin wannan ayar.",

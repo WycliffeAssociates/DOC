@@ -110,6 +110,8 @@
   "common_finding_second_unused_title": "De tweede taal heeft geen naam",
   "common_finding_source_defects_explain": "De brontekst heeft opmaakproblemen die DOC niet helemaal kon herstellen.",
   "common_finding_source_defects_title": "Fouten in de brontekst",
+  "common_finding_source_file_too_large_explain": "A file in a source repository is larger than the largest file that is read, so it was not read and its content is not in the document. The details name the file, its size and the limit.",
+  "common_finding_source_file_too_large_title": "A source file is too large to be read",
   "common_finding_source_repaired_explain": "Van dit hulpmiddel is bekend dat het opmaakfouten heeft, en DOC heeft die hersteld voordat het document werd gemaakt.",
   "common_finding_source_repaired_title": "Brontekst hersteld",
   "common_finding_src_bare_explain": "Er staat een nummer waar een vers begint, maar zonder de versmarkering, dus het document ziet dat vers niet.",

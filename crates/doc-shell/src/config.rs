@@ -134,6 +134,13 @@ impl Config {
         git.max_parallel_clones = e.parse("DOC_SHELL_CLONE_PARALLEL", git.max_parallel_clones);
         git.fetch_ceiling = e.secs("DOC_SHELL_FETCH_CEILING_SECS", git.fetch_ceiling.as_secs());
         git.lock_wait = e.secs("DOC_SHELL_CLONE_LOCK_WAIT_SECS", git.lock_wait.as_secs());
+        // the largest file of a repository that is read for a document, in MiB (a whole number, at least 1); a larger file is not read and the document says so in a finding
+        let max_file_mib = e.parse::<u64>("DOC_MAX_SOURCE_FILE_MIB", git.max_source_file_bytes / (1024 * 1024));
+        if max_file_mib == 0 {
+            e.problems.push("DOC_MAX_SOURCE_FILE_MIB=0 is not valid: the limit is a whole number of MiB, at least 1".to_string());
+        } else {
+            git.max_source_file_bytes = max_file_mib.saturating_mul(1024 * 1024);
+        }
         let app = AppConfig {
             default_mode: mode,
             request_deadline: e.secs("DOC_SHELL_REQUEST_DEADLINE_SECS", 300),
@@ -178,5 +185,32 @@ mod asset_caching_tests {
         assert_eq!(stale_after(&[("ASSET_CACHING_PERIOD", "10"), ("ASSET_CACHING_ENABLED", "")]), Ok(Duration::from_secs(600)), "blank is unset");
         assert_eq!(stale_after(&[("ASSET_CACHING_PERIOD", "10"), ("ASSET_CACHING_ENABLED", "False")]), Ok(Duration::ZERO));
         assert!(stale_after(&[("ASSET_CACHING_ENABLED", "maybe")]).is_err_and(|p| p.iter().any(|m| m.starts_with("ASSET_CACHING_ENABLED="))));
+    }
+}
+
+#[cfg(test)]
+mod max_source_file_tests {
+    use super::Config;
+    use std::collections::HashMap;
+
+    fn limit(extra: &[(&str, &str)]) -> Result<u64, Vec<String>> {
+        let mut vars: HashMap<String, String> = HashMap::new();
+        vars.insert("DATA_API_URL".into(), "http://127.0.0.1:1/v1/graphql".into());
+        for (k, v) in extra {
+            vars.insert((*k).to_string(), (*v).to_string());
+        }
+        Config::from_vars(&vars).map(|c| c.git.max_source_file_bytes).map_err(|e| e.0)
+    }
+
+    #[test]
+    fn the_largest_source_file_is_64_mib_unless_the_deployment_says_otherwise() {
+        const MIB: u64 = 1024 * 1024;
+        assert_eq!(limit(&[]), Ok(64 * MIB));
+        assert_eq!(limit(&[("DOC_MAX_SOURCE_FILE_MIB", "")]), Ok(64 * MIB), "blank is unset");
+        assert_eq!(limit(&[("DOC_MAX_SOURCE_FILE_MIB", "256")]), Ok(256 * MIB));
+        assert_eq!(limit(&[("DOC_MAX_SOURCE_FILE_MIB", "1")]), Ok(MIB));
+        for bad in ["0", "-1", "1.5", "64MiB", "many"] {
+            assert!(limit(&[("DOC_MAX_SOURCE_FILE_MIB", bad)]).is_err_and(|p| p.iter().any(|m| m.starts_with("DOC_MAX_SOURCE_FILE_MIB="))), "{bad}");
+        }
     }
 }

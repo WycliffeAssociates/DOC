@@ -110,6 +110,8 @@
   "common_finding_second_unused_title": "Walang pangalan ang ikalawang wika",
   "common_finding_source_defects_explain": "May mga problema sa format ang source na teksto na hindi lubusang naitama ng DOC.",
   "common_finding_source_defects_title": "Mga depekto sa source na teksto",
+  "common_finding_source_file_too_large_explain": "A file in a source repository is larger than the largest file that is read, so it was not read and its content is not in the document. The details name the file, its size and the limit.",
+  "common_finding_source_file_too_large_title": "A source file is too large to be read",
   "common_finding_source_repaired_explain": "Kilalang may mga depekto sa format ang resource na ito, at inayos ang mga iyon ng DOC bago buuin ang dokumento.",
   "common_finding_source_repaired_title": "Naayos ang source na teksto",
   "common_finding_src_bare_explain": "May numero kung saan nagsisimula ang talata, pero walang marka ng talata, kaya hindi nakikita ng dokumento ang talatang iyon.",

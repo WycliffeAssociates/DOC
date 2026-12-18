@@ -110,6 +110,8 @@
   "common_finding_second_unused_title": "El segundo idioma no tiene nombre",
   "common_finding_source_defects_explain": "El texto de origen tiene problemas de formato que DOC no pudo corregir del todo.",
   "common_finding_source_defects_title": "Defectos en el texto de origen",
+  "common_finding_source_file_too_large_explain": "A file in a source repository is larger than the largest file that is read, so it was not read and its content is not in the document. The details name the file, its size and the limit.",
+  "common_finding_source_file_too_large_title": "A source file is too large to be read",
   "common_finding_source_repaired_explain": "Se sabe que este recurso tiene errores de formato, y DOC los corrigió antes de crear el documento.",
   "common_finding_source_repaired_title": "Texto de origen reparado",
   "common_finding_src_bare_explain": "Hay un número donde empieza un versículo, pero sin la marca de versículo, así que el documento no ve ese versículo.",

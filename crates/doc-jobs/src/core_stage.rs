@@ -87,6 +87,14 @@ pub struct CoreInput {
     /// The links of the notes of Translation Notes are working links where their target is in the document ([`crate::pipeline::Prepared::xref_links`]); the default is on.
     #[serde(default = "links_on")]
     pub xref_links: bool,
+    /// The largest file of a repository the core reads, in bytes (the deployment's `DOC_MAX_SOURCE_FILE_MIB`, handed on by the parent so the child reads with the
+    /// limit the parent's own readers have). Absent: the default of [`doc_acquire::DEFAULT_MAX_FILE_BYTES`].
+    #[serde(default = "default_max_source_file_bytes")]
+    pub max_source_file_bytes: u64,
+}
+
+fn default_max_source_file_bytes() -> u64 {
+    doc_acquire::DEFAULT_MAX_FILE_BYTES
 }
 
 fn links_on() -> bool {
@@ -160,7 +168,17 @@ pub fn run_core_with_readers(
     let mut p = prepare(request).map_err(|v| JobError::permanent("invalid_request", v.iter().map(|x| x.message.clone()).collect::<Vec<_>>().join("; ")))?;
     p.xref_links = xref_links;
     let parsed = parse(&p, infos, readers, generate_docx, html_shapes, labels, source_notes)?;
-    let (parts, findings) = assemble(&p, parsed.books, structure, unresolved, parsed.findings, &parsed.book_names, labels)?;
+    let (parts, mut findings) = assemble(&p, parsed.books, structure, unresolved, parsed.findings, &parsed.book_names, labels)?;
+    // a source file above the size limit was not read: the document is made without it and says which file it was (one record per file, after the document's own)
+    let mut too_large: Vec<Value> = Vec::new();
+    for info in infos {
+        if let (Some(reader), Some(req)) = (readers.get(&info.segment), p.valid.resources.get(info.index)) {
+            crate::oversized::add(&mut too_large, &req.lang_code, &req.resource_type, &info.url, reader.as_ref());
+        }
+    }
+    if let (false, Some(list)) = (too_large.is_empty(), findings.as_array_mut()) {
+        list.extend(too_large);
+    }
     Ok(CoreResult { parts, findings, title1: parsed.title1, title2: parsed.title2, empty_verse_langs: parsed.empty_verse_langs, source_notes_shown: parsed.source_notes_shown })
 }
 
@@ -211,7 +229,7 @@ pub fn child_main(input: &Path, output: &Path) -> i32 {
             let infos: Vec<RepoInfo> = inp.items.iter().map(|i| RepoInfo { index: i.index, url: i.url.clone(), segment: i.segment.clone(), resource_type: i.resource_type.clone(), lang_name: i.lang_name.clone(), localized_lang_name: i.localized_lang_name.clone(), direction: i.direction.clone() }).collect();
             let mut readers: HashMap<String, Arc<dyn RepoReader>> = HashMap::new();
             for i in &inp.items {
-                readers.entry(i.segment.clone()).or_insert_with(|| Arc::new(DiskRepo::new(i.dir.clone())));
+                readers.entry(i.segment.clone()).or_insert_with(|| Arc::new(DiskRepo::with_limit(i.dir.clone(), inp.max_source_file_bytes)));
             }
             match run_core_with_readers(&inp.request, &infos, &inp.unresolved, &readers, &inp.structure, inp.generate_docx, inp.html_shapes, &inp.labels, inp.source_notes.as_ref(), inp.xref_links) {
                 Ok(r) => CoreOutput { ok: true, parts: r.parts, findings: r.findings, title1: r.title1, title2: r.title2, code: String::new(), message: String::new(), permanent: false, empty_verse_langs: r.empty_verse_langs, source_notes_shown: r.source_notes_shown },

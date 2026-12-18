@@ -110,6 +110,8 @@
   "common_finding_second_unused_title": "Awan ti nagan ti maikadua a pagsasao",
   "common_finding_source_defects_explain": "Ti teksto ti ubbog ket addaan kadagiti problema ti panagformat a saan a naan-anay a naayos ti DOC.",
   "common_finding_source_defects_title": "Dagiti defekto iti teksto ti ubbog",
+  "common_finding_source_file_too_large_explain": "A file in a source repository is larger than the largest file that is read, so it was not read and its content is not in the document. The details name the file, its size and the limit.",
+  "common_finding_source_file_too_large_title": "A source file is too large to be read",
   "common_finding_source_repaired_explain": "Ammo a addaan daytoy a resource kadagiti defekto ti panagformat, ket inayos ida ti DOC sakbay a binuangay ti dokumento.",
   "common_finding_source_repaired_title": "Naayos ti teksto ti ubbog",
   "common_finding_src_bare_explain": "Adda numero iti pagrugian ti bersikulo, ngem awan ti pagilasinan ti bersikulo, isu a saan a makita ti dokumento dayta a bersikulo.",

@@ -111,6 +111,8 @@ type FindingId =
   | 'common_finding_repo_stale_explain'
   | 'common_finding_file_unreadable_title'
   | 'common_finding_file_unreadable_explain'
+  | 'common_finding_source_file_too_large_title'
+  | 'common_finding_source_file_too_large_explain'
   | 'common_finding_catalog_row_title'
   | 'common_finding_catalog_row_explain'
   | 'common_finding_catalog_stale_title'
@@ -343,6 +345,12 @@ export const FINDING_MESSAGES: Record<string, FindingMessage> = {
     'source',
     'common_finding_file_unreadable_title',
     'common_finding_file_unreadable_explain'
+  ),
+  // a source file above the size limit of the deployment (DOC_MAX_SOURCE_FILE_MIB): not read, the document is made without it; the technical detail names the file, its size and the limit
+  source_file_too_large: M(
+    'source',
+    'common_finding_source_file_too_large_title',
+    'common_finding_source_file_too_large_explain'
   ),
   catalog_row_invalid: M(
     'source',

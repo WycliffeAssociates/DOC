@@ -110,6 +110,8 @@
   "common_finding_second_unused_title": "দ্বিতীয় ভাষার কোনো নাম নেই",
   "common_finding_source_defects_explain": "উৎস পাঠে বিন্যাসের সমস্যা আছে যা DOC পুরোপুরি ঠিক করতে পারেনি।",
   "common_finding_source_defects_title": "উৎস পাঠে ত্রুটি",
+  "common_finding_source_file_too_large_explain": "A file in a source repository is larger than the largest file that is read, so it was not read and its content is not in the document. The details name the file, its size and the limit.",
+  "common_finding_source_file_too_large_title": "A source file is too large to be read",
   "common_finding_source_repaired_explain": "এই সম্পদে বিন্যাসের ত্রুটি আছে বলে জানা আছে, এবং নথি তৈরির আগে DOC সেগুলো ঠিক করেছে।",
   "common_finding_source_repaired_title": "উৎস পাঠ ঠিক করা হয়েছে",
   "common_finding_src_bare_explain": "যেখানে পদ শুরু হয় সেখানে একটি নম্বর আছে, কিন্তু পদ চিহ্ন নেই, তাই নথি সেই পদটি দেখতে পায় না।",

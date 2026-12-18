@@ -110,6 +110,8 @@
   "common_finding_second_unused_title": "У второго языка нет названия",
   "common_finding_source_defects_explain": "В исходном тексте есть ошибки форматирования, которые DOC не смог исправить полностью.",
   "common_finding_source_defects_title": "Ошибки в исходном тексте",
+  "common_finding_source_file_too_large_explain": "A file in a source repository is larger than the largest file that is read, so it was not read and its content is not in the document. The details name the file, its size and the limit.",
+  "common_finding_source_file_too_large_title": "A source file is too large to be read",
   "common_finding_source_repaired_explain": "Известно, что у этого ресурса есть ошибки форматирования, и DOC исправил их перед созданием документа.",
   "common_finding_source_repaired_title": "Исходный текст исправлен",
   "common_finding_src_bare_explain": "Номер стоит там, где начинается стих, но без маркера стиха, поэтому документ не видит этот стих.",

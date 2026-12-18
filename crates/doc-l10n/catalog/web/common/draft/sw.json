@@ -110,6 +110,8 @@
   "common_finding_second_unused_title": "Lugha ya pili haina jina",
   "common_finding_source_defects_explain": "Maandishi chanzo yana matatizo ya mpangilio ambayo DOC haikuweza kuyarekebisha kikamilifu.",
   "common_finding_source_defects_title": "Kasoro katika maandishi chanzo",
+  "common_finding_source_file_too_large_explain": "A file in a source repository is larger than the largest file that is read, so it was not read and its content is not in the document. The details name the file, its size and the limit.",
+  "common_finding_source_file_too_large_title": "A source file is too large to be read",
   "common_finding_source_repaired_explain": "Rasilimali hii inajulikana kuwa na kasoro za mpangilio, na DOC imezirekebisha kabla ya kutengeneza waraka.",
   "common_finding_source_repaired_title": "Maandishi chanzo yamerekebishwa",
   "common_finding_src_bare_explain": "Nambari ipo mahali mstari unapoanzia, lakini bila alama ya mstari, kwa hiyo waraka hauuoni mstari huo.",

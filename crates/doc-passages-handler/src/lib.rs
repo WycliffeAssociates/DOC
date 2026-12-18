@@ -121,7 +121,10 @@ fn parse_wanted(wanted: &[(String, String, RepoRef)], readers: &HashMap<String, 
     for (lang, book, repo) in wanted {
         let Some(reader) = readers.get(&repo.segment) else { continue };
         let ws = Workspace::new(vec![(repo.segment.clone(), reader.clone())]);
-        let source = match find_usfm(&ws, reader.as_ref(), &repo.segment, book)? {
+        let found = find_usfm(&ws, reader.as_ref(), &repo.segment, book)?;
+        // a file above the size limit was not read (it is as if the repository did not have it): one record per file says which, how large and what the limit is
+        doc_jobs::oversized::add(findings, lang, &repo.resource_type, repo.url.as_str(), reader.as_ref());
+        let source = match found {
             UsfmFound::None => {
                 findings.push(json!({"code": "usfm_not_found", "severity": "warning", "lang": lang, "book": book, "message": doc_l10n::fmt("finding_usfm_not_found_passages", &[("repo", repo.url.to_string().as_str().into()), ("book", book.to_string().as_str().into())])}));
                 continue;

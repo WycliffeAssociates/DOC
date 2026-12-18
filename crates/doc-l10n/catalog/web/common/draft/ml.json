@@ -110,6 +110,8 @@
   "common_finding_second_unused_title": "രണ്ടാമത്തെ ഭാഷയ്ക്ക് പേരില്ല",
   "common_finding_source_defects_explain": "ഉറവിട വാചകത്തിൽ ഫോർമാറ്റിങ് പ്രശ്നങ്ങൾ ഉണ്ട്, DOC-ക്ക് അവ പൂർണ്ണമായി തിരുത്താനായില്ല.",
   "common_finding_source_defects_title": "ഉറവിട വാചകത്തിൽ തകരാറുകൾ",
+  "common_finding_source_file_too_large_explain": "A file in a source repository is larger than the largest file that is read, so it was not read and its content is not in the document. The details name the file, its size and the limit.",
+  "common_finding_source_file_too_large_title": "A source file is too large to be read",
   "common_finding_source_repaired_explain": "ഈ വിഭവത്തിൽ ഫോർമാറ്റിങ് തകരാറുകൾ ഉണ്ടെന്ന് അറിയാം, രേഖ നിർമ്മിക്കുന്നതിന് മുമ്പ് DOC അവ തിരുത്തി.",
   "common_finding_source_repaired_title": "ഉറവിട വാചകം തിരുത്തി",
   "common_finding_src_bare_explain": "ഒരു വാക്യം തുടങ്ങുന്ന സ്ഥലത്ത് ഒരു നമ്പർ ഉണ്ട്, പക്ഷേ വാക്യ അടയാളം ഇല്ല, അതിനാൽ രേഖ ആ വാക്യം കാണുന്നില്ല.",

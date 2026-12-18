@@ -110,6 +110,8 @@
   "common_finding_second_unused_title": "ភាសាទីពីរគ្មានឈ្មោះ",
   "common_finding_source_defects_explain": "អត្ថបទប្រភពមានបញ្ហាទម្រង់អក្សរ ដែល DOC មិនអាចកែបានទាំងស្រុង។",
   "common_finding_source_defects_title": "បញ្ហាក្នុងអត្ថបទប្រភព",
+  "common_finding_source_file_too_large_explain": "A file in a source repository is larger than the largest file that is read, so it was not read and its content is not in the document. The details name the file, its size and the limit.",
+  "common_finding_source_file_too_large_title": "A source file is too large to be read",
   "common_finding_source_repaired_explain": "ធនធាននេះត្រូវបានគេដឹងថាមានបញ្ហាទម្រង់អក្សរ ហើយ DOC បានជួសជុលវាមុនបង្កើតឯកសារ។",
   "common_finding_source_repaired_title": "អត្ថបទប្រភពត្រូវបានជួសជុល",
   "common_finding_src_bare_explain": "មានលេខមួយនៅកន្លែងដែលខចាប់ផ្តើម ប៉ុន្តែគ្មានសញ្ញាខ ដូច្នេះឯកសារមិនឃើញខនោះទេ។",

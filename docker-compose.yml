@@ -68,6 +68,9 @@ x-core-env: &core-env
   # underline, no colour) where the note or word is in the same document, plain text and one `xref_dead_in_output` finding per language and resource type where it is not. Stakeholders are
   # not sure yet whether users print or use the links: `DOC_XREF_LINKS=false docker compose up -d` makes every one of them plain text (documents already made keep their links until they age out).
   DOC_XREF_LINKS: ${DOC_XREF_LINKS:-true}
+  # THE LARGEST SOURCE FILE: one file of a source repository above this many MiB is not read (its size is checked first); the document is made without it and its findings
+  # name the file, its size and this limit (`source_file_too_large`). The same value for the API and the workers. Docs: docs/RUNBOOK.md, the settings table.
+  DOC_MAX_SOURCE_FILE_MIB: ${DOC_MAX_SOURCE_FILE_MIB:-64}
   DOC_JOBD_DUMP_PARTS: ${DOC_JOBD_DUMP_PARTS:-}  # CI only: keep each docx job's inputs (<key>.docx-job.json), the parts and the PDF's HTML beside the documents
   DOC_JOBD_FIXED_CLOCK_UNIX: ${DOC_JOBD_FIXED_CLOCK_UNIX:-}  # TEST HOOK, never in production: seconds since the epoch used instead of the system clock for "generated on" and the copyright year
 

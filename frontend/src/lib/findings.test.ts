@@ -320,6 +320,7 @@ describe('the plain-language messages of the codes', () => {
       'resource_not_in_catalog',
       'html_no_verses',
       'note_image_left_out',
+      'source_file_too_large',
       'pdf_engine_fallback',
       'email_in_doubt',
       'email_not_sent',
@@ -354,6 +355,7 @@ describe('the plain-language messages of the codes', () => {
       'repo_unavailable',
       'repo_served_stale',
       'repo_unreadable',
+      'source_file_too_large',
       'catalog_row_invalid',
       'catalog_served_stale',
       'manifest_unreadable'

@@ -110,6 +110,8 @@
   "common_finding_second_unused_title": "Namba tu tok i no gat nem",
   "common_finding_source_defects_explain": "Tok bilong stat i gat sampela hevi long skel bilong en we DOC i no inap stretim olgeta.",
   "common_finding_source_defects_title": "Ol rong long tok bilong stat",
+  "common_finding_source_file_too_large_explain": "A file in a source repository is larger than the largest file that is read, so it was not read and its content is not in the document. The details name the file, its size and the limit.",
+  "common_finding_source_file_too_large_title": "A source file is too large to be read",
   "common_finding_source_repaired_explain": "Ol i save pinis olsem dispela risos i gat sampela rong long skel bilong en, na DOC i stretim ol bipo long wokim dokumen.",
   "common_finding_source_repaired_title": "Ol i stretim pinis tok bilong stat",
   "common_finding_src_bare_explain": "Wanpela namba i stap long ples ves i stat, tasol i no gat mak bilong ves, olsem na dokumen i no lukim dispela ves.",

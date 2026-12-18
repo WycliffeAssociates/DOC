@@ -110,6 +110,8 @@
   "common_finding_second_unused_title": "இரண்டாவது மொழிக்குப் பெயர் இல்லை",
   "common_finding_source_defects_explain": "மூல உரையில் DOC முழுமையாகச் சரிசெய்ய முடியாத வடிவமைப்புச் சிக்கல்கள் உள்ளன.",
   "common_finding_source_defects_title": "மூல உரையில் குறைபாடுகள்",
+  "common_finding_source_file_too_large_explain": "A file in a source repository is larger than the largest file that is read, so it was not read and its content is not in the document. The details name the file, its size and the limit.",
+  "common_finding_source_file_too_large_title": "A source file is too large to be read",
   "common_finding_source_repaired_explain": "இந்த வளத்தில் வடிவமைப்புக் குறைபாடுகள் இருப்பது அறியப்பட்டது; ஆவணத்தை உருவாக்கும் முன் DOC அவற்றைச் சரிசெய்தது.",
   "common_finding_source_repaired_title": "மூல உரை சரிசெய்யப்பட்டது",
   "common_finding_src_bare_explain": "ஒரு வசனம் தொடங்கும் இடத்தில் எண் உள்ளது, ஆனால் வசன அடையாளம் இல்லை, அதனால் ஆவணம் அந்த வசனத்தைக் காணவில்லை.",

@@ -110,6 +110,8 @@
   "common_finding_second_unused_title": "ଦ୍ୱିତୀୟ ଭାଷାର କୌଣସି ନାମ ନାହିଁ",
   "common_finding_source_defects_explain": "ମୂଳ ପାଠରେ ଫର୍ମାଟିଂ ସମସ୍ୟା ଅଛି ଯାହାକୁ DOC ସମ୍ପୂର୍ଣ୍ଣ ଭାବେ ସୁଧାରିପାରିଲା ନାହିଁ।",
   "common_finding_source_defects_title": "ମୂଳ ପାଠରେ ତ୍ରୁଟି",
+  "common_finding_source_file_too_large_explain": "A file in a source repository is larger than the largest file that is read, so it was not read and its content is not in the document. The details name the file, its size and the limit.",
+  "common_finding_source_file_too_large_title": "A source file is too large to be read",
   "common_finding_source_repaired_explain": "ଏହି ସମ୍ବଳରେ ଫର୍ମାଟିଂ ତ୍ରୁଟି ଥିବା ଜଣାଅଛି, ଏବଂ ଦସ୍ତାବିଜ ତିଆରି କରିବା ପୂର୍ବରୁ DOC ସେଗୁଡ଼ିକୁ ସୁଧାରିଛି।",
   "common_finding_source_repaired_title": "ମୂଳ ପାଠ ସୁଧାରାଗଲା",
   "common_finding_src_bare_explain": "ଯେଉଁଠାରୁ ପଦ ଆରମ୍ଭ ହୁଏ ସେଠାରେ ସଂଖ୍ୟା ଅଛି, କିନ୍ତୁ ପଦ ଚିହ୍ନ ବିନା, ତେଣୁ ଦସ୍ତାବିଜ ସେହି ପଦକୁ ଦେଖେ ନାହିଁ।",

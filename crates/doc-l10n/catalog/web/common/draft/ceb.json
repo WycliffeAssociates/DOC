@@ -110,6 +110,8 @@
   "common_finding_second_unused_title": "Ang ikaduhang pinulongan walay ngalan",
   "common_finding_source_defects_explain": "Ang teksto sa gigikanan adunay mga problema sa porma nga dili hingpit nga naayo sa DOC.",
   "common_finding_source_defects_title": "Mga sayop sa teksto sa gigikanan",
+  "common_finding_source_file_too_large_explain": "A file in a source repository is larger than the largest file that is read, so it was not read and its content is not in the document. The details name the file, its size and the limit.",
+  "common_finding_source_file_too_large_title": "A source file is too large to be read",
   "common_finding_source_repaired_explain": "Nahibaloan nga kining resource adunay sayop sa porma, ug giayo kini sa DOC sa dili pa himoon ang dokumento.",
   "common_finding_source_repaired_title": "Giayo ang teksto sa gigikanan",
   "common_finding_src_bare_explain": "Adunay numero sa dapit diin magsugod ang bersikulo, apan walay marka sa bersikulo, busa wala makita sa dokumento ang maong bersikulo.",

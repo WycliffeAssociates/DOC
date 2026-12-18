@@ -110,6 +110,8 @@
   "common_finding_second_unused_title": "दूसरी भाषा का कोई नाम नहीं है",
   "common_finding_source_defects_explain": "स्रोत पाठ में स्वरूपण की समस्याएँ हैं जिन्हें DOC पूरी तरह ठीक नहीं कर सका।",
   "common_finding_source_defects_title": "स्रोत पाठ में खामियाँ",
+  "common_finding_source_file_too_large_explain": "A file in a source repository is larger than the largest file that is read, so it was not read and its content is not in the document. The details name the file, its size and the limit.",
+  "common_finding_source_file_too_large_title": "A source file is too large to be read",
   "common_finding_source_repaired_explain": "इस संसाधन में स्वरूपण की ज्ञात खामियाँ हैं, और DOC ने दस्तावेज़ बनाने से पहले उन्हें सुधार दिया।",
   "common_finding_source_repaired_title": "स्रोत पाठ सुधारा गया",
   "common_finding_src_bare_explain": "जहाँ पद शुरू होता है वहाँ एक संख्या है, पर पद के चिह्न के बिना, इसलिए दस्तावेज़ उस पद को पहचान नहीं पाता।",

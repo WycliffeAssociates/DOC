@@ -110,6 +110,8 @@
   "common_finding_second_unused_title": "دوسری زبان کا کوئی نام نہیں ہے",
   "common_finding_source_defects_explain": "ماخذ متن میں ترتیب کی ایسی خرابیاں ہیں جنہیں DOC پوری طرح درست نہ کر سکا۔",
   "common_finding_source_defects_title": "ماخذ متن میں خرابیاں",
+  "common_finding_source_file_too_large_explain": "A file in a source repository is larger than the largest file that is read, so it was not read and its content is not in the document. The details name the file, its size and the limit.",
+  "common_finding_source_file_too_large_title": "A source file is too large to be read",
   "common_finding_source_repaired_explain": "اس وسیلے میں ترتیب کی خرابیاں معلوم ہیں، اور DOC نے دستاویز بنانے سے پہلے انہیں درست کر دیا۔",
   "common_finding_source_repaired_title": "ماخذ متن درست کیا گیا",
   "common_finding_src_bare_explain": "جہاں آیت شروع ہوتی ہے وہاں ایک نمبر ہے مگر آیت کے نشان کے بغیر، اس لیے دستاویز اس آیت کو نہیں دیکھ پاتی۔",

@@ -47,6 +47,26 @@ pub trait RepoReader: Send + Sync {
     /// Python `open(path).read()`: UTF-8 with universal newlines; `Ok(None)` when the file does
     /// not exist.
     fn read_text(&self, rel: &str) -> Result<Option<String>, ReadError>;
+    /// The files of the repository that are larger than the largest file this reader reads and so were left out of the listing or not read (sorted by path, each
+    /// once). A reader without a limit has none.
+    fn oversized(&self) -> Vec<OversizedFile> {
+        Vec::new()
+    }
+    /// The size in bytes of the largest file this reader reads (`None`: it has no limit).
+    fn max_file_bytes(&self) -> Option<u64> {
+        None
+    }
+}
+
+/// A file of a repository that was not read because it is larger than the reader's limit.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct OversizedFile {
+    /// The path in the repository.
+    pub path: String,
+    /// The size of the file, as the file system gives it.
+    pub bytes: u64,
+    /// The size of the largest file the reader reads.
+    pub limit: u64,
 }
 
 /// An in-memory repository (tests and fakes).

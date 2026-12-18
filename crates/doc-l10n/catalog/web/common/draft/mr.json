@@ -110,6 +110,8 @@
   "common_finding_second_unused_title": "दुसऱ्या भाषेला नाव नाही",
   "common_finding_source_defects_explain": "स्रोत मजकुरात स्वरूपणाच्या समस्या आहेत, ज्या DOC ला पूर्णपणे दुरुस्त करता आल्या नाहीत.",
   "common_finding_source_defects_title": "स्रोत मजकुरातील दोष",
+  "common_finding_source_file_too_large_explain": "A file in a source repository is larger than the largest file that is read, so it was not read and its content is not in the document. The details name the file, its size and the limit.",
+  "common_finding_source_file_too_large_title": "A source file is too large to be read",
   "common_finding_source_repaired_explain": "या संसाधनात स्वरूपणाचे दोष असल्याचे माहीत आहे, आणि दस्तऐवज तयार करण्यापूर्वी DOC ने ते दुरुस्त केले.",
   "common_finding_source_repaired_title": "स्रोत मजकूर दुरुस्त केला",
   "common_finding_src_bare_explain": "जिथे वचन सुरू होते तिथे क्रमांक आहे, पण वचन चिन्हाशिवाय, त्यामुळे दस्तऐवजाला ते वचन दिसत नाही.",

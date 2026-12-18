@@ -110,6 +110,8 @@
   "common_finding_second_unused_title": "زبان دوم نام ندارد",
   "common_finding_source_defects_explain": "متن مبدأ مشکلات قالب‌بندی دارد که DOC نتوانست کاملاً اصلاح کند.",
   "common_finding_source_defects_title": "ایراد در متن مبدأ",
+  "common_finding_source_file_too_large_explain": "A file in a source repository is larger than the largest file that is read, so it was not read and its content is not in the document. The details name the file, its size and the limit.",
+  "common_finding_source_file_too_large_title": "A source file is too large to be read",
   "common_finding_source_repaired_explain": "این منبع ایرادهای قالب‌بندی دارد و DOC پیش از ساخت سند آن‌ها را اصلاح کرد.",
   "common_finding_source_repaired_title": "متن مبدأ اصلاح شد",
   "common_finding_src_bare_explain": "در جایی که آیه شروع می‌شود یک شماره هست، اما نشانه آیه نیست، بنابراین سند آن آیه را نمی‌بیند.",

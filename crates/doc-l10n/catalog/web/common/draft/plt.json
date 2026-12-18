@@ -110,6 +110,8 @@
   "common_finding_second_unused_title": "Tsy manana anarana ny fiteny faharoa",
   "common_finding_source_defects_explain": "Ny lahatsoratra fototra dia manana olana momba ny endriny izay tsy vitan'ny DOC ny nanitsy tanteraka.",
   "common_finding_source_defects_title": "Lesoka ao amin'ny lahatsoratra fototra",
+  "common_finding_source_file_too_large_explain": "A file in a source repository is larger than the largest file that is read, so it was not read and its content is not in the document. The details name the file, its size and the limit.",
+  "common_finding_source_file_too_large_title": "A source file is too large to be read",
   "common_finding_source_repaired_explain": "Fantatra fa misy lesoka amin'ny endriny ity loharano ity, ary nohitsiny ny DOC izany talohan'ny namoronana ny antontan-taratasy.",
   "common_finding_source_repaired_title": "Nahitsy ny lahatsoratra fototra",
   "common_finding_src_bare_explain": "Laharana no eo amin'ny toerana manombanan'ny andininy, nefa tsy misy marika andininy, ka tsy hitan'ny antontan-taratasy io andininy io.",

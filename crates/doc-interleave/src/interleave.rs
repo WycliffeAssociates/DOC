@@ -27,6 +27,10 @@ pub struct BugCompat {
     pub secondary_missing_chapter_error: bool,
     /// D7c: a notes book without the chapter raises `KeyError` in the verse strategies.
     pub notes_missing_chapter_error: bool,
+    /// D7d: text of the secondary USFM book is left out when the two books do not line up: a verse row is printed only under an equal label of the primary (lvo, bvo), and a
+    /// chapter that only the secondary has is not printed (lbo, lvo, bvo). Off: every row and chapter of the secondary is printed once, at its place ([`place_second_rows`],
+    /// [`chapter_order`]).
+    pub secondary_text_dropped: bool,
     /// D8a: `blo`/`bvo` take the text direction of the first USFM book for every part.
     pub first_book_direction: bool,
     /// D8b: `blo`/`bvo` iterate chapters `1..BOOK_CHAPTERS[book]` only.
@@ -49,6 +53,7 @@ impl BugCompat {
             three_usfm_drops_scripture: true,
             secondary_missing_chapter_error: true,
             notes_missing_chapter_error: true,
+            secondary_text_dropped: true,
             first_book_direction: true,
             static_chapter_table: true,
             blo_bc_intro_quirk: true,
@@ -63,6 +68,7 @@ impl BugCompat {
             three_usfm_drops_scripture: false,
             secondary_missing_chapter_error: false,
             notes_missing_chapter_error: false,
+            secondary_text_dropped: false,
             first_book_direction: false,
             static_chapter_table: false,
             blo_bc_intro_quirk: false,
@@ -610,6 +616,129 @@ struct LangBook<'a> {
     bc: Option<&'a BcBook>,
 }
 
+// ------------------------------------------------------------------ two Bibles of one language
+
+/// The first verse number a label names: a verse's number, the start of a bridge, or the digits a label of another kind starts with (`3\u{2013}4`). `None` for a label that
+/// starts with no number.
+fn label_start(label: &VerseLabel) -> Option<u32> {
+    match &label.key {
+        VerseKey::Single(n) => Some(*n),
+        VerseKey::Span(a, b) => Some(*a.min(b)),
+        VerseKey::Other(s) => s.chars().take_while(char::is_ascii_digit).collect::<String>().parse().ok(),
+    }
+}
+
+/// Where the verse rows of a language's second Bible stand among the rows of the first, for one chapter: indices into the second Bible's rows.
+struct SecondRows {
+    /// The rows printed before the first Bible's first row: their number is below every number the first Bible has in the chapter (all the rows, when it has none).
+    before: Vec<usize>,
+    /// For each row of the first Bible, the rows of the second printed after it, in the second Bible's order.
+    after: Vec<Vec<usize>>,
+    /// Whether the row follows a row of the first Bible with an equal label: it is then printed under that label, as it always was; any other row under its own.
+    equal: Vec<bool>,
+}
+
+/// The place of each verse row of the second Bible. The first Bible's rows set the order of the chapter, and every row of the second is printed once:
+/// * a row follows the first Bible's row with an equal label (each row of either Bible is paired at most once: of two rows with one label, the first pairs with the first);
+/// * a row with no such partner (a bridge on one side, a verse only the second Bible has, a second row with a label already paired) follows the first Bible's row with the
+///   greatest first number that is not above its own, so `1-2` follows `1`, and `2` follows `1-2`; with no such row it comes before the first Bible's first row;
+/// * a row whose label starts with no number cannot be placed by number: it follows the row before it in its own Bible.
+///
+/// `as_built` (Python): under each row of the first Bible the first row of the second with an equal label, and no other row of the second.
+fn place_second_rows(first: &[Verse], second: &[Verse], string_keys: bool, as_built: bool) -> SecondRows {
+    let mut out = SecondRows { before: Vec::new(), after: vec![Vec::new(); first.len()], equal: vec![true; second.len()] };
+    if second.is_empty() {
+        return out;
+    }
+    if as_built {
+        for (i, v) in first.iter().enumerate() {
+            if let Some(j) = second.iter().position(|v2| v2.label.matches(&v.label, string_keys)) {
+                out.after[i].push(j);
+            }
+        }
+        return out;
+    }
+    #[derive(Clone, Copy)]
+    enum Slot {
+        Unset,
+        Before,
+        After(usize),
+    }
+    // equal labels as `VerseLabel::matches` has them, as one string (a map and not a search of every row for every row: a chapter can have very many rows)
+    let key = |l: &VerseLabel| -> String {
+        match (&l.key, string_keys) {
+            (_, true) => l.raw.clone(),
+            (VerseKey::Single(n), false) => n.to_string(),
+            (VerseKey::Span(a, b), false) => format!("{a}-{b}"),
+            (VerseKey::Other(t), false) => format!("?{t}"),
+        }
+    };
+    let mut by_label: std::collections::HashMap<String, std::collections::VecDeque<usize>> = std::collections::HashMap::new();
+    for (j, v) in second.iter().enumerate() {
+        by_label.entry(key(&v.label)).or_default().push_back(j);
+    }
+    let mut slot = vec![Slot::Unset; second.len()];
+    for (i, v) in first.iter().enumerate() {
+        if let Some(j) = by_label.get_mut(&key(&v.label)).and_then(std::collections::VecDeque::pop_front) {
+            slot[j] = Slot::After(i);
+        }
+    }
+    // the first Bible's rows by their first number (of two rows with one number, the later one is the greater)
+    let mut starts: Vec<(u32, usize)> = first.iter().enumerate().filter_map(|(i, v)| label_start(&v.label).map(|n| (n, i))).collect();
+    starts.sort_unstable();
+    for j in 0..second.len() {
+        if !matches!(slot[j], Slot::Unset) {
+            continue;
+        }
+        out.equal[j] = false;
+        slot[j] = match label_start(&second[j].label) {
+            Some(n) => starts.partition_point(|(start, _)| *start <= n).checked_sub(1).map_or(Slot::Before, |k| Slot::After(starts[k].1)),
+            None => j.checked_sub(1).map_or(Slot::Before, |k| slot[k]),
+        };
+    }
+    for (j, s) in slot.iter().enumerate() {
+        match s {
+            Slot::After(i) => out.after[*i].push(j),
+            Slot::Before | Slot::Unset => out.before.push(j),
+        }
+    }
+    out
+}
+
+/// The chapters of a book by number, the first of each number (what `Chapters::get` finds), for the lookups of a loop over another book's chapters.
+fn first_of_each_number(book: &UsfmBook) -> std::collections::HashMap<u32, &UsfmChapter> {
+    let mut out = std::collections::HashMap::new();
+    for (n, c) in book.chapters.iter() {
+        out.entry(*n).or_insert(c);
+    }
+    out
+}
+
+/// The chapters of a language's book in the order the language-ordered layouts print them: the first Bible's chapters as its file has them (`Some`), and each chapter number
+/// that only the second Bible has (`None`; `second` is absent when such chapters are not printed), in the order of the numbers, before the first Bible's first chapter with
+/// a greater number, or after its last when there is none.
+fn chapter_order<'a>(first: &'a UsfmBook, second: Option<&std::collections::HashMap<u32, &'a UsfmChapter>>) -> Vec<(u32, Option<&'a UsfmChapter>)> {
+    let own: std::collections::HashSet<u32> = first.chapters.numbers().collect();
+    let mut only_second: Vec<u32> = second.map(|m| m.keys().copied().filter(|n| !own.contains(n)).collect()).unwrap_or_default();
+    only_second.sort_unstable();
+    // the greatest number up to each chapter of the first Bible: the first chapter with a number above `n` is where this first exceeds `n`
+    let mut greatest = 0u32;
+    let greatest_so_far: Vec<u32> = first.chapters.numbers().map(|n| { greatest = greatest.max(n); greatest }).collect();
+    let mut before: Vec<Vec<u32>> = vec![Vec::new(); greatest_so_far.len() + 1];
+    for n in only_second {
+        before[greatest_so_far.partition_point(|g| *g <= n)].push(n);
+    }
+    let mut out: Vec<(u32, Option<&UsfmChapter>)> = Vec::with_capacity(greatest_so_far.len());
+    let mut own_chapters = first.chapters.iter();
+    for numbers in before {
+        out.extend(numbers.into_iter().map(|n| (n, None)));
+        if let Some((n, c)) = own_chapters.next() {
+            out.push((*n, Some(c)));
+        }
+    }
+    out
+}
+
 fn by_book(ctx: &mut Ctx, verse: bool) -> Res<Vec<Part>> {
     let mut parts = Vec::new();
     let o = ctx.req.options.clone();
@@ -648,8 +777,16 @@ fn usfm_by_book(ctx: &mut Ctx, lb: &LangBook, usfm: &UsfmBook) -> Res<Vec<Part>>
     // is printed as the source has it. What belongs to the chapter's number (its introductions, its notes, questions and commentary, the second Bible's chapter) is printed
     // with the first chapter of that number and not again: the document grows with the file, not with the file times the notes of a chapter.
     let mut seen: std::collections::HashSet<u32> = std::collections::HashSet::new();
-    for (n, chapter) in usfm.chapters.iter() {
-        let n = *n;
+    let second_chapters = lb.usfm2.map(first_of_each_number);
+    for (n, chapter) in chapter_order(usfm, second_chapters.as_ref().filter(|_| !ctx.compat.secondary_text_dropped)) {
+        let c2 = second_chapters.as_ref().and_then(|m| m.get(&n).copied());
+        let Some(chapter) = chapter else {
+            // a chapter that only the second Bible has: its text is printed at the chapter's place
+            if let (Some(s), Some(c2)) = (lb.usfm2, c2) {
+                parts.extend(ctx.usfm_and_tw(s, c2, n, lb.tw, rtl));
+            }
+            continue;
+        };
         let first_of_number = seen.insert(n);
         if first_of_number {
             parts.extend(ctx.chapter_intros(lb.tn, lb.tnc, n, rtl, o.show_tn_chapter_intro));
@@ -660,7 +797,7 @@ fn usfm_by_book(ctx: &mut Ctx, lb: &LangBook, usfm: &UsfmBook) -> Res<Vec<Part>>
         }
         parts.extend(ctx.non_usfm_chapter(lb.tn, lb.tnc, lb.tq, lb.bc, n, rtl));
         if let Some(s) = lb.usfm2 {
-            if let Some(c2) = s.chapters.get(n) {
+            if let Some(c2) = c2 {
                 parts.extend(ctx.usfm_and_tw(s, c2, n, lb.tw, rtl));
             } else {
                 ctx.findings.push(
@@ -683,40 +820,63 @@ fn usfm_by_verse_book(ctx: &mut Ctx, lb: &LangBook, usfm: &UsfmBook) -> Res<Vec<
     // a chapter number that the file has again: its verses are printed as written; the introductions, the notes and questions of the verses and the second Bible's verses of
     // that number were printed with the first chapter of the number and are not printed again (see `usfm_by_book`)
     let mut seen: std::collections::HashSet<u32> = std::collections::HashSet::new();
-    for (n, chapter) in usfm.chapters.iter() {
-        let n = *n;
+    let dropped = ctx.compat.secondary_text_dropped;
+    let second_chapters = lb.usfm2.map(first_of_each_number);
+    for (n, chapter) in chapter_order(usfm, second_chapters.as_ref().filter(|_| !dropped)) {
         let first_of_number = seen.insert(n);
-        if first_of_number {
+        // (a chapter that only the second Bible has is its verses and nothing else)
+        if first_of_number && chapter.is_some() {
             parts.extend(ctx.chapter_intros(lb.tn, lb.tnc, n, rtl, o.show_tn_chapter_intro));
         }
-        let Some(verses) = chapter.verses.as_ref().filter(|v| !v.is_empty()) else { continue };
+        let verses: &[Verse] = chapter.and_then(|c| c.verses.as_deref()).unwrap_or(&[]);
+        let chapter_note = chapter.and_then(|c| c.note.as_deref());
         if !first_of_number {
             for (at, verse) in verses.iter().enumerate() {
-                parts.extend(ctx.usfm_and_tw_verse(&usfm.national_book_name, n, &verse.label.raw, usfm, verse, chapter.note.as_deref().filter(|_| at == 0), lb.tw, rtl));
+                parts.extend(ctx.usfm_and_tw_verse(&usfm.national_book_name, n, &verse.label.raw, usfm, verse, chapter_note.filter(|_| at == 0), lb.tw, rtl));
             }
             continue;
         }
-        ctx.note_findings_for_chapter(&usfm.lang_code, usfm.book_code, n, verses, &[("tn", lb.tn), ("tnc", lb.tnc), ("tq", lb.tq)]);
+        // The second Bible's verses of the chapter. None of them is left out: where the first Bible has the chapter without a verse, or not at all, they are the chapter.
+        let c2 = second_chapters.as_ref().and_then(|m| m.get(&n).copied());
+        let rows2: &[Verse] = c2.and_then(|c| c.verses.as_deref()).unwrap_or(&[]);
+        if verses.is_empty() && (dropped || rows2.is_empty()) {
+            continue;
+        }
+        if !verses.is_empty() {
+            ctx.note_findings_for_chapter(&usfm.lang_code, usfm.book_code, n, verses, &[("tn", lb.tn), ("tnc", lb.tnc), ("tq", lb.tq)]);
+        }
+        let plan = place_second_rows(verses, rows2, ctx.compat.verse_key_padding, dropped);
+        // the second Bible's source note of the chapter goes with the first of its rows that is printed
+        let mut note2 = c2.and_then(|c| c.note.as_deref());
+        if let Some(s) = lb.usfm2 {
+            for &j in &plan.before {
+                parts.extend(ctx.usfm_and_tw_verse(&s.national_book_name, n, &rows2[j].label.raw, s, &rows2[j], note2.take(), lb.tw, rtl));
+            }
+        }
         for (at, verse) in verses.iter().enumerate() {
-            parts.extend(ctx.usfm_and_tw_verse(&usfm.national_book_name, n, &verse.label.raw, usfm, verse, chapter.note.as_deref().filter(|_| at == 0), lb.tw, rtl));
+            parts.extend(ctx.usfm_and_tw_verse(&usfm.national_book_name, n, &verse.label.raw, usfm, verse, chapter_note.filter(|_| at == 0), lb.tw, rtl));
             parts.extend(ctx.non_usfm_verse(lb.tn, lb.tnc, lb.tq, &verse.label, n, rtl)?);
-            if let Some(s) = lb.usfm2 {
-                let Some(c2) = s.chapters.get(n) else {
-                    if ctx.compat.secondary_missing_chapter_error {
-                        return Err(CoreError::KeyError { chapter: n });
-                    }
-                    ctx.findings.push(
-                        Finding::new(FindingCode::SecondaryChapterMissing, Severity::Warning)
-                            .lang(&usfm.lang_code)
-                            .book(usfm.book_code)
-                            .chapter(n)
-                            .resource(&s.resource_type_name),
-                    );
-                    continue;
-                };
-                if let Some(v2) = c2.verses.as_ref().and_then(|vs| vs.iter().find(|v| v.label.matches(&verse.label, ctx.compat.verse_key_padding))) {
-                    parts.extend(ctx.usfm_and_tw_verse(&s.national_book_name, n, &verse.label.raw, s, v2, c2.note.as_deref().filter(|_| at == 0), lb.tw, rtl));
+            let Some(s) = lb.usfm2 else { continue };
+            if c2.is_none() {
+                if ctx.compat.secondary_missing_chapter_error {
+                    return Err(CoreError::KeyError { chapter: n });
                 }
+                ctx.findings.push(
+                    Finding::new(FindingCode::SecondaryChapterMissing, Severity::Warning)
+                        .lang(&usfm.lang_code)
+                        .book(usfm.book_code)
+                        .chapter(n)
+                        .resource(&s.resource_type_name),
+                );
+                continue;
+            }
+            if dropped && at > 0 {
+                // as built: the note is given only with the row under the first Bible's first verse
+                note2 = None;
+            }
+            for &j in &plan.after[at] {
+                let verse_ref = if plan.equal[j] { &verse.label.raw } else { &rows2[j].label.raw };
+                parts.extend(ctx.usfm_and_tw_verse(&s.national_book_name, n, verse_ref, s, &rows2[j], note2.take(), lb.tw, rtl));
             }
         }
     }
@@ -1072,12 +1232,27 @@ fn usfm_by_verse_chapter<'a>(ctx: &mut Ctx<'a>, book: BookCode, sel: &BookSel<'a
                     }
                 }
             }
-            let (Some(usfm), Some(chapter)) = (usfm, usfm_chapter) else { continue };
-            let Some(primary_verses) = chapter.verses.as_ref().filter(|v| !v.is_empty()) else { continue };
-            let secondary_verses = usfm2_chapter.and_then(|c| c.verses.as_ref()).filter(|v| !v.is_empty());
-            ctx.note_findings_for_chapter(lang, book, n, primary_verses, &[("tn", tn), ("tnc", tnc), ("tq", tq)]);
+            let Some(usfm) = *usfm else { continue };
+            let dropped = ctx.compat.secondary_text_dropped;
+            let primary_verses: &[Verse] = usfm_chapter.and_then(|c| c.verses.as_deref()).unwrap_or(&[]);
+            // The second Bible's verses of the chapter. None of them is left out: where the first Bible has the chapter without a verse, or not at all, they are the chapter.
+            let secondary_verses: &[Verse] = usfm2_chapter.and_then(|c| c.verses.as_deref()).unwrap_or(&[]);
+            if primary_verses.is_empty() && (dropped || secondary_verses.is_empty()) {
+                continue;
+            }
+            if !primary_verses.is_empty() {
+                ctx.note_findings_for_chapter(lang, book, n, primary_verses, &[("tn", tn), ("tnc", tnc), ("tq", tq)]);
+            }
+            let plan = place_second_rows(primary_verses, secondary_verses, ctx.compat.verse_key_padding, dropped);
+            // the second Bible's source note of the chapter goes with the first of its rows that is printed
+            let mut note2 = usfm2_chapter.and_then(|c| c.note.as_deref());
+            if let Some(s) = *usfm2 {
+                for &j in &plan.before {
+                    parts.extend(ctx.usfm_and_tw_verse(&s.national_book_name, n, &secondary_verses[j].label.raw, s, &secondary_verses[j], note2.take(), *tw, rtl));
+                }
+            }
             for (at, verse) in primary_verses.iter().enumerate() {
-                parts.extend(ctx.usfm_and_tw_verse(&usfm.national_book_name, n, &verse.label.raw, usfm, verse, chapter.note.as_deref().filter(|_| at == 0), *tw, rtl));
+                parts.extend(ctx.usfm_and_tw_verse(&usfm.national_book_name, n, &verse.label.raw, usfm, verse, usfm_chapter.and_then(|c| c.note.as_deref()).filter(|_| at == 0), *tw, rtl));
                 for (nb, _) in [(tn, 0), (tnc, 1), (tq, 2)] {
                     let Some(nb) = nb else { continue };
                     let Some(nch) = nb.chapters.get(n) else { continue };
@@ -1086,9 +1261,14 @@ fn usfm_by_verse_chapter<'a>(ctx: &mut Ctx<'a>, book: BookCode, sel: &BookSel<'a
                         parts.push(Part::new(v.html.clone(), rtl));
                     }
                 }
-                if let (Some(s), Some(sv)) = (usfm2, secondary_verses) {
-                    if let Some(v2) = sv.iter().find(|v| v.label.matches(&verse.label, ctx.compat.verse_key_padding)) {
-                        parts.extend(ctx.usfm_and_tw_verse(&s.national_book_name, n, &verse.label.raw, s, v2, usfm2_chapter.and_then(|c| c.note.as_deref()).filter(|_| at == 0), *tw, rtl));
+                if let Some(s) = *usfm2 {
+                    if dropped && at > 0 {
+                        // as built: the note is given only with the row under the first Bible's first verse
+                        note2 = None;
+                    }
+                    for &j in &plan.after[at] {
+                        let verse_ref = if plan.equal[j] { &verse.label.raw } else { &secondary_verses[j].label.raw };
+                        parts.extend(ctx.usfm_and_tw_verse(&s.national_book_name, n, verse_ref, s, &secondary_verses[j], note2.take(), *tw, rtl));
                     }
                 }
             }

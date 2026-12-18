@@ -56,3 +56,23 @@ fn the_repair_module_is_behind_the_feature() {
     assert!(lib.contains("#[cfg(feature = \"python-parity-oracle\")]\nmod usfm_fixes_tables;"));
     assert!(read("doc-usfm/Cargo.toml").contains("python-parity-oracle = []"));
 }
+
+/// A document prints the verse text as the source writes it. Python's spacing of it (no space beside a hyphen, before `,` `;` `.` or after an apostrophe, a space after
+/// `,` `;`) is a rule of the comparison with Python's files, behind the same feature: the code that makes a DOC document does not name it, and without the feature the
+/// rule is not compiled.
+#[test]
+fn the_product_paths_of_doc_do_not_space_the_verse_text_as_python_does() {
+    for file in ["doc-jobs/src/pipeline.rs", "doc-jobs/src/html.rs", "doc-jobs/src/docx_core.rs", "doc-canon/src/lib.rs", "doc-canon/src/look.rs", "doc-interleave/src/interleave.rs", "doc-interleave/src/look.rs"] {
+        let code: String = read(file).lines().filter(|l| !l.trim_start().starts_with("//")).collect::<Vec<_>>().join("\n");
+        for banned in ["AsBuilt", "doc_interior", "VerseSpacing", "chapter_verses_with", "chapter_html_doc_with", "chapter_html_plain_with", "verse_html_with"] {
+            assert!(!code.contains(banned), "{file} uses `{banned}`: a document prints the verse text as written");
+        }
+    }
+    let usfm = read("doc-usfm/src/usfm.rs");
+    assert!(usfm.contains("    #[cfg(feature = \"python-parity-oracle\")]\n    AsBuilt,"), "the rule of the comparison is behind the feature");
+    assert!(usfm.contains("            #[cfg(feature = \"python-parity-oracle\")]\n            VerseSpacing::AsBuilt => doc_interior(text),"));
+    // the only spacing a build without the feature has
+    assert!(usfm.contains("    verse_html_with(text, VerseSpacing::AsWritten)") && usfm.contains("    chapter_html_plain_with(number, verses, has_p, VerseSpacing::AsWritten)"));
+    let notes = read("doc-usfm/src/notes.rs");
+    assert!(notes.contains("    chapter_verses_with(c, ids, shape, VerseSpacing::AsWritten)") && notes.contains("    chapter_html_doc_with(c, ids, VerseSpacing::AsWritten)"));
+}

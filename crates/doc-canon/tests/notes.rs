@@ -100,15 +100,15 @@ fn the_verse_layouts_get_each_verses_notes_for_themselves() {
     let rows = chapter_verses(&chapter("luk-1-2", 1), &luke_ids(), Shape::Look);
     assert_eq!(rows.iter().map(|r| r.label.as_str()).collect::<Vec<_>>(), ["1", "2", "3", "4"]);
     assert!(rows[0].notes.is_empty() && rows[3].notes.is_empty());
-    assert_eq!(rows[0].html, "<span class=\"verse\">\nMany have undertaken to compile an account of the things that have been fulfilled among us, \n</span>");
-    assert!(rows[1].html.contains("eyewitnesses.\n<sup class=\"doc-note-caller\" id=\"footnote-caller-en-ulb-luk-1-1\"><a class=\"doc-xref\" href=\"#footnote-target-en-ulb-luk-1-1\">1</a></sup> handed down to us."), "{}", rows[1].html);
+    assert_eq!(rows[0].html, "<span class=\"verse\">\nMany have undertaken to compile an account of the things that have been fulfilled among us,\n</span>");
+    assert!(rows[1].html.contains("eyewitnesses.<sup class=\"doc-note-caller\" id=\"footnote-caller-en-ulb-luk-1-1\"><a class=\"doc-xref\" href=\"#footnote-target-en-ulb-luk-1-1\">1</a></sup> handed down to us."), "{}", rows[1].html);
     assert_eq!(rows[1].notes, "<p class=\"doc-note\"><sup class=\"doc-note-caller\" id=\"footnote-target-en-ulb-luk-1-1\"><a class=\"doc-xref\" href=\"#footnote-caller-en-ulb-luk-1-1\">1</a></sup> <b class=\"doc-note-ref\">1:2</b> Or <i>servants of the word</i></p>\n");
     // verse 3 has a footnote and a cross reference: the footnote first, as in the chapter layouts
     assert!(rows[2].notes.starts_with("<p class=\"doc-note\"><sup class=\"doc-note-caller\" id=\"footnote-target-en-ulb-luk-1-2\">") && rows[2].notes.ends_with("<b class=\"doc-note-ref\">1:3</b> Acts 1:1</p>\n"), "{}", rows[2].notes);
     // Mark 15:28 is a verse of a caller and nothing else; the note is under it
     let mrk = chapter_verses(&chapter("mrk-15-unclosed", 15), &NoteIds::new(&["en", "ulb", "mrk"]), Shape::Look);
     assert_eq!(mrk[1].label, "28");
-    assert!(mrk[1].html.starts_with("<span class=\"verse\">\n\n<sup class=\"doc-note-caller\" id=\"footnote-caller-en-ulb-mrk-15-1\">"), "{}", mrk[1].html);
+    assert!(mrk[1].html.starts_with("<span class=\"verse\">\n<sup class=\"doc-note-caller\" id=\"footnote-caller-en-ulb-mrk-15-1\">"), "{}", mrk[1].html);
     assert!(mrk[1].notes.contains("The best ancient copies do not have Mark 15:28,"));
     assert!(mrk[0].notes.is_empty());
 }

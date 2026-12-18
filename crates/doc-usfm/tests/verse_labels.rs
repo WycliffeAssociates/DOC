@@ -43,9 +43,10 @@ fn a_segment_letter_of_a_verse_with_a_note_is_in_the_label() {
     let c = &model.chapters[0];
     let rows = chapter_verses(c, &NoteIds::default(), Shape::Look);
     assert_eq!(rows[0].label, "5a");
-    assert!(rows[0].html.starts_with("<span class=\"verse\">\nIn the beginning\n<sup class=\"doc-note-caller\""), "{}", rows[0].html);
+    // the caller stands where the note stood, with no space before it: the source has none
+    assert!(rows[0].html.starts_with("<span class=\"verse\">\nIn the beginning<sup class=\"doc-note-caller\""), "{}", rows[0].html);
     let html = chapter_html_doc(c, &NoteIds::default());
-    assert!(html.contains("<sup class=\"versemarker\">5a</sup>In the beginning\n<sup class=\"caller\""), "{html}");
+    assert!(html.contains("<sup class=\"versemarker\">5a</sup>In the beginning<sup class=\"caller\""), "{html}");
 }
 
 /// What STET and Passages read is as it was: the verse is found by its number, the label as written is kept beside it, and the designator's remainder leads `text_doc`.

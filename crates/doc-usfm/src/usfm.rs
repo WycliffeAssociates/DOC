@@ -56,6 +56,10 @@ pub struct VerseModel {
     /// from the chapter blocks and checked against the mask's text; if the two disagree the whole text is the first piece and the notes follow it). `text` and `text_doc` are
     /// not changed by notes: STET and Passages read those. For the DOC and look renderers that print the callers where the notes stood ([`crate::notes`]).
     pub note_pieces: Vec<String>,
+    /// For each note of the verse, whether the source has white space straight before it and straight after it (a paragraph break counts: it is a space in the verse's
+    /// text). As many entries as the verse has notes, or none when the cut did not fit the mask's text (see `note_pieces`). The pieces are trimmed, so this is what says
+    /// whether `Pai\f + ...\f*.` or `Pai \f + ...\f* .` was written.
+    pub note_spaces: Vec<(bool, bool)>,
 }
 
 /// One piece of a verse: see [`VerseModel::segments`].
@@ -755,7 +759,7 @@ pub fn parse_book_with(source: &str, gaps: &Gaps) -> UsfmModel {
                 from = at;
                 marker = name.to_string();
             }
-            verses.push(VerseModel { glued: !rest.is_empty(), label_doc, label, first: v.first, last: v.last, text, text_doc, headings_after: Vec::new(), segments, note_pieces: Vec::new() });
+            verses.push(VerseModel { glued: !rest.is_empty(), label_doc, label, first: v.first, last: v.last, text, text_doc, headings_after: Vec::new(), segments, note_pieces: Vec::new(), note_spaces: Vec::new() });
         }
         let title = table.titles.iter().find(|t| t.at >= row.start && t.at < row.end).map(|t| collapse(span(source, t.at, t.end)));
         let label = span(source, row.label_start, row.label_end).trim().to_string();
@@ -768,8 +772,9 @@ pub fn parse_book_with(source: &str, gaps: &Gaps) -> UsfmModel {
         let mut blocks = blocks_by_chapter.next().unwrap_or_default();
         respace_runs(&mut blocks, &verses);
         let cuts = crate::notes::verse_pieces(&blocks, &verses);
-        for (v, pieces) in verses.iter_mut().zip(cuts) {
+        for (v, (pieces, spaces)) in verses.iter_mut().zip(cuts) {
             v.note_pieces = pieces;
+            v.note_spaces = spaces;
         }
         // headings stay separate objects; remember which verse each follows (D34's as-built glue)
         let mut vi: Option<usize> = None;
@@ -990,14 +995,10 @@ fn tighten_apostrophes_in(s: &str) -> String {
     out
 }
 
-/// DOC's `_normalize_verse_interior` for one caller-free run of text (`parsing.py:1459-1476`).
-pub fn doc_interior(text: &str) -> String {
-    doc_interior_with(text, true)
-}
-
-/// [`doc_interior`] with the last of its steps, `'\s*` to `'` (no white space after an apostrophe), switched by `tighten_apostrophes`. Left off, a space after an
-/// apostrophe stays where the source has it (`'hello' to me`), which is the text as written; the other steps are the same.
-pub fn doc_interior_with(text: &str, tighten_apostrophes: bool) -> String {
+/// The layout of the source file set aside, and nothing else: a line break (or several) is one space, the ends are trimmed, a run of spaces is one space. The letters,
+/// the punctuation and every place a space stands or does not stand are the source's (`the disciples' feet`, `Twenty - five`, `un mot , un autre`). This is the verse
+/// text a DOC document prints.
+pub fn text_as_written(text: &str) -> String {
     // `\n+` to space, strip, `  +` to one space (Python `str.strip()` strips whitespace)
     let mut s = String::with_capacity(text.len());
     let mut prev_nl = false;
@@ -1012,7 +1013,7 @@ pub fn doc_interior_with(text: &str, tighten_apostrophes: bool) -> String {
             s.push(c);
         }
     }
-    let s = s.trim_matches(py_space).to_string();
+    let s = s.trim_matches(py_space);
     let mut collapsed = String::with_capacity(s.len());
     let mut run = 0;
     for c in s.chars() {
@@ -1026,6 +1027,20 @@ pub fn doc_interior_with(text: &str, tighten_apostrophes: bool) -> String {
             collapsed.push(c);
         }
     }
+    collapsed
+}
+
+/// DOC's `_normalize_verse_interior` for one caller-free run of text (`parsing.py:1459-1476`): [`text_as_written`], then no space around a hyphen, no space before
+/// `,` `;` `.`, a space after `,` `;`, and no space after an apostrophe. It changes the text, so no DOC document is made with it: STET and Passages call
+/// [`doc_interior_with`] for their own verse text, and the comparisons with Python reach it through [`VerseSpacing::AsBuilt`].
+pub fn doc_interior(text: &str) -> String {
+    doc_interior_with(text, true)
+}
+
+/// [`doc_interior`] with the last of its steps, `'\s*` to `'` (no white space after an apostrophe), switched by `tighten_apostrophes`. Left off, a space after an
+/// apostrophe stays where the source has it (`'hello' to me`), which is the text as written; the other steps are the same.
+pub fn doc_interior_with(text: &str, tighten_apostrophes: bool) -> String {
+    let collapsed = text_as_written(text);
     let s = tighten_hyphens(&collapsed);
     let s = no_space_before_punct(&s);
     let s = space_after_comma(&s);
@@ -1036,24 +1051,54 @@ pub fn doc_interior_with(text: &str, tighten_apostrophes: bool) -> String {
     }
 }
 
+/// How the verse text of DOC's own HTML and of the verse rows is spaced. A document is made with [`VerseSpacing::AsWritten`], and a product build has no other value:
+/// `AsBuilt` (what DOC's Python leaves, [`doc_interior`]) exists only with the Cargo feature `python-parity-oracle`, for the comparisons with Python's output in the tests.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum VerseSpacing {
+    /// [`text_as_written`].
+    AsWritten,
+    /// [`doc_interior`]: Python's text, which moves spaces beside a hyphen, `,` `;` `.` and an apostrophe.
+    #[cfg(feature = "python-parity-oracle")]
+    AsBuilt,
+}
+
+impl VerseSpacing {
+    /// One caller-free run of verse text under this rule.
+    pub fn text(self, text: &str) -> String {
+        match self {
+            VerseSpacing::AsWritten => text_as_written(text),
+            #[cfg(feature = "python-parity-oracle")]
+            VerseSpacing::AsBuilt => doc_interior(text),
+        }
+    }
+}
+
 pub(crate) fn escape(s: &str) -> String {
     s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
 }
 
-/// `USFMChapter.verses[label]` for a verse with no markup of its own: `<span class="verse">`,
-/// the normalised text on its own line, `</span>` (the versemarker `<sup>` is removed, as
-/// `split_into_verses` does).
+/// A verse with no markup of its own, as a row of a verse layout: `<span class="verse">`, the text as written on its own line, `</span>` (the shape of Python's
+/// `USFMChapter.verses[label]`, whose versemarker `<sup>` `split_into_verses` removes).
 pub fn verse_html(text: &str) -> String {
-    format!("<span class=\"verse\">\n{}\n</span>", escape(&doc_interior(text)))
+    verse_html_with(text, VerseSpacing::AsWritten)
 }
 
-/// `USFMChapter.content` for a chapter of plain prose (no poetry, headings or notes): what the
-/// sidecar and `clean_chapter_html` leave. Anything with markup of its own needs the mapping
-/// pass from USJ (see the report): this is the part that does not.
+/// [`verse_html`] under a spacing rule.
+pub fn verse_html_with(text: &str, spacing: VerseSpacing) -> String {
+    format!("<span class=\"verse\">\n{}\n</span>", escape(&spacing.text(text)))
+}
+
+/// A chapter of plain prose (no poetry, headings or notes) in DOC's own HTML, the verse text as written: the shape of Python's `USFMChapter.content`, what the sidecar
+/// and `clean_chapter_html` leave. Anything with markup of its own needs the mapping pass from USJ (see the report): this is the part that does not.
 pub fn chapter_html_plain(number: u32, verses: &[VerseModel], has_p: bool) -> String {
+    chapter_html_plain_with(number, verses, has_p, VerseSpacing::AsWritten)
+}
+
+/// [`chapter_html_plain`] under a spacing rule.
+pub fn chapter_html_plain_with(number: u32, verses: &[VerseModel], has_p: bool, spacing: VerseSpacing) -> String {
     let mut out = format!("<div class=\"chapter\">\n<span class=\"chaptermarker\">{number}</span>\n{}", if has_p { "<p>\n" } else { "" });
     for v in verses {
-        out.push_str(&format!("<span class=\"verse\">\n<sup class=\"versemarker\">{}</sup>{}\n</span>\n", escape(v.printed_label()), escape(&doc_interior(v.printed_text()))));
+        out.push_str(&format!("<span class=\"verse\">\n<sup class=\"versemarker\">{}</sup>{}\n</span>\n", escape(v.printed_label()), escape(&spacing.text(v.printed_text()))));
     }
     out.push_str(if has_p { "</p>\n</div>\n" } else { "</div>\n" });
     out

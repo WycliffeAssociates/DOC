@@ -21,3 +21,18 @@ fn the_product_shows_the_space_after_an_apostrophe_and_a_private_use_character_a
 fn as_built_the_space_goes_and_the_verse_is_cut_at_the_private_use_character() {
     assert_eq!(texts(&Compat::as_built()), vec!["He said 'hello'to me and 'goodbye'now", "a b", "edge"]);
 }
+
+/// Guard for the change that made DOC's own HTML and the verse rows print the text as written (`doc_usfm::usfm::VerseSpacing`): the verse text STET and Passages read was
+/// not part of it and is what it was, in the product's set and as built. (Both still close up a spaced hyphen and a space before `,` `;` `.`, and put a space after
+/// `,` `;`; only the space after an apostrophe differs between the two sets.)
+#[test]
+fn the_verse_text_of_stet_and_passages_is_what_it_was() {
+    const SPACED: &str = "\\id LUK\n\\c 3\n\\p\n\\v 8 Do not say, 'We have Abraham for our father,' for I tell you.\n\\v 9 He began to wash the disciples' feet.\n\\v 10 Twenty - five men were there.\n\\v 11 Un mot , un autre ; et la fin .\n\\v 12 one,two;three\n";
+    let texts = |compat: &Compat| -> Vec<String> {
+        let source = doc_verse::source::for_compat(SPACED, compat).into_owned();
+        let ch = BookVerses::from_usfm(&parse_book(&source), compat).chapters.remove(0);
+        ch.verses.iter().map(|v| v.lines.iter().map(|l| l.text.as_str()).collect::<Vec<_>>().join("|")).collect()
+    };
+    assert_eq!(texts(&Compat::fixed()), vec!["Do not say, 'We have Abraham for our father, ' for I tell you.", "He began to wash the disciples' feet.", "Twenty-five men were there.", "Un mot, un autre; et la fin.", "one, two; three"]);
+    assert_eq!(texts(&Compat::as_built()), vec!["Do not say, 'We have Abraham for our father, 'for I tell you.", "He began to wash the disciples'feet.", "Twenty-five men were there.", "Un mot, un autre; et la fin.", "one, two; three"]);
+}

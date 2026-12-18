@@ -19,7 +19,7 @@
 //!   existing rule of the cross-reference links (no colour and no underline), so a caller is not blue in Word.
 //! * **Cross references are not linked** (Python does not link them): their caller is text, and the note under the chapter begins with the same caller.
 
-use crate::usfm::{block_has_content, escape, heading_html, heading_kind, Block, ChapterModel, HeadingKind, Note, NotePart, Run, VerseModel};
+use crate::usfm::{block_has_content, escape, heading_html, heading_kind, text_as_written, Block, ChapterModel, HeadingKind, Note, NotePart, Run, VerseModel, VerseSpacing};
 
 /// Which markup a note is written in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -150,27 +150,34 @@ fn collapse(s: &str) -> String {
     s.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-/// For each verse of the chapter, its text cut at its notes ([`VerseModel::note_pieces`]): empty for a verse with no note.
-pub(crate) fn verse_pieces(blocks: &[Block], verses: &[VerseModel]) -> Vec<Vec<String>> {
+/// The pieces of a verse's text between its notes, and for each note whether white space stands before it and after it.
+pub(crate) type VerseCut = (Vec<String>, Vec<(bool, bool)>);
+
+/// For each verse of the chapter, its text cut at its notes ([`VerseModel::note_pieces`]) and the white space beside each note ([`VerseModel::note_spaces`]): both empty
+/// for a verse with no note.
+pub(crate) fn verse_pieces(blocks: &[Block], verses: &[VerseModel]) -> Vec<VerseCut> {
     struct Acc {
         pieces: Vec<String>,
         buf: String,
     }
-    let mut out: Vec<Vec<String>> = vec![Vec::new(); verses.len()];
-    let finish = |acc: Acc, at: usize, out: &mut Vec<Vec<String>>| {
+    let mut out: Vec<VerseCut> = vec![(Vec::new(), Vec::new()); verses.len()];
+    let finish = |acc: Acc, at: usize, out: &mut Vec<VerseCut>| {
         let Acc { mut pieces, buf } = acc;
         if pieces.is_empty() {
             return;
         }
         pieces.push(buf);
+        // the white space the source has beside each note, read before the pieces are trimmed
+        let mut spaces: Vec<(bool, bool)> = pieces.windows(2).map(|w| (w[0].ends_with(char::is_whitespace), w[1].starts_with(char::is_whitespace))).collect();
         let mut pieces: Vec<String> = pieces.iter().map(|p| collapse(p)).collect();
         // the pieces must be the verse's text as the mask reads it; if not, the whole text is the first piece and the notes follow it
         if let Some(v) = verses.get(at) {
             if squeeze(&pieces.concat()) != squeeze(&v.text) {
                 let n = pieces.len();
                 pieces = std::iter::once(v.text.clone()).chain(std::iter::repeat_n(String::new(), n - 1)).collect();
+                spaces = Vec::new();
             }
-            out[at] = pieces;
+            out[at] = (pieces, spaces);
         }
     };
     let mut next = 0usize;
@@ -180,7 +187,8 @@ pub(crate) fn verse_pieces(blocks: &[Block], verses: &[VerseModel]) -> Vec<Vec<S
         let Block::Para { runs, .. } = b else { continue };
         // a paragraph break is a space in the verse's text
         if let Some((_, acc)) = cur.as_mut() {
-            if !acc.buf.is_empty() && !acc.buf.ends_with(char::is_whitespace) {
+            // (also straight after a note, where the piece is still empty: the break is then the white space after that note)
+            if (!acc.buf.is_empty() || !acc.pieces.is_empty()) && !acc.buf.ends_with(char::is_whitespace) {
                 acc.buf.push(' ');
             }
         }
@@ -319,24 +327,54 @@ pub fn chapter_notes_html(c: &ChapterModel, ids: &NoteIds, shape: Shape) -> Stri
 
 /// A piece of a verse's text after a caller, tidied the way Python tidies it (`_normalize_verse_interior`, [`crate::usfm::doc_interior`], which is for one caller-free
 /// run): the caller stands where `\u{1}` is while the text is tidied, so a full stop that follows it loses the space before it, as it does in Python's markup.
+#[cfg(feature = "python-parity-oracle")]
 fn after_caller(caller: &str, piece: &str) -> String {
     escape(&crate::usfm::doc_interior(&format!("\u{1}\n{piece}"))).replace('\u{1}', caller)
 }
 
-/// The inside of a verse span: the text with a caller where each note stood, as `clean_chapter_html` leaves it. Python cuts the verse at each caller, tidies each piece and
-/// joins the pieces with a line break; so does this.
-fn verse_inner(v: &VerseModel, es: &[&NoteEntry<'_>], chapter: u32, ids: &NoteIds, shape: Shape, marker: bool) -> String {
+/// The inside of a verse span: the text with a caller where each note stood.
+///
+/// As written (every document): the pieces and the callers follow each other with a space only where the source has white space beside the note
+/// ([`VerseModel::note_spaces`]): `Pai\f + ...\f*.` is `Pai`, the caller, `.`. As built (the comparison with Python, which cuts the verse at each caller, tidies each
+/// piece and joins the pieces with a line break): the same, piece by piece, so a caller has a line break before it wherever it stands.
+fn verse_inner(v: &VerseModel, es: &[&NoteEntry<'_>], chapter: u32, ids: &NoteIds, shape: Shape, marker: bool, spacing: VerseSpacing) -> String {
     // what of the designator is text and not label (`Ɖeka ` of `\v 14Ɖeka`; nothing for a label such as `5a`)
     let printed = v.printed_text();
     let lead = &printed[..printed.len() - v.text.len()];
     // the cut of the text at the notes; when it does not fit the notes (it always does for a chapter the reader made) the whole text comes first and the callers follow it
-    let pieces: Vec<&str> = if v.note_pieces.len() == es.len() + 1 { v.note_pieces.iter().map(String::as_str).collect() } else { std::iter::once(v.text.as_str()).chain(std::iter::repeat_n("", es.len())).collect() };
-    let first = escape(&crate::usfm::doc_interior(&format!("{lead}{}", pieces[0])));
-    let mut parts: Vec<String> = vec![if marker { format!("<sup class=\"versemarker\">{}</sup>{first}", escape(v.printed_label())) } else { first }];
-    for (i, e) in es.iter().enumerate() {
-        parts.push(after_caller(&caller_html(e, chapter, ids, shape), pieces[i + 1]));
+    let fits = v.note_pieces.len() == es.len() + 1;
+    let pieces: Vec<&str> = if fits { v.note_pieces.iter().map(String::as_str).collect() } else { std::iter::once(v.text.as_str()).chain(std::iter::repeat_n("", es.len())).collect() };
+    let number = if marker { format!("<sup class=\"versemarker\">{}</sup>", escape(v.printed_label())) } else { String::new() };
+    #[cfg(feature = "python-parity-oracle")]
+    if spacing == VerseSpacing::AsBuilt {
+        let first = escape(&crate::usfm::doc_interior(&format!("{lead}{}", pieces[0])));
+        let mut parts: Vec<String> = vec![format!("{number}{first}")];
+        for (i, e) in es.iter().enumerate() {
+            parts.push(after_caller(&caller_html(e, chapter, ids, shape), pieces[i + 1]));
+        }
+        return parts.join("\n");
     }
-    parts.join("\n")
+    let _ = spacing;
+    let spaces: &[(bool, bool)] = if fits && v.note_spaces.len() == es.len() { &v.note_spaces } else { &[] };
+    // the text and the callers of the verse, without its number: a space is written once, and not at either end
+    let mut inner = escape(&text_as_written(&format!("{lead}{}", pieces[0])));
+    let space = |inner: &mut String| {
+        if !inner.is_empty() && !inner.ends_with(' ') {
+            inner.push(' ');
+        }
+    };
+    for (i, e) in es.iter().enumerate() {
+        let (before, after) = spaces.get(i).copied().unwrap_or((false, false));
+        if before {
+            space(&mut inner);
+        }
+        inner.push_str(&caller_html(e, chapter, ids, shape));
+        if after {
+            space(&mut inner);
+        }
+        inner.push_str(&escape(&text_as_written(pieces[i + 1])));
+    }
+    format!("{number}{}", inner.trim_end_matches(' '))
 }
 
 /// One verse for a verse layout: its label as the document prints it ([`VerseModel::printed_label`]: `5a` as written; the notes of verse 5 still find the row, because a
@@ -348,8 +386,13 @@ pub struct VerseRow {
     pub notes: String,
 }
 
-/// The verses of a chapter as rows for the verse layouts. A verse with no note is exactly [`crate::usfm::verse_html`] of its text, as it always was.
+/// The verses of a chapter as rows for the verse layouts, the text as written. A verse with no note is exactly [`crate::usfm::verse_html`] of its text.
 pub fn chapter_verses(c: &ChapterModel, ids: &NoteIds, shape: Shape) -> Vec<VerseRow> {
+    chapter_verses_with(c, ids, shape, VerseSpacing::AsWritten)
+}
+
+/// [`chapter_verses`] under a spacing rule.
+pub fn chapter_verses_with(c: &ChapterModel, ids: &NoteIds, shape: Shape, spacing: VerseSpacing) -> Vec<VerseRow> {
     let es = verse_entries(c);
     c.verses
         .iter()
@@ -357,11 +400,11 @@ pub fn chapter_verses(c: &ChapterModel, ids: &NoteIds, shape: Shape) -> Vec<Vers
         .map(|(i, v)| {
             let mine: Vec<&NoteEntry<'_>> = es.iter().filter(|e| e.verse == Some(i)).collect();
             if mine.is_empty() {
-                return VerseRow { label: v.printed_label().to_string(), html: crate::usfm::verse_html(v.printed_text()), notes: String::new() };
+                return VerseRow { label: v.printed_label().to_string(), html: crate::usfm::verse_html_with(v.printed_text(), spacing), notes: String::new() };
             }
             VerseRow {
                 label: v.printed_label().to_string(),
-                html: format!("<span class=\"verse\">\n{}\n</span>", verse_inner(v, &mine, c.number, ids, shape, false)),
+                html: format!("<span class=\"verse\">\n{}\n</span>", verse_inner(v, &mine, c.number, ids, shape, false, spacing)),
                 notes: block_html(&mine, c.number, ids, shape, false),
             }
         })
@@ -404,12 +447,17 @@ fn heading_divs(c: &ChapterModel, es: &[NoteEntry<'_>], ids: &NoteIds) -> Vec<(O
 /// `USFMChapter.content` for DOC's own HTML: [`crate::usfm::chapter_html_plain`] with the callers in the verses, the block of notes after the chapter's `div`
 /// (the sidecar's shape) and the heading lines of the source (section headings, the title of a psalm, reference lines), each a `div` of its own between the verses:
 /// what stands before the first verse is above the chapter number (the number is floated beside the first verse), and a heading is not inside the `p` that holds the
-/// verses of a chapter with a `\p`. A chapter with no note and no heading is exactly `chapter_html_plain`.
+/// verses of a chapter with a `\p`. A chapter with no note and no heading is exactly `chapter_html_plain`. The verse text is as written.
 pub fn chapter_html_doc(c: &ChapterModel, ids: &NoteIds) -> String {
+    chapter_html_doc_with(c, ids, VerseSpacing::AsWritten)
+}
+
+/// [`chapter_html_doc`] under a spacing rule.
+pub fn chapter_html_doc_with(c: &ChapterModel, ids: &NoteIds, spacing: VerseSpacing) -> String {
     let es = entries(c);
     let heads = heading_divs(c, &es, ids);
     if es.is_empty() && heads.is_empty() {
-        return crate::usfm::chapter_html_plain(c.number, &c.verses, c.has_p);
+        return crate::usfm::chapter_html_plain_with(c.number, &c.verses, c.has_p, spacing);
     }
     let mut out = String::from("<div class=\"chapter\">\n");
     for (_, div) in heads.iter().filter(|(after, _)| after.is_none()) {
@@ -425,9 +473,9 @@ pub fn chapter_html_doc(c: &ChapterModel, ids: &NoteIds) -> String {
         }
         let mine: Vec<&NoteEntry<'_>> = es.iter().filter(|e| e.verse == Some(i) && !e.in_heading).collect();
         if mine.is_empty() {
-            out.push_str(&format!("<span class=\"verse\">\n<sup class=\"versemarker\">{}</sup>{}\n</span>\n", escape(v.printed_label()), escape(&crate::usfm::doc_interior(v.printed_text()))));
+            out.push_str(&format!("<span class=\"verse\">\n<sup class=\"versemarker\">{}</sup>{}\n</span>\n", escape(v.printed_label()), escape(&spacing.text(v.printed_text()))));
         } else {
-            out.push_str(&format!("<span class=\"verse\">\n{}\n</span>\n", verse_inner(v, &mine, c.number, ids, Shape::Doc, true)));
+            out.push_str(&format!("<span class=\"verse\">\n{}\n</span>\n", verse_inner(v, &mine, c.number, ids, Shape::Doc, true, spacing)));
         }
         for (_, div) in heads.iter().filter(|(after, _)| *after == Some(i)) {
             if p_open {

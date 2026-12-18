@@ -5,7 +5,7 @@
 In these layouts each verse is a part of its own, `<span class="verse"><span class="verse">text</span></span>`, with no block element around it. The Word writer once dropped
 text outside a block, so the file had the headings (`Luke 1:1`) and no Bible text at all, and no other check noticed: the chapter layouts carry the verses in a `p`. For each
 language, each requested layout and each of the resource types the catalogue offers for the book, the docx is requested, the parts the writer was given (dumped by the worker,
-DOC_JOBD_DUMP_PARTS) are read, and the text of every verse part (tags gone, white space collapsed) is looked for in the text of the .docx's paragraphs. The same dump is compared with the
+DOC_JOBD_DUMP_PARTS) are read, and the text of every verse part (tags gone, an inline tag with no space in its place; white space collapsed) is looked for in the text of the .docx's paragraphs. The same dump is compared with the
 Python generator by ci/docx_compare.py afterwards (the generator opens the same paragraph for such text). Exit 1 when a verse is missing from a docx, or when a request had no verse part
 at all (nothing was proved).
 mypy --strict clean, no typing.Any.
@@ -28,8 +28,13 @@ import docx_real  # noqa: E402
 LAYOUTS = ("lvo", "bvo")
 
 
+INLINE_TAG = re.compile(r"</?(?:span|sup|sub|a|b|i|em|strong|u)\b[^>]*>")
+
+
 def collapse(text: str) -> str:
-    return " ".join(html.unescape(re.sub(r"<[^>]*>", " ", text)).split())
+    """The text of a part as the writer writes it: an inline tag ends no word (the caller of a note follows its word with no space when the source has none there, and the
+    paragraph of the .docx reads `eyewitnesses.1 handed`), any other tag is a space, white space collapsed."""
+    return " ".join(html.unescape(re.sub(r"<[^>]*>", " ", INLINE_TAG.sub("", text))).split())
 
 
 def verse_texts(parts: list[docx_real.JsonValue]) -> list[str]:

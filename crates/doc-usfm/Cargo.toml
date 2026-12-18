@@ -21,6 +21,8 @@ mise = { path = "../../_exp/kitchen/mise" }
 [features]
 # TEST-ONLY: DOC's Python USFM repair rules (`usfm_fixes`), kept as an oracle for the Python-parity comparisons. DOC does not repair USFM: no product crate may
 # enable this feature (tests/no_usfm_repair.rs in doc-jobs checks the manifests), so a production build has no repair code at all and nothing at run time can switch it on.
+# The same feature holds Python's spacing of the verse text in DOC's own HTML (`usfm::VerseSpacing::AsBuilt`), for the comparison with Python's files in this crate's tests:
+# a product build has only the text as written.
 python-parity-oracle = []
 
 [dev-dependencies]

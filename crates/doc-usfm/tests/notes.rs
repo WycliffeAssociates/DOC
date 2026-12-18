@@ -2,9 +2,13 @@
 //! Footnotes and cross references: the reader keeps them, the verse text does not change, the caller numbers are Python's, and DOC's own HTML shape equals what the real
 //! .NET sidecar and DOC's `clean_chapter_html` make of the same chapter (`fixtures/notes/python/`, written by `scripts/notes_python.py`), apart from the ids (unique in the
 //! whole document here, per chapter in Python) and the plain link style (`class="doc-xref"`).
+//!
+//! Python moves spaces in the verse text (`_normalize_verse_interior`: beside a hyphen, `,` `;` `.` and an apostrophe, and a line break before every caller). A document
+//! prints the text as written, so the comparison with Python's files is made under `VerseSpacing::AsBuilt`, the rule kept for it; under the rule of a document the same
+//! chapters must have Python's characters, every one, in the same order, with only white space different (`as_written_differs_from_python_only_in_white_space`).
 
-use doc_usfm::notes::{caller_text, chapter_html_doc, chapter_verses, entries, NoteIds, Shape};
-use doc_usfm::usfm::{parse_book, ChapterModel, Run};
+use doc_usfm::notes::{caller_text, chapter_html_doc, chapter_html_doc_with, chapter_verses, chapter_verses_with, entries, NoteIds, Shape};
+use doc_usfm::usfm::{parse_book, ChapterModel, Run, VerseSpacing};
 use fancy_regex::Regex;
 
 fn fixture(rel: &str) -> String {
@@ -122,16 +126,27 @@ fn a_verse_that_is_only_a_note_keeps_it_closed_or_not() {
     }
 }
 
-/// The differential check against the real sidecar: each chapter's DOC-shape HTML and each verse's, against what DOC's own code made of the sidecar's HTML.
+/// Everything but white space.
+fn squeezed(html: &str) -> String {
+    html.chars().filter(|c| !c.is_whitespace()).collect()
+}
+
+/// The differential check against the real sidecar: each chapter's DOC-shape HTML and each verse's, against what DOC's own code made of the sidecar's HTML. Python's
+/// spacing of the verse text is `VerseSpacing::AsBuilt`. The same chapter as a document prints it (as written) is Python's but for white space.
 fn same_as_python(name: &str, number: u32) {
     let c = chapter(name, number);
     let ids = NoteIds::default();
     let (want_text, want_notes) = split_notes(&python_chapter(name, number));
-    let got = chapter_html_doc(&c, &ids);
+    let written = chapter_html_doc(&c, &ids);
+    assert_eq!(squeezed(&split_notes(&ours(&written)).0), squeezed(&want_text), "{name} chapter {number}: as written, the chapter's text has Python's characters\n{written}");
+    for (row, (label, html)) in chapter_verses(&c, &ids, Shape::Doc).iter().zip(&python_verses(name, number)) {
+        assert_eq!(squeezed(&ours(&row.html)), squeezed(html), "{name} {number}:{label}: as written, the verse has Python's characters");
+    }
+    let got = chapter_html_doc_with(&c, &ids, VerseSpacing::AsBuilt);
     let (got_text, got_notes) = split_notes(&ours(&got));
     assert_eq!(got_text, want_text, "{name} chapter {number}: the chapter's text\n{got}");
     assert_eq!(block(&got_notes), block(&want_notes), "{name} chapter {number}: the notes after it\n{got}");
-    let rows = chapter_verses(&c, &ids, Shape::Doc);
+    let rows = chapter_verses_with(&c, &ids, Shape::Doc, VerseSpacing::AsBuilt);
     let want = python_verses(name, number);
     assert_eq!(rows.len(), want.len(), "{name} chapter {number}: the verses");
     for (row, (label, html)) in rows.iter().zip(&want) {

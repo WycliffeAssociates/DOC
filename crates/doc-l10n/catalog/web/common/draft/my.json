@@ -116,6 +116,8 @@
   "common_finding_source_repaired_title": "မူလစာသား ပြုပြင်ပြီး",
   "common_finding_src_bare_explain": "အပိုဒ်စသည့်နေရာတွင် နံပါတ်ရှိသော်လည်း အပိုဒ်အမှတ်အသားမပါသဖြင့် စာရွက်စာတမ်းက ထိုအပိုဒ်ကို မမြင်ပါ။",
   "common_finding_src_bare_title": "မူလစာသားတွင် အပိုဒ်နံပါတ်တစ်ခုတွင် အပိုဒ်အမှတ်အသား မရှိပါ",
+  "common_finding_src_before_verse_explain": "A chapter starts at a verse after verse 1, and text stands between the chapter marker and that first verse marker, so the text belongs to no verse. It is printed in a Word or PDF document laid out by book or by chapter. It is not printed in a layout by verse or in the HTML view.",
+  "common_finding_src_before_verse_title": "Text stands before the first verse marker of a chapter in the source",
   "common_finding_src_chapters_explain": "မူလစာသားထဲရှိ အခန်းနံပါတ်များ အစီအစဉ်အတိုင်း မသွားသဖြင့် စာရွက်စာတမ်းက မူလစာသားထဲရှိသည့်အတိုင်း ပြသသည်။",
   "common_finding_src_chapters_title": "မူလစာသားတွင် အခန်းများ ထပ်နေသည်၊ အစီအစဉ်မကျပါ သို့မဟုတ် ကျော်သွားသည်",
   "common_finding_src_glued_explain": "အပိုဒ်နံပါတ်ကို စကားလုံးရှေ့တွင် နေရာမခြားဘဲ ရေးထားသဖြင့် နံပါတ်နှင့် စကားလုံးကို အတူဖတ်မိသည်။",

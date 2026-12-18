@@ -116,6 +116,8 @@
   "common_finding_source_repaired_title": "ಮೂಲ ಪಠ್ಯ ಸರಿಪಡಿಸಲಾಗಿದೆ",
   "common_finding_src_bare_explain": "ವಚನ ಆರಂಭವಾಗುವಲ್ಲಿ ಒಂದು ಸಂಖ್ಯೆ ಇದೆ, ಆದರೆ ವಚನದ ಗುರುತಿಲ್ಲ, ಆದ್ದರಿಂದ ದಸ್ತಾವೇಜು ಆ ವಚನವನ್ನು ಗುರುತಿಸುವುದಿಲ್ಲ.",
   "common_finding_src_bare_title": "ಮೂಲದಲ್ಲಿ ವಚನ ಸಂಖ್ಯೆಗೆ ವಚನದ ಗುರುತು ಇಲ್ಲ",
+  "common_finding_src_before_verse_explain": "A chapter starts at a verse after verse 1, and text stands between the chapter marker and that first verse marker, so the text belongs to no verse. It is printed in a Word or PDF document laid out by book or by chapter. It is not printed in a layout by verse or in the HTML view.",
+  "common_finding_src_before_verse_title": "Text stands before the first verse marker of a chapter in the source",
   "common_finding_src_chapters_explain": "ಮೂಲದಲ್ಲಿರುವ ಅಧ್ಯಾಯ ಸಂಖ್ಯೆಗಳು ಕ್ರಮವಾಗಿ ಸಾಗುವುದಿಲ್ಲ, ಮತ್ತು ದಸ್ತಾವೇಜು ಅವನ್ನು ಮೂಲದಲ್ಲಿರುವಂತೆಯೇ ತೋರಿಸುತ್ತದೆ.",
   "common_finding_src_chapters_title": "ಮೂಲದಲ್ಲಿ ಅಧ್ಯಾಯಗಳು ಪುನರಾವರ್ತನೆಯಾಗಿವೆ, ಕ್ರಮದಲ್ಲಿಲ್ಲ ಅಥವಾ ಬಿಟ್ಟುಹೋಗಿವೆ",
   "common_finding_src_glued_explain": "ವಚನ ಸಂಖ್ಯೆಯನ್ನು ಪದದ ಮೊದಲು ಅಂತರವಿಲ್ಲದೆ ಬರೆಯಲಾಗಿದೆ, ಆದ್ದರಿಂದ ಸಂಖ್ಯೆ ಮತ್ತು ಪದ ಒಟ್ಟಿಗೆ ಓದಲ್ಪಡುತ್ತವೆ.",

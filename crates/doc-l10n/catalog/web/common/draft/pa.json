@@ -116,6 +116,8 @@
   "common_finding_source_repaired_title": "ਮੂਲ ਪਾਠ ਠੀਕ ਕੀਤਾ ਗਿਆ",
   "common_finding_src_bare_explain": "ਜਿੱਥੇ ਆਇਤ ਸ਼ੁਰੂ ਹੁੰਦੀ ਹੈ ਉੱਥੇ ਨੰਬਰ ਹੈ, ਪਰ ਆਇਤ ਨਿਸ਼ਾਨ ਤੋਂ ਬਿਨਾਂ, ਇਸ ਲਈ ਦਸਤਾਵੇਜ਼ ਉਸ ਆਇਤ ਨੂੰ ਨਹੀਂ ਵੇਖਦਾ।",
   "common_finding_src_bare_title": "ਮੂਲ ਪਾਠ ਵਿੱਚ ਇੱਕ ਆਇਤ ਨੰਬਰ ਦਾ ਆਇਤ ਨਿਸ਼ਾਨ ਨਹੀਂ ਹੈ",
+  "common_finding_src_before_verse_explain": "A chapter starts at a verse after verse 1, and text stands between the chapter marker and that first verse marker, so the text belongs to no verse. It is printed in a Word or PDF document laid out by book or by chapter. It is not printed in a layout by verse or in the HTML view.",
+  "common_finding_src_before_verse_title": "Text stands before the first verse marker of a chapter in the source",
   "common_finding_src_chapters_explain": "ਮੂਲ ਪਾਠ ਵਿੱਚ ਅਧਿਆਇ ਨੰਬਰ ਕ੍ਰਮ ਵਿੱਚ ਨਹੀਂ ਚੱਲਦੇ, ਅਤੇ ਦਸਤਾਵੇਜ਼ ਉਨ੍ਹਾਂ ਨੂੰ ਉਸੇ ਤਰ੍ਹਾਂ ਦਿਖਾਉਂਦਾ ਹੈ ਜਿਵੇਂ ਮੂਲ ਪਾਠ ਵਿੱਚ ਹਨ।",
   "common_finding_src_chapters_title": "ਮੂਲ ਪਾਠ ਵਿੱਚ ਅਧਿਆਇ ਦੁਹਰਾਏ ਗਏ ਹਨ, ਕ੍ਰਮ ਤੋਂ ਬਾਹਰ ਹਨ ਜਾਂ ਛੱਡੇ ਗਏ ਹਨ",
   "common_finding_src_glued_explain": "ਆਇਤ ਨੰਬਰ ਸ਼ਬਦ ਤੋਂ ਪਹਿਲਾਂ ਖਾਲੀ ਥਾਂ ਛੱਡੇ ਬਿਨਾਂ ਲਿਖਿਆ ਗਿਆ ਹੈ, ਇਸ ਲਈ ਨੰਬਰ ਅਤੇ ਸ਼ਬਦ ਇਕੱਠੇ ਪੜ੍ਹੇ ਜਾਂਦੇ ਹਨ।",

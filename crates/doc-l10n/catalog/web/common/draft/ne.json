@@ -116,6 +116,8 @@
   "common_finding_source_repaired_title": "मूल पाठ मर्मत गरियो",
   "common_finding_src_bare_explain": "पद सुरु हुने ठाउँमा नम्बर छ, तर पदको चिन्ह बिना, त्यसैले कागजातले त्यो पद देख्दैन।",
   "common_finding_src_bare_title": "मूल पाठमा पदको नम्बरमा पदको चिन्ह छैन",
+  "common_finding_src_before_verse_explain": "A chapter starts at a verse after verse 1, and text stands between the chapter marker and that first verse marker, so the text belongs to no verse. It is printed in a Word or PDF document laid out by book or by chapter. It is not printed in a layout by verse or in the HTML view.",
+  "common_finding_src_before_verse_title": "Text stands before the first verse marker of a chapter in the source",
   "common_finding_src_chapters_explain": "मूल पाठमा अध्यायका नम्बर क्रमैसँग गएका छैनन्, र कागजातले तिनलाई मूल पाठमा भएजस्तै देखाउँछ।",
   "common_finding_src_chapters_title": "मूल पाठमा अध्यायहरू दोहोरिएका, क्रम मिलेका छैनन् वा छुटेका छन्",
   "common_finding_src_glued_explain": "पदको नम्बर शब्दअघि खाली ठाउँ नराखी लेखिएको छ, त्यसैले नम्बर र शब्द सँगै पढिन्छन्।",

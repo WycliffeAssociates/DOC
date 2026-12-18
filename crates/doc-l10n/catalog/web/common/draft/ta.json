@@ -116,6 +116,8 @@
   "common_finding_source_repaired_title": "மூல உரை சரிசெய்யப்பட்டது",
   "common_finding_src_bare_explain": "ஒரு வசனம் தொடங்கும் இடத்தில் எண் உள்ளது, ஆனால் வசன அடையாளம் இல்லை, அதனால் ஆவணம் அந்த வசனத்தைக் காணவில்லை.",
   "common_finding_src_bare_title": "மூலத்தில் ஒரு வசன எண்ணுக்கு வசன அடையாளம் இல்லை",
+  "common_finding_src_before_verse_explain": "A chapter starts at a verse after verse 1, and text stands between the chapter marker and that first verse marker, so the text belongs to no verse. It is printed in a Word or PDF document laid out by book or by chapter. It is not printed in a layout by verse or in the HTML view.",
+  "common_finding_src_before_verse_title": "Text stands before the first verse marker of a chapter in the source",
   "common_finding_src_chapters_explain": "மூலத்தில் அதிகார எண்கள் வரிசையாக இல்லை, ஆவணம் அவற்றை மூலத்தில் உள்ளபடியே காட்டுகிறது.",
   "common_finding_src_chapters_title": "மூலத்தில் அதிகாரங்கள் திரும்பத் திரும்ப வருகின்றன, வரிசை தவறியுள்ளன அல்லது விடுபட்டுள்ளன",
   "common_finding_src_glued_explain": "வசன எண் சொல்லுக்கு முன் இடைவெளி இல்லாமல் எழுதப்பட்டுள்ளது, அதனால் எண்ணும் சொல்லும் சேர்த்துப் படிக்கப்படுகின்றன.",

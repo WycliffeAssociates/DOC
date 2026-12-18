@@ -116,6 +116,8 @@
   "common_finding_source_repaired_title": "የምንጭ ጽሑፍ ተስተካክሏል",
   "common_finding_src_bare_explain": "አንድ ቁጥር ቁጥር በሚጀምርበት ቦታ ይገኛል፣ ነገር ግን የቁጥር ምልክት የለውም፤ ስለዚህ ሰነዱ ያንን ቁጥር አያየውም።",
   "common_finding_src_bare_title": "በምንጩ ውስጥ አንድ የቁጥር ቁጥር የቁጥር ምልክት የለውም",
+  "common_finding_src_before_verse_explain": "A chapter starts at a verse after verse 1, and text stands between the chapter marker and that first verse marker, so the text belongs to no verse. It is printed in a Word or PDF document laid out by book or by chapter. It is not printed in a layout by verse or in the HTML view.",
+  "common_finding_src_before_verse_title": "Text stands before the first verse marker of a chapter in the source",
   "common_finding_src_chapters_explain": "በምንጩ ውስጥ ያሉት የምዕራፍ ቁጥሮች በቅደም ተከተል አይሄዱም፤ ሰነዱም በምንጩ እንዳሉ ያሳያቸዋል።",
   "common_finding_src_chapters_title": "በምንጩ ውስጥ ምዕራፎች ተደግመዋል፣ ከቅደም ተከተል ውጭ ናቸው ወይም ተዘልለዋል",
   "common_finding_src_glued_explain": "የቁጥር ቁጥር ከቃሉ በፊት ክፍተት ሳይኖር ተጽፏል፤ ስለዚህ ቁጥሩና ቃሉ አንድ ላይ ይነበባሉ።",

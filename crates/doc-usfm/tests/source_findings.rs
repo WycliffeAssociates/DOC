@@ -183,10 +183,13 @@ fn every_code_of_the_pinned_kitchen_is_decided_once() {
     let rows: Vec<&str> = LINT_ROWS.iter().map(|r| r.name).collect();
     for name in &rows {
         let shipped = source_findings::SHIPPED.contains(name);
+        let shipped_when = source_findings::SHIPPED_WHEN.iter().any(|(c, _)| c == name);
         let not_shipped = source_findings::NOT_SHIPPED.iter().any(|(c, _)| c == name);
-        assert!(shipped ^ not_shipped, "kitchen's code {name} must be in exactly one of SHIPPED and NOT_SHIPPED (a kitchen upgrade added it, or it is in both)");
+        assert_eq!(usize::from(shipped) + usize::from(shipped_when) + usize::from(not_shipped), 1, "kitchen's code {name} must be in exactly one of SHIPPED, SHIPPED_WHEN and NOT_SHIPPED (a kitchen upgrade added it, or it is in two)");
+        assert_eq!(source_findings::is_shipped(name), shipped, "{name}");
+        assert_eq!(source_findings::is_shipped_when(name), shipped_when, "{name}");
     }
-    for name in source_findings::SHIPPED.iter().chain(source_findings::NOT_SHIPPED.iter().map(|(c, _)| c)) {
+    for name in source_findings::SHIPPED.iter().chain(source_findings::SHIPPED_WHEN.iter().map(|(c, _)| c)).chain(source_findings::NOT_SHIPPED.iter().map(|(c, _)| c)) {
         assert!(rows.contains(name), "{name} is not a code of the pinned kitchen");
     }
     // the DOC codes are never kitchen's
@@ -289,4 +292,39 @@ fn markup_nested_too_deeply_to_read_is_a_finding_and_the_verse_text_is_kept() {
 fn a_book_that_is_read_has_no_such_finding() {
     let source = deeply_nested(3);
     assert!(!codes(&source).iter().any(|c| c == "book-structure-not-read"), "{:?}", codes(&source));
+}
+
+// ---- text before the first verse marker of a chapter (SF-2): kitchen's `missing-verse-one`, reported only when text stands there ----
+
+#[test]
+fn text_before_the_first_verse_marker_of_a_chapter_is_reported() {
+    // the translator typed verse 1 and forgot its marker
+    let s = "\\id MAT\n\\c 3\n\\p In those days John the Baptist came preaching.\n\\v 2 He said, Repent.\n";
+    let model = parse_book(s);
+    let f = findings_json(s, &model, &CTX);
+    let r = by_code(&f, "missing-verse-one");
+    assert_eq!((r["chapter"].as_u64(), r["verse"].as_u64(), r["producer"].as_str(), r["severity"].as_str(), r["origin"].as_str()), (Some(3), Some(2), Some("kitchen/onion"), Some("warning"), Some("source")), "{r}");
+    // kitchen's sentence word for word, then what the document does with the text
+    assert_eq!(
+        r["message"],
+        "missing-verse-one \u{b7} JUD 3:2 \u{b7} this chapter starts at verse 2; expected 1. Text stands between the chapter marker and the first verse marker (\"In those days John the Baptist came prea\u{2026}\"): it belongs to no verse. It is printed in a Word or PDF document laid out by book or by chapter, and it is not printed in a layout by verse or in the HTML view"
+    );
+    // nothing is repaired: the text is where the source has it, in no verse
+    assert_eq!(model.chapters[0].verses.len(), 1);
+    assert_eq!(model.chapters[0].verses[0].text, "He said, Repent.");
+}
+
+#[test]
+fn a_chapter_that_starts_at_verse_two_with_no_text_before_it_stays_silent() {
+    // a chapter label, a heading, a psalm title, an empty paragraph, a blank line and a note are not text before the first verse
+    for s in [
+        "\\id MAT\n\\c 3\n\\p\n\\v 2 He said, Repent.\n",
+        "\\id MAT\n\\c 3\n\\cl Chapter 3\n\\s A heading of some length\n\\r (Mark 1:1-8)\n\\p\n\\v 2 He said, Repent.\n",
+        "\\id PSA\n\\c 3\n\\d A psalm of David.\n\\q\n\\b\n\\q\n\\v 2 Many say about me,\n",
+        "\\id MAT\n\\c 3\n\\s5\n\\v 2 He said, Repent.\n\\v 5 Five.\n",
+    ] {
+        assert!(found(s).is_empty(), "{s:?}: {:?}", found(s));
+    }
+    // text before `\v 1` is not what kitchen's check is about: no finding of this code
+    assert!(!codes("\\id MAT\n\\c 3\n\\p Intro words here.\n\\v 1 He said, Repent.\n").contains(&"missing-verse-one".to_string()));
 }

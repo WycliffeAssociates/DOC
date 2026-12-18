@@ -116,6 +116,8 @@
   "common_finding_source_repaired_title": "સ્રોત લખાણ સુધારાયું",
   "common_finding_src_bare_explain": "જ્યાં કલમ શરૂ થાય છે ત્યાં એક નંબર છે, પણ કલમના ચિહ્ન વગર, તેથી દસ્તાવેજ તે કલમને ઓળખતો નથી.",
   "common_finding_src_bare_title": "સ્રોતમાં કલમ નંબરને કલમનું ચિહ્ન નથી",
+  "common_finding_src_before_verse_explain": "A chapter starts at a verse after verse 1, and text stands between the chapter marker and that first verse marker, so the text belongs to no verse. It is printed in a Word or PDF document laid out by book or by chapter. It is not printed in a layout by verse or in the HTML view.",
+  "common_finding_src_before_verse_title": "Text stands before the first verse marker of a chapter in the source",
   "common_finding_src_chapters_explain": "સ્રોતમાં અધ્યાય નંબરો ક્રમમાં ચાલતા નથી, અને દસ્તાવેજ તેમને સ્રોતમાં છે તેમ જ બતાવે છે.",
   "common_finding_src_chapters_title": "સ્રોતમાં અધ્યાયો ફરી આવે છે, ક્રમમાં નથી અથવા છૂટી ગયા છે",
   "common_finding_src_glued_explain": "કલમ નંબર શબ્દ પહેલાં જગ્યા વગર લખાયેલો છે, તેથી નંબર અને શબ્દ સાથે વંચાય છે.",

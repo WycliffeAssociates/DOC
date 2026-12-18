@@ -116,6 +116,8 @@
   "common_finding_source_repaired_title": "Исходный текст исправлен",
   "common_finding_src_bare_explain": "Номер стоит там, где начинается стих, но без маркера стиха, поэтому документ не видит этот стих.",
   "common_finding_src_bare_title": "В источнике у номера стиха нет маркера стиха",
+  "common_finding_src_before_verse_explain": "A chapter starts at a verse after verse 1, and text stands between the chapter marker and that first verse marker, so the text belongs to no verse. It is printed in a Word or PDF document laid out by book or by chapter. It is not printed in a layout by verse or in the HTML view.",
+  "common_finding_src_before_verse_title": "Text stands before the first verse marker of a chapter in the source",
   "common_finding_src_chapters_explain": "Номера глав в источнике идут не по порядку, и документ показывает их так, как они в источнике.",
   "common_finding_src_chapters_title": "В источнике главы повторяются, идут не по порядку или пропущены",
   "common_finding_src_glued_explain": "Номер стиха записан без пробела перед словом, поэтому номер и слово читаются вместе.",

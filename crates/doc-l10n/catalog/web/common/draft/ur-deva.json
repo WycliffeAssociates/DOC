@@ -116,6 +116,8 @@
   "common_finding_source_repaired_title": "माख़ज़ मतन दुरुस्त किया गया",
   "common_finding_src_bare_explain": "जहाँ आयत शुरू होती है वहाँ एक नंबर है मगर आयत के निशान के बग़ैर, इसलिए दस्तावेज़ उस आयत को नहीं देख पाता।",
   "common_finding_src_bare_title": "माख़ज़ में आयत के नंबर के साथ आयत का निशान नहीं है",
+  "common_finding_src_before_verse_explain": "A chapter starts at a verse after verse 1, and text stands between the chapter marker and that first verse marker, so the text belongs to no verse. It is printed in a Word or PDF document laid out by book or by chapter. It is not printed in a layout by verse or in the HTML view.",
+  "common_finding_src_before_verse_title": "Text stands before the first verse marker of a chapter in the source",
   "common_finding_src_chapters_explain": "माख़ज़ में बाब के नंबर तरतीब से नहीं चलते, और दस्तावेज़ उन्हें वैसा ही दिखाता है जैसा माख़ज़ में है।",
   "common_finding_src_chapters_title": "माख़ज़ में अबवाब दोहराए गए हैं, तरतीब से बाहर हैं या छूट गए हैं",
   "common_finding_src_glued_explain": "आयत का नंबर लफ़्ज़ से पहले ख़ाली जगह के बग़ैर लिखा गया है, इसलिए नंबर और लफ़्ज़ एक साथ पढ़े जाते हैं।",

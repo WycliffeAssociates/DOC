@@ -5,7 +5,8 @@
 //! * **kitchen's lint** (`usfm_onion::lint`, scripture-kitchen v0.1.29): every observation carries a token index that `Toc::locate` turns into chapter and verse;
 //!   `usfm.rs` keeps the located observations of the codes in [`SHIPPED`] in `UsfmModel::lint_hits`, with kitchen's own code name, severity and English sentence
 //!   (its template, filled in). Nothing is invented: a code that is not in the list is only counted (`UsfmModel::lint`), and a code that is silent by decision
-//!   (the missing-verse and versification checks) is in [`NOT_SHIPPED`] with its reason.
+//!   (the missing-verse and versification checks) is in [`NOT_SHIPPED`] with its reason. A code of [`SHIPPED_WHEN`] is reported in one case only, the one in which
+//!   a reader of the document sees its effect; DOC then says after kitchen's sentence what the document does.
 //! * **DOC's own detectors** (`source_detect.rs`), only for what kitchen's lint does not report and a reader of the document sees: a verse number glued to the
 //!   first word, bare verse numbers, a chapter with text and no verse markers, HTML tags, merge-conflict lines. Separate codes, kitchen-style names.
 //! * nothing else. The text is never changed; there is no repair here, no mode, no setting.
@@ -45,11 +46,10 @@ pub const SHIPPED: &[&str] = &[
     "unclosed-note",
 ];
 
-/// Every other kitchen code and why it is not reported (a test makes sure every code of the pinned kitchen is in one list or the other, so a kitchen upgrade that
+/// Every other kitchen code and why it is not reported (a test makes sure every code of the pinned kitchen is in exactly one of the lists, so a kitchen upgrade that
 /// adds a code forces this decision). `silent by decision` = the product call: missing-verse and versification checks are silent by default.
 pub const NOT_SHIPPED: &[(&str, &str)] = &[
     ("verse-gap", "silent by decision: missing verses are not reported (modern Bibles omit verses on purpose, e.g. Matthew 17:21); the chapter shows the verses it has"),
-    ("missing-verse-one", "silent by decision: a chapter that starts at verse 2 is a missing-verse check"),
     ("chapter-ends-early", "silent by decision: versification check (needs a scheme; DOC passes none)"),
     ("verse-beyond-scheme", "silent by decision: versification check (needs a scheme; DOC passes none)"),
     ("unclosed-char", "no effect on the verse text a reader gets (character styles are not printed)"),
@@ -102,6 +102,30 @@ pub const NOT_SHIPPED: &[(&str, &str)] = &[
     ("marker-ws-at-line-start", "formatter channel: never reported by the lint"),
 ];
 
+/// The kitchen codes that are reported in one case only, each with the case. Outside it the code is silent, as the codes of [`NOT_SHIPPED`] are. A code is in exactly one
+/// of the three lists (the same test).
+pub const SHIPPED_WHEN: &[(&str, &str)] = &[(
+    MISSING_VERSE_ONE,
+    "reported when text stands between the chapter marker and the chapter's first verse marker: that text is in no verse, so DOC's own HTML and the verse layouts do not print it. A chapter that starts at verse 2 with nothing before it stays silent by decision (a missing-verse check)",
+)];
+
+/// Kitchen's code for a chapter whose first verse marker is not verse 1 ([`SHIPPED_WHEN`]).
+pub const MISSING_VERSE_ONE: &str = "missing-verse-one";
+
+/// How much of the text before a chapter's first verse marker the finding quotes, in characters.
+pub const MAX_QUOTED: usize = 40;
+
+/// What DOC says after kitchen's sentence for [`MISSING_VERSE_ONE`]: that text stands before the first verse marker (`text`: that text, of which the start is quoted so that
+/// it can be found in the source), and where it is and is not printed. The Word look prints a chapter's paragraphs, so the text is in a chapter layout of the Word file and
+/// of the PDF made from it; DOC's own HTML and the rows of a verse layout are made from the verses, and the text is in none.
+pub fn text_before_first_verse_sentence(text: &str) -> String {
+    let quoted: String = text.chars().take(MAX_QUOTED).collect();
+    let more = if text.chars().count() > MAX_QUOTED { "\u{2026}" } else { "" };
+    format!(
+        "Text stands between the chapter marker and the first verse marker (\"{quoted}{more}\"): it belongs to no verse. It is printed in a Word or PDF document laid out by book or by chapter, and it is not printed in a layout by verse or in the HTML view"
+    )
+}
+
 /// The codes of DOC's own detectors (`source_detect.rs`), in kitchen's naming style, so that a later merge of any of them into kitchen renames nothing.
 pub const DOC_CODES: &[&str] = &["verse-number-glued", "verse-number-bare", "chapter-without-verse-markers", "html-in-text", "merge-conflict-marker", STRUCTURE_NOT_READ];
 
@@ -133,6 +157,11 @@ pub fn unknown_marker_matters(source: &str, at: usize, len: usize) -> bool {
 
 pub fn is_shipped(code: &str) -> bool {
     SHIPPED.contains(&code)
+}
+
+/// A code that is reported in one case only ([`SHIPPED_WHEN`]): the reader of the lint decides the case.
+pub fn is_shipped_when(code: &str) -> bool {
+    SHIPPED_WHEN.iter().any(|(c, _)| *c == code)
 }
 
 /// How bad the source says a thing is: kitchen's own severity for its codes (its `hint` counts as `info`), `warning` for DOC's detectors.

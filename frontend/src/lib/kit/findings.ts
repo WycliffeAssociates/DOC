@@ -147,6 +147,8 @@ type FindingId =
   | 'common_finding_src_html_explain'
   | 'common_finding_src_merge_title'
   | 'common_finding_src_merge_explain'
+  | 'common_finding_src_before_verse_title'
+  | 'common_finding_src_before_verse_explain'
   | 'common_finding_chapter_not_found_title'
   | 'common_finding_chapter_not_found_explain'
   | 'common_finding_range_verses_title'
@@ -399,7 +401,7 @@ export const FINDING_MESSAGES: Record<string, FindingMessage> = {
     'common_finding_source_defects_title',
     'common_finding_source_defects_explain'
   ),
-  // ── The defects of the source text (`origin: source`): the 10 codes of the source text checker and the 5 of DOC's own detectors; DOC prints the text as the source has it ──
+  // ── The defects of the source text (`origin: source`): the 11 codes of the source text checker and the 5 of DOC's own detectors; DOC prints the text as the source has it ──
   'unknown-marker': M('source', 'common_finding_src_marker_title', 'common_finding_src_marker_explain'),
   'designator-malformed': M(
     'source',
@@ -446,6 +448,12 @@ export const FINDING_MESSAGES: Record<string, FindingMessage> = {
     'source',
     'common_finding_src_merge_title',
     'common_finding_src_merge_explain'
+  ),
+  // text between a chapter marker and the chapter's first verse marker, in a chapter that does not start at verse 1: reported only in that case (`SHIPPED_WHEN` in doc-usfm)
+  'missing-verse-one': M(
+    'source',
+    'common_finding_src_before_verse_title',
+    'common_finding_src_before_verse_explain'
   ),
   'book-structure-not-read': M(
     'source',

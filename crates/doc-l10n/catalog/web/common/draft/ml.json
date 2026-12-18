@@ -116,6 +116,8 @@
   "common_finding_source_repaired_title": "ഉറവിട വാചകം തിരുത്തി",
   "common_finding_src_bare_explain": "ഒരു വാക്യം തുടങ്ങുന്ന സ്ഥലത്ത് ഒരു നമ്പർ ഉണ്ട്, പക്ഷേ വാക്യ അടയാളം ഇല്ല, അതിനാൽ രേഖ ആ വാക്യം കാണുന്നില്ല.",
   "common_finding_src_bare_title": "ഉറവിടത്തിൽ ഒരു വാക്യ നമ്പറിന് വാക്യ അടയാളം ഇല്ല",
+  "common_finding_src_before_verse_explain": "A chapter starts at a verse after verse 1, and text stands between the chapter marker and that first verse marker, so the text belongs to no verse. It is printed in a Word or PDF document laid out by book or by chapter. It is not printed in a layout by verse or in the HTML view.",
+  "common_finding_src_before_verse_title": "Text stands before the first verse marker of a chapter in the source",
   "common_finding_src_chapters_explain": "ഉറവിടത്തിലെ അധ്യായ നമ്പറുകൾ ക്രമത്തിലല്ല, രേഖ അവ ഉറവിടത്തിൽ ഉള്ളതുപോലെ തന്നെ കാണിക്കുന്നു.",
   "common_finding_src_chapters_title": "ഉറവിടത്തിൽ അധ്യായങ്ങൾ ആവർത്തിച്ചിരിക്കുന്നു, ക്രമം തെറ്റിയിരിക്കുന്നു അല്ലെങ്കിൽ വിട്ടുപോയിരിക്കുന്നു",
   "common_finding_src_glued_explain": "വാക്യ നമ്പർ വാക്കിനു മുമ്പ് ഇടമില്ലാതെ എഴുതിയിരിക്കുന്നു, അതിനാൽ നമ്പറും വാക്കും ഒന്നായി വായിക്കപ്പെടുന്നു.",

@@ -116,6 +116,8 @@
   "common_finding_source_repaired_title": "Văn bản nguồn đã được sửa",
   "common_finding_src_bare_explain": "Có một con số ở chỗ câu bắt đầu nhưng không có dấu hiệu câu, nên tài liệu không nhận ra câu đó.",
   "common_finding_src_bare_title": "Số câu không có dấu hiệu câu trong nguồn",
+  "common_finding_src_before_verse_explain": "A chapter starts at a verse after verse 1, and text stands between the chapter marker and that first verse marker, so the text belongs to no verse. It is printed in a Word or PDF document laid out by book or by chapter. It is not printed in a layout by verse or in the HTML view.",
+  "common_finding_src_before_verse_title": "Text stands before the first verse marker of a chapter in the source",
   "common_finding_src_chapters_explain": "Số chương trong nguồn không theo thứ tự, và tài liệu hiển thị đúng như nguồn có.",
   "common_finding_src_chapters_title": "Các chương bị lặp, sai thứ tự hoặc bị bỏ qua trong nguồn",
   "common_finding_src_glued_explain": "Số câu được viết không có khoảng trắng trước từ, nên số và từ bị đọc liền nhau.",

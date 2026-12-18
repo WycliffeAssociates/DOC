@@ -116,6 +116,8 @@
   "common_finding_source_repaired_title": "উৎস পাঠ শুধৰোৱা হৈছে",
   "common_finding_src_bare_explain": "যʼত পদ আৰম্ভ হয় তʼত এটা নম্বৰ আছে, কিন্তু পদৰ চিন নাই, গতিকে নথিয়ে সেই পদটো দেখা নাপায়।",
   "common_finding_src_bare_title": "উৎসত এটা পদৰ নম্বৰৰ পদৰ চিন নাই",
+  "common_finding_src_before_verse_explain": "A chapter starts at a verse after verse 1, and text stands between the chapter marker and that first verse marker, so the text belongs to no verse. It is printed in a Word or PDF document laid out by book or by chapter. It is not printed in a layout by verse or in the HTML view.",
+  "common_finding_src_before_verse_title": "Text stands before the first verse marker of a chapter in the source",
   "common_finding_src_chapters_explain": "উৎসৰ অধ্যায়ৰ নম্বৰবোৰ ক্ৰমত নাই, আৰু নথিয়ে সেইবোৰ উৎসত থকাৰ দৰেই দেখুৱায়।",
   "common_finding_src_chapters_title": "উৎসত অধ্যায় পুনৰাবৃত্তি হৈছে, ক্ৰমৰ বাহিৰত আছে বা বাদ পৰিছে",
   "common_finding_src_glued_explain": "পদৰ নম্বৰ শব্দৰ আগত ঠাই নথকাকৈ লিখা আছে, গতিকে নম্বৰ আৰু শব্দ একেলগে পঢ়া হয়।",

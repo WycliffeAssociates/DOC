@@ -116,6 +116,8 @@
   "common_finding_source_repaired_title": "تم إصلاح نص المصدر",
   "common_finding_src_bare_explain": "يوجد رقم في موضع بداية آية، لكن بلا علامة الآية، لذا لا يرى المستند تلك الآية.",
   "common_finding_src_bare_title": "رقم آية بلا علامة آية في المصدر",
+  "common_finding_src_before_verse_explain": "A chapter starts at a verse after verse 1, and text stands between the chapter marker and that first verse marker, so the text belongs to no verse. It is printed in a Word or PDF document laid out by book or by chapter. It is not printed in a layout by verse or in the HTML view.",
+  "common_finding_src_before_verse_title": "Text stands before the first verse marker of a chapter in the source",
   "common_finding_src_chapters_explain": "أرقام الأصحاحات في المصدر ليست متسلسلة، ويعرضها المستند كما هي في المصدر.",
   "common_finding_src_chapters_title": "أصحاحات مكررة أو غير مرتبة أو متروكة في المصدر",
   "common_finding_src_glued_explain": "رقم الآية مكتوب بلا مسافة قبل الكلمة، لذا يُقرأ الرقم والكلمة معًا.",

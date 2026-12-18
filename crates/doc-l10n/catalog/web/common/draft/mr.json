@@ -116,6 +116,8 @@
   "common_finding_source_repaired_title": "स्रोत मजकूर दुरुस्त केला",
   "common_finding_src_bare_explain": "जिथे वचन सुरू होते तिथे क्रमांक आहे, पण वचन चिन्हाशिवाय, त्यामुळे दस्तऐवजाला ते वचन दिसत नाही.",
   "common_finding_src_bare_title": "स्रोतात वचन क्रमांकाला वचन चिन्ह नाही",
+  "common_finding_src_before_verse_explain": "A chapter starts at a verse after verse 1, and text stands between the chapter marker and that first verse marker, so the text belongs to no verse. It is printed in a Word or PDF document laid out by book or by chapter. It is not printed in a layout by verse or in the HTML view.",
+  "common_finding_src_before_verse_title": "Text stands before the first verse marker of a chapter in the source",
   "common_finding_src_chapters_explain": "स्रोतातील अध्याय क्रमांक क्रमाने जात नाहीत, आणि दस्तऐवज ते स्रोतात आहेत तसेच दाखवतो.",
   "common_finding_src_chapters_title": "स्रोतात अध्याय पुन्हा आले आहेत, क्रम चुकला आहे किंवा वगळले गेले आहेत",
   "common_finding_src_glued_explain": "वचन क्रमांक शब्दाआधी जागा न सोडता लिहिलेला आहे, त्यामुळे क्रमांक आणि शब्द एकत्र वाचले जातात.",

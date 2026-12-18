@@ -116,6 +116,8 @@
   "common_finding_source_repaired_title": "మూల పాఠ్యం సరిచేయబడింది",
   "common_finding_src_bare_explain": "వచనం మొదలయ్యే చోట సంఖ్య ఉంది, కానీ వచన గుర్తు లేదు, అందువల్ల పత్రం ఆ వచనాన్ని గుర్తించదు.",
   "common_finding_src_bare_title": "మూలంలో ఒక వచన సంఖ్యకు వచన గుర్తు లేదు",
+  "common_finding_src_before_verse_explain": "A chapter starts at a verse after verse 1, and text stands between the chapter marker and that first verse marker, so the text belongs to no verse. It is printed in a Word or PDF document laid out by book or by chapter. It is not printed in a layout by verse or in the HTML view.",
+  "common_finding_src_before_verse_title": "Text stands before the first verse marker of a chapter in the source",
   "common_finding_src_chapters_explain": "మూలంలో అధ్యాయ సంఖ్యలు క్రమంలో లేవు, పత్రం వాటిని మూలంలో ఉన్నట్లే చూపిస్తుంది.",
   "common_finding_src_chapters_title": "మూలంలో అధ్యాయాలు మళ్లీ వచ్చాయి, క్రమం తప్పాయి లేదా దాటవేయబడ్డాయి",
   "common_finding_src_glued_explain": "వచన సంఖ్య పదానికి ముందు ఖాళీ లేకుండా రాయబడింది, అందువల్ల సంఖ్య, పదం కలిపి చదవబడతాయి.",

@@ -116,6 +116,8 @@
   "common_finding_source_repaired_title": "Brontekst hersteld",
   "common_finding_src_bare_explain": "Er staat een nummer waar een vers begint, maar zonder de versmarkering, dus het document ziet dat vers niet.",
   "common_finding_src_bare_title": "Een versnummer heeft in de bron geen versmarkering",
+  "common_finding_src_before_verse_explain": "A chapter starts at a verse after verse 1, and text stands between the chapter marker and that first verse marker, so the text belongs to no verse. It is printed in a Word or PDF document laid out by book or by chapter. It is not printed in a layout by verse or in the HTML view.",
+  "common_finding_src_before_verse_title": "Text stands before the first verse marker of a chapter in the source",
   "common_finding_src_chapters_explain": "De hoofdstuknummers in de bron lopen niet op in volgorde, en het document toont ze zoals de bron ze heeft.",
   "common_finding_src_chapters_title": "Hoofdstukken zijn in de bron herhaald, in de verkeerde volgorde of overgeslagen",
   "common_finding_src_glued_explain": "Een versnummer is zonder spatie voor het woord geschreven, dus het nummer en het woord worden samen gelezen.",

@@ -116,6 +116,8 @@
   "common_finding_source_repaired_title": "Nahitsy ny lahatsoratra fototra",
   "common_finding_src_bare_explain": "Laharana no eo amin'ny toerana manombanan'ny andininy, nefa tsy misy marika andininy, ka tsy hitan'ny antontan-taratasy io andininy io.",
   "common_finding_src_bare_title": "Tsy misy marika andininy ny laharan'andininy ao amin'ny loharano",
+  "common_finding_src_before_verse_explain": "A chapter starts at a verse after verse 1, and text stands between the chapter marker and that first verse marker, so the text belongs to no verse. It is printed in a Word or PDF document laid out by book or by chapter. It is not printed in a layout by verse or in the HTML view.",
+  "common_finding_src_before_verse_title": "Text stands before the first verse marker of a chapter in the source",
   "common_finding_src_chapters_explain": "Tsy mifanaraka amin'ny filaharana ny laharan'ny toko ao amin'ny loharano, ary aseho araka ny ao amin'ny loharano ao amin'ny antontan-taratasy.",
   "common_finding_src_chapters_title": "Averina, tsy mifanaraka amin'ny filaharana na nodinganina ny toko ao amin'ny loharano",
   "common_finding_src_glued_explain": "Voasoratra tsy misy elanelana alohan'ny teny ny laharan'andininy, ka vakina miaraka ny laharana sy ny teny.",

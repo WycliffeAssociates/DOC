@@ -116,6 +116,8 @@
   "common_finding_source_repaired_title": "An gyara rubutun tushe",
   "common_finding_src_bare_explain": "Akwai lamba a inda aya ta fara, amma ba tare da alamar aya ba, don haka takardar ba ta ganin wannan ayar.",
   "common_finding_src_bare_title": "Lambar aya ba ta da alamar aya a tushe",
+  "common_finding_src_before_verse_explain": "A chapter starts at a verse after verse 1, and text stands between the chapter marker and that first verse marker, so the text belongs to no verse. It is printed in a Word or PDF document laid out by book or by chapter. It is not printed in a layout by verse or in the HTML view.",
+  "common_finding_src_before_verse_title": "Text stands before the first verse marker of a chapter in the source",
   "common_finding_src_chapters_explain": "Lambobin babobi a tushe ba sa tafiya bisa jeri, kuma takardar tana nuna su kamar yadda suke a tushe.",
   "common_finding_src_chapters_title": "Babobi sun maimaitu, ba su da jeri ko an tsallake wasu a tushe",
   "common_finding_src_glued_explain": "An rubuta lambar aya ba tare da sarari kafin kalmar ba, don haka ana karanta lambar da kalmar tare.",

@@ -116,6 +116,8 @@
   "common_finding_source_repaired_title": "ماخذ متن درست کیا گیا",
   "common_finding_src_bare_explain": "جہاں آیت شروع ہوتی ہے وہاں ایک نمبر ہے مگر آیت کے نشان کے بغیر، اس لیے دستاویز اس آیت کو نہیں دیکھ پاتی۔",
   "common_finding_src_bare_title": "ماخذ میں آیت کے نمبر کے ساتھ آیت کا نشان نہیں ہے",
+  "common_finding_src_before_verse_explain": "A chapter starts at a verse after verse 1, and text stands between the chapter marker and that first verse marker, so the text belongs to no verse. It is printed in a Word or PDF document laid out by book or by chapter. It is not printed in a layout by verse or in the HTML view.",
+  "common_finding_src_before_verse_title": "Text stands before the first verse marker of a chapter in the source",
   "common_finding_src_chapters_explain": "ماخذ میں باب کے نمبر ترتیب سے نہیں چلتے، اور دستاویز انہیں ویسا ہی دکھاتی ہے جیسا ماخذ میں ہے۔",
   "common_finding_src_chapters_title": "ماخذ میں ابواب دہرائے گئے ہیں، ترتیب سے باہر ہیں یا چھوٹ گئے ہیں",
   "common_finding_src_glued_explain": "آیت کا نمبر لفظ سے پہلے خالی جگہ کے بغیر لکھا گیا ہے، اس لیے نمبر اور لفظ ایک ساتھ پڑھے جاتے ہیں۔",

@@ -116,6 +116,8 @@
   "common_finding_source_repaired_title": "Naayos ang source na teksto",
   "common_finding_src_bare_explain": "May numero kung saan nagsisimula ang talata, pero walang marka ng talata, kaya hindi nakikita ng dokumento ang talatang iyon.",
   "common_finding_src_bare_title": "Walang marka ng talata ang numero ng talata sa source",
+  "common_finding_src_before_verse_explain": "A chapter starts at a verse after verse 1, and text stands between the chapter marker and that first verse marker, so the text belongs to no verse. It is printed in a Word or PDF document laid out by book or by chapter. It is not printed in a layout by verse or in the HTML view.",
+  "common_finding_src_before_verse_title": "Text stands before the first verse marker of a chapter in the source",
   "common_finding_src_chapters_explain": "Hindi magkakasunod ang mga numero ng kabanata sa source, at ipinapakita ito ng dokumento ayon sa pagkakasulat sa source.",
   "common_finding_src_chapters_title": "Inulit, hindi maayos ang pagkakasunod, o nilaktawan ang mga kabanata sa source",
   "common_finding_src_glued_explain": "Nakasulat ang numero ng talata nang walang espasyo bago ang salita, kaya sabay na nababasa ang numero at ang salita.",

@@ -116,6 +116,8 @@
   "common_finding_source_repaired_title": "ମୂଳ ପାଠ ସୁଧାରାଗଲା",
   "common_finding_src_bare_explain": "ଯେଉଁଠାରୁ ପଦ ଆରମ୍ଭ ହୁଏ ସେଠାରେ ସଂଖ୍ୟା ଅଛି, କିନ୍ତୁ ପଦ ଚିହ୍ନ ବିନା, ତେଣୁ ଦସ୍ତାବିଜ ସେହି ପଦକୁ ଦେଖେ ନାହିଁ।",
   "common_finding_src_bare_title": "ମୂଳ ପାଠରେ ଏକ ପଦ ସଂଖ୍ୟାର ପଦ ଚିହ୍ନ ନାହିଁ",
+  "common_finding_src_before_verse_explain": "A chapter starts at a verse after verse 1, and text stands between the chapter marker and that first verse marker, so the text belongs to no verse. It is printed in a Word or PDF document laid out by book or by chapter. It is not printed in a layout by verse or in the HTML view.",
+  "common_finding_src_before_verse_title": "Text stands before the first verse marker of a chapter in the source",
   "common_finding_src_chapters_explain": "ମୂଳ ପାଠରେ ଅଧ୍ୟାୟ ସଂଖ୍ୟା କ୍ରମରେ ନାହିଁ, ଏବଂ ଦସ୍ତାବିଜ ସେଗୁଡ଼ିକୁ ମୂଳ ପାଠରେ ଥିବା ପରି ଦେଖାଏ।",
   "common_finding_src_chapters_title": "ମୂଳ ପାଠରେ ଅଧ୍ୟାୟ ପୁନରାବୃତ୍ତ, କ୍ରମ ବାହାରେ କିମ୍ବା ଛାଡ଼ି ଯାଇଛି",
   "common_finding_src_glued_explain": "ପଦ ସଂଖ୍ୟା ଶବ୍ଦ ପୂର୍ବରୁ ଖାଲି ସ୍ଥାନ ନ ଦେଇ ଲେଖାଯାଇଛି, ତେଣୁ ସଂଖ୍ୟା ଓ ଶବ୍ଦ ଏକାଠି ପଢ଼ାଯାଏ।",

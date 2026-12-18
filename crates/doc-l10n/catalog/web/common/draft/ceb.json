@@ -116,6 +116,8 @@
   "common_finding_source_repaired_title": "Giayo ang teksto sa gigikanan",
   "common_finding_src_bare_explain": "Adunay numero sa dapit diin magsugod ang bersikulo, apan walay marka sa bersikulo, busa wala makita sa dokumento ang maong bersikulo.",
   "common_finding_src_bare_title": "Ang usa ka numero sa bersikulo walay marka sa bersikulo sa gigikanan",
+  "common_finding_src_before_verse_explain": "A chapter starts at a verse after verse 1, and text stands between the chapter marker and that first verse marker, so the text belongs to no verse. It is printed in a Word or PDF document laid out by book or by chapter. It is not printed in a layout by verse or in the HTML view.",
+  "common_finding_src_before_verse_title": "Text stands before the first verse marker of a chapter in the source",
   "common_finding_src_chapters_explain": "Ang mga numero sa kapitulo sa gigikanan dili magkasunod, ug gipakita sa dokumento kini sama sa anaa sa gigikanan.",
   "common_finding_src_chapters_title": "Gisubli, dili han-ay o gilaktawan ang mga kapitulo sa gigikanan",
   "common_finding_src_glued_explain": "Ang numero sa bersikulo gisulat nga walay espasyo sa atubangan sa pulong, busa ang numero ug ang pulong mabasa nga magkauban.",

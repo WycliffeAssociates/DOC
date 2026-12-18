@@ -116,6 +116,8 @@
   "common_finding_source_repaired_title": "स्रोत पाठ सुधारा गया",
   "common_finding_src_bare_explain": "जहाँ पद शुरू होता है वहाँ एक संख्या है, पर पद के चिह्न के बिना, इसलिए दस्तावेज़ उस पद को पहचान नहीं पाता।",
   "common_finding_src_bare_title": "स्रोत में पद संख्या के साथ पद का चिह्न नहीं है",
+  "common_finding_src_before_verse_explain": "A chapter starts at a verse after verse 1, and text stands between the chapter marker and that first verse marker, so the text belongs to no verse. It is printed in a Word or PDF document laid out by book or by chapter. It is not printed in a layout by verse or in the HTML view.",
+  "common_finding_src_before_verse_title": "Text stands before the first verse marker of a chapter in the source",
   "common_finding_src_chapters_explain": "स्रोत में अध्याय संख्याएँ क्रम में नहीं चलतीं, और दस्तावेज़ उन्हें वैसे ही दिखाता है जैसे वे स्रोत में हैं।",
   "common_finding_src_chapters_title": "स्रोत में अध्याय दोहराए गए हैं, क्रम में नहीं हैं या छूट गए हैं",
   "common_finding_src_glued_explain": "पद संख्या शब्द से पहले बिना खाली जगह के लिखी है, इसलिए संख्या और शब्द साथ पढ़े जाते हैं।",

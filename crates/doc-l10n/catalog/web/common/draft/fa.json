@@ -116,6 +116,8 @@
   "common_finding_source_repaired_title": "متن مبدأ اصلاح شد",
   "common_finding_src_bare_explain": "در جایی که آیه شروع می‌شود یک شماره هست، اما نشانه آیه نیست، بنابراین سند آن آیه را نمی‌بیند.",
   "common_finding_src_bare_title": "یک شماره آیه در مبدأ نشانه آیه ندارد",
+  "common_finding_src_before_verse_explain": "A chapter starts at a verse after verse 1, and text stands between the chapter marker and that first verse marker, so the text belongs to no verse. It is printed in a Word or PDF document laid out by book or by chapter. It is not printed in a layout by verse or in the HTML view.",
+  "common_finding_src_before_verse_title": "Text stands before the first verse marker of a chapter in the source",
   "common_finding_src_chapters_explain": "شماره بابها در مبدأ به ترتیب نیستند و سند آن‌ها را همان‌طور که در مبدأ هستند نشان می‌دهد.",
   "common_finding_src_chapters_title": "بابها در مبدأ تکراری، نامرتب یا جاافتاده‌اند",
   "common_finding_src_glued_explain": "شماره آیه بدون فاصله پیش از کلمه نوشته شده است، بنابراین شماره و کلمه با هم خوانده می‌شوند.",

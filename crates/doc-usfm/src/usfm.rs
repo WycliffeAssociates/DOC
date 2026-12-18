@@ -613,6 +613,27 @@ fn usj_blocks(bytes: &[u8], tokens: &[usfm_onion::Token], tree: &usfm_onion::cst
     Some(chapters)
 }
 
+/// The text that stands between a chapter's `\\c` and its first verse marker, white space collapsed: the text runs of the chapter's paragraphs before the first verse number.
+/// `None` when there is none: a heading, a chapter label, a note, an empty paragraph and a blank line are not text (as for `chapter-without-verse-markers`), and a
+/// chapter whose paragraphs were not read has none to look at. This text is in no verse: the Word look prints it with the paragraph it is in, and DOC's own HTML and the
+/// rows of a verse layout, which are made from the verses, do not.
+pub fn text_before_first_verse(chapter: &ChapterModel) -> Option<String> {
+    let mut words: Vec<&str> = Vec::new();
+    'blocks: for b in &chapter.blocks {
+        let Block::Para { marker, runs } = b else { continue };
+        let is_text = marker.is_empty() || starts_line(marker) || marker == TABLE_ROW;
+        for r in runs {
+            match r {
+                Run::Verse(_) => break 'blocks,
+                Run::Text(t) if is_text => words.extend(t.split_whitespace()),
+                Run::Text(_) | Run::Note(_) => {}
+            }
+        }
+    }
+    let text = words.join(" ");
+    text.chars().any(char::is_alphanumeric).then_some(text)
+}
+
 /// Parse one book's USFM text, with the kitchen-gap workarounds chosen by `gaps`.
 pub fn parse_book_with(source: &str, gaps: &Gaps) -> UsfmModel {
     let bytes = source.as_bytes();
@@ -747,7 +768,8 @@ pub fn parse_book_with(source: &str, gaps: &Gaps) -> UsfmModel {
     for o in &report.observations {
         let row = o.code.row();
         *model.lint.entry(row.name.to_string()).or_default() += 1;
-        if !source_findings::is_shipped(row.name) {
+        let in_one_case = source_findings::is_shipped_when(row.name);
+        if !source_findings::is_shipped(row.name) && !in_one_case {
             continue;
         }
         // a code gated by the declared `\usfm` version says nothing; the formatter's channel is never reported
@@ -765,7 +787,14 @@ pub fn parse_book_with(source: &str, gaps: &Gaps) -> UsfmModel {
             tokens.get(i as usize).and_then(|t| source.get(t.start as usize..t.start as usize + usize::from(t.len))).unwrap_or("").trim().to_string()
         };
         let second = if o.second == NO_TOKEN { String::new() } else { marker_text(o.second) };
-        let message = row.template.replace("{anchor}", &marker_text(o.anchor)).replace("{second}", &second).replace("{aux}", &o.aux.to_string());
+        let mut message = row.template.replace("{anchor}", &marker_text(o.anchor)).replace("{second}", &second).replace("{aux}", &o.aux.to_string());
+        if in_one_case {
+            // a chapter whose first verse marker is not verse 1: reported only when text stands before that marker (the chapter rows are in source order, and the model has one
+            // chapter for each row after row 0)
+            let chapter = table.chapters.partition_point(|r| r.start <= anchor.start).checked_sub(2).and_then(|i| model.chapters.get(i));
+            let Some(text) = chapter.and_then(text_before_first_verse) else { continue };
+            message = format!("{message}. {}", source_findings::text_before_first_verse_sentence(&text));
+        }
         let sid = table.locate(anchor.start);
         let starts = line_starts.get_or_insert_with(|| {
             let mut v = vec![0];

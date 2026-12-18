@@ -116,6 +116,8 @@
   "common_finding_source_repaired_title": "អត្ថបទប្រភពត្រូវបានជួសជុល",
   "common_finding_src_bare_explain": "មានលេខមួយនៅកន្លែងដែលខចាប់ផ្តើម ប៉ុន្តែគ្មានសញ្ញាខ ដូច្នេះឯកសារមិនឃើញខនោះទេ។",
   "common_finding_src_bare_title": "លេខខមួយគ្មានសញ្ញាខនៅក្នុងប្រភព",
+  "common_finding_src_before_verse_explain": "A chapter starts at a verse after verse 1, and text stands between the chapter marker and that first verse marker, so the text belongs to no verse. It is printed in a Word or PDF document laid out by book or by chapter. It is not printed in a layout by verse or in the HTML view.",
+  "common_finding_src_before_verse_title": "Text stands before the first verse marker of a chapter in the source",
   "common_finding_src_chapters_explain": "លេខជំពូកនៅក្នុងប្រភពមិនដើរតាមលំដាប់ទេ ហើយឯកសារបង្ហាញវាដូចដែលមាននៅក្នុងប្រភព។",
   "common_finding_src_chapters_title": "ជំពូកត្រូវបានធ្វើម្តងទៀត មិនតាមលំដាប់ ឬត្រូវបានរំលងនៅក្នុងប្រភព",
   "common_finding_src_glued_explain": "លេខខត្រូវបានសរសេរដោយគ្មានចន្លោះមុនពាក្យ ដូច្នេះលេខ និងពាក្យត្រូវបានអានជាមួយគ្នា។",

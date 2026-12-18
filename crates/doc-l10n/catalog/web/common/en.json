@@ -116,6 +116,8 @@
   "common_finding_source_repaired_title": "Source text repaired",
   "common_finding_src_bare_explain": "A number stands where a verse begins, but without the verse marker, so the document does not see that verse.",
   "common_finding_src_bare_title": "A verse number has no verse marker in the source",
+  "common_finding_src_before_verse_explain": "A chapter starts at a verse after verse 1, and text stands between the chapter marker and that first verse marker, so the text belongs to no verse. It is printed in a Word or PDF document laid out by book or by chapter. It is not printed in a layout by verse or in the HTML view.",
+  "common_finding_src_before_verse_title": "Text stands before the first verse marker of a chapter in the source",
   "common_finding_src_chapters_explain": "The chapter numbers in the source do not run in order, and the document shows them as the source has them.",
   "common_finding_src_chapters_title": "Chapters are repeated, out of order or skipped in the source",
   "common_finding_src_glued_explain": "A verse number is written with no space before the word, so the number and the word are read together.",

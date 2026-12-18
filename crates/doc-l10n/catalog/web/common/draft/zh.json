@@ -116,6 +116,8 @@
   "common_finding_source_repaired_title": "来源文本已修复",
   "common_finding_src_bare_explain": "在应当是一节开头的地方有一个数字，但没有节标记，因此文档看不到这一节。",
   "common_finding_src_bare_title": "来源中的节号没有节标记",
+  "common_finding_src_before_verse_explain": "A chapter starts at a verse after verse 1, and text stands between the chapter marker and that first verse marker, so the text belongs to no verse. It is printed in a Word or PDF document laid out by book or by chapter. It is not printed in a layout by verse or in the HTML view.",
+  "common_finding_src_before_verse_title": "Text stands before the first verse marker of a chapter in the source",
   "common_finding_src_chapters_explain": "来源中的章号不按顺序排列，文档按来源原样显示。",
   "common_finding_src_chapters_title": "来源中的章重复、顺序错乱或被跳过",
   "common_finding_src_glued_explain": "节号与词之间没有空格，因此编号和词被连在一起读。",

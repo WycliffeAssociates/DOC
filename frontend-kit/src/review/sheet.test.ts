@@ -60,9 +60,9 @@ function parseCsv(text: string): string[][] {
 describe('the answers file', () => {
   const words = realWords('fr')
 
-  it('the real French drafts are 34 document words and 318 page words, as the review sheets say', () => {
+  it('the real French drafts are 34 document words and 320 page words, as the review sheets say', () => {
     expect(words.filter((w) => w.kind === 'document')).toHaveLength(34)
-    expect(words.filter((w) => w.kind === 'web')).toHaveLength(318)
+    expect(words.filter((w) => w.kind === 'web')).toHaveLength(320)
   })
 
   it('starts with a byte order mark and the exact headings of the review sheet, one row per word, lines ending in CRLF', () => {
@@ -71,9 +71,9 @@ describe('the answers file', () => {
     const rows = parseCsv(csv.slice(1))
     expect(rows[0]).toEqual(['message id', 'where it appears', 'English source', 'machine draft', 'notes for reviewer', 'approve?', 'corrected text'])
     expect(rows[0]).toEqual([...HEADINGS])
-    expect(rows).toHaveLength(353)
+    expect(rows).toHaveLength(355)
     expect(rows.every((r) => r.length === 7)).toBe(true)
-    expect(new Set(rows.slice(1).map((r) => r[0])).size).toBe(352)
+    expect(new Set(rows.slice(1).map((r) => r[0])).size).toBe(354)
     expect(csv.endsWith('\r\n')).toBe(true)
     // no answer: nothing approved, no corrected wording
     expect(rows.slice(1).every((r) => r[5] === '' && r[6] === '')).toBe(true)
@@ -98,7 +98,7 @@ describe('the answers file', () => {
     expect([by(c.id)[5], by(c.id)[6]]).toEqual(['', ''])
     expect([by(d.id)[5], by(d.id)[6]]).toEqual(['', ''])
     expect([by(e.id)[5], by(e.id)[6]]).toEqual(['', ''])
-    expect(progress(words, answers)).toEqual({ done: 2, total: 352 })
+    expect(progress(words, answers)).toEqual({ done: 2, total: 354 })
   })
 
   it('the words printed in documents come first and each group is ordered by where it appears, then by id (the order of the sheets)', () => {

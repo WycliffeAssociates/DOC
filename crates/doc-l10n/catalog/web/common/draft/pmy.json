@@ -116,6 +116,8 @@
   "common_finding_source_repaired_title": "Teks sumber su diperbaiki",
   "common_finding_src_bare_explain": "Ada nomor di tempat ayat mulai, tapi tanpa penanda ayat, jadi dokumen tidak mengenali ayat itu.",
   "common_finding_src_bare_title": "Nomor ayat tidak punya penanda ayat di sumber",
+  "common_finding_src_before_verse_explain": "A chapter starts at a verse after verse 1, and text stands between the chapter marker and that first verse marker, so the text belongs to no verse. It is printed in a Word or PDF document laid out by book or by chapter. It is not printed in a layout by verse or in the HTML view.",
+  "common_finding_src_before_verse_title": "Text stands before the first verse marker of a chapter in the source",
   "common_finding_src_chapters_explain": "Nomor pasal di sumber tidak berurutan, dan dokumen menampilkannya sama seperti di sumber.",
   "common_finding_src_chapters_title": "Pasal berulang, tidak berurutan atau terlewat di sumber",
   "common_finding_src_glued_explain": "Nomor ayat ditulis tanpa spasi sebelum kata, jadi nomor dan kata terbaca jadi satu.",

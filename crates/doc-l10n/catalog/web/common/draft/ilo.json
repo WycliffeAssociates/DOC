@@ -116,6 +116,8 @@
   "common_finding_source_repaired_title": "Naayos ti teksto ti ubbog",
   "common_finding_src_bare_explain": "Adda numero iti pagrugian ti bersikulo, ngem awan ti pagilasinan ti bersikulo, isu a saan a makita ti dokumento dayta a bersikulo.",
   "common_finding_src_bare_title": "Awan ti pagilasinan ti bersikulo ti maysa a numero ti bersikulo iti ubbog",
+  "common_finding_src_before_verse_explain": "A chapter starts at a verse after verse 1, and text stands between the chapter marker and that first verse marker, so the text belongs to no verse. It is printed in a Word or PDF document laid out by book or by chapter. It is not printed in a layout by verse or in the HTML view.",
+  "common_finding_src_before_verse_title": "Text stands before the first verse marker of a chapter in the source",
   "common_finding_src_chapters_explain": "Dagiti numero ti kapitulo iti ubbog ket saan a nagsasaruno, ket ipakita ti dokumento a kas iti adda iti ubbog.",
   "common_finding_src_chapters_title": "Naulit, saan a nagsasaruno wenno nalabsan dagiti kapitulo iti ubbog",
   "common_finding_src_glued_explain": "Naisurat ti numero ti bersikulo nga awan ti pagbaetanna iti sao, isu a mabasa a sangsangkamaysa ti numero ken ti sao.",

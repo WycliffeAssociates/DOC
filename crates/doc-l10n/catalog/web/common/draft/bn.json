@@ -116,6 +116,8 @@
   "common_finding_source_repaired_title": "উৎস পাঠ ঠিক করা হয়েছে",
   "common_finding_src_bare_explain": "যেখানে পদ শুরু হয় সেখানে একটি নম্বর আছে, কিন্তু পদ চিহ্ন নেই, তাই নথি সেই পদটি দেখতে পায় না।",
   "common_finding_src_bare_title": "উৎসে একটি পদ নম্বরের পদ চিহ্ন নেই",
+  "common_finding_src_before_verse_explain": "A chapter starts at a verse after verse 1, and text stands between the chapter marker and that first verse marker, so the text belongs to no verse. It is printed in a Word or PDF document laid out by book or by chapter. It is not printed in a layout by verse or in the HTML view.",
+  "common_finding_src_before_verse_title": "Text stands before the first verse marker of a chapter in the source",
   "common_finding_src_chapters_explain": "উৎসের অধ্যায় নম্বরগুলো ক্রমানুসারে নেই, আর নথি সেগুলো উৎসে যেমন আছে তেমনই দেখায়।",
   "common_finding_src_chapters_title": "উৎসে অধ্যায় পুনরাবৃত্ত, ক্রমহীন বা বাদ পড়া",
   "common_finding_src_glued_explain": "পদ নম্বর শব্দের আগে ফাঁক ছাড়াই লেখা, তাই নম্বর ও শব্দ একসঙ্গে পড়া হয়।",

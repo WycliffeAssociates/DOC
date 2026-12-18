@@ -215,7 +215,7 @@ fn the_model_against_the_verse_maps_does_python_left() {
     if let Ok(path) = std::env::var("DOC_VERSE_REPORT") {
         std::fs::write(path, &rep).unwrap();
     }
-    // the ratchet: what the measurement showed on 2026-12-01 (see docs/STET-PASSAGES-SEAMS.md, section 4); a change that makes it worse fails here
+    // the ratchet: what the measurement showed on 2026-12-01 (see docs/planning/STET-PASSAGES-SEAMS.md, section 4); a change that makes it worse fails here
     let as_built = &tallies[0];
     assert!(scan_disagreements.is_empty(), "the offer list's verse-text scan disagrees with BookVerses::has_text on {} books: {scan_disagreements:?}", scan_disagreements.len());
     assert_eq!(books_missing + chapters_missing, 0, "every typed book and chapter of the oracle must be found in the model");

@@ -1,4 +1,4 @@
-// Review mode (spike): the page's own language loader, given the catalog and the language list of a review session, reads the drafts with their marks, in a tab that is
+// Review mode: the page's own language loader, given the catalog and the language list of a review session, reads the drafts with their marks, in a tab that is
 // otherwise `required` (the server serves English alone). The loader reads the global `fetch` at each call, so the session's answers are used.
 import { afterEach, describe, expect, it } from 'vitest'
 import { get } from 'svelte/store'

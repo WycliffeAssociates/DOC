@@ -9,7 +9,7 @@ Everything in sections 1 to 8 below describes `doc-jobd` itself and still holds;
 `docker-compose.yml` (compose project name `doc-rs`). Evidence tags as in `COMPARISON.md`; what CI ran is in its "Docker and CI" section.
 
 ```
-browser -> :8001 gateway (UI edge) --> frontend           (DOC's own SvelteKit image, built from frontend/Dockerfile unchanged)
+browser -> :8001 gateway (UI edge) --> frontend           (DOC's own SvelteKit image, built from frontend/Dockerfile unchanged; the pages carry this build's changes)
                                    --> frontend-passages  (/passages)      --> frontend-stet  (/stet)
         -> :5005 gateway --> api:8081     (doc-jobd, DOC_JOBD_ROLE=api)        :8089 gateway --> output volume (read-only, DOC's file URLs)
 api, worker <--> valkey:6379 (AOF everysec, noeviction, volume valkey-data)
@@ -34,7 +34,7 @@ volumes: output (/app/document_output, shared by api, worker and gateway), asset
 | `frontend-passages` | `doc-rs/frontend-passages` (the Passages UI) | 384 MB | 1 | unless-stopped | default | `GET /passages` on :8001 (inside the container) |
 | `frontend-stet` | `doc-rs/frontend-stet` (the STET UI) | 384 MB | 1 | unless-stopped | default | `GET /stet` on :8002 (inside the container) |
 
-All limits can be overridden by environment variables (`.env.example`). The api and worker containers run as uid 10001 (non-root), the Passages and STET front ends as uid 1000, the gateway is nginx-unprivileged; DOC's own front end image is DOC's, unchanged, and keeps its own user (root: pm2 and nginx);
+All limits can be overridden by environment variables (`.env.example`). The api and worker containers run as uid 10001 (non-root), the Passages and STET front ends as uid 1000, the gateway is nginx-unprivileged; DOC's own front end is built from DOC's own `frontend/Dockerfile` and keeps its own user (root: pm2 and nginx);
 `init: true` gives every container a reaper. Only 8001, 5005 and 8089 are published.
 
 **Commands** (from the repository root):
@@ -58,11 +58,10 @@ answers a typed 503 while Valkey is away and recovers without a restart. A PDF r
 WeasyPrint and the document's findings file (`<key>.findings.json`) carries `pdf_engine_fallback`.
 
 **Prince and its licence.** The `worker` image installs the Prince `.deb` exactly as DOC's own Dockerfile does (same version, same source). There is no licence
-file, so Prince runs in its non-commercial mode and puts its notice on the first page, as DOC's PDFs do today. Where Prince has no package for the image's CPU
-architecture the build does not fail: the worker makes PDFs with WeasyPrint and the findings file says so. No commercial licence will be bought, so PDFs carry Prince's notice on the first page.
+file, so Prince runs in its non-commercial mode and puts its notice on the first page, as DOC's PDFs do today. The `.deb` is the one for the image's own architecture (x86_64 and arm64, each checked against a pinned SHA-256). If it cannot be downloaded, or there is none for the architecture, the build stops; `--build-arg ALLOW_NO_PRINCE=1` builds a worker that makes its PDFs with WeasyPrint and says so in the findings file. No commercial licence will be bought, so PDFs carry Prince's notice on the first page.
 
-**Not exercised in containers:** a container hitting its memory limit (the engine's OOM kill), CPU throttling, multi-host, arm64 images (CI built the
-x86_64 Prince package in CI; the Dockerfile asks for the package of its own architecture and falls back to WeasyPrint when there is none, which CI did not exercise), registry pushes, image scanning.
+**Not exercised in containers:** a container hitting its memory limit (the engine's OOM kill), CPU throttling, multi-host, arm64 images (CI built
+x86_64 only), registry pushes, image scanning.
 
 ## 0b. Deployment settings: what controls what (the demo and the production)
 
@@ -80,7 +79,9 @@ decide what a visitor sees. Nothing here is a URL or request switch: a visitor c
 | `DOC_RS_TAG` | `local` | the release tag | Which image tag the services run; also the rollback. |
 | Request options of the DOC page | the page's checkboxes | the same | Layout and content of one document (TN and TQ are one column always: there is no column setting). Each is part of the document's key. |
 
-What is **not** a setting: USFM is never repaired; Translation Notes and Questions are single-column; Python's behaviour is not reachable in a product image. Changing a deployment setting changes which documents are made from then on; documents already made keep their key and file.
+What is **not** a setting: USFM is not repaired; Translation Notes and Questions are single-column; a product image has one behaviour for the text flags and the book names. Changing a deployment setting changes which documents are made from then on; documents already made keep their key and file.
+
+**The demo compose file and review mode.** The demo compose file shows drafts to everyone and makes documents with drafted labels; review mode shows drafts only in a review session and leaves `DOC_L10N_APPROVAL` alone (see "Review mode" below).
 
 ## 1. What runs
 
@@ -141,7 +142,7 @@ both the same environment).
 | Variable | Default | Meaning |
 |---|---|---|
 | `DOC_PASSAGES_MODE` | `fixed` | Unset or `fixed`: **the product's set** (the product call: Passages never drops, reorders, glues together or inserts source text: `middle_chapters`, `headings_apart`, `tight_word_markup`, `tight_notes`, `numeric_verse_sort`, and the bridge text under every member). A product image accepts no other value and refuses it at start with a message that says so (status 2). |
-| `DOC_STET_MODE` | unset | Unset: **the product's set** (the product call: STET never drops, glues together or inserts source text): the six text flags `accumulate_verses`, `spaced_flat_text`, `headings_apart`, `tight_word_markup`, `tight_notes`, `lenient_verse_grammar`, plus `bridge_aware_lookup` and `bullet_styles` (rounds 8 to 10) and the four reading flags (decision of 2026-12-10): `badge_counts_references` (the occurrence badge counts references on both sides, and a note marker `(*)`, `(**)`, `(***)` is not part of a reference's identity), `localize_any_tail` (any run of asterisks in parentheses after a verse, a range or a list is a note marker, and the reference has the language's book name), `skip_suspect_rows` (a completely empty row of the source table is skipped and an `info` finding `source_row_empty` names its row; a probable header row is kept and a `warning` finding `source_header_row` names it), `heading_separator` (the words of a heading are joined with a comma and a space: `love, loved`). So every flag is on, and `fixed` is the same set. The STET job also reads each language's book list in the corrected mode: one bad repository is a finding and the language still gets its list. |
+| `DOC_STET_MODE` | unset | Unset: **the product's set** (the product call: STET never drops, glues together or inserts source text): the six text flags `accumulate_verses`, `spaced_flat_text`, `headings_apart`, `tight_word_markup`, `tight_notes`, `lenient_verse_grammar`, plus `bridge_aware_lookup` and `bullet_styles` (rounds 8 and 9) and the four reading flags (decision of 2026-12-10): `badge_counts_references` (the occurrence badge counts references on both sides, and a note marker `(*)`, `(**)`, `(***)` is not part of a reference's identity), `localize_any_tail` (any run of asterisks in parentheses after a verse, a range or a list is a note marker, and the reference has the language's book name), `skip_suspect_rows` (a completely empty row of the source table is skipped and an `info` finding `source_row_empty` names its row; a probable header row is kept and a `warning` finding `source_header_row` names it), `heading_separator` (the words of a heading are joined with a comma and a space: `love, loved`). So every flag is on, and `fixed` is the same set. The STET job also reads each language's book list in the corrected mode: one bad repository is a finding and the language still gets its list. |
 
 A document's key (and so its file name and its cache entry) carries a suffix of the flags that are set, so documents made under different flag sets never replace
 each other. A wrong value prints every problem and exits with status 2 (`doc-jobd check-config`), like every other setting. The 13 STET word lists and the language strings are
@@ -153,8 +154,8 @@ of the full word list is a few hundred kilobytes of XML; the peak is the clones 
 (a repeated request returns the same key), and the failure counters of section 6 count app jobs too (`doc_job_failures_total` by `code`; a job whose language has no STET
 strings or no USFM resource fails permanently with a message that names the language). `GET /health/status` lists `worker-apps` among `processes`.
 
-**Running it.** `docker compose up -d` at the repository root starts `valkey api worker worker-apps gateway frontend frontend-passages frontend-stet`; open `http://localhost:8001/passages`
-and `/stet` (the gateway edge), the API answers on port 5005. DOC's own frontend image is unchanged and still contains its Passages and STET pages, but the gateway never routes to
+**Running it.** `docker compose up -d` at the repository root starts `valkey api worker worker-apps gateway frontend frontend-passages frontend-stet` (and `redis-secret-init`, which runs once and exits); open `http://localhost:8001/passages`
+and `/stet` (the gateway edge), the API answers on port 5005. DOC's own frontend image still contains its Passages and STET pages, but the gateway never routes to
 them: `/passages`, `/stet`, `/_passages_app/` and `/_stet_app/` go to their own packages and everything else to DOC's frontend. The apps' own text repairs (the modes below, which are not about USFM) are on by default (the product call).
 DOC repairs no USFM in any mode: a defect in the source is a finding of the document (`docs/L10N.md`, "Findings of the source text"); there is no setting that turns a repair on.
 
@@ -271,6 +272,8 @@ Review mode lets a reviewer read the machine-drafted words of DOC, Passages and 
 
 ### Every setting of the services
 
+These are the settings of the `doc-jobd` binary. The compose file passes a container only the names in the devops table above; to set another one, list it under `environment:` in a `docker-compose.override.yml`.
+
 | Variable | Default | Meaning |
 |---|---|---|
 | `DATA_API_URL` | required | The BIEL GraphQL endpoint. |
@@ -329,8 +332,8 @@ In a language with a long sentence (Cebuano: "Gihimo kaniadtong 2026-12-12 19:30
 Every DOC Bible document (every strategy, every resource combination, every language) has the line in the footer of its pages, in the Word file and in the PDF, as STET and Passages have.
 
 * **Word.** The page footer paragraph (`Footer` style) is **a tab, "Page n of N", a tab, "Generated on ..." at 10 pt**: the same shape as the STET and Passages footer (tab, `PAGE`, tab, line). The style's stops (centre at half the
-  text width, right at all of it) are the only ones, so "Page n of N" stays on the centre line, where the Proposed DOC format has it, and the line ends at the right margin. The logo stays anchored at the left. The paragraph is no
-  longer `jc=center` (a centred line would shift the tab stops). The title page's footer (the logo alone) has no line, as in the proposed format, which has no date anywhere and no copyright or licence in the footer (they are on the title page).
+  text width, right at all of it) are the only ones, so "Page n of N" stays on the centre line, where the page layout the product owner gave has it, and the line ends at the right margin. The logo stays anchored at the left. The paragraph is no
+  longer `jc=center` (a centred line would shift the tab stops). The title page's footer (the logo alone) has no line, as in that layout, which has no date anywhere and no copyright or licence in the footer (they are on the title page).
   In a right-to-left document (an Arabic, Persian or Urdu label set) the paragraph is `w:bidi`, so Word reads the stops from the right: the logo is at the right, the line at the left, as for STET.
 * **PDF.** The margin box at the end edge of the page foot, `@bottom-right` (`@bottom-left` in a right-to-left document, where the logo has the right): the same text at 10 pt, aligned to that edge; the two side boxes are 2.45 in so the
   page-number box stays centred. A line longer than 2.45 in (the English one is 2.26 in; Malagasy 2.77 in) wraps inside its box in the PDF and in Word is pushed against the page number; none of the 37 drafts is longer than 23 characters of words.
@@ -480,13 +483,20 @@ reports `email_in_doubt` and never sends again. So a crash can lose an email (re
 
 ### Replaying a failed job
 
-A failed job keeps its record for 24 h (`DOC_JOBD_*` `result_ttl`). Its request is in the job hash:
+A failed job keeps its record for 24 h (`DOC_JOBD_*` `result_ttl`). Its request is in the job hash. Read it, and the reason it failed:
 
 ```
-scripts/replay.sh <task_id>      # prints the old failure, then POSTs the same body again and prints the new task id
+docker compose exec valkey sh -c 'REDISCLI_AUTH="$(cat /secrets/redis_password_in_use)" valkey-cli HGET docjobs:job:<task_id> payload'
+docker compose exec valkey sh -c 'REDISCLI_AUTH="$(cat /secrets/redis_password_in_use)" valkey-cli HGET docjobs:job:<task_id> failure'
 ```
-(`redis-cli HGET docjobs:job:<task_id> payload` is the request; `HGET ... failure` is why it failed; a failure releases the
-in-flight claim, so the re-post is a new job.)
+
+Then post the payload again (a failure releases the in-flight claim, so the re-post is a new job):
+
+```
+curl -X POST localhost:5005/documents_docx -H 'content-type: application/json' -d '<payload>'     # /documents for an HTML job
+```
+
+`scripts/replay.sh <task_id>` does the same for the stack without Docker (`REDIS_PORT`, `API`; see "Run without Docker").
 
 ## 8. Recovering from a Redis loss
 
@@ -500,18 +510,9 @@ in-flight claim, so the re-post is a new job.)
 * **Redis unreachable for a long time:** jobs running at the time finish and keep trying to record their result for about 10 minutes;
   after that the lease lapses and the job is re-run when Redis returns (a second run is a cache hit if the document was placed).
 
-## 9. Running behind the existing reverse proxy (no docker here, so this is a design, not a build)
+## 9. Behind your own reverse proxy
 
-The service runs beside DOC's FastAPI and replaces nothing. The frontend calls the API directly from the browser through
-`PUBLIC_BACKEND_API_URL`; a path-prefix gateway sends the migrated routes to this service:
-
-```
-location ~ ^/(documents_docx|documents|task_status|health/status|chapters_in_books|language_codes_and_names|book_codes_for_lang|book_codes_for_lang_from_usfm_only|shared_book_codes|resource_types|findings)(/|$) { proxy_pass http://doc-jobd:8081; }
-location / { proxy_pass http://api:5005; }   # everything else stays on FastAPI (this design predates the Rust STET and Passages; behind the compose gateway `/passages` and `/stet` are the Rust apps)
-```
-Rollback is one gateway line. Share the output volume (`shared`) with the file server, keep `<key>.<ext>` naming, and use a
-Redis (or Valkey) database or `DOC_JOBD_NAMESPACE` that Celery does not use (Celery uses `redis://redis:6379/0`; this service's keys all
-start with `docjobs:` so they coexist). A container would be: the release binary, `git`, and DOC's `data/templates` (the worker also Prince and the `weasyprint` command; no DOC Python); stop grace period >= drain deadline + 30 s; one worker container per CPU pair.
+The compose `gateway` is the proxy. Send the API name to its port 5005, the file name to 8089 and the web name to 8001, and pass `Host` through as received (the review deny list reads it: section 2, "Review mode"). Not exercised.
 
 ## 10. The Python oracle (CI only, not deployed)
 
@@ -531,6 +532,92 @@ Nothing at runtime calls them.
   `python -m pytest python/tests` (the PDF look tests need `weasyprint` importable), `python3 -I ci/docx_golden.py --check`, `python3 -I ci/look_golden.py --check`.
 * **WeasyPrint** is the one Python thing in production: a pip package in a venv (`/opt/weasyprint`) in the worker image, called as the command `weasyprint` for the PDF fallback.
 * **Rollback** is the previous image tag (section 0); there is no engine variable to flip.
+
+## 11. Run without Docker
+
+The service can run as plain processes, with a data API mirror and fake `git` that need no network. It is how the first shell (P6) was developed (`docs/planning/README.p6.md`) and it still shows the behaviours below. You need Linux, `git`, `python3` (3.10+), a C toolchain (for Valkey) and the pinned Rust toolchain. Not exercised in CI.
+
+```bash
+. ./env.sh                          # toolchain on the scratch volume; sets P6 to the repository root
+bash scripts/fetch-kitchen.sh       # once: the pinned scripture-kitchen into _exp/kitchen
+scripts/build-servers.sh            # once: Redis and Valkey from source into .p6env/ (skip it if you point REDIS_BIN at your own)
+cargo build --release -p doc-jobd   # the binary is scratch/target/release/doc-jobd
+. scripts/stack.sh && stack_up redis    # or: stack_up valkey; the API answers on http://127.0.0.1:8081
+curl -s localhost:8081/health/status | python3 -m json.tool | head -20
+```
+
+To use the real catalogue and content host instead of the mirror and the fake `git`: `export DATA_API_URL=https://api.bibleineverylanguage.org/v1/graphql REAL_GIT=1` before `stack_up`. Stop everything with `stack_down`.
+
+**1. A document job and its status strings.**
+
+```bash
+id=$(post_docx | tail -1 | python3 -c 'import json,sys; print(json.load(sys.stdin)["task_id"])')
+watch_task "$id"
+```
+The states are `PENDING`, `Receiving request`, `Locating assets`, `Provisioning asset files`, `Parsing asset files`, `Assembling content`, `Converting to Docx`, then `SUCCESS` with the result name. The file is `scratch/stack/out/<result>.docx` (and `<result>.findings.json`); `post_html` does the same for `POST /documents`.
+
+**2. Identical requests coalescing.**
+
+```bash
+body=$(jude_json '{"use_chapter_labels": true}')
+pids=(); for i in 1 2 3 4 5 6 7 8; do post_docx "$body" | grep -iE '^x-doc-coalesced|task_id' & pids+=($!); done; wait "${pids[@]}"
+```
+One task id comes back eight times and seven responses carry `x-doc-coalesced: true`: one job, one run.
+
+**3. A killed worker recovering.**
+
+```bash
+daemon_stop a; sleep 1.5; daemon_start a
+body=$(jude_json '{"use_chapter_labels": true}'); id=$(post_docx "$body" | tail -1 | python3 -c 'import json,sys; print(json.load(sys.stdin)["task_id"])')
+sleep 1; daemon_kill a                    # SIGKILL while the job runs (use a larger request if it already finished)
+daemon_start b                            # a second worker (port 8082)
+PORT_API=8082 watch_task "$id"            # the job finishes on attempt 2, a few seconds after the lease expires
+$P6/.p6env/redis/bin/redis-cli -p 6399 HGET docjobs:job:$id attempt
+```
+The job completes once, with a valid docx (`attempt` is 2).
+
+**4. The findings routes.**
+
+```bash
+curl -si localhost:8081/book_codes_for_lang/en | head -12                                  # the answer, plus X-Doc-Findings: N
+curl -s  localhost:8081/findings/book_codes_for_lang/en | python3 -m json.tool | head -30  # {data, findings, mode}
+```
+
+**5. The typed 503 when the catalogue is down.**
+
+```bash
+mirror_down; daemon_start c               # a fresh process that has never had a catalogue
+curl -si localhost:8083/book_codes_for_lang/es-419 | head -12   # 503 {"code": ..., "retryable": true} with Retry-After
+mirror_up; daemon_stop c
+```
+A process that already holds a catalogue keeps answering from it (finding `catalog_served_stale` after the cache window).
+
+**6. Metrics, PDF, email.**
+
+```bash
+curl -s localhost:8081/metrics | grep -E '^doc_(queue_depth|jobs_total|job_attempts_total|stage_duration_seconds_count|repo_clones_total|workers_alive)'
+curl -si -X POST localhost:8081/documents -H 'content-type: application/json' -d "$(jude_json '{"generate_pdf": true, "generate_docx": false}')" | head -3
+python3 -I scripts/fake_smtp.py --port 2525 &                       # a fake SMTP server that prints what it receives
+daemon_stop a; sleep 1.5; daemon_start a SEND_EMAIL=true SMTP_HOST=127.0.0.1 SMTP_PORT=2525 SMTP_TLS=none
+post_docx "$(jude_json '{"email_address": "translator@example.org", "use_chapter_labels": true}')" | tail -1
+```
+The PDF request answers a typed 501 `pdf_not_implemented` unless `DOC_PDF_ENGINE` is set when the daemon starts (with `prince` or the `weasyprint` command on the path). With Redis down (`kill $(cat scratch/stack/redis.pid)`), `post_docx` answers a typed 503 `queue_unavailable` with `Retry-After`, and the service resumes by itself when Redis is back.
+
+## 12. Serving STET and Passages at other addresses
+
+Optional. By default the browser reaches the three UIs on the gateway's port 8001 (`/passages` and `/_passages_app/` go to `frontend-passages`, `/stet` and `/_stet_app/` to `frontend-stet`, the rest to DOC's `frontend`) and the API on 5005, whose routes are `/stet/...` and `/passages/...`.
+
+**The same paths on another host name** (for example a name for STET):
+
+1. Point the new name at the gateway's ports 8001 (UI), 5005 (API) and 8089 (files). The gateway answers any name (`server_name _;`) and forwards `Host` as received, so it needs no change for the name itself.
+2. `PUBLIC_BACKEND_API_URL` and `PUBLIC_FILE_SERVER_URL` are the addresses the **browser** calls. All three front ends read them at run time from the same compose variables, so one value serves the three apps. If STET and Passages must call a different API name from DOC's page, each service needs its own value in a `docker-compose.override.yml`; compose has no separate variable for it.
+3. `BACKEND_CORS_ORIGINS` (a JSON array, matched exactly): add the origin of the new page (scheme, host and port). The default has only `http://localhost:8001` and `http://127.0.0.1:8001`.
+4. Review mode: if the new name is a **production** name, add it to `DOC_REVIEW_DENY_HOSTS` (the list replaces the default, so keep `doc.bibleineverylanguage.org`) **and** to the two `map` blocks at the top of `containers/gateway/default.conf` (the gateway and the api refuse independently), rebuild the gateway image and recreate `api`. `ci/check_gateway_review_refuse.sh` checks it, but it names only `doc.bibleineverylanguage.org` and `doc-dev.walink.org`. If the name is not a production name, nothing is needed: review mode is on there.
+5. TLS, DNS and the production reverse proxy are outside this repository.
+
+**Different paths** (not `/stet` and `/passages`) are not a setting. Neither `svelte.config.js` has a base path; the prefix is in the route folders (`frontend-stet/src/routes/stet/`, `frontend-passages/src/routes/passages/`) and in the absolute links and `goto()` calls of those packages, in the asset directories `_stet_app` and `_passages_app` (`appDir` in the two `svelte.config.js` and the gateway locations), in the gateway's UI locations and the body limit for `/passages/document_docx`, in the compose health checks (`/passages` and `/stet`), in the API prefix of the two service crates, the OpenAPI documents in `contract/` and the generated clients (`npm run gen:api`), and in the tests (`e2e-ui/`, `frontend/tests/e2e/`, `tests/e2e/`, `e2e-native/catalogue.json`, `ci/smoke.sh`, `ci/check_gateway_review_refuse.sh`). `/l10n/review/...` and `?review=` do not depend on the paths.
+
+**Not confirmed:** whether DOC's own front end links to `/stet` or `/passages` (no such link was found outside its own copies of those pages, which the gateway does not route to); the production proxy and whether the deployment's own compose file uses `containers/gateway/default.conf` unchanged; whether a new name should have its own analytics id (the one in `frontend-*/src/app.html` is fixed and does not depend on the host); and what the production names will be. Steps 1 to 4 were read from the files, not run.
 
 ## Measured: STET and Passages, Rust against Python (stage 8, CI run 47180050823, `bench/bench_apps.py`)
 

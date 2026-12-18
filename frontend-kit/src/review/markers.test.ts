@@ -1,4 +1,4 @@
-// Review mode (spike): the marks on drafted words, the catalog and the language list a review session reads.
+// Review mode: the marks on drafted words, the catalog and the language list a review session reads.
 import { describe, expect, it } from 'vitest'
 import { hasMark, mark, parse } from './markers'
 import { reviewCatalog, reviewLanguages } from './start'

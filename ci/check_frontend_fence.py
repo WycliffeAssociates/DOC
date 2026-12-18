@@ -1,4 +1,4 @@
-"""The frontend fence, level L1 (docs/STET-PASSAGES-SEAMS.md, section 5): STET and Passages frontend code may not import from DOC's stores or from each other,
+"""The frontend fence, level L1 (docs/planning/STET-PASSAGES-SEAMS.md, section 5): STET and Passages frontend code may not import from DOC's stores or from each other,
 and may import from the rest of DOC's frontend only the presentational files on the allowlist below.
 
 Scope: `frontend/src/lib/stet`, `frontend/src/routes/stet`, `frontend/src/lib/passages`, `frontend/src/routes/passages` (.ts, .js, .svelte). Every static import,

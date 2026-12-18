@@ -15,7 +15,7 @@ module.exports = {
 		extraFileExtensions: ['.svelte']
 	},
 	rules: {
-		// The fence (docs/STET-PASSAGES-SEAMS.md section 5): this package may not reach into DOC's frontend (its routes, its stores, its lib) nor into another app.
+		// The fence (docs/planning/STET-PASSAGES-SEAMS.md section 5): this package may not reach into DOC's frontend (its routes, its stores, its lib) nor into another app.
 		// The only code shared is the kit, through the $kit alias.
 		'no-restricted-imports': [
 			'error',

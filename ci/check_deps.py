@@ -1,4 +1,4 @@
-"""Fail when the crate dependencies break the seams of the STET and Passages conversion (docs/STET-PASSAGES-SEAMS.md, section 3).
+"""Fail when the crate dependencies break the seams of the STET and Passages conversion (docs/planning/STET-PASSAGES-SEAMS.md, section 3).
 
 Reads every `crates/*/Cargo.toml` (normal and build dependencies; `[dev-dependencies]` are test support and not part of a crate's shape) and checks the
 *transitive* closure over the workspace crates against the rules below. A crate that does not exist yet (doc-passages, doc-stet, the `-svc` crates, doc-wordread,

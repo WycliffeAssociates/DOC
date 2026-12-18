@@ -6,7 +6,7 @@
 Each rule is a way the text drifted from the code once (the review of rs-default, group 6):
 
 * The services of `docker-compose.yml` are the services the README table and the RUNBOOK's service table name, and the number the README gives is the number of services.
-* The scripture-kitchen version the README, README.p6.md and rust-toolchain.toml name is the pin of `scripts/fetch-kitchen.sh`, and `ci.yml` and `core.Dockerfile` pin the same.
+* The scripture-kitchen version the README, docs/planning/README.p6.md and rust-toolchain.toml name is the pin of `scripts/fetch-kitchen.sh`, and `ci.yml` and `core.Dockerfile` pin the same.
 * The documents (`*.md`, `.env.example`) do not name the Python-compatible switch (its mode name, its `DOC_*_COMPAT` variables, its request header and its Cargo feature).
 * The files that README.md and docs/RUNBOOK.md name between backticks are in the repository (DOC's own Python files, named as such, are listed below).
 * No crate says it is the only one that names kitchen, and none says it builds for wasm (nothing builds for wasm here).
@@ -106,11 +106,11 @@ def kitchen_pin(fetch_script: str) -> str | None:
 
 
 def check_kitchen(pin: str | None, files: dict[str, str]) -> list[str]:
-    """`files`: the text of README.md, README.p6.md, rust-toolchain.toml, ci.yml (`KITCHEN_REF: vX`) and core.Dockerfile (`ARG KITCHEN_REF=vX`) by name."""
+    """`files`: the text of README.md, docs/planning/README.p6.md, rust-toolchain.toml, ci.yml (`KITCHEN_REF: vX`) and core.Dockerfile (`ARG KITCHEN_REF=vX`) by name."""
     if pin is None:
         return ["scripts/fetch-kitchen.sh: no `KITCHEN_REF:-vX.Y.Z` pin found"]
     problems: list[str] = []
-    for name in ("README.md", "README.p6.md", "rust-toolchain.toml"):
+    for name in ("README.md", "docs/planning/README.p6.md", "rust-toolchain.toml"):
         for number, line in enumerate(files.get(name, "").splitlines(), start=1):
             if "first found" in line:
                 continue  # the version at which the floor was first found is history, and says so
@@ -188,13 +188,13 @@ def run(root: Path) -> list[str]:
     problems += check_services(compose, read(root / "README.md"), read(root / "docs" / "RUNBOOK.md"))
     files = {
         "README.md": read(root / "README.md"),
-        "README.p6.md": read(root / "README.p6.md"),
+        "docs/planning/README.p6.md": read(root / "docs" / "planning" / "README.p6.md"),
         "rust-toolchain.toml": read(root / "rust-toolchain.toml"),
         "ci.yml": read(root / ".github" / "workflows" / "ci.yml"),
         "core.Dockerfile": read(root / "containers" / "core.Dockerfile"),
     }
     problems += check_kitchen(kitchen_pin(read(root / "scripts" / "fetch-kitchen.sh")), files)
-    docs = [root / "README.md", root / "README.p6.md", root / ".env.example"] + walk(root, "docs", (".md",)) + walk(root, "crates", (".md",))
+    docs = [root / "README.md", root / ".env.example"] + walk(root, "docs", (".md",)) + walk(root, "crates", (".md",))
     for path in docs:
         problems += check_switch(str(path.relative_to(root)), read(path))
     sources = walk(root, "crates", (".rs", ".toml"))

@@ -1,13 +1,15 @@
 # DOC platform experiment, P6: the Rust shell, hardened
 
+> Status: historical. How the P6 shell was run without containers; the commands that still work are in `../RUNBOOK.md`, section "Run without Docker".
+
 An axum service (`doc-jobd`) that runs **beside** DOC's FastAPI and replaces nothing: the seven read endpoints
 (with the findings routes), `POST /documents_docx`, `POST /documents` (HTML), `GET /task_status/{id}`,
 `GET /health/status`, `GET /metrics`. The core is Rust (scripture-kitchen v0.1.29 behind a thin adapter), the job runner is
 hand-written on Redis Streams and Lua (Valkey works too), and the docx is made in-process by the Rust writer (`doc-docx`; the Python generator in `python/docx` is a CI-only oracle, not part of the runtime). Nothing here changes
-DOC; it is an experiment kept apart so it can be compared with the TypeScript build (`docs/COMPARISON.md`).
+DOC; it is an experiment kept apart so it can be compared with the TypeScript build (`../COMPARISON.md`).
 
-Docs: `docs/P6-PLAN.md` (what was planned and how each item was proved), `docs/RUNBOOK.md` (operating it),
-`docs/COMPARISON.md` (the evidence, same headings as the other build).
+Docs: `P6-PLAN.md` (what was planned and how each item was proved), `../RUNBOOK.md` (operating it),
+`../COMPARISON.md` (the evidence, same headings as the other build).
 
 ## Ten-minute try-it path
 
@@ -18,7 +20,7 @@ No docker. Everything lives in the repository root; the one thing outside the tr
 . ./env.sh                       # toolchain (CARGO_HOME, RUSTUP_HOME, CARGO_TARGET_DIR on this volume), CARGO_BUILD_JOBS=2
 bash scripts/fetch-kitchen.sh    # once; the read-only dependency at the pinned tag (v0.1.29)
 scripts/build-servers.sh         # once: Redis 8.12.0 and Valkey 9.2.0 from source into .p6env/ (about 10 and 6 minutes; skip Valkey if you like)
-cargo build --release -p doc-jobd          # the service; binary target/release/doc-jobd (about 6 minutes clean; no faster profile helped, see COMPARISON)
+cargo build --release -p doc-jobd          # the service; binary scratch/target/release/doc-jobd (about 6 minutes clean; no faster profile helped, see COMPARISON)
 ```
 
 The first build is the slow part. If you already have a Redis or Valkey, skip `build-servers.sh` and point `REDIS_BIN` at it.
@@ -103,10 +105,10 @@ Stop everything: `stack_down` (and `kill %1` for the fake SMTP server).
 ```bash
 export DOC_SERVER_BIN=$P6/.p6env/redis/bin/redis-server          # or .p6env/valkey/bin/valkey-server
 cargo test --workspace -- --test-threads=2                        # about 4 minutes cold (debug build), about 90 s warm; 100+ tests
-MYPYPATH=../backend ../_exp/venv/bin/mypy --strict python scripts   # the Python side (CI oracle scripts): strict, no Any
+(mypy of the Python side: see the `mypy` step of `.github/workflows/ci.yml`; the old line here used a layout that is gone)
 ```
 `crates/doc-jobd/tests/faults.rs` (15 fault tests, from P5), `crates/doc-jobd/tests/p6.rs` (what P6 added), `crates/doc-shell/tests`
-(the read endpoints). The TypeScript types: `contract/api.d.ts`, checked by `contract/frontend-dropin.ts` (see `docs/COMPARISON.md`).
+(the read endpoints). The TypeScript types: `contract/api.d.ts`, checked by `contract/frontend-dropin.ts` (see `../COMPARISON.md`).
 
 ## Layout
 
@@ -118,6 +120,6 @@ crates/doc-jobs        runner, Redis/Valkey and memory stores, Lua, pipeline, co
 crates/doc-jobd        the binary: roles, signals, subcommands check-config, print-openapi, core-stage; the integration tests
 python/                the CI-only oracle: the Python docx generator (docx/), pdf_look.py, pdfcheck.py, tests (no runtime code, in no image)
 scripts/               stack.sh, build-servers.sh, loadgen.py (soak, burst, real network), mock_data_api.py, fake_smtp.py, replay.sh, ...
-contract/              openapi.json, api.d.ts, frontend-dropin.ts (must compile), frontend-mismatch.ts (fails on purpose)
-results/               every number in COMPARISON.md, as the tools wrote it
+contract/              openapi.json, passages-openapi.json, stet-openapi.json, api.d.ts, frontend-dropin.ts (must compile), frontend-mismatch.ts (fails on purpose)
+results/               the P6 sample outputs the Rust tests read, and seam-cost.json
 ```

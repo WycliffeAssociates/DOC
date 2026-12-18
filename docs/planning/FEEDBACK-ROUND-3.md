@@ -1,4 +1,6 @@
-# The product owner's third round: items 11 and 12 (Rust build)
+# The product owner's third round: items 11 and 12
+
+> Status: done. What was done for the product owner's items 11 and 12 (the third feedback round; the file was named round 2 before). `crates/doc-look` writes the look HTML now; `python/pdf_look.py` is its oracle.
 
 ## 11. No table of contents in the docx
 `python/docx/base_docx.py`: the `TOC \o "1-2" \h \z \u` field paragraph, the empty paragraph after it and the page break that only placed it are gone; the section break that ends the front matter now follows the license block. The title strings, the license, the per-resource running headers (previous round) are untouched. Tests: `test_docx_items.py` (`test_no_table_of_contents_anywhere_in_the_package`, the blank-page test now counts the front matter's one hard page break); the header tests of the previous round pass unchanged. `pdfcheck` also fails when the docx has a TOC field or the PDF's text has "table of contents".
@@ -8,7 +10,7 @@ Cause: the PDF was made from DOC's own HTML (the HTML output of the request) wit
 
 Method: one description of the look. `style_table.css()` writes the PDF stylesheet from the same `Profile` that writes the docx `styles.xml` (font, size, bold, colour, alignment, left and first-line indent, spacing before and after, line height, keep-with-next). Where Word and CSS differ: Word adds a paragraph's space-after and the next one's space-before while CSS margins collapse (space before is written as `padding-top`); contextual spacing in lists; the empty "Line space" paragraph gets one line of height; the chapter number is a two-line drop cap float; list markers hang 0.25 in; the verse number is a character style. `python/pdf_look.py` adds what a PDF page needs that a style table does not say: the front matter (the two title strings, the docx's license text), the running header (book, the resource in force where the page starts, the chapter) at 0.5 in and the footer (logo, "Page n of N") as margin boxes.
 
-How it is wired: for a request with `generate_pdf`, the pipeline builds DOC's HTML as before (unchanged: DOC's tests parse it), then (`DOC_PDF_LOOK=docx`, default) runs the core a second time in the `proposed_look` structure (`pdf_look_parts` in `crates/doc-jobs/src/pipeline.rs`: locate and provision hit the same on-disk clones), writes `look-parts.json`, and hands it to the PDF job (`look_parts`); `python/pdf_worker.py` writes the look HTML and gives it to WeasyPrint or Prince. `DOC_PDF_LOOK=doc` gives the old PDF.
+How it is wired: for a request with `generate_pdf`, the pipeline builds DOC's HTML as before (unchanged: DOC's tests parse it), then (`DOC_PDF_LOOK=docx`, default) runs the core a second time in the `proposed_look` structure (`pdf_look_parts` in `crates/doc-jobs/src/pipeline.rs`: locate and provision hit the same on-disk clones), writes `look-parts.json`, and hands it to the PDF job (`look_parts`); `crates/doc-look` writes the look HTML (`python/pdf_look.py` is its oracle) and it goes to Prince or WeasyPrint. `DOC_PDF_LOOK=doc` gives the old PDF.
 
 Proof: `python/pdfcheck.py` (glyph positions with pdfplumber, compared with the docx's styles resolved through `basedOn`), `python/tests/test_pdf_look.py` (also shows the check fails on a PDF without the indent), and CI job `pdf-look` (marker `[pdf]`).
 

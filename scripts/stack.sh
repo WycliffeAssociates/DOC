@@ -7,7 +7,7 @@
 #            mirror_down | mirror_up   jude_json   post_docx [JSON]   post_html [JSON]   watch_task ID   stack_down
 : "${P6:?source env.sh first}"
 S="$P6/scratch/stack"; mkdir -p "$S"
-BIN="${DOC_JOBD_BIN:-$(ls -t "$P6"/target/fast/doc-jobd "$P6"/target/release/doc-jobd "$P6"/target/debug/doc-jobd 2>/dev/null | head -1)}"
+BIN="${DOC_JOBD_BIN:-$(ls -t "$P6"/scratch/target/fast/doc-jobd "$P6"/scratch/target/release/doc-jobd "$P6"/scratch/target/debug/doc-jobd 2>/dev/null | head -1)}"
 PORT_REDIS="${PORT_REDIS:-6399}"; PORT_MIRROR="${PORT_MIRROR:-8099}"
 portof() { case "$1" in a) echo 8081;; b) echo 8082;; c) echo 8083;; *) echo 8090;; esac; }
 

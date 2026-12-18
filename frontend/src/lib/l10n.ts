@@ -19,5 +19,5 @@ export const { t, language, direction, languages, setLanguage } = l10n
  */
 export function initL10n(): Promise<void> | undefined {
   if (env.PUBLIC_L10N_WEB !== 'true') return undefined
-  return askForReview(env.PUBLIC_BACKEND_API_URL ?? '').then(() => l10n.init()) // review mode (spike): asks only when the address has ?review=
+  return askForReview(env.PUBLIC_BACKEND_API_URL ?? '').then(() => l10n.init()) // review mode: asks only when the address has ?review=
 }

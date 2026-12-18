@@ -1,4 +1,4 @@
-// Review mode (spike), the gate on the page's side: nothing is asked, loaded or stored unless the address asks for review AND the platform says review mode is on for this site.
+// Review mode, the gate on the page's side: nothing is asked, loaded or stored unless the address asks for review AND the platform says review mode is on for this site.
 import { describe, expect, it } from 'vitest'
 import { askForReview, reviewLanguage } from './ask'
 import type { ReviewStart } from './ask'

@@ -1,14 +1,14 @@
 # DOC Rust platform: build, test and comparison jobs. Builds the images on the runner only (no registry push, no secrets),
 # runs the Rust and Python checks, brings the compose stack up and proves it, then runs DOC's own end-to-end tests against it and against DOC's
-# FastAPI + Celery stack in the same run (see docs/P7-PLAN.md, section 4).
+# FastAPI + Celery stack in the same run (see docs/planning/P7-PLAN.md, section 4).
 #
 # When it runs: on a push to any branch (not a tag), on a pull request into any branch, on the weekly schedule and by hand. Which jobs run: a push or a pull request runs `static`, `rust` and `stack` (build + smoke). Markers in the head commit message add more: [e2e] the API end-to-end
 # jobs on both stacks, [e2e-ui] the frontend tests on both stacks (and the New Testament tab screenshots), [ops] the operations scenarios, [e2e-native] the
 # native Rust suite compared with DOC's pytest, [all66] the all-66-books test, [docx] the docx checks on real ceb+en content, [pdf] the PDF look against the docx (ceb+en Luke, both engines; files and page images attached), [tw-survey] the survey of every language's Translation Words repository (file names and titles, no document built) and the link-class check on the odd languages and a few big ones (a weekly schedule runs only this, once the workflow file is on the default branch), [verse] the verse model of STET and Passages against DOC's Python on the real corpus (needs the network: clones 34 pinned repositories), [all] everything. workflow_dispatch takes the
 # `jobs` input instead (it only works for a workflow file on the default branch, so on this experiment branch the markers are the way).
 #
-# The CI scripts under ci (wait-healthy, smoke, ops, loadgen, e2e_table, stats) and the shape of the end-to-end jobs follow the
-# TypeScript build's, which found the volume-ownership and Calibre problems first; what was taken is listed in the report.
+# The CI scripts under ci (wait-healthy, smoke, ops, loadgen, e2e_table, stats) and the shape of the end-to-end jobs came from an earlier
+# experiment, which found the volume-ownership and Calibre problems first.
 name: CI
 
 on:
@@ -2455,7 +2455,7 @@ jobs:
           grep -m3 -E "^error|-->" "$RUNNER_TEMP/older.log"
 
   # ---------------------------------------------------------------------------------------------------------------------------------------------
-  # The shell benchmark (marker [bench], never started by [all]): the same harness file (bench/bench.py) of the Rust and the TypeScript build drives
+  # The shell benchmark (marker [bench], never started by [all]): the harness file bench/bench.py drives
   # this branch's compose stack over its public HTTP API on the same runner type, one matrix entry per group of cases (each under 30 minutes). It measures only;
   # no shell code is touched. Results: the artifact bench-<group> (results.jsonl, env.json, series/, logs/, plans/).
   # ---------------------------------------------------------------------------------------------------------------------------------------------

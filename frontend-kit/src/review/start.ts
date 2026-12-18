@@ -1,4 +1,4 @@
-// Review mode, started (a spike): loaded only for a review address on an allowed site (`ask.ts`). It makes the page's language machinery read the drafts of one language,
+// Review mode, started: loaded only for a review address on an allowed site (`ask.ts`). It makes the page's language machinery read the drafts of one language,
 // in this tab only, by answering the page's two catalog calls itself:
 //   GET {api}/l10n/web/languages         the server's list, plus the language under review when the server (under `required`) does not offer it
 //   GET {api}/l10n/web/catalog/{lang}    the server's approved words, plus every drafted word of the language, each carrying a mark (`markers.ts`)

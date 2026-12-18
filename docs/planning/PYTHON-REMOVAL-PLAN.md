@@ -1,5 +1,7 @@
 # Removing the Python apps (Passages, STET): plan only, nothing here has been done
 
+> Status: done differently. The Python platform was removed from the tree and is kept by the tags `platform-python-upstream-2026-12-14` and `python-platform-ci-baseline`; the plan below says what removing the apps in place would have touched.
+
 Status after stage 8: the Rust stack serves Passages and STET by default (gateway `/passages`, `/stet`, kinds `passages.docx` and `stet.docx` on the `worker-apps` lane). DOC's Python app files and DOC's frontend files are untouched. This list says what a removal would touch. Do it only after Word check and a decision on fallback (see the last section).
 
 ## What would move or go (Python side, `backend/`)

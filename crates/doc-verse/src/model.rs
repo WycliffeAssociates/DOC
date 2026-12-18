@@ -35,7 +35,7 @@ pub enum Join {
     MergeProse,
 }
 
-/// The paragraph policy as built: measured against DOC's Python on the corpus (see `docs/STET-PASSAGES-SEAMS.md` and the
+/// The paragraph policy as built: measured against DOC's Python on the corpus (see `docs/planning/STET-PASSAGES-SEAMS.md` and the
 /// stage 0 report).
 pub const AS_BUILT_JOIN: Join = Join::EveryLine;
 

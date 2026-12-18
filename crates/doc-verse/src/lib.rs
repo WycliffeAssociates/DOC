@@ -1,4 +1,4 @@
-//! doc-verse: the verse text model of STET and Passages (stage 0, `docs/STET-PASSAGES-SEAMS.md`).
+//! doc-verse: the verse text model of STET and Passages (stage 0, `docs/planning/STET-PASSAGES-SEAMS.md`).
 //!
 //! DOC's Python apps see a verse as HTML: the .NET sidecar's chapter HTML, cleaned (`clean_chapter_html`) and split
 //! (`split_into_verses`) into a map from the verse label as printed to the verse's `<span class="verse">`, which Passages

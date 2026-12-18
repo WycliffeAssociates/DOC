@@ -1,4 +1,4 @@
-/** The fence rule alone (docs/STET-PASSAGES-SEAMS.md, section 5), enforced in CI: `npm run lint:fence`.
+/** The fence rule alone (docs/planning/STET-PASSAGES-SEAMS.md, section 5), enforced in CI: `npm run lint:fence`.
  * The package's full ESLint config (.eslintrc.cjs) is DOC's, and the pages copied from DOC carry DOC's own findings; those are not this check's business. */
 module.exports = {
 	root: true,

@@ -1,4 +1,4 @@
-// Review mode (a spike, docs/REVIEW-MODE.md): how a machine-drafted word is marked while the page is built, and found again in the page.
+// Review mode (docs/REVIEW-MODE.md): how a machine-drafted word is marked while the page is built, and found again in the page.
 //
 // A drafted message is served to a review session as `START index MID source END` (three invisible characters and the index of the word in the review list), so every
 // string the page builds from it carries the mark with it, whatever the component does with the string: a text, a placeholder, a title, an aria-label. The page marker

@@ -1,6 +1,6 @@
 # The DOC platform, Rust build, as one stack. From this directory:
 #
-#     docker compose up            # first run builds the images (about 20 to 30 minutes on a laptop); open http://localhost:8001
+#     docker compose up            # first run builds the images (Rust, fonts, Prince and DOC's UI: it takes a while); open http://localhost:8001
 #
 # Same host ports as DOC's own compose file, so DOC's UI, links and tests work unchanged:
 #   8001 the UI (DOC's own frontend image)      5005 the API (the gateway, in front of the Rust service)
@@ -222,7 +222,7 @@ services:
       - "${FILESERVER_HOST_PORT:-8089}:8089"
       - "${FRONTEND_HOST_PORT:-8001}:8001"   # the UI edge: /passages -> frontend-passages, /stet -> frontend-stet, the rest -> DOC's frontend
     volumes:
-      # nocopy: a secondary mount of the still-empty volume must never copy its image's directory ownership into it (found by the other build, run 5:
+      # nocopy: a secondary mount of the still-empty volume must never copy its image's directory ownership into it (found in an earlier CI run:
       # the test runner's read-only mount did, and the worker could no longer write). The gateway image has no such directory; this keeps it that way.
       - type: volume
         source: output

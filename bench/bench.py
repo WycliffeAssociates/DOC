@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""DOC shell benchmark harness. ONE file, shared by the Rust and the TypeScript build; it drives a running docker compose stack of either build
-over DOC's public HTTP API only (nothing in either shell is touched) and samples the containers from the host (cgroup v2 files and /proc), so the same
-code measures both. Python standard library only.
+"""DOC shell benchmark harness. ONE file; it drives a running docker compose stack
+over DOC's public HTTP API only (nothing in the shell is touched) and samples the containers from the host (cgroup v2 files and /proc). Python standard library only.
 
-    python3 bench/bench.py <group> --compose-dir platform-ts --worker-mem-var WORKER_MEM_LIMIT --out ci-out [--budget-min 26]
+    python3 bench/bench.py <group> --compose-dir . --worker-mem-var WORKER_MEM --out ci-out [--budget-min 26]
 
 Groups (each is one CI job of at most 30 minutes; a group stops starting new cases when its budget is used and records what it skipped):
     latency       cold start (x3), Luke ceb+en docx (x3) and PDF through Prince (x3)

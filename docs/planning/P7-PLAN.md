@@ -1,5 +1,7 @@
 # P7 plan: the Rust build as a full end-to-end DOC backend replacement
 
+> Status: historical plan of the first container build. Since then the docx and the PDF moved into the Rust worker and the Python worker is gone; the current architecture is `../RUNBOOK.md`, section 0.
+
 Written first (M0), before any code of this phase. Evidence tags used in this file and in the other documents: **RAN** (executed, output kept),
 **READ** (source or document read), **INFERRED** (reasoning only). DOC base commit `50de21cd3bab5c6f48961da64257118f6f0ead0e`
 (the fork's `doc-dev.walink.org`).
@@ -52,8 +54,7 @@ the product owner does the Word checks and the acceptance. STET and Passages are
 
 ## 4. The CI plan (workflow `.github/workflows/ci.yml`, name "CI")
 
-Triggers: `push` on any branch (not a tag) and `pull_request` into any branch (the `on:` block of the workflow), and `workflow_dispatch` (inputs choose which job groups to run, so a
-fix does not rerun everything). `docker-publish.yml` follows a successful CI run of a push (any branch) and publishes the images (it does not run in the fork: no registry secrets). **No registry push, no secrets**: images are built into the runner (`type=docker,dest=tar` plus the
+Triggers: `push` on any branch (not a tag) and `pull_request` into any branch (the `on:` block of the workflow), and `workflow_dispatch` (inputs choose which job groups to run; markers in the head commit message do the same and are what works on a branch). `docker-publish.yml` follows a successful CI run of a push (any branch). It pushes the six images to Docker Hub and, for `doc-dev.walink.org` in `linearcombination/DOC`, calls the deploy hook; it does not run on a fork (no registry secrets). `ci.yml` itself pushes nothing and uses no secrets: images are built into the runner (`type=docker,dest=tar` plus the
 Actions cache for layers, as DOC's own workflow does), passed between jobs as artifacts.
 
 | Job | What | Artifacts |

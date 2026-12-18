@@ -1,5 +1,7 @@
 # P6 plan, Rust shell
 
+> Status: done. The plan of the Rust shell (P6), written before it was built. It is history; the current description is `../../README.md` and `../RUNBOOK.md`.
+
 Written before building. Start point: the P5 Rust prototype (the P5 prototype, DOC commit
 `50de21cd3bab5c6f48961da64257118f6f0ead0e`). The other build (the TypeScript build) is compared against this one with the
 same headings in `docs/COMPARISON.md`. Evidence tags: **RAN** (executed here), **READ**, **INFERRED**.

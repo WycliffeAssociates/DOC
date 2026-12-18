@@ -88,7 +88,7 @@ doc-look  <-  doc-docx  <-  doc-wordtable  <-  doc-passages-handler (shell)  -> 
 * `doc-wordtable` may depend on `doc-docx` and `doc-look` (it does both since stage 3b); **never** on a shell, an app crate, the interleaver, the markdown engine, `doc-canon`
   or `doc-app`. The rule `wordtable depends only on doc-docx and doc-look` (stage 3) is unchanged; stage 3b adds self-test cases for the markdown engine and for `doc-look` depending on the writer.
 * DOC's own crates (`doc-docx`, `doc-look`, `doc-app`, `doc-shell`, `doc-interleave`, ...) **must not depend on `doc-wordtable`** (already the rule: it is in `NEW`).
-* **Correction to the seams table** (`docs/STET-PASSAGES-SEAMS.md`, section 3 listed `doc-wordtable` as allowed for `doc-passages` and `doc-stet`): that cannot hold,
+* **Correction to the seams table** (`docs/planning/STET-PASSAGES-SEAMS.md`, section 3 listed `doc-wordtable` as allowed for `doc-passages` and `doc-stet`): that cannot hold,
   because `doc-wordtable -> doc-docx` and the same table forbids the apps `doc-docx` (transitively). Resolution: the logic crates stay pure data (`PassagesDocJob`,
   later `StetDocJob`); the **mapping from a job to a `doc_wordtable::Document` and the call to `write` live in the shell crates** (`doc-passages-handler` now,
   `doc-stet-svc` later). `doc-wordtable` leaves `APP_ALLOWED`; `check_deps.py` gets the new rule and a self-test case for each way it can break.

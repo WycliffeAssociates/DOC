@@ -43,6 +43,8 @@ git clone https://github.com/linearcombination-ai/DOC.git && cd DOC
 docker compose up -d
 ```
 
+Until the change that adds this platform is merged, use the branch `rs-default` of the fork: `git fetch origin rs-default && git switch rs-default`, then `docker compose up -d`.
+
 Open <http://localhost:8001/?review=fr>. Answer, reload, press **Download my answers**, then `python3 ci/approve_labels.py ~/Downloads/fr.csv --lang fr` (a dry run: nothing is written).
 
 ## What the list shows besides the words
@@ -54,6 +56,6 @@ Open <http://localhost:8001/?review=fr>. Answer, reload, press **Download my ans
 
 ## Files
 
-* `frontend-kit/src/review/` the review module (loaded only for a review address on a site that is not refused); `frontend/src/lib/kit/review/` is its byte-identical copy for DOC's own frontend.
+* `frontend-kit/src/review/` the review module (loaded only for a review address on a site that is not refused); `frontend/src/lib/kit/review/` is a byte-identical copy of its source files (not its tests) for DOC's own frontend.
 * `crates/doc-l10n-svc/src/review.rs` the two routes and the gate; `crates/doc-l10n-svc/tests/review.rs` their tests.
 * `e2e-ui/review_mode_web_test.ts` the real-data Playwright test; job `e2e-ui-review` in `.github/workflows/ci.yml`.

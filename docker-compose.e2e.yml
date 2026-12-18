@@ -54,7 +54,7 @@ services:
     volumes:
       - ./e2e:/e2e:ro
       # nocopy matters: without it the first mount copies the image's /app/document_output ownership (DOC's appuser) into the still-empty
-      # volume and the worker can no longer write its documents (the other build's CI run 5: every job failed with EACCES at placement)
+      # volume and the worker can no longer write its documents (an earlier CI run: every job failed with EACCES at placement)
       - type: volume
         source: output
         target: /app/document_output

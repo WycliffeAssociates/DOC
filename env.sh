@@ -8,3 +8,4 @@ export PATH=$SCRATCH/node/bin:$CARGO_HOME/bin:$SCRATCH/npm-global/bin:$SCRATCH/b
 export TMPDIR=$SCRATCH/tmp
 mkdir -p "$TMPDIR" "$SCRATCH/bin"
 export PR WT
+export P6=$PR   # the scripts of scripts/ (stack.sh, build-servers.sh) read the repository root from this name

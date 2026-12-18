@@ -1,5 +1,7 @@
 # STET Word document: DOC's look, the flush-left table, the footer and the fonts of non-Latin scripts (stage 7, part A)
 
+> Checked by hand later in Word 2013 for Windows and LibreOffice; the notes below are from before that check.
+
 What changed after Word check of the stage 6 samples (round 9), and the rule each change keeps. `WORDTABLE-HELPERS.md` has the crate surface.
 
 ## Look: DOC's, as Passages has it

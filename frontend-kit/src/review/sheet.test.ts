@@ -1,4 +1,4 @@
-// Review mode (spike): the answers file and the answers kept in the browser, on the real draft catalog of the platform.
+// Review mode: the answers file and the answers kept in the browser, on the real draft catalog of the platform.
 import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'

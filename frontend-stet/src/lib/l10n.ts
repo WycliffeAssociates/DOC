@@ -8,5 +8,5 @@ import stet from '$catalog/stet/en.json'
 
 export const l10n = createL10n({ english: { ...common, ...stet }, apiBase: env.PUBLIC_BACKEND_API_URL ?? '' })
 export const { t, language, direction, languages, setLanguage } = l10n
-/** Start the page's language. Review mode (spike): `askForReview` does nothing unless the address has `?review=`. */
+/** Start the page's language. Review mode: `askForReview` does nothing unless the address has `?review=`. */
 export const initL10n = (): Promise<void> => askForReview(env.PUBLIC_BACKEND_API_URL ?? '').then(() => l10n.init())

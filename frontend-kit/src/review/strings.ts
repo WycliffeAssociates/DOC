@@ -1,5 +1,5 @@
 // The words of the review screens (English, ICU like every page word). In the real build these move to a catalog area of the platform (`catalog/web/review/en.json`);
-// in the spike they are kept here so that the machine-draft catalog, its counts and its tests do not change (docs/REVIEW-MODE.md, "what was not done").
+// they are kept here so that the machine-draft catalog, its counts and its tests do not change (docs/REVIEW-MODE.md, "what was not done").
 import { formatMessage } from '../l10n/messages'
 
 export const EN = {

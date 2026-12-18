@@ -25,6 +25,21 @@ fn marker_at(s: &str) -> Option<(&str, &str)> {
     Some((&t[..end], &t[end..]))
 }
 
+/// Markers that start a paragraph of verse text (prose, poetry, lists): the list of the USFM model (`doc_usfm::usfm::starts_line`) without `qa`, which is a heading here.
+fn is_paragraph_marker(name: &str) -> bool {
+    let base = name.trim_end_matches(|c: char| c.is_ascii_digit());
+    matches!(base, "p" | "m" | "po" | "pr" | "cls" | "pmo" | "pm" | "pmc" | "pmr" | "pi" | "mi" | "nb" | "pc" | "ph" | "q" | "qr" | "qc" | "qm" | "qd" | "lh" | "li" | "lf" | "lim" | "qs")
+}
+
+/// For a line that starts with a marker whose own words are not verse text (`\s1 Heading \p \v 1 Text`): the line from the first paragraph marker or `\v` after that
+/// marker, which is where verse text can start again. `None` when the line has neither (the whole line is the marker's own).
+fn after_own_words(line: &str) -> Option<&str> {
+    line.match_indices('\\').skip(1).find_map(|(i, _)| {
+        let (name, after) = marker_at(&line[i..])?;
+        (!after.starts_with('*') && (name == "v" || is_paragraph_marker(name))).then_some(&line[i..])
+    })
+}
+
 /// Whether `segment` (text and inline markers) holds a letter or digit once notes, markers and word attributes are taken out.
 fn segment_has_text(segment: &str) -> bool {
     let mut rest = segment;
@@ -72,14 +87,20 @@ pub fn has_verse_text(source: &str) -> bool {
             }
             continue;
         };
-        match first {
+        // USFM allows several markers on one line, so the first marker does not speak for the whole line (`\c 1 \p \v 1 Text`, `\s1 Heading \p \v 1 Text`)
+        let t = match first {
+            // a new chapter: what follows on the line is read below, where only the text after a `\v` is verse text
             "c" => {
                 in_verse = false;
-                continue;
+                t
             }
-            m if m != "v" && is_non_verse_line_marker(m) => continue,
-            _ => {}
-        }
+            // the marker's own words (a heading, a label) are not verse text; a paragraph or a verse that starts later on the line is read
+            m if m != "v" && is_non_verse_line_marker(m) => match after_own_words(t) {
+                Some(rest) => rest,
+                None => continue,
+            },
+            _ => t,
+        };
         // split the line at each `\v `: what follows a verse number is verse text, what precedes the first `\v` is the previous verse's
         let mut parts = t.split("\\v ");
         let head = parts.next().unwrap_or("");
@@ -125,5 +146,27 @@ mod tests {
         assert!(!has_verse_text("\\c 1\n\\p\n\\v 1 \\w |lemma=\"x\"\\w*\n"));
         // text before the first verse of a chapter belongs to no verse
         assert!(!has_verse_text("\\c 1\n\\p\nintro words\n\\v 1\n\\c 2\n\\p\nmore words\n"));
+    }
+
+    /// SF-9: a `\c` or a heading marker at the start of a line does not hide the verses written after it on the same line.
+    #[test]
+    fn verses_on_the_chapter_line_or_after_a_heading_on_its_line_are_text() {
+        assert!(has_verse_text("\\id JUD\n\\c 1 \\p \\v 1 Jude, a servant of Jesus Christ. \\v 2 May mercy be multiplied to you.\n"));
+        assert!(has_verse_text("\\c 1\n\\s1 Greeting \\p \\v 1 Jude, a servant.\n"));
+        assert!(has_verse_text("\\c 1\n\\cl Chapter 1 \\p \\v 1 Jude, a servant.\n"));
+        // a paragraph that continues the verse, after a heading on the same line
+        assert!(has_verse_text("\\c 1\n\\p\n\\v 1\n\\s1 Heading \\p words of verse one\n"));
+        // the text of a verse that begins on the chapter line and goes on below it
+        assert!(has_verse_text("\\c 1 \\p \\v 1\nJude, a servant.\n"));
+    }
+
+    #[test]
+    fn a_chapter_line_or_heading_line_with_no_verse_text_has_none() {
+        assert!(!has_verse_text("\\c 1 \\p \\v 1 \\v 2\n"));
+        // the chapter's number, a label or words before the first verse of the chapter are in no verse
+        assert!(!has_verse_text("\\c 1 words on the chapter line\n\\v 1\n"));
+        assert!(!has_verse_text("\\c 1\n\\v 1\n\\c 2 \\p words before the first verse\n\\v 1\n"));
+        // a heading's own words, and a second heading on its line, are not verse text
+        assert!(!has_verse_text("\\c 1\n\\p\n\\v 1\n\\s1 Heading \\r (Mark 1:1) \\p \\v 2\n"));
     }
 }

@@ -7,7 +7,7 @@
 import { mark } from './markers'
 import { Marking } from './dom'
 import { forgetReviewSession } from './ask'
-import { clearAnswers, hintSeen, loadAnswers, markHintSeen, saveAnswers } from './sheet'
+import { clearAnswers, currentAnswer, hintSeen, loadAnswers, markHintSeen, saveAnswers } from './sheet'
 import type { Answers, Word } from './sheet'
 import { mountReview } from './ui'
 
@@ -76,7 +76,7 @@ export async function startReview(apiBase: string, lang: string): Promise<void> 
   let answers: Answers = loadAnswers(safeLocal(), lang)
   const status = (i: number) => {
     const w = words[i]
-    const a = w ? answers[w.id] : undefined
+    const a = w ? currentAnswer(w, answers) : undefined // an answer given for another text of the word leaves it to do
     return a === undefined ? 'todo' : a.choice === 'skip' ? 'skip' : 'done'
   }
   let ui: { refresh: () => void } | null = null

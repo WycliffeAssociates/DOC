@@ -1,9 +1,10 @@
 // Review mode: the answers file and the answers kept in the browser, on the real draft catalog of the platform.
+import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { clearAnswers, DESCRIBED, describedAs, fillNumber, HEADINGS, HINT_KEY, hintSeen, isAnswered, isPunctuationOnly, loadAnswers, markHintSeen, NO_PLACE_FOUND, NOTE_CURLY, NOTE_PLACE, NOTE_SEPARATOR, NOTE_WHAT, numberIn, ordered, PLACES, placeholders, placeOf, pluralNumbers, pluralRulesOf, pluralView, progress, reviewerNote, saveAnswers, toCsv, visibleChars, WEB_PLACES, whereAppears } from './sheet'
+import { answerState, answerTo, clearAnswers, currentAnswer, DESCRIBED, describedAs, fillNumber, HEADINGS, HINT_KEY, hintSeen, isAnswered, isPunctuationOnly, KEY, loadAnswers, markHintSeen, NO_PLACE_FOUND, NOTE_ANSWERED_FOR, NOTE_CURLY, NOTE_PLACE, NOTE_SEPARATOR, NOTE_WHAT, numberIn, OLD_KEY, ordered, PLACES, placeholders, placeOf, pluralNumbers, pluralRulesOf, pluralView, progress, reviewerNote, saveAnswers, stampOf, toCsv, visibleChars, WEB_PLACES, whereAppears } from './sheet'
 import type { Answers, Word } from './sheet'
 import { EN, s } from './strings'
 
@@ -16,14 +17,22 @@ const readJson = (rel: string): Record<string, string> => {
   }
 }
 
+/** The hash the server sends with a word (`doc_l10n::source_hash`, `ci/approve_labels.py` `source_hash`): the first 8 hex digits of the SHA-256 of the text. */
+const hashOf = (text: string): string => createHash('sha256').update(text, 'utf8').digest('hex').slice(0, 8)
+
+/** A word as the server sends it: with the hash of its English and of its draft. */
+function word(id: string, kind: Word['kind'], english: string, draft: string): Word {
+  return { id, kind, english, draft, english_hash: hashOf(english), draft_hash: hashOf(draft) }
+}
+
 /** The words of a language as the review sheets list them: every drafted message that has an English source (document labels, then the four web areas). */
 function realWords(lang: string): Word[] {
   const out: Word[] = []
   const en = readJson('en.json')
-  for (const [id, draft] of Object.entries(readJson(`draft/${lang}.json`))) if (en[id] !== undefined) out.push({ id, kind: 'document', english: en[id], draft })
+  for (const [id, draft] of Object.entries(readJson(`draft/${lang}.json`))) if (en[id] !== undefined) out.push(word(id, 'document', en[id], draft))
   for (const area of ['doc', 'passages', 'stet', 'common']) {
     const enWeb = readJson(`web/${area}/en.json`)
-    for (const [id, draft] of Object.entries(readJson(`web/${area}/draft/${lang}.json`))) if (enWeb[id] !== undefined) out.push({ id, kind: 'web', english: enWeb[id], draft })
+    for (const [id, draft] of Object.entries(readJson(`web/${area}/draft/${lang}.json`))) if (enWeb[id] !== undefined) out.push(word(id, 'web', enWeb[id], draft))
   }
   return out
 }
@@ -79,7 +88,8 @@ describe('the answers file', () => {
   it('Looks good is yes, Change it is yes with the wording, Skip and an empty change are empty', () => {
     const [a, b, c, d, e] = ordered(words)
     if (!a || !b || !c || !d || !e) throw new Error('too few words')
-    const answers: Answers = { [a.id]: { choice: 'good' }, [b.id]: { choice: 'change', text: '  Mon "texte", avec virgule\net ligne  ' }, [c.id]: { choice: 'skip' }, [d.id]: { choice: 'change', text: '   ' } }
+    // changed: each answer is now an answer to its word (`answerTo`: it carries the hashes of the word's text); what the file and the count say is as before
+    const answers: Answers = { [a.id]: answerTo(a, 'good'), [b.id]: answerTo(b, 'change', '  Mon "texte", avec virgule\net ligne  '), [c.id]: answerTo(c, 'skip'), [d.id]: answerTo(d, 'change', '   ') }
     const rows = parseCsv(toCsv(words, answers).slice(1))
     const by = (id: string) => rows.find((r) => r[0] === id) ?? []
     expect([by(a.id)[5], by(a.id)[6]]).toEqual(['yes', ''])
@@ -138,7 +148,13 @@ describe('the answers file', () => {
   })
 
   it('the other columns, their order and the order of the rows are as they were: only the notes cell gained text', () => {
-    const answers: Answers = { doc_page_footer: { choice: 'good' }, doc_select_languages: { choice: 'change', text: 'Choisir' } }
+    const find = (id: string): Word => {
+      const w = words.find((x) => x.id === id)
+      if (!w) throw new Error(`no word ${id}`)
+      return w
+    }
+    // changed: the two answers are answers to their words (`answerTo`); the expectations are as before
+    const answers: Answers = { doc_page_footer: answerTo(find('doc_page_footer'), 'good'), doc_select_languages: answerTo(find('doc_select_languages'), 'change', 'Choisir') }
     const rows = parseCsv(toCsv(words, answers).slice(1)).slice(1)
     expect(rows.map((r) => r[0])).toEqual(ordered(words).map((w) => w.id))
     for (const r of rows) {
@@ -157,6 +173,118 @@ describe('the answers file', () => {
       expect(describedAs(w.id) ?? '', w.id).not.toContain(NOTE_SEPARATOR)
     }
     expect(NOTE_CURLY).not.toContain(NOTE_SEPARATOR)
+  })
+})
+
+// PL-1 of the second review: an answer is an answer to the text it was given for, not to the message id
+describe('an answer belongs to the text it was given for', () => {
+  function memory(extra: Record<string, string> = {}) {
+    const data: Record<string, string> = { ...extra }
+    return { data, getItem: (k: string) => data[k] ?? null, setItem: (k: string, v: string) => void (data[k] = v), removeItem: (k: string) => void delete data[k] }
+  }
+  // the text of `stet_no_bible` before and after commit 1bd7d751, which changed the English and every draft under the same id
+  const before = word('stet_no_bible', 'web', '{language} has no Bible text in our catalog, so a STET document cannot be made with it. Please choose another language.', "{language} n'a pas de texte de la Bible dans notre catalogue, donc un document STET ne peut pas être créé avec cette langue. Veuillez choisir une autre langue.")
+  const now = word('stet_no_bible', 'web', 'No Bible text was found for this language; its cells will be empty.', "Aucun texte de la Bible n'a été trouvé pour cette langue ; ses cellules seront vides.")
+  const row = (words: Word[], answers: Answers): string[] => parseCsv(toCsv(words, answers).slice(1))[1] ?? []
+
+  it('an answer given for one draft is not carried over to another draft of the same id (the test of the review report: the answer was stored before the fix, by id alone)', () => {
+    const storage = memory({ 'doc.review.answers.v1.fr': JSON.stringify({ stet_no_bible: { choice: 'good' } }) })
+    const answers = loadAnswers(storage, 'fr')
+    expect(row([now], answers)[5]).toBe('') // before the fix: 'yes'
+    expect(progress([now], answers)).toEqual({ done: 0, total: 1 })
+    expect(answerState(now, answers.stet_no_bible)).toBe('unchecked')
+  })
+
+  it('Looks good for one English and draft is not written beside another English and draft, is not counted, and the card can say why', () => {
+    const storage = memory()
+    saveAnswers(storage, 'fr', { stet_no_bible: answerTo(before, 'good') })
+    // while the text is the one the reviewer saw, the answer stands
+    expect([row([before], loadAnswers(storage, 'fr'))[5], progress([before], loadAnswers(storage, 'fr')).done]).toEqual(['yes', 1])
+    // after the deploy that changed the text of the id, it does not
+    const answers = loadAnswers(storage, 'fr')
+    expect([row([now], answers)[5], row([now], answers)[6]]).toEqual(['', ''])
+    expect(progress([now], answers)).toEqual({ done: 0, total: 1 })
+    expect(currentAnswer(now, answers)).toBeUndefined()
+    expect(answerState(now, answers.stet_no_bible)).toBe('changed')
+    expect(answerState(before, answers.stet_no_bible)).toBe('current')
+    expect(answerState(now, undefined)).toBe('none')
+  })
+
+  it('a corrected wording written for one text is not offered for another, and is kept for the reviewer to use again', () => {
+    const storage = memory()
+    saveAnswers(storage, 'fr', { stet_no_bible: answerTo(before, 'change', "{language} n'a pas de Bible.") })
+    const answers = loadAnswers(storage, 'fr')
+    expect([row([now], answers)[5], row([now], answers)[6]]).toEqual(['', ''])
+    expect(answers.stet_no_bible?.text).toBe("{language} n'a pas de Bible.") // still there: the card shows it in the box
+    // the reviewer answers again for the text as it is now: the new answer counts
+    const again: Answers = { ...answers, stet_no_bible: answerTo(now, 'change', 'Aucune Bible pour cette langue ; cellules vides.') }
+    expect([row([now], again)[5], row([now], again)[6]]).toEqual(['yes', 'Aucune Bible pour cette langue ; cellules vides.'])
+    expect(progress([now], again).done).toBe(1)
+  })
+
+  it('a change of the draft alone, or of the English alone, is a change; a Skip for another text is not a Skip of this one', () => {
+    const base = word('doc_title', 'document', 'Title', 'Titre')
+    const otherDraft = word('doc_title', 'document', 'Title', 'Intitulé')
+    const otherEnglish = word('doc_title', 'document', 'Heading', 'Titre')
+    const endSpace = word('doc_title', 'document', 'Title', 'Titre ')
+    const good: Answers = { doc_title: answerTo(base, 'good') }
+    for (const w of [otherDraft, otherEnglish, endSpace]) {
+      expect(answerState(w, good.doc_title), w.english + w.draft).toBe('changed')
+      expect(row([w], good)[5]).toBe('')
+    }
+    expect(row([base], good)[5]).toBe('yes')
+    expect(currentAnswer(otherDraft, { doc_title: answerTo(base, 'skip') })).toBeUndefined()
+    expect(currentAnswer(base, { doc_title: answerTo(base, 'skip') })?.choice).toBe('skip')
+  })
+
+  it('an answer holds the two hashes the server sent with the word, and the text itself when the server sent none', () => {
+    expect(answerTo(now, 'good')).toEqual({ choice: 'good', en: hashOf(now.english), draft: hashOf(now.draft) })
+    expect(answerTo(now, 'change', 'x')).toEqual({ choice: 'change', text: 'x', en: now.english_hash, draft: now.draft_hash })
+    expect(stampOf(now).en).toMatch(/^[0-9a-f]{8}$/)
+    // an API older than the page sends no hash: the answer then remembers the text, and is still not carried over to another text
+    const plain: Word = { id: 'doc_title', kind: 'document', english: 'Title', draft: 'Titre' }
+    const answers: Answers = { doc_title: answerTo(plain, 'good') }
+    expect(answers.doc_title).toEqual({ choice: 'good', en: 'Title', draft: 'Titre' })
+    expect(row([plain], answers)[5]).toBe('yes')
+    expect(row([{ ...plain, draft: 'Intitulé' }], answers)[5]).toBe('')
+  })
+
+  it('a row with an answer says, last in its notes cell, which text the answer was given for (the approve script checks it); a row without an answer does not', () => {
+    const other = word('doc_title', 'document', 'Title', 'Titre')
+    const rows = parseCsv(toCsv([now, other], { stet_no_bible: answerTo(now, 'good') }).slice(1))
+    const by = (id: string): string[] => rows.find((r) => r[0] === id) ?? []
+    expect(by('stet_no_bible')[4]).toBe(`${reviewerNote(now)}${NOTE_SEPARATOR}${NOTE_ANSWERED_FOR}English ${hashOf(now.english)}, draft ${hashOf(now.draft)}`)
+    expect(by('stet_no_bible')[4]).toMatch(/Answered for: English [0-9a-f]{8}, draft [0-9a-f]{8}$/) // `ANSWERED_FOR` of ci/approve_labels.py
+    expect(by('doc_title')[4]).toBe(reviewerNote(other))
+    // Skip, and an answer for another text, leave the cell as it is with no answer
+    expect(row([now], { stet_no_bible: answerTo(now, 'skip') })[4]).toBe(reviewerNote(now))
+    expect(row([now], { stet_no_bible: answerTo(before, 'good') })[4]).toBe(reviewerNote(now))
+    // no hash from the server: nothing a script could compare, so nothing is added
+    const plain: Word = { id: 'doc_title', kind: 'document', english: 'Title', draft: 'Titre' }
+    expect(row([plain], { doc_title: answerTo(plain, 'good') })[4]).toBe(reviewerNote(plain))
+  })
+
+  it('answers are kept under the key of the new shape with what they were given for; the key of the old shape is read, not written, and loses to the new one', () => {
+    expect([KEY, OLD_KEY]).toEqual(['doc.review.answers.v2.', 'doc.review.answers.v1.'])
+    const storage = memory({ 'doc.review.answers.v1.fr': JSON.stringify({ old_only: { choice: 'change', text: 'ancien' }, both: { choice: 'good' }, stamped_in_old: { choice: 'good', en: 'aaaaaaaa', draft: 'bbbbbbbb' } }) })
+    const oldRaw = storage.data['doc.review.answers.v1.fr']
+    // read: every old answer is there, without hashes (also one that claims some: the old key did not record them)
+    expect(loadAnswers(storage, 'fr')).toEqual({ old_only: { choice: 'change', text: 'ancien' }, both: { choice: 'good' }, stamped_in_old: { choice: 'good' } })
+    const both = word('both', 'web', 'Both', 'Les deux')
+    expect(saveAnswers(storage, 'fr', { ...loadAnswers(storage, 'fr'), both: answerTo(both, 'skip') })).toBe(true)
+    expect(storage.data['doc.review.answers.v1.fr']).toBe(oldRaw) // not written
+    expect(JSON.parse(storage.data['doc.review.answers.v2.fr'] ?? '{}').both).toEqual({ choice: 'skip', en: hashOf('Both'), draft: hashOf('Les deux') })
+    const loaded = loadAnswers(storage, 'fr')
+    expect(loaded.both).toEqual(answerTo(both, 'skip')) // the new key wins for an id both have
+    expect(loaded.old_only).toEqual({ choice: 'change', text: 'ancien' })
+    expect(answerState(word('old_only', 'web', 'Old', 'Ancien'), loaded.old_only)).toBe('unchecked')
+    // a stored answer with half a stamp is read as one without
+    storage.setItem('doc.review.answers.v2.nl', JSON.stringify({ a: { choice: 'good', en: 'aaaaaaaa' }, b: { choice: 'good', en: 1, draft: 'bbbbbbbb' } }))
+    expect(loadAnswers(storage, 'nl')).toEqual({ a: { choice: 'good' }, b: { choice: 'good' } })
+    // Clear my answers removes both keys of the language, so an old answer does not come back
+    expect(clearAnswers(storage, 'fr')).toBe(true)
+    expect(Object.keys(storage.data)).toEqual(['doc.review.answers.v2.nl'])
+    expect(loadAnswers(storage, 'fr')).toEqual({})
   })
 })
 
@@ -189,13 +317,16 @@ describe('kept in the browser', () => {
   })
 
   it('a damaged value, a wrong shape or blocked storage gives no answers and does not throw', () => {
-    const store = memory()
-    store.setItem('doc.review.answers.v1.fr', '{broken')
-    expect(loadAnswers(store, 'fr')).toEqual({})
-    store.setItem('doc.review.answers.v1.fr', '[1,2]')
-    expect(loadAnswers(store, 'fr')).toEqual({})
-    store.setItem('doc.review.answers.v1.fr', JSON.stringify({ a: { choice: 'maybe' }, b: 3, c: { choice: 'skip' } }))
-    expect(loadAnswers(store, 'fr')).toEqual({ c: { choice: 'skip' } })
+    // changed: the key is `doc.review.answers.v2.<lang>`; the key of the old shape (`v1`) is read too, and a damaged value there gives no answers either
+    for (const key of ['doc.review.answers.v2.fr', 'doc.review.answers.v1.fr']) {
+      const store = memory()
+      store.setItem(key, '{broken')
+      expect(loadAnswers(store, 'fr')).toEqual({})
+      store.setItem(key, '[1,2]')
+      expect(loadAnswers(store, 'fr')).toEqual({})
+      store.setItem(key, JSON.stringify({ a: { choice: 'maybe' }, b: 3, c: { choice: 'skip' } }))
+      expect(loadAnswers(store, 'fr')).toEqual({ c: { choice: 'skip' } })
+    }
     const blocked = { getItem: () => { throw new Error('blocked') }, setItem: () => { throw new Error('blocked') } }
     expect(loadAnswers(blocked, 'fr')).toEqual({})
     expect(saveAnswers(blocked, 'fr', {})).toBe(false)
@@ -395,22 +526,24 @@ describe('Clear my answers', () => {
     return { data, getItem: (k: string) => data[k] ?? null, setItem: (k: string, v: string) => void (data[k] = v), removeItem: (k: string) => void delete data[k] }
   }
 
+  // changed: the key of a language is `doc.review.answers.v2.<lang>` (it was `v1`); what is asserted is the same, for the new key, and the old key of another language stays as well
   it('removes the key of the language under review and nothing else: other languages, the page\'s own choice, the hint and unrelated storage stay', () => {
-    const store = memory({ 'doc.interface_language': 'fr', 'unrelated.key': 'keep me', 'doc.review.answers.v1.frx': '{"a":{"choice":"good"}}' })
+    const store = memory({ 'doc.interface_language': 'fr', 'unrelated.key': 'keep me', 'doc.review.answers.v2.frx': '{"a":{"choice":"good"}}', 'doc.review.answers.v1.frx': '{"a":{"choice":"good"}}', 'doc.review.answers.v1.nl': '{"z":{"choice":"good"}}' })
     saveAnswers(store, 'fr', { a: { choice: 'good' }, b: { choice: 'change', text: 'x' } })
     saveAnswers(store, 'nl', { c: { choice: 'skip' } })
     saveAnswers(store, 'arb', { d: { choice: 'good' } })
     markHintSeen(store)
     const before = { ...store.data }
     expect(clearAnswers(store, 'fr')).toBe(true)
-    expect(Object.keys(store.data).sort()).toEqual(Object.keys(before).filter((k) => k !== 'doc.review.answers.v1.fr').sort())
-    for (const [k, v] of Object.entries(before)) if (k !== 'doc.review.answers.v1.fr') expect(store.data[k], k).toBe(v)
+    expect(Object.keys(before)).toContain('doc.review.answers.v2.fr')
+    expect(Object.keys(store.data).sort()).toEqual(Object.keys(before).filter((k) => k !== 'doc.review.answers.v2.fr').sort())
+    for (const [k, v] of Object.entries(before)) if (k !== 'doc.review.answers.v2.fr') expect(store.data[k], k).toBe(v)
     expect(loadAnswers(store, 'fr')).toEqual({})
-    expect(loadAnswers(store, 'nl')).toEqual({ c: { choice: 'skip' } })
+    expect(loadAnswers(store, 'nl')).toEqual({ z: { choice: 'good' }, c: { choice: 'skip' } })
     expect(loadAnswers(store, 'arb')).toEqual({ d: { choice: 'good' } })
     expect(hintSeen(store)).toBe(true) // the hint's key is not an answer: it is not removed
     expect(store.data['unrelated.key']).toBe('keep me')
-    expect(store.data['doc.review.answers.v1.frx']).toBe('{"a":{"choice":"good"}}') // a language whose code starts like this one is not touched
+    for (const k of ['doc.review.answers.v2.frx', 'doc.review.answers.v1.frx']) expect(store.data[k]).toBe('{"a":{"choice":"good"}}') // a language whose code starts like this one is not touched
   })
 
   it('clearing a language with no answers, blocked storage or no storage does not throw', () => {
@@ -428,7 +561,7 @@ describe('Clear my answers', () => {
     expect(markHintSeen(store)).toBe(true)
     expect(hintSeen(store)).toBe(true)
     expect(Object.keys(store.data)).toEqual([HINT_KEY])
-    expect(HINT_KEY.startsWith('doc.review.answers.v1.')).toBe(false)
+    expect(HINT_KEY.startsWith('doc.review.answers.')).toBe(false)
     expect(hintSeen(null)).toBe(false)
     expect(markHintSeen(null)).toBe(false)
     expect(hintSeen({ getItem: () => { throw new Error('blocked') } })).toBe(false)

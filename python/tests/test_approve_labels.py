@@ -412,6 +412,45 @@ def test_refuses_a_sheet_made_from_other_english_or_another_draft(tmp_path: Path
     assert "sheet's machine draft is not the draft in the catalog" in refused(tmp_path / "b", [row("doc_title", draft="Otro título")], capsys)
 
 
+def answered_for(english: str, draft: str) -> str:
+    """The end of the notes cell of a row the review mode answered (frontend-kit/src/review/sheet.ts, `NOTE_ANSWERED_FOR`): the hashes of the text the reviewer saw."""
+    return f"Where it appears: somewhere. | Answered for: English {h(english)}, draft {h(draft)}"
+
+
+def test_refuses_a_row_answered_for_other_english_or_another_draft_than_the_catalog_has_now(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    # the file of the review mode: its cells are the catalog's own text now, and its answer says which text the reviewer saw. A reviewer who saw another draft did not see this one.
+    seen_draft = answered_for(EN_LABEL["doc_title"], "Otro título")
+    out = refused(tmp_path, [GOOD | {"notes for reviewer": seen_draft}], capsys)
+    assert "doc_title" in out and "the answer was given for other text" in out and h("Otro título") in out and h("Título") in out
+    # the same for a corrected text: the wording was written for another draft
+    out = refused(tmp_path / "b", [row("doc_chapter_label", corrected="Cap. {number}", notes=answered_for(EN_LABEL["doc_chapter_label"], "Capitulo viejo {number}"))], capsys)
+    assert "the answer was given for other text" in out
+    # and for other English
+    out = refused(tmp_path / "c", [row("doc_title", notes=answered_for("Heading", "Título"))], capsys)
+    assert "the answer was given for other text" in out and h("Heading") in out
+    # a draft that differs only by a space at its end is another text too (the hash is of the exact text)
+    out = refused(tmp_path / "d", [row("doc_title", notes=answered_for(EN_LABEL["doc_title"], "Título "))], capsys)
+    assert "the answer was given for other text" in out
+
+
+def test_a_row_answered_for_the_text_the_catalog_has_is_approved_and_a_row_without_the_hashes_reads_as_before(tmp_path: Path) -> None:
+    cat = make_tree(tmp_path)
+    rows = [
+        row("doc_title", notes=answered_for(EN_LABEL["doc_title"], DRAFT_LABEL_QQ["doc_title"])),
+        row("doc_chapter_label", corrected="Cap. {number}", notes="Keep every piece in curly brackets exactly as it is. | " + answered_for(EN_LABEL["doc_chapter_label"], DRAFT_LABEL_QQ["doc_chapter_label"])),
+        row("passages_title", notes="Where it appears: Title of the Passages document."),
+        # a row that is not approved is not checked: its hashes say nothing about an approval
+        row("common_bridge_note", "", notes=answered_for("other", "other")),
+    ]
+    assert run(cat, sheet(tmp_path / "qq.csv", rows, corrected=True), "--apply") == 0
+    approved = read(cat, "qq.json")
+    assert approved["doc_title"] == "Título" and approved["doc_chapter_label"] == "Cap. {number}" and approved["passages_title"] == "Pasajes" and "common_bridge_note" not in approved
+    # the hashes of the notes cell do not reach a catalog file
+    for p in cat.rglob("*"):
+        if p.is_file():
+            assert "Answered for" not in p.read_text(encoding="utf-8"), p
+
+
 def test_refuses_unbalanced_braces_and_a_syntax_error(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert "an opening brace `{` is not closed" in refused(tmp_path, [row("doc_chapter_label", corrected="Capítulo {number")], capsys)
     assert "closing brace" in refused(tmp_path / "b", [row("doc_chapter_label", corrected="Capítulo {number}}")], capsys)

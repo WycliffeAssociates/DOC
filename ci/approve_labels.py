@@ -22,7 +22,9 @@ and its states file; a language with no approved catalog yet gets the files. The
 
 **It refuses, with a message and no change at all** (the whole sheet is checked first; one bad row stops everything): a language it does not know; an id that is not a
 message, or not in the language's drafts (an id already approved with the same text is a no-op, so a second apply changes nothing); a draft whose recorded English hash is
-no longer the English now (stale); a sheet whose English-source or machine-draft cell is not what the catalog has (a sheet made from other text); a text whose
+no longer the English now (stale); a sheet whose English-source or machine-draft cell is not what the catalog has (a sheet made from other text); a row of the review
+mode's file that was answered for other English or another draft than the catalog has now (the notes cell of such a row ends with `Answered for: English <hash>, draft <hash>`,
+the hashes of the two texts the reviewer saw; docs/REVIEW-MODE.md); a text whose
 placeholders (the variable of a plural or a select included) are not the English placeholders; unbalanced braces or an ICU syntax error; one of the seven Bible version
 names (`ayt tbi nav blv bpb f10 cuv`: their message ids, their names, or the code as a word in a text); text that looks like a Bible reference. Nothing is written for the
 reviewer: no name, no date and no note of the sheet ever reaches a file.
@@ -296,10 +298,16 @@ class Row:
     draft: str | None
     corrected: str
     notes: str
+    #: the hashes of the English and of the draft the reviewer answered for, when the notes cell carries them (the file the review mode writes)
+    answered_for: tuple[str, str] | None = None
 
 
 def _key(header: str) -> str:
     return " ".join(header.replace("﻿", "").strip().casefold().split())
+
+
+#: What the review mode writes last in the notes cell of a row with an answer (frontend-kit/src/review/sheet.ts `NOTE_ANSWERED_FOR`): the hashes of the text the answer was given for.
+ANSWERED_FOR = re.compile(r"Answered for: English ([0-9a-f]{8}), draft ([0-9a-f]{8})\s*$")
 
 
 def read_sheet(path: Path) -> tuple[list[Row], list[str]]:
@@ -330,7 +338,9 @@ def read_sheet(path: Path) -> tuple[list[Row], list[str]]:
         if not any(c.strip() for c in r):
             continue
         rid = (cell(r, "message id") or "").strip()
-        out.append(Row(number, rid, (cell(r, "approve?") or "").strip(), cell(r, "english source"), cell(r, "machine draft"), (cell(r, "corrected text") or "").strip(), (cell(r, "notes for reviewer") or "").strip()))
+        notes = (cell(r, "notes for reviewer") or "").strip()
+        answered = ANSWERED_FOR.search(notes)
+        out.append(Row(number, rid, (cell(r, "approve?") or "").strip(), cell(r, "english source"), cell(r, "machine draft"), (cell(r, "corrected text") or "").strip(), notes, (answered.group(1), answered.group(2)) if answered else None))
     return out, []
 
 
@@ -485,6 +495,10 @@ def build_plan(tree: Tree, lang: str, rows: list[Row]) -> Plan:
         draft_text = d.messages[row.id]
         if target is None and row.draft is not None and row.draft.strip() and not same_text(row.draft, draft_text):
             plan.errors.append(f"{label}: the sheet's machine draft is not the draft in the catalog ({row.draft.strip()!r} against {draft_text!r}); the reviewer did not see this text")
+            continue
+        now = (source_hash(english), source_hash(draft_text))
+        if row.answered_for is not None and row.answered_for != now:
+            plan.errors.append(f"{label}: the answer was given for other text than the catalog has now (the file says English {row.answered_for[0]}, draft {row.answered_for[1]}; the catalog has English {now[0]}, draft {now[1]}); the reviewer did not see this text")
             continue
         text = target if target is not None else draft_text
         problems = check_text(text, english, label, tree)

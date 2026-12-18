@@ -10,7 +10,7 @@
 //! | route | what |
 //! |---|---|
 //! | `GET /l10n/review/status` | `{"review":"on"}` when review mode is on for this host; else `404` |
-//! | `GET /l10n/review/words/{lang}` | `{"language", "words": [{"id", "kind": "web" or "document", "english", "draft"}]}`: every message of `lang` that exists only as a machine draft and could be read now (its English has not changed since) |
+//! | `GET /l10n/review/words/{lang}` | `{"language", "words": [{"id", "kind": "web" or "document", "english", "draft", "english_hash", "draft_hash"}]}`: every message of `lang` that exists only as a machine draft and could be read now (its English has not changed since). The two hashes are [`doc_l10n::source_hash`] of the two texts (8 hex digits): the review page keeps them with a reviewer's answer, so that an answer is not read later as an answer to another text of the same id |
 
 use std::sync::{Arc, OnceLock};
 
@@ -106,7 +106,8 @@ fn stores() -> &'static Stores {
     STORES.get_or_init(|| Stores { web: WebStore::new(Approval::Draft), labels: doc_l10n::shipped_store(Approval::Draft) })
 }
 
-/// The words of `lang` that exist only as a draft, web page words first, then the words of documents, each group in the catalog's id order.
+/// The words of `lang` that exist only as a draft, web page words first, then the words of documents, each group in the catalog's id order. Each word carries the hash of its English
+/// and of its draft ([`doc_l10n::source_hash`], the hash the catalog's states files and `ci/approve_labels.py` use).
 pub fn draft_words(lang: &str) -> Vec<serde_json::Value> {
     let s = stores();
     let mut out = Vec::new();
@@ -114,7 +115,8 @@ pub fn draft_words(lang: &str) -> Vec<serde_json::Value> {
         for id in store.english().ids() {
             if let Some((entry, true)) = store.readable_kind(lang, id) {
                 let english = store.english().get(id).map(|e| e.message.source().to_string()).unwrap_or_default();
-                out.push(serde_json::json!({ "id": id, "kind": kind, "english": english, "draft": entry.message.source() }));
+                let draft = entry.message.source();
+                out.push(serde_json::json!({ "id": id, "kind": kind, "english": english, "draft": draft, "english_hash": doc_l10n::source_hash(&english), "draft_hash": doc_l10n::source_hash(draft) }));
             }
         }
     }

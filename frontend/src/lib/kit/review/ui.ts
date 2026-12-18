@@ -3,7 +3,7 @@
 import type { Marking } from './dom'
 import { directionOf } from '../l10n/messages'
 import { s } from './strings'
-import { DESCRIBED, fillNumber, isAnswered, isPunctuationOnly, ordered, placeOf, placeholders, pluralNumbers, pluralView, progress, toCsv, visibleChars, whereAppears } from './sheet'
+import { answerState, answerTo, DESCRIBED, fillNumber, isAnswered, isPunctuationOnly, ordered, placeOf, placeholders, pluralNumbers, pluralView, progress, toCsv, visibleChars, whereAppears } from './sheet'
 import type { Answers, Choice, PluralNumbers, Word } from './sheet'
 
 export type ReviewUi = { refresh: () => void }
@@ -184,11 +184,9 @@ export function mountReview(o: Options): ReviewUi {
   root.append(panel)
   let list: HTMLElement | null = null
 
-  function set(id: string, choice: Choice | null, text?: string): void {
-    const next: Answers = { ...o.getAnswers() }
-    if (choice === null) delete next[id]
-    else next[id] = text === undefined ? { choice } : { choice, text }
-    kept = o.setAnswers(next)
+  /** The answer to a word as it is now: it is stored with the hashes of the word's English and draft, so that it is not read later as an answer to another text. */
+  function set(w: Word, choice: Choice, text?: string): void {
+    kept = o.setAnswers({ ...o.getAnswers(), [w.id]: answerTo(w, choice, text) })
     refresh()
   }
 
@@ -248,22 +246,33 @@ export function mountReview(o: Options): ReviewUi {
     const skip = h(doc, 'button', { type: 'button', 'data-choice': 'skip' }, s('review_skip'))
     const box = h(doc, 'textarea', { 'aria-label': s('review_change_label'), lang, dir: ownDir, 'data-testid': `review-text-${w.id}` }) as HTMLTextAreaElement
     const warn = h(doc, 'div', { class: 'rv-warn', hidden: true })
-    el.append(h(doc, 'div', { class: 'rv-choices' }, good, change, skip), box, warn)
-    good.addEventListener('click', () => set(w.id, 'good'))
-    skip.addEventListener('click', () => set(w.id, 'skip'))
+    // the quiet line of an answer that was given for another text of this entry: the answer is not counted, and its wording (if it had one) is in the box to use again
+    const moved = h(doc, 'div', { class: 'rv-hint', hidden: true, 'data-testid': `review-changed-${w.id}` })
+    el.append(moved, h(doc, 'div', { class: 'rv-choices' }, good, change, skip), box, warn)
+    good.addEventListener('click', () => set(w, 'good'))
+    skip.addEventListener('click', () => set(w, 'skip'))
     change.addEventListener('click', () => {
-      set(w.id, 'change', box.value)
+      set(w, 'change', box.value)
       box.focus()
     })
-    box.addEventListener('input', () => set(w.id, 'change', box.value))
+    box.addEventListener('input', () => set(w, 'change', box.value))
     const update = () => {
-      const a = o.getAnswers()[w.id]
+      const stored = o.getAnswers()[w.id]
+      const state = answerState(w, stored)
+      const a = state === 'current' ? stored : undefined
+      // an answer for another text: its wording is kept in view, in the box, and nothing is pressed
+      const earlier = state === 'changed' || state === 'unchecked' ? stored : undefined
+      const wording = earlier?.choice === 'change' && (earlier.text ?? '').trim() !== '' ? (earlier.text ?? '') : null
+      const line = earlier ? s(state === 'changed' ? 'review_changed_since' : 'review_answer_unchecked') + (wording === null ? '' : ` ${s('review_changed_wording')}`) : ''
+      moved.hidden = !earlier
+      if (moved.textContent !== line) moved.textContent = line
       good.setAttribute('aria-pressed', String(a?.choice === 'good'))
       change.setAttribute('aria-pressed', String(a?.choice === 'change'))
       skip.setAttribute('aria-pressed', String(a?.choice === 'skip'))
       el.setAttribute('data-state', isAnswered(a) ? 'done' : a?.choice === 'skip' ? 'skip' : 'todo')
-      box.hidden = a?.choice !== 'change'
+      box.hidden = a?.choice !== 'change' && wording === null
       if (a?.choice === 'change' && doc.activeElement !== box) box.value = a.text ?? ''
+      else if (wording !== null && doc.activeElement !== box) box.value = wording
       const want = placeholders(w.english).join(', ')
       const have = placeholders(box.value).join(', ')
       warn.hidden = !(a?.choice === 'change' && box.value.trim() !== '' && want !== have)

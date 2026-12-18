@@ -786,7 +786,8 @@ test.describe('review mode is on by default, refused on the production host', ()
     await expect.poll(async () => Number(/^(\d+) on/.exec((await page.getByTestId('review-on-page').textContent()) ?? '')?.[1])).toBeGreaterThan(1)
     const all = await words(page.request)
     const total = all.length
-    const key = `doc.review.answers.v1.${LANG}`
+    // changed: the answers of a language are kept under `doc.review.answers.v2.<lang>` (they now say which text they were given for); it was `v1`
+    const key = `doc.review.answers.v2.${LANG}`
     const stored = () => page.evaluate((k) => localStorage.getItem(k), key)
 
     // answer a word, reload: the answer is still there

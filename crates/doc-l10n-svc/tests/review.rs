@@ -201,6 +201,20 @@ async fn the_words_of_a_language_are_its_drafts_and_the_global_switch_stays_requ
             assert_ne!(id, format!("doc_resource_name_{code}"), "the Bible version names are not drafted");
         }
     }
+    // each word says which text it is: the hash of its English and of its draft, 8 hex digits, the catalog's own hash (the first 8 hex digits of the SHA-256 of the text)
+    assert_eq!(doc_l10n::source_hash(""), "e3b0c442", "the hash is the start of the SHA-256");
+    for w in list {
+        let id = w["id"].as_str().unwrap();
+        for (text, hash) in [("english", "english_hash"), ("draft", "draft_hash")] {
+            let sent = w[hash].as_str().unwrap_or_else(|| panic!("{id} has no {hash}"));
+            assert!(sent.len() == 8 && sent.chars().all(|c| c.is_ascii_digit() || ('a'..='f').contains(&c)), "{id} {hash}: {sent}");
+            assert_eq!(sent, doc_l10n::source_hash(w[text].as_str().unwrap()), "{id}: {hash} is the hash of {text}");
+        }
+    }
+    // the separator's English is a comma and a space: its hash is of the text with its space
+    let separator = list.iter().find(|w| w["id"] == "common_list_separator").expect("fr drafts the list separator");
+    assert_eq!(separator["english"], ", ");
+    assert_eq!(separator["english_hash"], "0a07f659", "the SHA-256 of a comma and a space starts with 0a07f659");
     // the ordinary route of the same process still serves no draft: the switch is not touched
     let ordinary: Value = get(&base, "/l10n/web/catalog/fr", None).await.json().await.unwrap();
     assert_eq!(ordinary["approval"], "required");

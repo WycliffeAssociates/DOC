@@ -6,15 +6,49 @@
 // One row per word of the language, the words printed in documents first and then the words of the pages, each group ordered by where it appears and then by id (as the sheets).
 // `notes for reviewer` holds, after the note about curly brackets when the word has one, the specific place of the word (the text the screen shows under "Where it appears") and, for the
 // entries in `DESCRIBED`, what the entry is. The approve script finds its columns by their headings and reads that column only to see whether a row answered `no` starts with "better:"
-// (an older instruction), so the added text changes nothing for it; the other columns, their order and the order of the rows are as before.
+// (an older instruction), and to find `Answered for: English <hash>, draft <hash>`, which a row with an answer carries last in that cell: the script refuses the row when the catalog's
+// English or draft no longer has that hash. The other columns, their order and the order of the rows are as before.
+//
+// An answer belongs to the text it was given for. Each word comes from the server with a short hash of its English and of its draft; the answer keeps both (`en`, `draft`). When the
+// word's hashes are no longer the ones of the answer (a deploy changed the English or the draft), or the answer has none (it was stored before they existed), the answer is not given:
+// it is not counted, not written to the file, and the card says so. Its wording, if it had one, stays in the box of the card for the reviewer to use again.
 
 import { s } from './strings'
 import type { ReviewId } from './strings'
 
-export type Word = { id: string; kind: 'web' | 'document'; english: string; draft: string }
+/** `english_hash` and `draft_hash`: the first 8 hex digits of the SHA-256 of each text, as the server sends them (`doc_l10n::source_hash`). */
+export type Word = { id: string; kind: 'web' | 'document'; english: string; draft: string; english_hash?: string; draft_hash?: string }
 export type Choice = 'good' | 'change' | 'skip'
-export type Answer = { choice: Choice; text?: string }
+/** `en` and `draft` say which text the answer was given for (`stampOf` the word at that moment). An answer without them was stored before they existed. */
+export type Answer = { choice: Choice; text?: string; en?: string; draft?: string }
 export type Answers = Record<string, Answer>
+
+/** What an answer remembers of a word: the server's hash of its English and of its draft, or the text itself when the server sent no hash (an API older than the page). */
+export function stampOf(word: Pick<Word, 'english' | 'draft' | 'english_hash' | 'draft_hash'>): { en: string; draft: string } {
+  return { en: word.english_hash ?? word.english, draft: word.draft_hash ?? word.draft }
+}
+
+/** An answer to a word as it is now. */
+export function answerTo(word: Word, choice: Choice, text?: string): Answer {
+  return text === undefined ? { choice, ...stampOf(word) } : { choice, text, ...stampOf(word) }
+}
+
+/**
+ * What became of a stored answer: `current` when it was given for the English and the draft the word has now, `changed` when one of them is another text since, `unchecked` when the
+ * answer does not say what it was given for (stored before the hashes existed), `none` when there is no answer.
+ */
+export function answerState(word: Word, a: Answer | undefined): 'none' | 'current' | 'changed' | 'unchecked' {
+  if (!a) return 'none'
+  if (a.en === undefined || a.draft === undefined) return 'unchecked'
+  const now = stampOf(word)
+  return a.en === now.en && a.draft === now.draft ? 'current' : 'changed'
+}
+
+/** The answer of a word when it was given for the text the word has now; otherwise nothing: an answer for another text is not an answer to this one. */
+export function currentAnswer(word: Word, answers: Answers): Answer | undefined {
+  const a = answers[word.id]
+  return answerState(word, a) === 'current' ? a : undefined
+}
 
 export const HEADINGS = ['message id', 'where it appears', 'English source', 'machine draft', 'notes for reviewer', 'approve?', 'corrected text'] as const
 
@@ -297,6 +331,13 @@ export const NOTE_SEPARATOR = ' | '
 export const NOTE_PLACE = 'Where it appears: '
 export const NOTE_WHAT = 'What it is: '
 export const NOTE_CURLY = 'Keep every piece in curly brackets exactly as it is.'
+/** On a row with an answer, last in the notes cell: the hashes of the text the answer was given for. `ci/approve_labels.py` reads them (`ANSWERED_FOR` there). */
+export const NOTE_ANSWERED_FOR = 'Answered for: '
+
+function answeredFor(a: Answer): string {
+  const hash = /^[0-9a-f]{8}$/
+  return a.en !== undefined && a.draft !== undefined && hash.test(a.en) && hash.test(a.draft) ? `${NOTE_SEPARATOR}${NOTE_ANSWERED_FOR}English ${a.en}, draft ${a.draft}` : ''
+}
 
 /**
  * The `notes for reviewer` cell of a word: the note about curly brackets when the English has a piece in curly brackets (as before), then `Where it appears: <the place the screen shows>`,
@@ -517,8 +558,9 @@ export function isAnswered(a: Answer | undefined): boolean {
   return !!a && (a.choice === 'good' || (a.choice === 'change' && (a.text ?? '').trim() !== ''))
 }
 
+/** How many words have an answer that counts and was given for the text the word has now. */
 export function progress(words: readonly Word[], answers: Answers): { done: number; total: number } {
-  return { done: words.filter((w) => isAnswered(answers[w.id])).length, total: words.length }
+  return { done: words.filter((w) => isAnswered(currentAnswer(w, answers))).length, total: words.length }
 }
 
 /** One csv field, quoted as Python's csv module does (only when it holds a comma, a quote or a line break). */
@@ -526,17 +568,21 @@ function field(value: string): string {
   return /[",\r\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value
 }
 
-/** The answers file: UTF-8 with a byte order mark, the headings of the review sheet, one row per word, lines ending in CRLF as Python's csv module writes them. */
+/**
+ * The answers file: UTF-8 with a byte order mark, the headings of the review sheet, one row per word, lines ending in CRLF as Python's csv module writes them. An answer given for
+ * another text than the word has now (`currentAnswer`) is not written: its row is as a row with no answer.
+ */
 export function toCsv(words: readonly Word[], answers: Answers): string {
   const lines: string[][] = [[...HEADINGS]]
   for (const w of ordered(words)) {
-    const a = answers[w.id]
-    const note = reviewerNote(w)
+    const a = currentAnswer(w, answers)
+    let note = reviewerNote(w)
     let approve = ''
     let corrected = ''
     if (a && isAnswered(a)) {
       approve = 'yes'
       if (a.choice === 'change') corrected = (a.text ?? '').trim()
+      note += answeredFor(a)
     }
     lines.push([w.id, whereAppears(w), w.english, w.draft, note, approve, corrected])
   }
@@ -545,26 +591,41 @@ export function toCsv(words: readonly Word[], answers: Answers): string {
 
 // ---------------------------------------------------------------- kept in the browser
 
-const KEY = 'doc.review.answers.v1.'
+/** The key of a language's answers: `doc.review.answers.v2.<lang>`. Each answer says which text it was given for (`en`, `draft`). */
+export const KEY = 'doc.review.answers.v2.'
+/**
+ * The key the answers had before they said which text they were given for. It is read and not written: an answer found there (and not under `KEY`) is kept without `en` and `draft`,
+ * so it is not counted and its card says so (`answerState` gives `unchecked`). `clearAnswers` removes it with the other.
+ */
+export const OLD_KEY = 'doc.review.answers.v1.'
 
 type Store = Pick<Storage, 'getItem' | 'setItem'> | null | undefined
 
-export function loadAnswers(storage: Store, lang: string): Answers {
+/** The answers under one key; `stamped` false leaves out what they say they were given for (the old key: it did not record it). A damaged value gives none. */
+function readKey(storage: Store, key: string, stamped: boolean): Answers {
   try {
-    const raw = storage?.getItem(KEY + lang)
+    const raw = storage?.getItem(key)
     if (!raw) return {}
     const parsed: unknown = JSON.parse(raw)
     if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return {}
     const out: Answers = {}
     for (const [id, v] of Object.entries(parsed as Record<string, unknown>)) {
       if (typeof v !== 'object' || v === null) continue
-      const { choice, text } = v as { choice?: unknown; text?: unknown }
-      if (choice === 'good' || choice === 'change' || choice === 'skip') out[id] = typeof text === 'string' ? { choice, text } : { choice }
+      const { choice, text, en, draft } = v as { choice?: unknown; text?: unknown; en?: unknown; draft?: unknown }
+      if (choice !== 'good' && choice !== 'change' && choice !== 'skip') continue
+      const a: Answer = typeof text === 'string' ? { choice, text } : { choice }
+      if (stamped && typeof en === 'string' && typeof draft === 'string') Object.assign(a, { en, draft })
+      out[id] = a
     }
     return out
   } catch {
     return {}
   }
+}
+
+/** The answers of a language: those under `KEY`, and for an id that has none there, the one under `OLD_KEY` (without `en` and `draft`). */
+export function loadAnswers(storage: Store, lang: string): Answers {
+  return { ...readKey(storage, OLD_KEY + lang, false), ...readKey(storage, KEY + lang, true) }
 }
 
 export function saveAnswers(storage: Store, lang: string, answers: Answers): boolean {
@@ -577,13 +638,14 @@ export function saveAnswers(storage: Store, lang: string, answers: Answers): boo
 }
 
 /**
- * Removes the answers of one language (its key, and no other) from the browser's storage. The answers of other languages, the hint's key and everything else in storage stay.
- * Returns false when storage is blocked or has no such function: the caller still resets the screen.
+ * Removes the answers of one language (its key and its older key, and no other) from the browser's storage. The answers of other languages, the hint's key and everything else in
+ * storage stay. Returns false when storage is blocked or has no such function: the caller still resets the screen.
  */
 export function clearAnswers(storage: Pick<Storage, 'removeItem'> | null | undefined, lang: string): boolean {
   try {
     if (!storage) return false
     storage.removeItem(KEY + lang)
+    storage.removeItem(OLD_KEY + lang)
     return true
   } catch {
     return false

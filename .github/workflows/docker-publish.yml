@@ -19,7 +19,9 @@ name: Docker
 # Ordering is that of the Python workflow, on purpose (a decision of the captain): any commit that passed CI moves the branch tag and `latest`, and the doc-dev.walink.org one calls the deploy
 # hook, even when a newer commit exists on the branch. There is no tip-of-branch check: re-running an older CI run (or an older publish) is how an older build is restored (rollback), and that must keep working.
 # The price is that a slower CI run of an older commit (one with end-to-end markers is not cancelled by a later push) can move the tags back; the later publish wins.
-# No publish cancels another (the concurrency group is the commit and cancel-in-progress is false), so a publish of one branch never cancels that of another and a rollback re-run is not cancelled by a newer run.
+# A newer publish of a branch cancels the older one of the SAME branch that is still running, as the Python workflow did (a decision of the captain; see the concurrency block below): the six
+# images are pushed by six jobs, and without this two publishes of one branch that overlap could leave the branch tag naming images of two commits. The publish that started last finishes the
+# whole set. A publish of one branch does not cancel that of another, and a run that the gate stops (a failed CI run, a pull request, a schedule) cancels nothing.
 # The deploy job runs only for the doc-dev.walink.org branch of the upstream repository (for any commit of it that passed CI, see above).
 #
 # WHAT IT PUSHES: six repositories (names in the env block below), each tagged
@@ -44,12 +46,19 @@ on:
     types: [completed]
   workflow_dispatch:
 
-# For a workflow_run the event's own ref is always the default branch, so a group on the ref would put every branch in one group. The group is the commit (the CI run's head_sha, or
-# the sha of a tag or manual run) and nothing is cancelled: no publish cancels another, so the publish of one branch never cancels that of another and a re-run of an old run (rollback)
-# is not cancelled by a newer one. Two publishes of the same commit queue one after the other.
+# ONE PUBLISH PER BRANCH AT A TIME, THE NEWER ONE WINS (a decision of the captain, as in the Python workflow, whose group was `github.workflow`-`github.ref` with cancel-in-progress true).
+# A run that starts cancels the run of the same group that is still in progress, with all its jobs (gate, the six image jobs, the deploy hook), so a cancelled publish does not go on to deploy.
+# The group is the branch that was PUSHED: for a workflow_run the event's own ref is always the default branch, so a group on `github.ref` would put every branch in one group and one
+# branch's publish would cancel another's; the name is read from the CI run (`workflow_run.head_branch`). A push of a version tag and a manual run are grouped by their own ref name
+# (a manual run of the default branch is in that branch's group: it moves the same tags).
+# A run that will not publish is in a group of its own (`none-<run id>`) and cancels nothing: this workflow starts for EVERY completed CI run (a failed one, a pull request's, the weekly
+# schedule's), and the group is worked out before any job's `if:`, so without this the CI run of a pull request would cancel the publish of the branch it comes from. The conditions are
+# those of the `gate` job's `if:` (workflow_run) and of the push job's `if:` (a manual run of a branch other than the default one pushes nothing). ci/check_workflow_pins.py evaluates this expression.
+# What "newer" means: the run that STARTED later, not the later commit. Re-running the CI run (or the publish) of an older commit, the way to roll back, is the newer run: it cancels a publish
+# of that branch still in progress and is itself cancelled if another publish of that branch starts before it ends. A finished publish is not touched.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.workflow_run.head_sha || github.sha }}
-  cancel-in-progress: false
+  group: ${{ github.workflow }}-${{ github.event_name == 'workflow_run' && (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository && github.repository == 'linearcombination/DOC' && format('ref-{0}', github.event.workflow_run.head_branch) || format('none-{0}', github.run_id)) || (github.event_name == 'push' || github.ref_name == github.event.repository.default_branch || startsWith(github.ref, 'refs/tags/')) && format('ref-{0}', github.ref_name) || format('none-{0}', github.run_id) }}
+  cancel-in-progress: true
 
 permissions:
   contents: read

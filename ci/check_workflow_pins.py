@@ -14,6 +14,9 @@
   the commit tags and the slug tag always, `latest` always (a branch, a version tag and a manual run alike), the slug rule (lower case, runs of other characters to one `-`, at most 63 characters, a valid Docker tag for
   any branch name), and the deploy only for doc-dev.walink.org in the upstream repository. There is NO tip-of-branch check, on purpose (captain's decision, as in the Python platform): a re-run of
   an older commit that passed CI still moves the branch tag and `latest` and deploys, which is how an older build is restored (rollback).
+  One publish per branch at a time, and the one that started last wins (captain's decision, as in the Python platform): `cancel-in-progress: true`, and the concurrency group, which is evaluated
+  here for each kind of run (`check_publish_concurrency`), is the same for two publishes of one branch, differs between two branches, and is a group of its own for a run that will not
+  publish (the CI run of a pull request, a failed CI run, a schedule), so such a run cancels nothing.
   ci.yml has a `result` job that fails a push or pull request run when the plan or a required job did not succeed.
 
 * ci.yml runs on a push to any branch (`branches: ["**"]`, not a tag) and on a pull request into any branch (no `branches:`), and nothing in it uses `pull_request_target` or a secret: a pull request from a
@@ -96,11 +99,7 @@ def check_publish_gate(text: str) -> list[str]:
         problems.append(f"docker-publish.yml: the workflow_run trigger has a `branches:` filter {events['workflow_run']}; the CI run of any branch must start the publish")
     if not re.search(r"^    workflows:\s*\[\s*CI\s*\]\s*$", text, re.M) or not re.search(r"^    types:\s*\[\s*completed\s*\]\s*$", text, re.M):
         problems.append("docker-publish.yml: the workflow_run trigger is not `workflows: [CI]` with `types: [completed]`")
-    group = " ".join(ln for ln in text.splitlines() if ln.strip().startswith("group:"))
-    if "workflow_run.head_sha" not in group or "github.sha" not in group or "github.ref" in group:
-        problems.append("docker-publish.yml: the concurrency group is not the commit (`workflow_run.head_sha || github.sha`); a group on github.ref is the default branch for every workflow_run, so one branch's publish would be queued behind or cancel another's")
-    if not re.search(r"^  cancel-in-progress:\s*false\s*$", text, re.M):
-        problems.append("docker-publish.yml: the concurrency does not set `cancel-in-progress: false`; no publish may cancel another (a rollback re-run must not be cancelled by a newer run)")
+    problems += check_publish_concurrency(text)
     gate = job_block(text, "gate")
     gate_if = " ".join(ln for ln in gate.splitlines() if ln.lstrip().startswith("if:"))
     if "head_branch ==" in gate_if or "head_branch==" in gate_if:
@@ -346,62 +345,186 @@ def run_tags(script: str, kind: str, slug: str = "feature-x") -> list[str]:
         return parse_output(out_file).get("tags", "").splitlines()
 
 
-def eval_if(expr: str, ctx: dict[str, str]) -> bool:
-    """Evaluate the `if:` of a job: `||`, `&&`, `==`, `!=`, parentheses, 'string' literals and context names (a name missing from ctx is the empty string). Nothing else is accepted."""
+Value = str | bool
+
+
+def truthy(value: Value) -> bool:
+    return value if isinstance(value, bool) else value != ""
+
+
+def as_text(value: Value) -> str:
+    return ("true" if value else "false") if isinstance(value, bool) else value
+
+
+def eval_value(expr: str, ctx: dict[str, str]) -> Value:
+    """The value of a GitHub expression, for the part of the language these workflows use: `||` and `&&` (which give back one of their operands, as GitHub's do), `!`, `==`, `!=`,
+    parentheses, 'string' literals, `true` / `false`, context names (a name missing from ctx is the empty string, as a missing property is) and the functions `contains`, `startsWith`
+    and `format`. Strings compare without regard to case, as in GitHub. Anything else is refused (ValueError), so a rule is not passed by an expression this cannot read."""
     body = expr.strip()
     if body.startswith("${{") and body.endswith("}}"):
         body = body[3:-2]
-    tokens: list[str] = re.findall(r"\(|\)|&&|\|\||==|!=|'[^']*'|[A-Za-z_][A-Za-z0-9_.-]*", body)
-    if "".join(tokens) != re.sub(r"\s+", "", body):
+    tokens: list[str] = re.findall(r"\(|\)|,|&&|\|\||==|!=|!|'[^']*'|[A-Za-z_][A-Za-z0-9_.-]*", body)
+    if "".join(tokens) != re.sub(r"\s+(?=(?:[^']*'[^']*')*[^']*$)", "", body):
         raise ValueError(f"unsupported expression: {body}")
     pos = 0
 
     def peek() -> str:
         return tokens[pos] if pos < len(tokens) else ""
 
-    def take() -> str:
+    def take(want: str | None = None) -> str:
         nonlocal pos
+        if pos >= len(tokens) or (want is not None and tokens[pos] != want):
+            raise ValueError(f"unsupported expression: {body}")
         pos += 1
         return tokens[pos - 1]
 
-    def atom() -> str:
+    def call(name: str) -> Value:
+        args: list[Value] = []
+        take("(")
+        while peek() != ")":
+            args.append(either())
+            if peek() == ",":
+                take()
+        take(")")
+        texts = [as_text(a) for a in args]
+        if name == "contains" and len(texts) == 2:
+            return texts[1].lower() in texts[0].lower()
+        if name == "startsWith" and len(texts) == 2:
+            return texts[0].lower().startswith(texts[1].lower())
+        if name == "format" and texts:
+            return re.sub(r"\{(\d+)\}", lambda m: texts[1 + int(m.group(1))], texts[0])
+        raise ValueError(f"unsupported function: {name}")
+
+    def atom() -> Value:
         tok = take()
         if tok == "(":
-            value = "true" if either() else "false"
-            take()
+            value = either()
+            take(")")
             return value
+        if tok == "!":
+            return not truthy(atom())
         if tok.startswith("'"):
             return tok[1:-1]
+        if tok in ("true", "false"):
+            return tok == "true"
+        if not re.match(r"[A-Za-z_]", tok):
+            raise ValueError(f"unsupported expression: {body}")
+        if peek() == "(":
+            return call(tok)
         return ctx.get(tok, "")
 
-    def compare() -> bool:
+    def compare() -> Value:
         left = atom()
         if peek() in ("==", "!="):
             op = take()
             right = atom()
-            return (left == right) if op == "==" else (left != right)
-        return left == "true"
+            if isinstance(left, bool) != isinstance(right, bool):
+                raise ValueError(f"a string compared with a boolean: {body}")
+            same = left == right if isinstance(left, bool) or isinstance(right, bool) else left.lower() == right.lower()
+            return same if op == "==" else not same
+        return left
 
-    def both() -> bool:
+    def both() -> Value:
         value = compare()
         while peek() == "&&":
             take()
             right = compare()
-            value = value and right
+            value = right if truthy(value) else value
         return value
 
-    def either() -> bool:
+    def either() -> Value:
         value = both()
         while peek() == "||":
             take()
             right = both()
-            value = value or right
+            value = value if truthy(value) else right
         return value
 
-    result = either()
+    try:
+        result = either()
+    except IndexError as e:
+        raise ValueError(f"unsupported expression: {body}") from e
     if pos != len(tokens):
         raise ValueError(f"unsupported expression: {body}")
     return result
+
+
+def eval_if(expr: str, ctx: dict[str, str]) -> bool:
+    """Evaluate the `if:` of a job (see eval_value)."""
+    return truthy(eval_value(expr, ctx))
+
+
+def render(template: str, ctx: dict[str, str]) -> str:
+    """A workflow value with its `${{ }}` parts evaluated, as text."""
+    return re.sub(r"\$\{\{(.*?)\}\}", lambda m: as_text(eval_value(m.group(1), ctx)), template)
+
+
+def concurrency(text: str) -> tuple[str, str]:
+    """(group, cancel-in-progress) of the workflow's own top-level `concurrency:` block, as written; empty when missing."""
+    group = cancel = ""
+    inside = False
+    for line in text.splitlines():
+        if line and not line.startswith((" ", "#")):
+            inside = line.split("#")[0].strip() == "concurrency:"
+        elif inside and line.startswith("  group:"):
+            group = line.split(":", 1)[1].strip()
+        elif inside and line.startswith("  cancel-in-progress:"):
+            cancel = line.split(":", 1)[1].strip()
+    return group, cancel
+
+
+PUBLISH_RUN = {
+    "github.workflow": "Docker", "github.event_name": "workflow_run", "github.repository": "linearcombination/DOC", "github.event.repository.default_branch": "doc-dev.walink.org",
+    "github.ref": "refs/heads/doc-dev.walink.org", "github.ref_name": "doc-dev.walink.org", "github.sha": SHA_B, "github.run_id": "100",
+    "github.event.workflow_run.conclusion": "success", "github.event.workflow_run.event": "push", "github.event.workflow_run.head_branch": "feature/x",
+    "github.event.workflow_run.head_sha": SHA_A, "github.event.workflow_run.head_repository.full_name": "linearcombination/DOC",
+}
+
+
+def check_publish_concurrency(text: str) -> list[str]:
+    """One publish per branch at a time, the one that started last wins (captain's decision, as in the Python platform's workflow: group `workflow`-`ref`, cancel-in-progress true).
+    The group is evaluated, as GitHub would, for each kind of run: a run cancels the run in progress that has the SAME group, so what matters is which runs share one."""
+    group, cancel = concurrency(text)
+    if not group:
+        return ["docker-publish.yml: no top-level concurrency group"]
+    problems: list[str] = []
+    if cancel != "true":
+        problems.append(f"docker-publish.yml: the concurrency does not set `cancel-in-progress: true` (it is {cancel or 'missing'!r}); a newer publish of a branch must cancel the older one of the same branch, or two that overlap leave the branch tag naming images of two commits")
+
+    def of(change: dict[str, str]) -> str:
+        return render(group, {**PUBLISH_RUN, **change})
+
+    manual = {"github.event_name": "workflow_dispatch", "github.event.workflow_run.conclusion": "", "github.event.workflow_run.event": "", "github.event.workflow_run.head_branch": "", "github.event.workflow_run.head_sha": "", "github.event.workflow_run.head_repository.full_name": ""}
+    tag = {**manual, "github.event_name": "push", "github.ref": "refs/tags/v1.2.3", "github.ref_name": "v1.2.3"}
+    other_branch = {**manual, "github.ref": "refs/heads/feature/x", "github.ref_name": "feature/x"}
+    try:
+        first = of({})
+        dev = of({"github.event.workflow_run.head_branch": "doc-dev.walink.org"})
+        # (what, the run, the run it is compared with, want the same group)
+        cases: tuple[tuple[str, str, str, bool], ...] = (
+            ("a newer publish of a branch (another commit, another run) is not in the group of the older one of that branch, so it does not cancel it", of({"github.event.workflow_run.head_sha": SHA_B, "github.run_id": "101"}), first, True),
+            ("a re-run of the publish of an older commit of a branch is not in that branch's group", of({"github.event.workflow_run.head_sha": "c" * 40, "github.run_id": "99"}), first, True),
+            ("the publish of one branch is in the group of another branch's, so one cancels the other", dev, first, False),
+            ("the publish of the production branch is in the group of the default branch's", of({"github.event.workflow_run.head_branch": "doc.bibleineverylanguage.org"}), dev, False),
+            ("a failed CI run of a branch is in the group of that branch's publish and would cancel it (the gate stops this run: it must cancel nothing)", of({"github.event.workflow_run.conclusion": "failure", "github.run_id": "101"}), first, False),
+            ("a cancelled CI run of a branch is in the group of that branch's publish and would cancel it", of({"github.event.workflow_run.conclusion": "cancelled", "github.run_id": "101"}), first, False),
+            ("the CI run of a pull request is in the group of the publish of the branch it comes from and would cancel it", of({"github.event.workflow_run.event": "pull_request", "github.run_id": "101"}), first, False),
+            ("the CI run of the weekly schedule is in the group of the default branch's publish and would cancel it", of({"github.event.workflow_run.event": "schedule", "github.event.workflow_run.head_branch": "doc-dev.walink.org", "github.run_id": "101"}), dev, False),
+            ("a manual CI run is in the group of the default branch's publish and would cancel it", of({"github.event.workflow_run.event": "workflow_dispatch", "github.event.workflow_run.head_branch": "doc-dev.walink.org", "github.run_id": "101"}), dev, False),
+            ("the CI run of a fork's pull request is in the group of the publish of a branch of the same name and would cancel it", of({"github.event.workflow_run.head_repository.full_name": "someone/DOC", "github.event.workflow_run.head_branch": "doc-dev.walink.org", "github.run_id": "101"}), dev, False),
+            ("two runs that the gate stops share a group", of({"github.event.workflow_run.conclusion": "failure", "github.run_id": "101"}), of({"github.event.workflow_run.conclusion": "failure", "github.run_id": "102"}), False),
+            ("a manual publish of the default branch is not in the group of that branch's publish (it moves the same tags)", of(manual), dev, True),
+            ("a manual run of another branch, which pushes nothing, is in the group of that branch's publish and would cancel it", of(other_branch), first, False),
+            ("the publish of a version tag is in the group of a branch's", of(tag), dev, False),
+            ("two publishes of one version tag are not in one group", of({**tag, "github.run_id": "101"}), of(tag), True),
+            ("a manual publish of a version tag is not in the group of the push of that tag", of({**tag, "github.event_name": "workflow_dispatch"}), of(tag), True),
+        )
+    except (ValueError, IndexError) as e:
+        return problems + [f"docker-publish.yml: the concurrency group cannot be evaluated: {e}"]
+    for what, got, against, want_same in cases:
+        if (got == against) != want_same:
+            problems.append(f"docker-publish.yml: concurrency: {what} ({got!r} and {against!r})")
+    return problems
 
 
 def job_if(text: str, job: str) -> str:
@@ -516,6 +639,9 @@ def check(root: Path) -> list[str]:
 
 
 GOOD_SHA = "11d5960a326750d5838078e36cf38b85af677262"
+GOOD_GROUP = """  group: ${{ github.workflow }}-${{ github.event_name == 'workflow_run' && (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository && github.repository == 'linearcombination/DOC' && format('ref-{0}', github.event.workflow_run.head_branch) || format('none-{0}', github.run_id)) || (github.event_name == 'push' || github.ref_name == github.event.repository.default_branch || startsWith(github.ref, 'refs/tags/')) && format('ref-{0}', github.ref_name) || format('none-{0}', github.run_id) }}
+  cancel-in-progress: true
+"""
 GOOD_PUBLISH = """
 on:
   push:
@@ -526,9 +652,7 @@ on:
     types: [completed]
   workflow_dispatch:
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.workflow_run.head_sha || github.sha }}
-  cancel-in-progress: false
-jobs:
+""" + GOOD_GROUP + """jobs:
   gate:
     if: ${{ github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository && github.repository == 'linearcombination/DOC') }}
     steps:
@@ -612,10 +736,19 @@ def self_test() -> int:
         ("the upstream condition is gone", GOOD_PUBLISH.replace(" && github.repository == 'linearcombination/DOC') }}", ") }}"), "the repository is the upstream one"),
         ("no lookup for a tag", GOOD_PUBLISH.replace("status=success", "status=completed"), "does not look up a successful push run"),
         ("the gate does not read the branch from the run", GOOD_PUBLISH.replace("github.event.workflow_run.head_branch }}", "github.ref_name }}"), "does not read the branch from the CI run"),
-        ("the concurrency group is the ref", GOOD_PUBLISH.replace("github.event.workflow_run.head_sha || github.sha", "github.ref"), "concurrency group is not the commit"),
-        ("the concurrency group is the branch", GOOD_PUBLISH.replace("github.event.workflow_run.head_sha || github.sha", "github.event.workflow_run.head_branch || github.ref"), "concurrency group is not the commit"),
-        ("a publish cancels another", GOOD_PUBLISH.replace("cancel-in-progress: false", "cancel-in-progress: true"), "cancel-in-progress: false"),
-        ("no cancel setting", GOOD_PUBLISH.replace("  cancel-in-progress: false\n", ""), "cancel-in-progress: false"),
+        ("the concurrency group is the commit (the earlier rule)", GOOD_PUBLISH.replace(GOOD_GROUP, "  group: ${{ github.workflow }}-${{ github.event.workflow_run.head_sha || github.sha }}\n  cancel-in-progress: true\n"), "a newer publish of a branch (another commit, another run) is not in the group"),
+        ("the concurrency group is the ref", GOOD_PUBLISH.replace(GOOD_GROUP, "  group: ${{ github.workflow }}-${{ github.ref }}\n  cancel-in-progress: true\n"), "the publish of one branch is in the group of another branch's"),
+        ("the concurrency group is the branch of every CI run", GOOD_PUBLISH.replace(GOOD_GROUP, "  group: ${{ github.workflow }}-${{ github.event.workflow_run.head_branch || github.ref_name }}\n  cancel-in-progress: true\n"), "the CI run of a pull request is in the group of the publish"),
+        ("a failed CI run is grouped with the branch", GOOD_PUBLISH.replace("github.event_name == 'workflow_run' && (github.event.workflow_run.conclusion == 'success' && ", "github.event_name == 'workflow_run' && ("), "a failed CI run of a branch is in the group"),
+        ("a schedule's CI run is grouped with the branch", GOOD_PUBLISH.replace("(github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && ", "(github.event.workflow_run.conclusion == 'success' && "), "the CI run of the weekly schedule is in the group"),
+        ("a fork's pull request is grouped with the branch", GOOD_PUBLISH.replace("(github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository && ", "(github.event.workflow_run.conclusion == 'success' && "), "the CI run of a fork's pull request is in the group"),
+        ("the runs the gate stops share one group", GOOD_PUBLISH.replace("format('none-{0}', github.run_id)) ||", "'none') ||"), "two runs that the gate stops share a group"),
+        ("a manual run of any branch is grouped with that branch", GOOD_PUBLISH.replace("(github.event_name == 'push' || github.ref_name == github.event.repository.default_branch || startsWith(github.ref, 'refs/tags/')) && format('ref-{0}', github.ref_name)", "format('ref-{0}', github.ref_name)"), "a manual run of another branch, which pushes nothing, is in the group"),
+        ("a manual run is grouped by its full ref", GOOD_PUBLISH.replace("format('ref-{0}', github.ref_name)", "format('ref-{0}', github.ref)"), "a manual publish of the default branch is not in the group"),
+        ("no publish cancels another (the earlier rule)", GOOD_PUBLISH.replace("cancel-in-progress: true", "cancel-in-progress: false"), "does not set `cancel-in-progress: true`"),
+        ("no cancel setting", GOOD_PUBLISH.replace("  cancel-in-progress: true\n", ""), "does not set `cancel-in-progress: true`"),
+        ("no concurrency group", GOOD_PUBLISH.replace(GOOD_GROUP, ""), "no top-level concurrency group"),
+        ("a group this check cannot read", GOOD_PUBLISH.replace(GOOD_GROUP, "  group: ${{ github.workflow }}-${{ toJSON(github.event) }}\n  cancel-in-progress: true\n"), "the concurrency group cannot be evaluated"),
         ("the push job does not need the gate", GOOD_PUBLISH.replace("    needs: [gate]\n", ""), "does not need the gate job"),
         ("no checkout of the gate's sha", GOOD_PUBLISH.replace("        with:\n          ref: ${{ needs.gate.outputs.sha }}\n", ""), "does not check out the sha the gate names"),
         ("a tag from GITHUB_SHA", GOOD_PUBLISH.replace("  Deploy-develop:", '      - run: echo "$REPO:$GITHUB_SHA"\n  Deploy-develop:'), "tags with GITHUB_SHA"),
@@ -631,12 +764,14 @@ def self_test() -> int:
     real = real_publish()
     expect("the real docker-publish.yml, structure", check_publish(real) + check_pins("docker-publish.yml", real), None)
     expect("the real docker-publish.yml, behaviour", check_publish_behaviour(real), None)
+    expect("the real docker-publish.yml with cancel-in-progress false", check_publish(real.replace("\n  cancel-in-progress: true\n", "\n  cancel-in-progress: false\n")), "does not set `cancel-in-progress: true`")
+    expect("the real docker-publish.yml grouped by the commit", check_publish(real.replace("format('ref-{0}', github.event.workflow_run.head_branch)", "format('ref-{0}', github.event.workflow_run.head_sha)")), "a newer publish of a branch (another commit, another run) is not in the group")
     mutations = (
-        ("a failed CI run passes the gate", ("github.event.workflow_run.conclusion == 'success' && ", ""), "the gate lets through a failed CI run"),
-        ("a pull request CI run passes the gate", ("github.event.workflow_run.event == 'push' && ", ""), "the gate lets through the CI run of a pull request"),
-        ("a fork's run passes the gate", (" && github.event.workflow_run.head_repository.full_name == github.repository", ""), "the gate lets through the CI run of a fork's pull request"),
+        ("a failed CI run passes the gate", ("|| (github.event.workflow_run.conclusion == 'success' && ", "|| ("), "the gate lets through a failed CI run"),
+        ("a pull request CI run passes the gate", ("github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository && github.repository == 'linearcombination/DOC') }}", "github.event.workflow_run.head_repository.full_name == github.repository && github.repository == 'linearcombination/DOC') }}"), "the gate lets through the CI run of a pull request"),
+        ("a fork's run passes the gate", (" && github.event.workflow_run.head_repository.full_name == github.repository && github.repository == 'linearcombination/DOC') }}", " && github.repository == 'linearcombination/DOC') }}"), "the gate lets through the CI run of a fork's pull request"),
         ("the fork repository passes the gate", (" && github.repository == 'linearcombination/DOC') }}", ") }}"), "the gate lets through a run in a fork repository"),
-        ("the gate is limited to the default branch", ("github.event.workflow_run.conclusion == 'success' &&", "github.event.workflow_run.head_branch == github.event.repository.default_branch && github.event.workflow_run.conclusion == 'success' &&"), "the gate stops the CI run of a feature branch"),
+        ("the gate is limited to the default branch", ("|| (github.event.workflow_run.conclusion == 'success' &&", "|| (github.event.workflow_run.head_branch == github.event.repository.default_branch && github.event.workflow_run.conclusion == 'success' &&"), "the gate stops the CI run of a feature branch"),
         ("no latest for a version tag", ('            echo "$REPO:latest"\n', '            if [ "$KIND" = branch ]; then echo "$REPO:latest"; fi\n'), "the tags of a version tag"),
         ("no latest at all", ('            echo "$REPO:latest"\n', ""), "the tags of a branch push"),
         ("no branch tag", ('            echo "$REPO:$SLUG"\n', ""), "the tags of a branch push"),

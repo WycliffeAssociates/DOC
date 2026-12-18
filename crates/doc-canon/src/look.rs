@@ -130,6 +130,13 @@ pub fn ulb_chapter_html_with(c: &ChapterModel, o: &UlbOptions, ids: &NoteIds) ->
     if o.chapter_number {
         out.push_str(&format!("<p class=\"ulb-chapter-num\">{}</p>\n", c.number));
     }
+    // A chapter that has verses and no paragraphs is a chapter of a book whose structure was not read (`book-structure-not-read`): its text is its list of verses, each
+    // under its label as written, in one paragraph. This is the text DOC's own HTML and the verse layouts print for it; without it the chapter is its number alone.
+    if c.blocks.is_empty() && !c.verses.is_empty() {
+        let verses: Vec<String> = c.verses.iter().map(|v| format!("<sup class=\"vn\">{}</sup>{}", esc(&doc_look::verse_number::text(&v.label, None)), esc(v.text.trim()))).collect();
+        out.push_str(&format!("<p class=\"ulb-text\">{}</p>\n", verses.join(" ")));
+        return out;
+    }
     let mut prose: Vec<String> = Vec::new();
     let flush = |prose: &mut Vec<String>, out: &mut String| {
         if !prose.is_empty() {

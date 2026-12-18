@@ -658,8 +658,13 @@ pub fn parse_book_with(source: &str, gaps: &Gaps) -> UsfmModel {
     let masked = mask(bytes, &tokens, &tree, &kitchen_gaps::verse_filter(gaps));
     let masked_text = masked.text(bytes);
     let usj = usj_blocks(bytes, &tokens, &tree);
-    let structure_read = usj.is_some();
-    let mut blocks_by_chapter = usj.unwrap_or_default().into_iter();
+    // The chapters are the rows of the table (one for each `\c`, after row 0), and the paragraphs come in one group for each chapter the structure opens at its top level.
+    // The two are paired by position, which holds only when there are as many of the one as of the other: a `\c` inside a sidebar opens no group, and a `\+c` opens a
+    // group and has no row, and every chapter after it would get another chapter's paragraphs. When the counts differ no chapter gets paragraphs: the structure is not read.
+    let rows = table.chapters.len().saturating_sub(1);
+    let groups = usj.as_ref().map(Vec::len);
+    let structure_read = groups == Some(rows);
+    let mut blocks_by_chapter = if structure_read { usj.unwrap_or_default() } else { Vec::new() }.into_iter();
 
     let mut model = UsfmModel { bytes: bytes.len(), ..Default::default() };
     model.book = String::from_utf8_lossy(&table.book).trim_matches('\0').to_string();
@@ -674,7 +679,14 @@ pub fn parse_book_with(source: &str, gaps: &Gaps) -> UsfmModel {
             last: 0,
             line: 0,
             byte: 0,
-            message: "the notes, headings and paragraph breaks of this book could not be read, probably because character markers (such as \\+w or \\+nd) are nested very deeply, so the verse text is shown without them; check the nesting of the markers".to_string(),
+            message: match groups {
+                None => "the notes, headings and paragraph breaks of this book could not be read, probably because character markers (such as \\+w or \\+nd) are nested very deeply, so the verse text is shown without them; check the nesting of the markers".to_string(),
+                Some(groups) => format!(
+                    "this book has {rows} chapter marker{} (\\c) and its paragraphs fall into {groups} chapter{}, so the paragraphs could not be given to their chapters: each chapter is printed as its verses, without notes, headings and paragraph breaks; check for a chapter marker inside a sidebar (\\esb with no \\esbe after it) or one written as \\+c",
+                    if rows == 1 { "" } else { "s" },
+                    if groups == 1 { "" } else { "s" }
+                ),
+            },
         });
     }
 

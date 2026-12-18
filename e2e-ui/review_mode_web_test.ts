@@ -60,6 +60,8 @@ async function visibleWords(page: Page, candidates: Word[]): Promise<{ word: Wor
   const spots = await page.evaluate((drafts) => {
     const wanted = new Set(drafts)
     const root = document.getElementById('doc-review-root')
+    // above the bar, whatever height it has (the first time it also shows the hint about the answer mode switch)
+    const barTop = document.querySelector('[data-testid="review-bar"]')?.getBoundingClientRect().top ?? innerHeight - 90
     const out: { text: string; x: number; y: number }[] = []
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
@@ -70,7 +72,7 @@ async function visibleWords(page: Page, candidates: Word[]): Promise<{ word: Wor
       const range = document.createRange()
       range.selectNodeContents(n)
       const r = range.getBoundingClientRect()
-      if (r.width > 0 && r.height > 0 && r.top >= 0 && r.bottom <= innerHeight - 90 && r.left >= 0 && r.right <= innerWidth) out.push({ text, x: r.left + r.width / 2, y: r.top + r.height / 2 })
+      if (r.width > 0 && r.height > 0 && r.top >= 0 && r.bottom <= barTop - 4 && r.left >= 0 && r.right <= innerWidth) out.push({ text, x: r.left + r.width / 2, y: r.top + r.height / 2 })
     }
     return out
   }, [...byDraft.keys()])
@@ -93,6 +95,39 @@ async function clickAWordOnPage(page: Page, candidates: Word[], skip: Set<string
 async function progressOf(page: Page): Promise<number> {
   const text = (await page.getByTestId('review-progress').textContent()) ?? ''
   return Number(/^(\d+) of/.exec(text)?.[1])
+}
+
+/** A small reader of the csv the file holds (quotes, doubled quotes, line breaks inside a field), to read the downloaded file back without the writer's help. */
+function parseCsv(text: string): string[][] {
+  const rows: string[][] = []
+  let row: string[] = []
+  let cur = ''
+  let quoted = false
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i]
+    if (quoted) {
+      if (ch === '"' && text[i + 1] === '"') (cur += '"'), i++
+      else if (ch === '"') quoted = false
+      else cur += ch
+    } else if (ch === '"') quoted = true
+    else if (ch === ',') (row.push(cur), (cur = ''))
+    else if (ch === '\r' && text[i + 1] === '\n') (row.push(cur), rows.push(row), (row = []), (cur = ''), i++)
+    else cur += ch
+  }
+  return rows
+}
+
+/** Presses the bar's Download button and reads the file it gives: the rows after the headings. */
+async function downloadedRows(page: Page): Promise<string[][]> {
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('review-download').click()])
+  expect(download.suggestedFilename()).toBe(`${LANG}.csv`)
+  const file = join(OUT, 'answers', `download-${Date.now()}-${Math.random().toString(36).slice(2)}.csv`)
+  mkdirSync(join(OUT, 'answers'), { recursive: true })
+  await download.saveAs(file)
+  const text = readFileSync(file).toString('utf8').slice(1)
+  const rows = parseCsv(text)
+  expect(rows[0]).toEqual(['message id', 'where it appears', 'English source', 'machine draft', 'notes for reviewer', 'approve?', 'corrected text'])
+  return rows.slice(1)
 }
 
 mkdirSync(join(OUT, 'shots'), { recursive: true })
@@ -393,7 +428,9 @@ test.describe('review mode is on by default, refused on the production host', ()
     await expect(english.locator('.rv-form').nth(2)).toContainText('books available for languages chosen')
     await expect(english).not.toContainText('plural')
     await expect(card.getByTestId('review-plural-hint-passages_loading_books')).toBeVisible()
-    await expect(card.getByTestId('review-plural-hint-passages_loading_books')).toContainText('{count} stands for a number')
+    // changed from '{count} stands for a number': the lines show the raw ICU `#`, so the hint now says that `#` stands for the number and must be kept as it is
+    await expect(card.getByTestId('review-plural-hint-passages_loading_books')).toContainText('In your text, # stands for the number: keep it as it is.')
+    await expect(card.getByTestId('review-plural-hint-passages_loading_books')).not.toContainText('curly brackets') // this message has no other piece in curly brackets
 
     // English plain, draft plural: only the draft is shown as forms, and the hint is there for it
     const mixed = list.getByTestId('review-card-doc_items_hidden')
@@ -465,7 +502,7 @@ test.describe('review mode is on by default, refused on the production host', ()
       for (const [i, c] of rtl.categories.entries()) {
         const row = noteDraft.locator('.rv-form').nth(i)
         await expect(row).toHaveAttribute('data-form', c)
-        await expect(row.locator('.rv-cat')).toHaveText(new RegExp(`^${c}: `))
+        await expect(row.locator('.rv-cat')).toHaveText(new RegExp(`^${c}: used for \\S`))
         expect(await dirOf(row)).toBe('rtl')
         expect(await dirOf(row.locator('.rv-cat'))).toBe('ltr')
       }
@@ -594,6 +631,52 @@ test.describe('review mode is on by default, refused on the production host', ()
       await showOnly(['review-card-doc_items_hidden'])
       await page.screenshot({ path: join(OUT, `shots/list-rtl-${rtl.code}-change.png`), fullPage: true })
       await page.screenshot({ path: join(OUT, `shots/list-rtl-${rtl.code}.png`) })
+
+      // the plural dialog of common_findings_note on its own (which numbers each line is used for, the example line, the line as written), one screenshot at the full width
+      await showOnly(['review-card-common_findings_note'])
+      const examples = await noteDraft.locator('.rv-form').evaluateAll((rows) => rows.map((r) => r.textContent ?? ''))
+      expect(examples).toHaveLength(rtl.categories.length)
+      for (const line of examples) expect(line).toMatch(/used for /)
+      await expect(note.getByTestId('review-plural-hint-common_findings_note')).toContainText('# stands for the number')
+      expect(await dirOf(note.getByTestId('review-plural-hint-common_findings_note'))).toBe('ltr')
+      await page.screenshot({ path: join(OUT, `shots/list-rtl-${rtl.code}-plural.png`), fullPage: true })
+
+      // the new controls of the bar, in a page that runs right to left: the answer mode switch with its words, the hint (first visit), Clear my answers and its confirmation. The review
+      // screens are English and stay left to right inside a right-to-left page; nothing is cut off, and the two buttons of the confirmation keep their order
+      await list.getByTestId('review-list-close').click()
+      expect(await page.evaluate(() => getComputedStyle(document.documentElement).direction)).toBe('rtl')
+      const inside = async (loc: ReturnType<Page['locator']>) => {
+        const box = await loc.boundingBox()
+        if (!box) throw new Error('no box')
+        const view = page.viewportSize()
+        expect(box.x, 'not cut off on the left').toBeGreaterThanOrEqual(0)
+        expect(box.x + box.width, 'not cut off on the right').toBeLessThanOrEqual((view?.width ?? 0) + 0.5)
+        return box
+      }
+      const pick = page.getByTestId('review-pick')
+      await expect(pick).toHaveText("Answer mode: on. Turn off to use the page's own buttons")
+      expect(await dirOf(pick)).toBe('ltr')
+      await inside(pick)
+      const hintEl = page.getByTestId('review-pick-hint')
+      await expect(hintEl).toBeVisible()
+      expect(await dirOf(hintEl)).toBe('ltr')
+      await inside(hintEl)
+      await page.screenshot({ path: join(OUT, `shots/list-rtl-${rtl.code}-hint.png`) })
+      const clear = page.getByTestId('review-clear')
+      await expect(clear).toHaveText('Clear my answers')
+      expect(await dirOf(clear)).toBe('ltr')
+      await inside(clear)
+      await clear.click()
+      const dialog = page.getByTestId('review-clear-dialog')
+      await expect(dialog).toBeVisible()
+      expect(await dirOf(dialog)).toBe('ltr')
+      await inside(dialog)
+      const [keep, wipe] = await Promise.all([inside(page.getByTestId('review-clear-cancel')), inside(page.getByTestId('review-clear-confirm'))])
+      expect(keep.x + keep.width, 'Cancel stands on the left of the confirming button, as in English').toBeLessThanOrEqual(wipe.x)
+      await expect(dialog).toContainText('cannot be undone')
+      await page.screenshot({ path: join(OUT, `shots/list-rtl-${rtl.code}-clear.png`) })
+      await page.getByTestId('review-clear-cancel').click()
+      await expect(dialog).toHaveCount(0)
       await context.close()
     })
   }
@@ -662,6 +745,268 @@ test.describe('review mode is on by default, refused on the production host', ()
       const decoded = decodeURIComponent(r.replace(/\+/g, ' '))
       expect(answered.filter((a) => decoded.includes(a)), r.slice(0, 200)).toEqual([])
     }
+    await context.close()
+  })
+
+  // ---- the answers file carries the place and the description (docs/REVIEW-MODE.md, "What the file holds")
+  test('the downloaded file has the specific place of a word and the description of the entries that need one, in the notes column, and the other columns as before', async ({ browser }) => {
+    const { context, page } = await openReview(browser, UI, FLOW_PATH)
+    await expect(page.getByTestId('review-bar')).toBeVisible()
+    const all = await words(page.request)
+    const rows = await downloadedRows(page)
+    expect(rows).toHaveLength(all.length)
+    expect(rows.every((r) => r.length === 7)).toBe(true)
+    const by = (id: string): string[] => rows.find((r) => r[0] === id) ?? []
+    // a document word: its place, the generic area text still in the second column
+    expect(by('doc_page_footer')[1]).toBe('Document words (printed in the Word file and the PDF)')
+    expect(by('doc_page_footer')[4]).toContain('Where it appears: Page footer of the Word file and the PDF: the page number.')
+    // a described entry: the place, then what it is
+    expect(by('common_list_separator')[4]).toContain('Where it appears: Between the items of a list')
+    expect(by('common_list_separator')[4]).toContain('What it is: Punctuation placed between items in a list.')
+    expect(by('common_language_name')[4]).toContain("What it is: The language's name written in that language.")
+    expect(by('common_language_english_name')[4]).toContain("What it is: The language's name written in English.")
+    // a web word: the page or step, the area still in the second column
+    expect(by('doc_select_languages')[1]).toBe('DOC pages')
+    expect(by('doc_select_languages')[4]).toBe('Where it appears: DOC, step 1 Languages: the page heading.')
+    // the note about curly brackets comes first, as before
+    expect(by('doc_page_footer')[4].startsWith('Keep every piece in curly brackets exactly as it is. | Where it appears: ')).toBe(true)
+    // every row has a place; none starts with the one thing the approve script looks for ("better:"); the answers columns are empty (nothing answered yet)
+    for (const r of rows) {
+      expect(r[4], r[0]).toContain('Where it appears: ')
+      expect(r[4].toLowerCase().startsWith('better:'), r[0]).toBe(false)
+      expect([r[5], r[6]], r[0]).toEqual(['', ''])
+    }
+    await context.close()
+  })
+
+  // ---- answers are kept, Clear my answers (docs/REVIEW-MODE.md, "Starting over")
+  test('an answer survives a reload; Clear my answers asks first: cancel keeps it, confirm removes only this language\'s answers and the file then has nothing approved', async ({ browser }) => {
+    const { context, page } = await openReview(browser, UI, FLOW_PATH)
+    await expect(page.getByTestId('review-bar')).toBeVisible()
+    await expect.poll(async () => Number(/^(\d+) on/.exec((await page.getByTestId('review-on-page').textContent()) ?? '')?.[1])).toBeGreaterThan(1)
+    const all = await words(page.request)
+    const total = all.length
+    const key = `doc.review.answers.v1.${LANG}`
+    const stored = () => page.evaluate((k) => localStorage.getItem(k), key)
+
+    // answer a word, reload: the answer is still there
+    const word = await clickAWordOnPage(page, all, new Set())
+    await page.getByTestId('review-panel').getByTestId(`review-card-${word.id}`).getByRole('button', { name: 'Looks good' }).click()
+    await expect(page.getByTestId('review-progress')).toHaveText(`1 of ${total} words answered`)
+    await page.reload()
+    await expect(page.getByTestId('review-bar')).toBeVisible()
+    await expect(page.getByTestId('review-progress')).toHaveText(`1 of ${total} words answered`)
+    expect(await stored()).toContain(word.id)
+
+    // other things in this browser's storage that Clear must leave alone: another language's answers, an unrelated key, the hint's key (already set: the bar was shown)
+    await page.evaluate(() => {
+      localStorage.setItem('doc.review.answers.v1.nl', '{"x":{"choice":"good"}}')
+      localStorage.setItem('unrelated.key', 'keep me')
+    })
+    const others = () => page.evaluate(() => ({ nl: localStorage.getItem('doc.review.answers.v1.nl'), unrelated: localStorage.getItem('unrelated.key'), hint: localStorage.getItem('doc.review.hint.v1'), language: localStorage.getItem('doc.interface_language') }))
+    const othersBefore = await others()
+    expect(othersBefore.hint).toBe('seen')
+    expect(othersBefore.language).toBe(LANG)
+
+    // Clear, then cancel: the dialog says what it does, and nothing changes
+    await page.getByTestId('review-clear').click()
+    const dialog = page.getByTestId('review-clear-dialog')
+    await expect(dialog).toBeVisible()
+    await expect(dialog).toContainText('Clear all your answers?')
+    await expect(dialog).toContainText('removes every answer you gave for this language from this browser')
+    await expect(dialog).toContainText('cannot be undone')
+    await expect(dialog).toContainText('Files you already downloaded are not changed')
+    await page.screenshot({ path: join(OUT, 'shots/clear-dialog.png') })
+    await page.getByTestId('review-clear-cancel').click()
+    await expect(dialog).toHaveCount(0)
+    await expect(page.getByTestId('review-progress')).toHaveText(`1 of ${total} words answered`)
+    expect(await stored()).toContain(word.id)
+    // Escape is a cancel too
+    await page.getByTestId('review-clear').click()
+    await expect(dialog).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    expect(await stored()).toContain(word.id)
+
+    // Clear, then confirm: the screen is reset, the key is gone, nothing else in storage changed
+    await page.getByTestId('review-clear').click()
+    await page.getByTestId('review-clear-confirm').click()
+    await expect(dialog).toHaveCount(0)
+    await expect(page.getByTestId('review-progress')).toHaveText(`0 of ${total} words answered`)
+    expect(await stored()).toBeNull()
+    expect(await others()).toEqual(othersBefore)
+    await expect(page.getByTestId('review-panel')).toBeHidden()
+    // the list shows the word as not answered
+    await page.getByTestId('review-list-open').click()
+    await expect(page.getByTestId('review-list').getByTestId(`review-card-${word.id}`)).toHaveAttribute('data-state', 'todo')
+    await page.getByTestId('review-list-close').click()
+    // a reload does not bring it back
+    await page.reload()
+    await expect(page.getByTestId('review-bar')).toBeVisible()
+    await expect(page.getByTestId('review-progress')).toHaveText(`0 of ${total} words answered`)
+    // and the file the reviewer downloads now has nothing approved for that word (or any other)
+    const rows = await downloadedRows(page)
+    const row = rows.find((r) => r[0] === word.id) ?? []
+    expect([row[5], row[6]]).toEqual(['', ''])
+    expect(rows.filter((r) => r[5] !== '' || r[6] !== '')).toEqual([])
+    await context.close()
+  })
+
+  // ---- the answer mode switch and its hint (docs/REVIEW-MODE.md, "Moving between pages")
+  test('the answer mode switch says its effect in plain words, keeps aria-pressed right, and its hint is shown once per browser (not per page) under a key Clear does not remove', async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 1200, height: 900 } })
+    const page = await context.newPage()
+    await page.goto(`${UI}${FLOW_PATH}?review=${LANG}`)
+    const pick = page.getByTestId('review-pick')
+    await expect(pick).toBeVisible()
+    await expect(pick).toHaveText("Answer mode: on. Turn off to use the page's own buttons")
+    await expect(pick).toHaveAttribute('aria-pressed', 'true')
+    const hint = page.getByTestId('review-pick-hint')
+    await expect(hint).toBeVisible()
+    await expect(hint).toContainText("pressing a yellow word opens the answer box, and the page's own buttons (such as Next) do not work")
+    await expect(hint).toContainText('press the Answer mode switch to turn it off')
+    expect(await page.evaluate(() => localStorage.getItem('doc.review.hint.v1'))).toBe('seen')
+    await page.screenshot({ path: join(OUT, 'shots/answer-mode-hint.png') })
+    await pick.click()
+    await expect(pick).toHaveText('Answer mode: off. Turn on to click words and answer')
+    await expect(pick).toHaveAttribute('aria-pressed', 'false')
+    await expect(hint).toHaveCount(0) // pressing the switch is the reviewer finding it: the hint goes
+    await pick.click()
+    await expect(pick).toHaveText("Answer mode: on. Turn off to use the page's own buttons")
+    await expect(pick).toHaveAttribute('aria-pressed', 'true')
+    // another page of the same browser (the wizard's next step by address, a reload): the hint is not shown again
+    await page.reload()
+    await expect(page.getByTestId('review-bar')).toBeVisible()
+    await expect(page.getByTestId('review-pick-hint')).toHaveCount(0)
+    const second = await context.newPage()
+    await second.goto(`${UI}/stet/source_languages?review=${LANG}`)
+    await expect(second.getByTestId('review-bar')).toBeVisible()
+    await expect(second.getByTestId('review-pick-hint')).toHaveCount(0)
+    // Clear my answers does not remove the key of the hint
+    await second.getByTestId('review-clear').click()
+    await second.getByTestId('review-clear-confirm').click()
+    expect(await second.evaluate(() => localStorage.getItem('doc.review.hint.v1'))).toBe('seen')
+    await second.reload()
+    await expect(second.getByTestId('review-pick-hint')).toHaveCount(0)
+    await context.close()
+    // a different browser (a new context, no storage) sees it again
+    const fresh = await browser.newContext()
+    const again = await fresh.newPage()
+    await again.goto(`${UI}${FLOW_PATH}?review=${LANG}`)
+    await expect(again.getByTestId('review-pick-hint')).toBeVisible()
+    await fresh.close()
+  })
+
+  // Moving between pages. While answer mode is on, a press on a marked word opens the review box and the page's own button does not act (as before, unchanged); with the switch off
+  // the page's own buttons work. The first step of each wizard: pick a value on the page (a language), switch answer mode off, press the page's own Next, see the next step with its
+  // words marked, switch answer mode on, press a word, see the box.
+  for (const app of [
+    { name: 'Passages', path: '/passages/language', next: /\/passages\/passages$/ },
+    { name: 'DOC', path: '/languages', next: /\/books$/ }
+  ]) {
+    test(`${app.name}: with answer mode off the page's own Next works, the next step's words are marked, and with it on again a marked word opens the box`, async ({ browser }) => {
+      test.setTimeout(180_000)
+      const { context, page } = await openReview(browser, UI, app.path)
+      await expect(page.getByTestId('review-bar')).toBeVisible()
+      const all = await words(page.request)
+      // a value picked on the page: the first language of the list (the page's own control, a checkbox in this step; the radio controls of the wizards are the Gateway/Heart filter of
+      // small screens and the settings of the last step)
+      const language = page.locator('input[type=checkbox][id^="lang-code-"]').first()
+      await expect(language).toBeAttached({ timeout: 90_000 })
+      await language.check()
+      await expect(language).toBeChecked()
+      // answer mode off: the page's own Next acts
+      await page.getByTestId('review-pick').click()
+      await expect(page.getByTestId('review-pick')).toHaveAttribute('aria-pressed', 'false')
+      await page.locator('button.next-button:visible').first().click()
+      await page.waitForURL(app.next, { timeout: 90_000 })
+      // the next step shows, and its words are marked (counted as on this page)
+      await expect.poll(async () => Number(/^(\d+) on/.exec((await page.getByTestId('review-on-page').textContent()) ?? '')?.[1]), { timeout: 90_000 }).toBeGreaterThan(0)
+      // answer mode on again: a marked word opens the box
+      await page.getByTestId('review-pick').click()
+      await expect(page.getByTestId('review-pick')).toHaveAttribute('aria-pressed', 'true')
+      const word = await clickAWordOnPage(page, all, new Set())
+      await expect(page.getByTestId('review-panel').getByTestId(`review-card-${word.id}`)).toBeVisible()
+      await page.screenshot({ path: join(OUT, `shots/${app.name.toLowerCase()}-next-step.png`) })
+      await context.close()
+    })
+
+    test(`${app.name}: with answer mode on, pressing the word of the page's own Next opens the review box and the page does not move (unchanged)`, async ({ browser }) => {
+      test.setTimeout(180_000)
+      const { context, page } = await openReview(browser, UI, app.path)
+      await expect(page.getByTestId('review-bar')).toBeVisible()
+      const language = page.locator('input[type=checkbox][id^="lang-code-"]').first()
+      await expect(language).toBeAttached({ timeout: 90_000 })
+      await language.check()
+      const label = page.locator('button.next-button:visible span').first()
+      await expect(label).toBeVisible()
+      await expect.poll(async () => Number(/^(\d+) on/.exec((await page.getByTestId('review-on-page').textContent()) ?? '')?.[1])).toBeGreaterThan(0)
+      const box = await label.boundingBox()
+      if (!box) throw new Error('no box for the Next label')
+      const url = page.url()
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+      await expect(page.getByTestId('review-panel').getByTestId('review-card-common_next')).toBeVisible()
+      await page.waitForTimeout(1500)
+      expect(page.url()).toBe(url)
+      await context.close()
+    })
+  }
+
+  // ---- the plural dialog (docs/REVIEW-MODE.md, "What the list shows")
+  test('fr common_findings_note: each plural line says which numbers it is used for, shows an example number in place of #, and the hint says to keep # and the pieces', async ({ browser }) => {
+    const { context, page } = await openReview(browser, UI, FLOW_PATH)
+    await expect(page.getByTestId('review-bar')).toBeVisible()
+    await page.getByTestId('review-list-open').click()
+    const card = page.getByTestId('review-list').getByTestId('review-card-common_findings_note')
+    await card.scrollIntoViewIfNeeded()
+    // the browser's own rules decide what is shown: ask them the same questions
+    const rules = await page.evaluate(() => {
+      const fr = new Intl.PluralRules('fr')
+      return { zero: fr.select(0), one: fr.select(1), two: fr.select(2), million: fr.select(1_000_000) }
+    })
+    expect([rules.zero, rules.one, rules.two]).toEqual(['one', 'one', 'other'])
+    const draft = card.getByTestId('review-draft-common_findings_note')
+    const one = draft.locator('.rv-form[data-form=one]')
+    await expect(one.locator('.rv-cat')).toHaveText('one: used for 0, 1')
+    await expect(one).toContainText('1 note concernant ce document')
+    await expect(card.getByTestId('review-draft-common_findings_note-raw-one')).toContainText('As written: # note concernant ce document')
+    const other = draft.locator('.rv-form[data-form=other]')
+    await expect(other.locator('.rv-cat')).toHaveText('other: used for 2 to 999,999 and every other number')
+    await expect(other).toContainText('2 notes concernant ce document')
+    await expect(card.getByTestId('review-draft-common_findings_note-raw-other')).toContainText('As written: # notes concernant ce document')
+    if (rules.million === 'many') {
+      const many = draft.locator('.rv-form[data-form=many]')
+      await expect(many.locator('.rv-cat')).toHaveText(/^many: used for 1,000,000, 2,000,000 and so on$/)
+      await expect(many).toContainText(/1\s000\s000 notes concernant ce document/)
+    } else await expect(draft.locator('.rv-form[data-form=many]')).toHaveCount(0)
+    // the English side is read by English rules
+    const english = card.getByTestId('review-english-common_findings_note')
+    await expect(english.locator('.rv-form[data-form=one] .rv-cat')).toHaveText('one: used for 1')
+    await expect(english.locator('.rv-form[data-form=one]')).toContainText('1 note about this document')
+    await expect(english.locator('.rv-form[data-form=other] .rv-cat')).toHaveText('other: used for 0, 2 and every larger number')
+    await expect(english.locator('.rv-form[data-form=other]')).toContainText('2 notes about this document')
+    // the hint: # stands for the number and is kept; this message has no other piece in curly brackets
+    const hint = card.getByTestId('review-plural-hint-common_findings_note')
+    await expect(hint).toContainText('The line shows an example number where the text has #.')
+    await expect(hint).toContainText('In your text, # stands for the number: keep it as it is.')
+    await expect(hint).not.toContainText('curly brackets')
+    // the stored text is not changed: the file keeps the raw text
+    const rows = await (async () => {
+      await page.getByTestId('review-list-close').click()
+      return downloadedRows(page)
+    })()
+    const all = await words(page.request)
+    const found = all.find((x) => x.id === 'common_findings_note')
+    expect(rows.find((r) => r[0] === 'common_findings_note')?.[3]).toBe(found?.draft)
+    expect(rows.find((r) => r[0] === 'common_findings_note')?.[2]).toBe(found?.english)
+    await page.getByTestId('review-list-open').click()
+    await page.getByTestId('review-list').getByTestId('review-card-common_findings_note').scrollIntoViewIfNeeded()
+    await page.screenshot({ path: join(OUT, 'shots/list-plural-fr.png') })
+    // a message whose plural lines also hold a piece in curly brackets (doc_items_hidden: `({count}) élément masqué`): the hint says to keep the pieces too
+    const piece = page.getByTestId('review-list').getByTestId('review-plural-hint-doc_items_hidden')
+    await piece.scrollIntoViewIfNeeded()
+    await expect(piece).toContainText('In your text, # stands for the number: keep it as it is.')
+    await expect(piece).toContainText('Keep the pieces in curly brackets as they are too: {count}.')
     await context.close()
   })
 })

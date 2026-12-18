@@ -10,8 +10,21 @@ host except the production host (`doc.bibleineverylanguage.org`), so a reviewer 
   **Looks good**, **Change it to** (a text box) and **Skip**.
 * Answers are kept in the browser (autosave; they survive a reload) and nothing is sent anywhere. **Download my answers** writes `fr.csv`: UTF-8 with a byte order mark, the headings
   of the review sheet, one row per word of the language (350: 34 words printed in documents, 316 words of the pages). Looks good is `yes`, Change it is `yes` with the wording in
-  `corrected text`, Skip is empty. `python ci/approve_labels.py fr.csv` reads it unchanged.
+  `corrected text`, Skip is empty. `python ci/approve_labels.py fr.csv` reads it unchanged. The `notes for reviewer` column holds the place and the description (below), so that the
+  person who reads the file can tell which words the reviewer looked at.
 * **All words** lists every word of the language, grouped as in the sheet, so a word that is not on any page (the document words) can be answered.
+
+## Where the answers are kept, and starting over
+
+Answers are kept in the browser's local storage, under the key `doc.review.answers.v1.<lang>` (one key for each language), for the address the reviewer opened (the host and the port): the three apps on that address (DOC, Passages and STET) share them, and they stay after a reload and after a closed tab. A reviewer who tests twice, or shares a computer, starts over with **Clear my answers** in the bar. It asks first, in plain words: what is removed (every answer for this language, in this browser, on this address), that it cannot be undone, and that files already downloaded are not changed. When confirmed it removes the key of the language under review and nothing else (other languages, the page's own language choice and the hint's key stay), and the screen starts again at 0 answered. The same can be done without the button in the browser's site data settings for the address.
+
+## What the file's notes column holds
+
+`notes for reviewer` holds, in this order and separated by ` | `: the note "Keep every piece in curly brackets exactly as it is." when the English has a piece in curly brackets; `Where it appears: <the text the screen shows under "Where it appears">` (the page or step for a word of the pages, the place in the document for a document word, else the area); and for the three entries the list describes (`common_list_separator` and the two language names) `What it is: <the description>`. The second column keeps the area text, the other columns and the order of the rows are as before. `ci/approve_labels.py` finds its columns by their headings and reads this one only to see whether a row answered `no` starts with "Better:" (an older instruction), so the added text changes nothing for it; `python/tests/test_approve_labels.py` runs it on a sheet with these notes and gets the same plan and the same files as with empty notes, and the e2e job runs it on the file the browser wrote.
+
+## Moving between pages
+
+While **Answer mode** is on (the switch in the bar, on at first), pressing a yellow word opens the answer box and the page's own buttons, such as Next, do not act. To go to another page press the Answer mode switch to turn it off, use the page, then turn it on again. The switch says its effect in its label, and the bar shows a short hint about it the first time in a browser (remembered under the key `doc.review.hint.v1`: once per browser, not per page, and not removed by Clear my answers).
 
 ## How it is kept off the production host
 
@@ -34,10 +47,10 @@ Open <http://localhost:8001/?review=fr>. Answer, reload, press **Download my ans
 
 ## What the list shows besides the words
 
-* An entry whose English text is only punctuation (today `common_list_separator`) and the two language-name entries have a one-line "What it is" (`DESCRIBED` in `sheet.ts`, words in `strings.ts`); the punctuation is shown in quotes with its spaces visible (`“,␣”`). A unit test fails when a new punctuation-only English label has no description.
-* A document word shows the place the code makes certain (`PLACES`), not the generic "Document words" line; the answers file still carries the generic text in its second column, unchanged. A word without an entry keeps the generic line.
-* A web word that the area text alone names ("DOC pages", "Passages pages", "STET pages", "All three apps") shows the page or step that shows it (`WEB_PLACES`), read from the frontend code that uses the id; `common_finding_*` and `doc_resource_type_*` already name their place. `NO_PLACE_FOUND` lists the ids with no use found (none today). `sheet.test.ts` fails when a drafted web word has neither. The answers file keeps the area text in its second column.
-* A message with a plural is shown as one labelled line per form (`one`, `other`, `when the number is 0`, ...) with a hint that `{count}` stands for a number; English and draft are each read by their own shape. The stored text and the file are unchanged.
+* An entry whose English text is only punctuation (today `common_list_separator`) and the two language-name entries have a one-line "What it is" (`DESCRIBED` in `sheet.ts`, words in `strings.ts`), also written in the notes column of the file; the punctuation is shown in quotes with its spaces visible (`“,␣”`). A unit test fails when a new punctuation-only English label has no description.
+* A document word shows the place the code makes certain (`PLACES`), not the generic "Document words" line; the answers file carries the generic text in its second column, unchanged, and this place in its notes column. A word without an entry keeps the generic line.
+* A web word that the area text alone names ("DOC pages", "Passages pages", "STET pages", "All three apps") shows the page or step that shows it (`WEB_PLACES`), read from the frontend code that uses the id; `common_finding_*` and `doc_resource_type_*` already name their place. `NO_PLACE_FOUND` lists the ids with no use found (none today). `sheet.test.ts` fails when a drafted web word has neither. The answers file keeps the area text in its second column and carries the page or step in its notes column.
+* A message with a plural is shown as one line per form. Each line says which numbers it is used for (for French `one: used for 0, 1` and `other: used for 2 to 999,999 and every other number`), worked out from the browser's own plural rules for the language of that text (`Intl.PluralRules`, English for the English; a language the browser has no rules for keeps the generic labels), and shows the sentence with a real example number in place of `#` (`1 note concernant ce document`), the line as written (with the `#`) under it. The hint says that `#` stands for the number and is kept as it is, and, when the message has pieces in curly brackets, that they are kept too. English and draft are each read by their own shape. The stored text and the file are unchanged.
 
 ## Files
 

@@ -7,7 +7,7 @@
 import { mark } from './markers'
 import { Marking } from './dom'
 import { forgetReviewSession } from './ask'
-import { loadAnswers, saveAnswers } from './sheet'
+import { clearAnswers, hintSeen, loadAnswers, markHintSeen, saveAnswers } from './sheet'
 import type { Answers, Word } from './sheet'
 import { mountReview } from './ui'
 
@@ -91,6 +91,13 @@ export async function startReview(apiBase: string, lang: string): Promise<void> 
       answers = next
       return saveAnswers(safeLocal(), lang, answers)
     },
+    // Clear my answers: this language's key only (other languages, the page's own language choice and the hint's key stay), and the screen's copy
+    clearAnswers: () => {
+      answers = {}
+      clearAnswers(safeLocal(), lang)
+    },
+    hintSeen: () => hintSeen(safeLocal()),
+    markHintSeen: () => void markHintSeen(safeLocal()),
     leave: () => {
       try {
         if (before === null) localStorage.removeItem(STORED_LANGUAGE)

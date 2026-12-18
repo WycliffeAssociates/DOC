@@ -3,9 +3,9 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { DESCRIBED, HEADINGS, isAnswered, isPunctuationOnly, loadAnswers, NO_PLACE_FOUND, ordered, PLACES, placeholders, pluralView, progress, saveAnswers, toCsv, visibleChars, WEB_PLACES, whereAppears } from './sheet'
+import { clearAnswers, DESCRIBED, describedAs, fillNumber, HEADINGS, HINT_KEY, hintSeen, isAnswered, isPunctuationOnly, loadAnswers, markHintSeen, NO_PLACE_FOUND, NOTE_CURLY, NOTE_PLACE, NOTE_SEPARATOR, NOTE_WHAT, numberIn, ordered, PLACES, placeholders, placeOf, pluralNumbers, pluralRulesOf, pluralView, progress, reviewerNote, saveAnswers, toCsv, visibleChars, WEB_PLACES, whereAppears } from './sheet'
 import type { Answers, Word } from './sheet'
-import { EN } from './strings'
+import { EN, s } from './strings'
 
 const catalog = resolve(dirname(fileURLToPath(import.meta.url)), '../../../crates/doc-l10n/catalog')
 const readJson = (rel: string): Record<string, string> => {
@@ -99,9 +99,64 @@ describe('the answers file', () => {
     expect(keys).toEqual([...keys].sort())
   })
 
-  it('the note about curly brackets is on exactly the words that have them', () => {
+  // changed from "the notes cell is not empty exactly when the English has curly brackets" (the cell then held only that note): the cell now also holds the place of the word, so what is
+  // asserted is that the note about curly brackets is in the cell exactly when the English has them, first, as before
+  it('the note about curly brackets is on exactly the words that have them, and comes first in the notes cell', () => {
     const rows = parseCsv(toCsv(words, {}).slice(1)).slice(1)
-    for (const r of rows) expect(r[4] !== '').toBe((r[2] ?? '').includes('{'))
+    for (const r of rows) {
+      expect((r[4] ?? '').includes(NOTE_CURLY)).toBe((r[2] ?? '').includes('{'))
+      if ((r[2] ?? '').includes('{')) expect((r[4] ?? '').startsWith(NOTE_CURLY + NOTE_SEPARATOR + NOTE_PLACE)).toBe(true)
+    }
+  })
+
+  it('the notes cell of every row holds the place the screen shows under "Where it appears", for a sample of words and for every word', () => {
+    const rows = parseCsv(toCsv(words, {}).slice(1)).slice(1)
+    const by = (id: string): string[] => rows.find((r) => r[0] === id) ?? []
+    // a document word with a certain place, and its generic area text still in the second column
+    expect(by('doc_page_footer')[4]).toBe(`${NOTE_CURLY}${NOTE_SEPARATOR}${NOTE_PLACE}Page footer of the Word file and the PDF: the page number.`) // its English has {page}: the curly-bracket note first, as before
+    expect(by('doc_page_footer')[1]).toBe('Document words (printed in the Word file and the PDF)')
+    // a document word with a place and a description (the separator): the place, then what it is; no curly-bracket note (its English has none)
+    expect(by('common_list_separator')[4]).toBe(`${NOTE_PLACE}${s('review_place_common_list_separator')}${NOTE_SEPARATOR}${NOTE_WHAT}Punctuation placed between items in a list.`)
+    // a web word with a place of its own, and the area text of the second column
+    expect(by('doc_select_languages')[1]).toBe('DOC pages')
+    expect(by('doc_select_languages')[4]).toBe(NOTE_PLACE + 'DOC, step 1 Languages: the page heading.')
+    // the two language-name entries: place and description
+    expect(by('common_language_name')[4]).toBe(`${NOTE_PLACE}${placeOf({ id: 'common_language_name', kind: 'web' })}${NOTE_SEPARATOR}${NOTE_WHAT}The language's name written in that language.`)
+    expect(by('common_language_english_name')[4]).toContain(`${NOTE_WHAT}The language's name written in English.`)
+    // a word whose place is the area itself (a finding note) keeps that text as its place
+    expect(by('common_findings_note')[4]).toContain(NOTE_PLACE)
+    // every row: the place is exactly what the screen shows, and the description is there for exactly the described entries; nothing else is in the cell
+    for (const w of words) {
+      const note = by(w.id)[4] ?? ''
+      expect(note, w.id).toBe(reviewerNote(w))
+      expect(note, w.id).toContain(NOTE_PLACE + placeOf(w))
+      expect(note.includes(NOTE_WHAT), w.id).toBe(w.id in DESCRIBED)
+      if (w.id in DESCRIBED) expect(note, w.id).toContain(NOTE_WHAT + (describedAs(w.id) ?? 'missing'))
+      // the one thing the approve script looks for in this column (a row answered no whose note starts with "better:")
+      expect(note.toLowerCase().startsWith('better:'), w.id).toBe(false)
+    }
+  })
+
+  it('the other columns, their order and the order of the rows are as they were: only the notes cell gained text', () => {
+    const answers: Answers = { doc_page_footer: { choice: 'good' }, doc_select_languages: { choice: 'change', text: 'Choisir' } }
+    const rows = parseCsv(toCsv(words, answers).slice(1)).slice(1)
+    expect(rows.map((r) => r[0])).toEqual(ordered(words).map((w) => w.id))
+    for (const r of rows) {
+      const w = words.find((x) => x.id === r[0])
+      if (!w) throw new Error(`no word ${r[0]}`)
+      expect([r[1], r[2], r[3]]).toEqual([whereAppears(w), w.english, w.draft])
+    }
+    const by = (id: string): string[] => rows.find((r) => r[0] === id) ?? []
+    expect([by('doc_page_footer')[5], by('doc_page_footer')[6]]).toEqual(['yes', ''])
+    expect([by('doc_select_languages')[5], by('doc_select_languages')[6]]).toEqual(['yes', 'Choisir'])
+  })
+
+  it('no place or description holds the separator of the notes cell, so the parts can be told apart', () => {
+    for (const w of words) {
+      expect(placeOf(w), w.id).not.toContain(NOTE_SEPARATOR)
+      expect(describedAs(w.id) ?? '', w.id).not.toContain(NOTE_SEPARATOR)
+    }
+    expect(NOTE_CURLY).not.toContain(NOTE_SEPARATOR)
   })
 })
 
@@ -187,10 +242,19 @@ describe('entries that do not say what they are', () => {
     expect(isPunctuationOnly('{count}')).toBe(false)
   })
 
-  it('the answers file is unchanged by the descriptions: the separator row carries its own where-text and text as before', () => {
+  // changed from "the answers file is unchanged by the descriptions" (the notes cell was empty): the row is the same in every column except the notes cell, which now holds the place and the description
+  it('the separator row carries its own where-text, text and draft as before, and the place and the description in the notes cell', () => {
     const w: Word = { id: 'common_list_separator', kind: 'document', english: ', ', draft: '، ' }
     const rows = parseCsv(toCsv([w], {}).slice(1))
-    expect(rows[1]).toEqual(['common_list_separator', 'Document words (printed in the Word file and the PDF)', ', ', '، ', '', '', ''])
+    expect(rows[1]).toEqual([
+      'common_list_separator',
+      'Document words (printed in the Word file and the PDF)',
+      ', ',
+      '، ',
+      'Where it appears: Between the items of a list: the resources and the books on the title page, and the chapters in the Translation Words "Used in" lines. | What it is: Punctuation placed between items in a list.',
+      '',
+      ''
+    ])
   })
 })
 
@@ -322,5 +386,178 @@ describe('the place of a web word (the page or step that shows it)', () => {
       expect(text(id), id).toMatch(/^(All three apps|DOC|Passages|STET|The error box|The heading of the error box|Passages and STET)/)
       expect(text(id).endsWith('.'), id).toBe(true)
     }
+  })
+})
+
+describe('Clear my answers', () => {
+  function memory(extra: Record<string, string> = {}) {
+    const data: Record<string, string> = { ...extra }
+    return { data, getItem: (k: string) => data[k] ?? null, setItem: (k: string, v: string) => void (data[k] = v), removeItem: (k: string) => void delete data[k] }
+  }
+
+  it('removes the key of the language under review and nothing else: other languages, the page\'s own choice, the hint and unrelated storage stay', () => {
+    const store = memory({ 'doc.interface_language': 'fr', 'unrelated.key': 'keep me', 'doc.review.answers.v1.frx': '{"a":{"choice":"good"}}' })
+    saveAnswers(store, 'fr', { a: { choice: 'good' }, b: { choice: 'change', text: 'x' } })
+    saveAnswers(store, 'nl', { c: { choice: 'skip' } })
+    saveAnswers(store, 'arb', { d: { choice: 'good' } })
+    markHintSeen(store)
+    const before = { ...store.data }
+    expect(clearAnswers(store, 'fr')).toBe(true)
+    expect(Object.keys(store.data).sort()).toEqual(Object.keys(before).filter((k) => k !== 'doc.review.answers.v1.fr').sort())
+    for (const [k, v] of Object.entries(before)) if (k !== 'doc.review.answers.v1.fr') expect(store.data[k], k).toBe(v)
+    expect(loadAnswers(store, 'fr')).toEqual({})
+    expect(loadAnswers(store, 'nl')).toEqual({ c: { choice: 'skip' } })
+    expect(loadAnswers(store, 'arb')).toEqual({ d: { choice: 'good' } })
+    expect(hintSeen(store)).toBe(true) // the hint's key is not an answer: it is not removed
+    expect(store.data['unrelated.key']).toBe('keep me')
+    expect(store.data['doc.review.answers.v1.frx']).toBe('{"a":{"choice":"good"}}') // a language whose code starts like this one is not touched
+  })
+
+  it('clearing a language with no answers, blocked storage or no storage does not throw', () => {
+    const store = memory({ other: '1' })
+    expect(clearAnswers(store, 'fr')).toBe(true)
+    expect(store.data).toEqual({ other: '1' })
+    expect(clearAnswers({ removeItem: () => { throw new Error('blocked') } }, 'fr')).toBe(false)
+    expect(clearAnswers(null, 'fr')).toBe(false)
+    expect(clearAnswers(undefined, 'fr')).toBe(false)
+  })
+
+  it('the hint of the answer mode switch is remembered under its own key, which is not an answers key', () => {
+    const store = memory()
+    expect(hintSeen(store)).toBe(false)
+    expect(markHintSeen(store)).toBe(true)
+    expect(hintSeen(store)).toBe(true)
+    expect(Object.keys(store.data)).toEqual([HINT_KEY])
+    expect(HINT_KEY.startsWith('doc.review.answers.v1.')).toBe(false)
+    expect(hintSeen(null)).toBe(false)
+    expect(markHintSeen(null)).toBe(false)
+    expect(hintSeen({ getItem: () => { throw new Error('blocked') } })).toBe(false)
+  })
+
+  it('the strings of the confirmation say what is removed, that it cannot be undone, and that downloaded files are not changed, in plain words (not "never")', () => {
+    expect(EN.review_clear).toBe('Clear my answers')
+    expect(EN.review_clear_body).toContain('removes every answer')
+    expect(EN.review_clear_body).toContain('cannot be undone')
+    expect(EN.review_clear_body).toContain('downloaded are not changed')
+    for (const id of ['review_clear', 'review_clear_title', 'review_clear_body', 'review_clear_confirm', 'review_clear_cancel', 'review_pick_on', 'review_pick_off', 'review_pick_hint', 'review_pick_hint_close'] as const) expect(EN[id].toLowerCase(), id).not.toMatch(/\bnever\b/)
+    expect(EN.review_pick_on).toBe("Answer mode: on. Turn off to use the page's own buttons")
+    expect(EN.review_pick_off).toBe('Answer mode: off. Turn on to click words and answer')
+  })
+})
+
+describe('which numbers a plural line is used for, and the line with an example number', () => {
+  const view = (lang: string, area = 'common') => pluralView(readJson(`web/${area}/draft/${lang}.json`).common_findings_note ?? '')
+
+  it('English: one is 1, other is 2 and every larger number; a line for =0 takes 0 out of the others', () => {
+    const en = pluralNumbers('en')
+    expect(en?.get('one')).toEqual({ label: '1', sample: 1 })
+    expect(en?.get('other')).toEqual({ label: '0, 2 and every larger number', sample: 2 })
+    const exact = pluralNumbers('en', [0])
+    expect(exact?.get('other')).toEqual({ label: '2 and every larger number', sample: 2 })
+  })
+
+  it('French: one covers 0 and 1, other is 2 to 999,999 and every other number, and many (whole millions) is found when the browser has it', () => {
+    const fr = pluralNumbers('fr')
+    expect(fr?.get('one')).toEqual({ label: '0, 1', sample: 1 })
+    expect(fr?.get('other')).toEqual({ label: '2 to 999,999 and every other number', sample: 2 })
+    // the browser's rules decide whether French has `many` (newer data: whole millions); the expectation follows the same rules
+    const hasMany = new Intl.PluralRules('fr').select(1_000_000) === 'many'
+    expect(fr?.has('many')).toBe(hasMany)
+    if (hasMany) {
+      expect(fr?.get('many')?.label).toMatch(/^1,000,000, 2,000,000 and so on$/)
+      expect(fr?.get('many')?.sample).toBe(1_000_000)
+    }
+  })
+
+  it('Arabic: zero, one, two, few, many and other, each with the numbers its rule picks', () => {
+    for (const code of ['ar', 'arb']) {
+      const ar = pluralNumbers(code)
+      expect([...(ar?.keys() ?? [])].sort()).toEqual(['few', 'many', 'one', 'other', 'two', 'zero'])
+      expect(ar?.get('zero')).toEqual({ label: '0', sample: 0 })
+      expect(ar?.get('one')).toEqual({ label: '1', sample: 1 })
+      expect(ar?.get('two')).toEqual({ label: '2', sample: 2 })
+      expect(ar?.get('few')).toEqual({ label: '3 to 10, 103 to 110, 203 to 210 and so on', sample: 3 })
+      expect(ar?.get('many')).toEqual({ label: '11 to 99, 111 to 199, 211 to 299 and so on', sample: 11 })
+      expect(ar?.get('other')).toEqual({ label: '100 to 102, 200 to 202, 300 to 302 and every other number', sample: 100 })
+    }
+  })
+
+  it('Urdu: one is 1, other is 0, then 2 and every larger number', () => {
+    const ur = pluralNumbers('ur')
+    expect(ur?.get('one')).toEqual({ label: '1', sample: 1 })
+    expect(ur?.get('other')).toEqual({ label: '0, 2 and every larger number', sample: 2 })
+    expect([...(ur?.keys() ?? [])].sort()).toEqual(['one', 'other'])
+  })
+
+  it('a form only numbers with a fraction use (Russian other) says so; a language the browser has no rules for gives null (the generic labels stay)', () => {
+    const ru = pluralNumbers('ru')
+    expect(ru?.get('other')).toEqual({ label: 'numbers with a fraction, such as 1.5', sample: 1.5 })
+    expect(pluralNumbers('ayt')).toBeNull()
+    expect(pluralNumbers('not a tag!')).toBeNull()
+    expect(pluralRulesOf('ayt')).toBeNull()
+    expect(pluralRulesOf('fr')).not.toBeNull()
+  })
+
+  it('is computed from the rules, not written per language: for every language of the catalog, each form\'s example number is picked by that form\'s rule, and every form the rules use for 0 to 1,000 is there', () => {
+    const langs = readdirSync(resolve(catalog, 'web/common/draft')).filter((f) => f.endsWith('.json') && !f.endsWith('.states.json')).map((f) => f.replace('.json', ''))
+    expect(langs.length).toBeGreaterThan(20)
+    let known = 0
+    for (const lang of langs) {
+      const rules = pluralRulesOf(lang)
+      const found = pluralNumbers(lang)
+      expect(found === null, lang).toBe(rules === null)
+      if (!rules || !found) continue
+      known++
+      for (const [cat, info] of found) {
+        if (Number.isInteger(info.sample)) expect(rules.select(info.sample), `${lang} ${cat}`).toBe(cat)
+        expect(info.label.length, `${lang} ${cat}`).toBeGreaterThan(0)
+      }
+      const used = new Set<string>()
+      for (let n = 0; n <= 1000; n++) used.add(rules.select(n))
+      for (const cat of used) expect(found.has(cat), `${lang} ${cat}`).toBe(true)
+    }
+    expect(known).toBeGreaterThan(20)
+  })
+
+  it('the filled-in lines: French common_findings_note read with real numbers, the stored text untouched', () => {
+    const v = view('fr')
+    if (!v) throw new Error('no French plural')
+    const fr = pluralNumbers('fr')
+    const line = (cat: string) => {
+      const f = v.forms.find((x) => x.category === cat)
+      const n = fr?.get(cat)?.sample
+      if (!f || n === undefined) throw new Error(`no ${cat}`)
+      return fillNumber(v, f, 'fr', n)
+    }
+    expect(line('one')).toBe('1 note concernant ce document')
+    expect(line('other')).toBe('2 notes concernant ce document')
+    if (fr?.has('many')) expect(line('many').replace(/\s/g, ' ')).toBe('1 000 000 notes concernant ce document')
+    // the stored text still has the # (the file keeps the raw text)
+    expect(v.forms.map((f) => f.text)).toEqual(['# note concernant ce document', '# notes concernant ce document', '# notes concernant ce document'])
+  })
+
+  it('the filled-in lines: English, Arabic and Urdu, one line per form, every # put in place and every other piece left as written', () => {
+    const en = pluralView(readJson('web/common/en.json').common_findings_note ?? '')
+    if (!en) throw new Error('no English plural')
+    const numbersEn = pluralNumbers('en')
+    expect(en.forms.map((f) => fillNumber(en, f, 'en', numbersEn?.get(f.category)?.sample ?? -1))).toEqual(['1 note about this document', '2 notes about this document'])
+    for (const [lang, forms] of [['arb', 6], ['ur', 2]] as const) {
+      const v = view(lang)
+      const numbers = pluralNumbers(lang)
+      expect(v?.forms).toHaveLength(forms)
+      for (const f of v?.forms ?? []) {
+        const n = numbers?.get(f.category)?.sample
+        if (n === undefined || !v) throw new Error(`${lang} ${f.category}`)
+        const filled = fillNumber(v, f, lang, n)
+        expect(filled, `${lang} ${f.category}`).not.toContain('#')
+        expect(filled, `${lang} ${f.category}`).toBe(f.text.split('#').join(numberIn(lang, n)))
+      }
+    }
+    // pieces other than the number are not touched, and a # outside the plural is not the number
+    const mixed = pluralView('{lang} has {count, plural, one {# book} other {# books}} (# of them {x})')
+    if (!mixed) throw new Error('no view')
+    expect(fillNumber(mixed, mixed.forms[1] ?? mixed.forms[0]!, 'en', 5)).toBe('{lang} has 5 books (# of them {x})')
+    expect(numberIn('fr', 1_000_000).replace(/\D/g, '')).toBe('1000000')
+    expect(numberIn('ayt', 1234)).toBe('1,234')
   })
 })

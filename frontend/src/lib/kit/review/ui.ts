@@ -3,8 +3,8 @@
 import type { Marking } from './dom'
 import { directionOf } from '../l10n/messages'
 import { s } from './strings'
-import { DESCRIBED, isAnswered, isPunctuationOnly, ordered, PLACES, placeholders, pluralView, progress, toCsv, visibleChars, WEB_PLACES, whereAppears } from './sheet'
-import type { Answers, Choice, Word } from './sheet'
+import { DESCRIBED, fillNumber, isAnswered, isPunctuationOnly, ordered, placeOf, placeholders, pluralNumbers, pluralView, progress, toCsv, visibleChars, whereAppears } from './sheet'
+import type { Answers, Choice, PluralNumbers, Word } from './sheet'
 
 export type ReviewUi = { refresh: () => void }
 
@@ -15,6 +15,11 @@ type Options = {
   marking: Marking
   getAnswers: () => Answers
   setAnswers: (next: Answers) => boolean
+  /** Removes the saved answers of this language from the browser's storage (and nothing else); the screen is reset by the caller of this function's own `refresh`. */
+  clearAnswers: () => void
+  /** True when the hint about the answer mode switch was already shown in this browser. */
+  hintSeen: () => boolean
+  markHintSeen: () => void
   leave: () => void
 }
 
@@ -24,6 +29,17 @@ const CSS = `
 #doc-review-root .rv-bar{position:fixed;inset-inline:0;inset-block-end:0;z-index:2147483000;background:#1f2a44;color:#fff;padding:8px 12px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
 #doc-review-root .rv-bar button{background:#fff;color:#1f2a44;border:0;border-radius:4px;padding:5px 10px;cursor:pointer;font:inherit}
 #doc-review-root .rv-bar button[aria-pressed=true]{background:#ffe27a}
+#doc-review-root .rv-switch{display:inline-flex;align-items:center;gap:8px;text-align:start}
+#doc-review-root .rv-switch::before{content:'';flex:none;inline-size:30px;block-size:16px;border-radius:8px;background:#9aa3b5;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25);background-image:radial-gradient(circle at 8px 8px,#fff 6px,transparent 6.5px);background-repeat:no-repeat}
+#doc-review-root .rv-switch[aria-pressed=true]::before{background-color:#2e8b57;background-image:radial-gradient(circle at 22px 8px,#fff 6px,transparent 6.5px)}
+#doc-review-root .rv-once{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;background:#ffe27a;color:#4a3b00;padding:6px 8px;border-radius:4px;font-size:13px}
+#doc-review-root .rv-once span{flex:1 1 280px}
+#doc-review-root .rv-confirm{position:fixed;inset:0;z-index:2147483003;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:12px}
+#doc-review-root .rv-confirm-box{background:#fff;color:#1b1b1b;border:2px solid #1f2a44;border-radius:8px;padding:14px 16px;max-width:440px;width:100%;box-shadow:0 4px 18px rgba(0,0,0,.35)}
+#doc-review-root .rv-confirm-box h2{margin:0 0 8px;font-size:17px}
+#doc-review-root .rv-confirm-box p{margin:0 0 12px}
+#doc-review-root .rv-confirm-box .rv-choices button{border:1px solid #1f2a44;background:#fff;border-radius:4px;padding:5px 10px;cursor:pointer;font:inherit}
+#doc-review-root .rv-confirm-box .rv-choices button[data-testid=review-clear-confirm]{background:#9b1c1c;border-color:#9b1c1c;color:#fff}
 #doc-review-root .rv-title{font-weight:600}
 #doc-review-root .rv-intro{flex-basis:100%;opacity:.85;font-size:12px}
 #doc-review-root .rv-warn{background:#ffe27a;color:#4a3b00;padding:2px 6px;border-radius:4px}
@@ -38,6 +54,7 @@ const CSS = `
 #doc-review-root .rv-form{margin-block:2px}
 #doc-review-root .rv-cat{font:11px ui-monospace,monospace;background:#e6e9f0;border-radius:3px;padding:0 4px;color:#333}
 #doc-review-root .rv-hint{font-size:12px;color:#555;margin-block-start:2px}
+#doc-review-root .rv-raw{font-size:12px;color:#555;margin-block:1px 4px}
 #doc-review-root .rv-choices{display:flex;flex-wrap:wrap;gap:6px;margin-block-start:6px}
 #doc-review-root .rv-choices button{border:1px solid #1f2a44;background:#fff;border-radius:4px;padding:4px 9px;cursor:pointer;font:inherit}
 #doc-review-root .rv-choices button[aria-pressed=true]{background:#1f2a44;color:#fff}
@@ -102,6 +119,14 @@ function categoryLabel(category: string): string {
   }
 }
 
+const numbersMemo = new Map<string, Map<string, PluralNumbers> | null>()
+/** The numbers each plural form is used for in a language (`pluralNumbers`), kept per language and per set of exact numbers: the list shows a plural card many times. */
+function numbersFor(lang: string, exact: number[]): Map<string, PluralNumbers> | null {
+  const key = `${lang}|${exact.join(',')}`
+  if (!numbersMemo.has(key)) numbersMemo.set(key, pluralNumbers(lang, exact))
+  return numbersMemo.get(key) ?? null
+}
+
 export function mountReview(o: Options): ReviewUi {
   const { document: doc, lang, words, marking } = o
   const ownDir = directionOf(lang)
@@ -118,10 +143,11 @@ export function mountReview(o: Options): ReviewUi {
   const progressEl = h(doc, 'span', { 'data-testid': 'review-progress' })
   const onPageEl = h(doc, 'span', { 'data-testid': 'review-on-page' })
   const warnEl = h(doc, 'span', { class: 'rv-warn', hidden: true, 'data-testid': 'review-not-kept' }, s('review_not_kept'))
-  const pickBtn = h(doc, 'button', { type: 'button', 'data-testid': 'review-pick', 'aria-pressed': 'true' })
+  const pickBtn = h(doc, 'button', { type: 'button', class: 'rv-switch', 'data-testid': 'review-pick', 'aria-pressed': 'true' })
   const nextBtn = h(doc, 'button', { type: 'button', 'data-testid': 'review-next' }, s('review_next'))
   const listBtn = h(doc, 'button', { type: 'button', 'data-testid': 'review-list-open' }, s('review_list_open'))
   const dlBtn = h(doc, 'button', { type: 'button', 'data-testid': 'review-download' }, s('review_download'))
+  const clearBtn = h(doc, 'button', { type: 'button', 'data-testid': 'review-clear' }, s('review_clear'))
   const exitBtn = h(doc, 'button', { type: 'button', 'data-testid': 'review-exit' }, s('review_exit'))
   const bar = h(
     doc,
@@ -135,10 +161,24 @@ export function mountReview(o: Options): ReviewUi {
     nextBtn,
     listBtn,
     dlBtn,
+    clearBtn,
     exitBtn,
     h(doc, 'span', { class: 'rv-intro' }, s('review_bar_intro'), ' ', s('review_download_hint'))
   )
   root.append(bar)
+  // The hint about the answer mode switch: shown the first time the bar appears in this browser (the key is not per page and not per language) and not again, whatever the page.
+  let hintEl: HTMLElement | null = null
+  const dropHint = () => {
+    hintEl?.remove()
+    hintEl = null
+  }
+  if (!o.hintSeen()) {
+    const close = h(doc, 'button', { type: 'button', 'data-testid': 'review-pick-hint-close' }, s('review_pick_hint_close'))
+    close.addEventListener('click', dropHint)
+    hintEl = h(doc, 'div', { class: 'rv-once', role: 'note', 'data-testid': 'review-pick-hint' }, h(doc, 'span', {}, s('review_pick_hint')), close)
+    bar.append(hintEl)
+    o.markHintSeen()
+  }
 
   const panel = h(doc, 'div', { class: 'rv-panel', hidden: true, role: 'dialog', 'aria-label': s('review_draft'), 'data-testid': 'review-panel' })
   root.append(panel)
@@ -162,6 +202,7 @@ export function mountReview(o: Options): ReviewUi {
     // A message with a plural is shown as one labelled line per form; English and draft are each shown by their own shape (one may be plural and the other plain).
     // The language's own text runs in the language's direction and the English stays left to right; a piece in curly brackets is isolated left to right so that it is not scrambled or
     // detached from its words in a right-to-left line. The characters of a punctuation-only entry are shown left to right whatever the language.
+    const pieces = new Set<string>() // the pieces in curly brackets inside the lines of a plural: the hint says to keep them too
     const show = (label: string, text: string, own: boolean, testid: string) => {
       const dir = own && !characters ? ownDir : 'ltr'
       const attrs: H = { class: 'rv-text', lang: own ? lang : undefined, dir, 'data-testid': testid }
@@ -172,32 +213,35 @@ export function mountReview(o: Options): ReviewUi {
         return
       }
       plurals.push(view.name)
+      // which numbers each line is used for, and a real number in the place of the `#`, from the browser's own plural rules for the language of this text (English for the English)
+      const rulesLang = own ? lang : 'en'
+      const numbers = numbersFor(rulesLang, view.forms.filter((f) => f.exact).map((f) => Number(f.value)))
+      for (const f of view.forms) for (const name of placeholders(f.text)) pieces.add(name) // the text of a line has no plural syntax left: what is in curly brackets is a piece to keep
       el.append(
         h(
           doc,
           'div',
           attrs,
-          ...view.forms.map((f) =>
-            h(
-              doc,
-              'div',
-              { class: 'rv-form', 'data-form': f.category, dir },
-              h(doc, 'span', { class: 'rv-cat', dir: 'ltr', lang: 'en' }, f.exact ? s('review_plural_exact', { value: f.value }) : categoryLabel(f.category)),
-              ' ',
-              ...isolatePieces(doc, f.text)
-            )
-          )
+          ...view.forms.map((f) => {
+            const info = f.exact ? undefined : numbers?.get(f.category)
+            const n = f.exact ? Number(f.value) : info?.sample
+            const example = n === undefined || Number.isNaN(n) ? f.text : fillNumber(view, f, rulesLang, n)
+            const chip = f.exact ? s('review_plural_exact', { value: f.value }) : info ? s('review_plural_used_for', { category: f.category, numbers: info.label }) : categoryLabel(f.category)
+            const row = h(doc, 'div', { class: 'rv-form', 'data-form': f.category, dir }, h(doc, 'span', { class: 'rv-cat', dir: 'ltr', lang: 'en' }, chip), ' ', ...isolatePieces(doc, example))
+            // the line as it is written (with the `#`) is kept in view under the example, because it is the text the reviewer keeps when changing it
+            if (example !== f.text) row.append(h(doc, 'div', { class: 'rv-raw', 'data-testid': `${testid}-raw-${f.category}` }, h(doc, 'span', { dir: 'ltr', lang: 'en' }, s('review_plural_as_written')), ' ', ...isolatePieces(doc, f.text)))
+            return row
+          })
         )
       )
     }
     el.append(h(doc, 'div', { class: 'rv-id' }, w.id))
     const what = DESCRIBED[w.id]
     if (what) el.append(h(doc, 'div', { class: 'rv-label' }, s('review_what_hint')), h(doc, 'div', { 'data-testid': `review-what-${w.id}` }, s(what)))
-    const place = PLACES[w.id] ?? WEB_PLACES[w.id]
-    if (inList) el.append(h(doc, 'div', { class: 'rv-label' }, s('review_where_hint')), h(doc, 'div', { 'data-testid': `review-where-${w.id}` }, place ? s(place) : whereAppears(w)))
+    if (inList) el.append(h(doc, 'div', { class: 'rv-label' }, s('review_where_hint')), h(doc, 'div', { 'data-testid': `review-where-${w.id}` }, placeOf(w)))
     show(s('review_english'), w.english, false, `review-english-${w.id}`)
     show(s('review_draft'), w.draft, true, `review-draft-${w.id}`)
-    const hint = h(doc, 'div', { class: 'rv-hint', 'data-testid': `review-plural-hint-${w.id}`, hidden: plurals.length === 0 }, plurals.length ? s('review_plural_hint', { name: `{${plurals[0] ?? ''}}` }) : '')
+    const hint = h(doc, 'div', { class: 'rv-hint', 'data-testid': `review-plural-hint-${w.id}`, hidden: plurals.length === 0 }, plurals.length ? s('review_plural_hint') + (pieces.size ? s('review_plural_hint_pieces', { names: [...pieces].sort().map((n) => `{${n}}`).join(', ') }) : '') : '')
     el.append(hint)
     const good = h(doc, 'button', { type: 'button', 'data-choice': 'good' }, s('review_looks_good'))
     const change = h(doc, 'button', { type: 'button', 'data-choice': 'change' }, s('review_change'))
@@ -280,6 +324,46 @@ export function mountReview(o: Options): ReviewUi {
     setTimeout(() => URL.revokeObjectURL(url), 10_000)
   }
 
+  /** The confirmation before the answers are removed: what is removed, that it cannot be undone, that downloaded files are not changed. Cancel is the button that has the focus. */
+  function askClear(): void {
+    if (root.querySelector('[data-testid=review-clear-dialog]')) return
+    const cancel = h(doc, 'button', { type: 'button', 'data-testid': 'review-clear-cancel' }, s('review_clear_cancel'))
+    const confirm = h(doc, 'button', { type: 'button', 'data-testid': 'review-clear-confirm' }, s('review_clear_confirm'))
+    const box = h(
+      doc,
+      'div',
+      { class: 'rv-confirm-box', role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': 'rv-clear-title', 'aria-describedby': 'rv-clear-body', 'data-testid': 'review-clear-dialog' },
+      h(doc, 'h2', { id: 'rv-clear-title' }, s('review_clear_title')),
+      h(doc, 'p', { id: 'rv-clear-body', 'data-testid': 'review-clear-body' }, s('review_clear_body')),
+      h(doc, 'div', { class: 'rv-choices' }, cancel, confirm)
+    )
+    const overlay = h(doc, 'div', { class: 'rv-confirm', 'data-testid': 'review-clear-overlay' }, box)
+    const close = () => {
+      overlay.remove()
+      clearBtn.focus()
+    }
+    overlay.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') close()
+    })
+    cancel.addEventListener('click', close)
+    confirm.addEventListener('click', () => {
+      overlay.remove()
+      clearAll()
+    })
+    root.append(overlay)
+    cancel.focus()
+  }
+
+  /** Removes this language's answers from storage and resets the screen: the progress, the marks, the cards of the panel and of the list (rebuilt when opened again). */
+  function clearAll(): void {
+    o.clearAnswers()
+    closeList()
+    panel.replaceChildren()
+    panel.hidden = true
+    refresh()
+    clearBtn.focus()
+  }
+
   function refresh(): void {
     const { done, total } = progress(words, o.getAnswers())
     const put = (el: HTMLElement, text: string) => {
@@ -299,8 +383,10 @@ export function mountReview(o: Options): ReviewUi {
   let cursor = -1
   pickBtn.addEventListener('click', () => {
     pick = !pick
+    dropHint() // the reviewer found the switch: the hint has done its work
     refresh()
   })
+  clearBtn.addEventListener('click', askClear)
   nextBtn.addEventListener('click', () => {
     const on = marking.indexesOnPage()
     if (on.length === 0) return

@@ -1366,11 +1366,11 @@ jobs:
           grep -q "rows read: $rows; approved (yes): $approved; left as draft: $((rows - approved))" ci-out/approve-dry-run.txt
           grep -q "nothing is written" ci-out/approve-dry-run.txt
           echo "approve_labels dry run on the file the browser wrote: $rows rows read, $approved approved" | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: the right-to-left screenshots exist (Arabic and Urdu, the list and the open Change it to box)
+      - name: the right-to-left screenshots exist (Arabic and Urdu: the list, the open Change it to box, the plural dialog, the hint, and the Clear my answers confirmation)
         run: |
           set -e
           for l in arb ur; do
-            for k in items change; do
+            for k in items change plural clear hint; do
               f="e2e-results/review/shots/list-rtl-$l-$k.png"
               test -s "$f"
               ls -l "$f"

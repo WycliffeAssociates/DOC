@@ -4,7 +4,11 @@
 //   Change it   -> `approve?` = yes and `corrected text` = the wording
 //   Skip / nothing -> both empty
 // One row per word of the language, the words printed in documents first and then the words of the pages, each group ordered by where it appears and then by id (as the sheets).
+// `notes for reviewer` holds, after the note about curly brackets when the word has one, the specific place of the word (the text the screen shows under "Where it appears") and, for the
+// entries in `DESCRIBED`, what the entry is. The approve script finds its columns by their headings and reads that column only to see whether a row answered `no` starts with "better:"
+// (an older instruction), so the added text changes nothing for it; the other columns, their order and the order of the rows are as before.
 
+import { s } from './strings'
 import type { ReviewId } from './strings'
 
 export type Word = { id: string; kind: 'web' | 'document'; english: string; draft: string }
@@ -32,7 +36,7 @@ export function whereAppears(word: Pick<Word, 'id' | 'kind'>): string {
 
 /**
  * Entries whose text does not say what they are: the message id mapped to the review string that describes it (`strings.ts`). Every entry whose English text is only punctuation or
- * whitespace must be here (`sheet.test.ts` fails otherwise). The answers file does not carry these descriptions.
+ * whitespace must be here (`sheet.test.ts` fails otherwise). The answers file carries each description in its notes column (`reviewerNote`).
  */
 export const DESCRIBED: Readonly<Record<string, ReviewId>> = {
   common_list_separator: 'review_describe_common_list_separator',
@@ -52,8 +56,8 @@ export function visibleChars(text: string): string {
 
 /**
  * The place of a document word that the code makes certain (where the program prints it): the message id mapped to the review string that says it. Shown on the screen in place of
- * the generic line; the answers file keeps the generic `whereAppears` text in its second column, so the file and the order of the words are unchanged. A document word that is not
- * here keeps the generic line, and the audit in the report lists it.
+ * the generic line; the answers file keeps the generic `whereAppears` text in its second column (so the order of the words is unchanged) and carries this specific place in its notes
+ * column (`reviewerNote`). A document word that is not here keeps the generic line, and the audit in the report lists it.
  */
 export const PLACES: Readonly<Record<string, ReviewId>> = {
   common_bridge_note: 'review_place_common_bridge_note',
@@ -95,7 +99,7 @@ export const PLACES: Readonly<Record<string, ReviewId>> = {
 /**
  * The place of a web word (a word of the pages) that `whereAppears` names only by area: the message id mapped to the review string that says which page or step shows it, read from the
  * frontend code that uses the id (`frontend/`, `frontend-passages/`, `frontend-stet/`, `frontend-kit/`). Shown on the screen in the list, in place of the area; the answers file keeps the
- * area text in its second column. The words that `whereAppears` already names more closely (`common_finding_*`, `doc_resource_type_*`) are not here.
+ * area text in its second column and carries the place in its notes column. The words that `whereAppears` already names more closely (`common_finding_*`, `doc_resource_type_*`) are not here.
  */
 export const WEB_PLACES: Readonly<Record<string, ReviewId>> = {
   common_back: 'review_place_common_back',
@@ -276,10 +280,41 @@ export const WEB_PLACES: Readonly<Record<string, ReviewId>> = {
  */
 export const NO_PLACE_FOUND: readonly string[] = []
 
+/** The place of a word as the screen shows it under "Where it appears": the specific place when the code makes one certain (`PLACES`, `WEB_PLACES`), else the area text of `whereAppears`. */
+export function placeOf(word: Pick<Word, 'id' | 'kind'>): string {
+  const key = PLACES[word.id] ?? WEB_PLACES[word.id]
+  return key ? s(key) : whereAppears(word)
+}
+
+/** What an entry is, in plain words, for the entries in `DESCRIBED` (the screen's "What it is" line); null for every other word. */
+export function describedAs(id: string): string | null {
+  const key = DESCRIBED[id]
+  return key ? s(key) : null
+}
+
+/** What the notes cell of a row holds besides a reviewer's own comment: the note about curly brackets (when the English has them), then the place, then the description, one line of text. */
+export const NOTE_SEPARATOR = ' | '
+export const NOTE_PLACE = 'Where it appears: '
+export const NOTE_WHAT = 'What it is: '
+export const NOTE_CURLY = 'Keep every piece in curly brackets exactly as it is.'
+
+/**
+ * The `notes for reviewer` cell of a word: the note about curly brackets when the English has a piece in curly brackets (as before), then `Where it appears: <the place the screen shows>`,
+ * then `What it is: <the description>` for the entries that have one, separated by ` | `. It never starts with "better:", the one thing the approve script looks for in this column.
+ */
+export function reviewerNote(word: Word): string {
+  const parts: string[] = []
+  if (word.english.includes('{')) parts.push(NOTE_CURLY)
+  parts.push(NOTE_PLACE + placeOf(word))
+  const what = describedAs(word.id)
+  if (what) parts.push(NOTE_WHAT + what)
+  return parts.join(NOTE_SEPARATOR)
+}
+
 /** One form of a plural message: the category as written (`one`, `other`, `few`, `many`, `zero`, `two`, or an exact number `=0`) and the whole text with that form's words in place. */
-export type PluralForm = { category: string; exact: boolean; value: string; text: string }
-/** A message with one `{name, plural, ...}` at its top level, read into its forms. */
-export type PluralView = { name: string; forms: PluralForm[] }
+export type PluralForm = { category: string; exact: boolean; value: string; text: string; body: string }
+/** A message with one `{name, plural, ...}` at its top level, read into its forms: `before` and `after` are the words around the plural, `body` of a form is the words inside it. */
+export type PluralView = { name: string; forms: PluralForm[]; before: string; after: string }
 
 /**
  * Reads `... {count, plural, one {...} other {...}} ...` into one line per form, each the whole sentence with that form's words put in the place of the plural (the `#` and every other
@@ -312,7 +347,7 @@ export function pluralView(text: string): PluralView | null {
     }
     if (depth !== 0) return null
     const body = text.slice(bodyStart, j - 1)
-    forms.push({ category, exact: category.startsWith('='), value: category.startsWith('=') ? category.slice(1) : '', text: body })
+    forms.push({ category, exact: category.startsWith('='), value: category.startsWith('=') ? category.slice(1) : '', text: body, body })
     i = j
   }
   if (close < 0 || forms.length === 0) return null
@@ -320,8 +355,134 @@ export function pluralView(text: string): PluralView | null {
   const after = text.slice(close + 1)
   if (/,\s*(plural|select|selectordinal)\s*,/.test(before + after)) return null
   for (const f of forms) if (/,\s*(plural|select|selectordinal)\s*,/.test(f.text)) return null
-  return { name, forms: forms.map((f) => ({ ...f, text: before + f.text + after })) }
+  return { name, before, after, forms: forms.map((f) => ({ ...f, text: before + f.text + after })) }
 }
+
+// ---------------------------------------------------------------- which numbers a plural form is used for
+
+/** The numbers a plural line is used for, in words for the reviewer, and one number that can stand in the place of the `#` in an example. */
+export type PluralNumbers = { label: string; sample: number }
+
+const FINE_LIMIT = 1000 // every whole number from 0 to this is asked of the rules one by one
+const PROBES = [10_000, 100_000, 999_999, 1_000_000, 1_000_001, 2_000_000, 10_000_000] // bigger numbers asked to find the forms that only large numbers use (French "many": whole millions)
+const FRACTIONS = [1.5, 0.5, 2.5, 10.5, 0.1]
+const LISTED = 3 // ranges listed before the rest is summed up as "and so on"
+
+/** The plural rules of the browser for a language, or null when the browser does not have them (no `Intl.PluralRules`, or no data for the language: it would answer with its own). */
+export function pluralRulesOf(lang: string): Intl.PluralRules | null {
+  try {
+    if (typeof Intl === 'undefined' || typeof Intl.PluralRules !== 'function') return null
+    if (Intl.PluralRules.supportedLocalesOf([lang]).length === 0) return null
+    return new Intl.PluralRules(lang)
+  } catch {
+    return null
+  }
+}
+
+type Run = { from: number; to: number; open: boolean; fine: boolean }
+
+function numberText(n: number): string {
+  try {
+    return new Intl.NumberFormat('en').format(n)
+  } catch {
+    return String(n)
+  }
+}
+
+/** A number as the language writes it (the `#` of a message is filled with it); English digits when the language is not known to the browser. */
+export function numberIn(lang: string, n: number): string {
+  try {
+    return new Intl.NumberFormat(Intl.NumberFormat.supportedLocalesOf([lang]).length ? lang : 'en').format(n)
+  } catch {
+    return String(n)
+  }
+}
+
+/**
+ * For each category the language's rules use for the whole numbers, the numbers it is used for and an example number, computed from the browser's own plural rules (`Intl.PluralRules`),
+ * not written per language. `exact` are the numbers that have a line of their own (`=0`): they are left out, as the message format does. Every whole number from 0 to 1,000 is asked; bigger
+ * numbers are asked at a few places (powers of ten, a million and its neighbours) so that a form that only large numbers use is found and a run of one form that goes on is not cut at
+ * 1,000. A form that only numbers with a fraction use says so. Returns null when the browser has no rules for the language: the lines then keep their generic labels.
+ */
+export function pluralNumbers(lang: string, exact: readonly number[] = []): Map<string, PluralNumbers> | null {
+  const rules = pluralRulesOf(lang)
+  if (!rules) return null
+  const skip = new Set(exact)
+  const runs = new Map<string, Run[]>()
+  const push = (cat: string, run: Run) => {
+    const list = runs.get(cat) ?? []
+    list.push(run)
+    runs.set(cat, list)
+  }
+  let current: { cat: string; run: Run } | null = null
+  for (let n = 0; n <= FINE_LIMIT; n++) {
+    if (skip.has(n)) {
+      current = null
+      continue
+    }
+    const cat = rules.select(n)
+    if (current && current.cat === cat && current.run.to === n - 1) current.run.to = n
+    else {
+      const run: Run = { from: n, to: n, open: false, fine: true }
+      push(cat, run)
+      current = { cat, run }
+    }
+  }
+  // a long run of one form that reaches the end of the exact scan goes on while the bigger numbers answer the same, and stops just before the first that does not (when it is the next whole number)
+  const last = current && current.run.to === FINE_LIMIT ? current : null
+  let rest = PROBES.filter((p) => !skip.has(p))
+  if (last && last.run.to - last.run.from >= 99) {
+    let end = last.run.to
+    let stopped = false
+    for (const p of rest) {
+      if (rules.select(p) !== last.cat) {
+        if (p === end + 1 || p === end + 2) end = p - 1
+        stopped = true
+        break
+      }
+      end = p
+    }
+    last.run.to = end
+    last.run.open = !stopped
+    rest = rest.filter((p) => p > end)
+  }
+  // the bigger numbers that are left: a form other than the catch-all that only they use is listed by the numbers asked
+  for (const p of rest) {
+    const cat = rules.select(p)
+    if (cat !== 'other') push(cat, { from: p, to: p, open: false, fine: false })
+  }
+  const out = new Map<string, PluralNumbers>()
+  for (const [cat, list] of runs) {
+    const points = list.filter((r) => !r.fine)
+    const entries = [...list.filter((r) => r.fine), ...points.slice(0, 2)]
+    const listed = entries.slice(0, LISTED)
+    const parts = listed.map((r) => (r.from === r.to ? numberText(r.from) : r.to === r.from + 1 ? `${numberText(r.from)}, ${numberText(r.to)}` : s('review_plural_a_to_b', { from: numberText(r.from), to: numberText(r.to) })))
+    const final = listed[listed.length - 1]
+    let label: string
+    if (cat === 'other') {
+      // the catch-all: a run that goes on says so; otherwise the listed numbers are the first of it
+      if (final?.open) {
+        parts[parts.length - 1] = `${numberText(final.from)} ${s('review_plural_and_every_larger')}`
+        label = parts.join(', ')
+      } else label = `${parts.join(', ')} ${s('review_plural_and_every_other')}`
+    } else label = parts.join(', ') + (entries.length > LISTED || points.length > 0 ? ` ${s('review_plural_and_so_on')}` : '')
+    const withNumber = entries.find((r) => r.to >= 1)
+    out.set(cat, { label, sample: withNumber ? Math.max(withNumber.from, 1) : (entries[0]?.from ?? 0) })
+  }
+  // a form that no whole number uses (Russian "other": only numbers with a fraction): said by an example
+  for (const f of FRACTIONS) {
+    const cat = rules.select(f)
+    if (!out.has(cat)) out.set(cat, { label: s('review_plural_fractions', { example: String(f) }), sample: f })
+  }
+  return out
+}
+
+/** The line of a plural form with a real number put in the place of every `#` (the other pieces in curly brackets stay as written). The stored text is not changed. */
+export function fillNumber(view: PluralView, form: PluralForm, lang: string, n: number): string {
+  return view.before + form.body.replace(/#/g, numberIn(lang, n)) + view.after
+}
+
+// ---------------------------------------------------------------- clear, and the hint that is shown once
 
 /** The words in the order of the sheet: documents first, then pages; each by where it appears, then id. */
 export function ordered(words: readonly Word[]): Word[] {
@@ -370,7 +531,7 @@ export function toCsv(words: readonly Word[], answers: Answers): string {
   const lines: string[][] = [[...HEADINGS]]
   for (const w of ordered(words)) {
     const a = answers[w.id]
-    const note = w.english.includes('{') ? 'Keep every piece in curly brackets exactly as it is.' : ''
+    const note = reviewerNote(w)
     let approve = ''
     let corrected = ''
     if (a && isAnswered(a)) {
@@ -412,5 +573,40 @@ export function saveAnswers(storage: Store, lang: string, answers: Answers): boo
     return !!storage
   } catch {
     return false // storage is blocked or full: the answers last until the page closes, and the page says so
+  }
+}
+
+/**
+ * Removes the answers of one language (its key, and no other) from the browser's storage. The answers of other languages, the hint's key and everything else in storage stay.
+ * Returns false when storage is blocked or has no such function: the caller still resets the screen.
+ */
+export function clearAnswers(storage: Pick<Storage, 'removeItem'> | null | undefined, lang: string): boolean {
+  try {
+    if (!storage) return false
+    storage.removeItem(KEY + lang)
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** The key that remembers the hint of the answer mode switch was shown: one for the browser (not per page, not per language), and not removed by `clearAnswers`. */
+export const HINT_KEY = 'doc.review.hint.v1'
+
+/** True when the hint was shown before in this browser (a blocked storage says false: the hint is then shown again). */
+export function hintSeen(storage: Pick<Storage, 'getItem'> | null | undefined): boolean {
+  try {
+    return storage?.getItem(HINT_KEY) === 'seen'
+  } catch {
+    return false
+  }
+}
+
+export function markHintSeen(storage: Pick<Storage, 'setItem'> | null | undefined): boolean {
+  try {
+    storage?.setItem(HINT_KEY, 'seen')
+    return !!storage
+  } catch {
+    return false
   }
 }

@@ -203,6 +203,48 @@ def test_the_dry_run_shows_the_draft_and_the_correction(tmp_path: Path, capsys: 
     assert "[corrected text]" in out and "draft   : Capítulo {number}" in out and "approved: Cap. {number}" in out and "1 of them with the reviewer's corrected text" in out
 
 
+# The notes cell of the file the review mode writes (frontend-kit/src/review/sheet.ts, `reviewerNote`): the note about curly brackets when the English has a piece in curly brackets,
+# then "Where it appears: <the specific place>", then "What it is: <the description>" for the entries that have one, separated by " | ". It has quotes, colons, a comma and a
+# pipe, and is long: the script must read the sheet the same with it as with an empty cell.
+BROWSER_NOTES = {
+    "doc_title": "Where it appears: Title page: the line that names the language, the resources and the books.",
+    "doc_chapter_label": 'Keep every piece in curly brackets exactly as it is. | Where it appears: Chapter heading in the body of the Word file and the PDF.',
+    "passages_title": "Where it appears: Title of the Passages document.",
+    "common_bridge_note": "Keep every piece in curly brackets exactly as it is. | Where it appears: Passages and STET tables: the note added to a verse that is printed together with others (a bridge).",
+    "common_language_name": "Where it appears: Passages, step 1 Language: the name of the language, \"as written\", in the list. | What it is: The language's name written in that language.",
+}
+
+
+def test_the_notes_the_review_mode_writes_change_nothing_for_the_script(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    # one sheet with empty notes cells, one with the notes of the browser's file, the same answers: the same plan, the same files after --apply
+    answers = [("doc_title", "yes", ""), ("doc_chapter_label", "yes", "Cap. {number}"), ("passages_title", "no", ""), ("common_bridge_note", "", ""), ("common_language_name", "YES", "")]
+    outputs: dict[str, str] = {}
+    snapshots: dict[str, dict[str, bytes]] = {}
+    for name, notes in (("plain", {}), ("browser", BROWSER_NOTES)):
+        cat = make_tree(tmp_path / name)
+        s = sheet(tmp_path / name / "qq.csv", [row(i, ans, corrected=c, notes=notes.get(i, "")) for i, ans, c in answers], corrected=True)
+        rows, problems = a.read_sheet(s)
+        assert problems == [] and [r.notes for r in rows] == [notes.get(i, "") for i, _, _ in answers]
+        assert run(cat, s) == 0
+        outputs[name] = capsys.readouterr().out.replace(str(s), "SHEET")
+        assert run(cat, s, "--apply") == 0
+        capsys.readouterr()
+        snapshots[name] = {k: v for k, v in snapshot(cat).items()}
+    assert outputs["browser"] == outputs["plain"]
+    assert "answered `no` with a better wording" not in outputs["browser"]
+    assert snapshots["browser"] == snapshots["plain"]
+    approved = a.read_flat(tmp_path / "browser" / "catalog" / "qq.json")
+    assert approved["doc_title"] == "Título" and approved["doc_chapter_label"] == "Cap. {number}" and "passages_title" not in approved
+    # the notes never reach a catalog file
+    for p in (tmp_path / "browser" / "catalog").rglob("*"):
+        if p.is_file():
+            assert "Where it appears" not in p.read_text(encoding="utf-8"), p
+    # and the one thing the script reads in this column is still read: a `no` whose note starts with "Better:" is listed
+    s2 = sheet(tmp_path / "browser" / "qq2.csv", [row("doc_title", "no", notes="Better: Titulo mejor | " + BROWSER_NOTES["doc_title"])])
+    assert run(make_tree(tmp_path / "third"), s2) == 0
+    assert "answered `no` with a better wording" in capsys.readouterr().out
+
+
 def test_a_sheet_made_before_the_corrected_text_column_still_reads(tmp_path: Path) -> None:
     cat = make_tree(tmp_path)
     s = sheet(tmp_path / "qq.csv", [row("doc_title")], corrected=False)

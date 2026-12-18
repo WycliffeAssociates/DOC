@@ -32,11 +32,14 @@ on:
         required: false
         default: all
 
-# A newer push cancels an older plain run on the same ref; a run that carries an end-to-end marker in its commit message is never cancelled by a
+# A newer push cancels an older plain run on the same ref; a run that carries an end-to-end marker in its commit message is not cancelled by a
 # later push (its own group), because those runs take tens of minutes.
+# A weekly (schedule) or manual (workflow_dispatch) run has a group of its own, one per run, and cancels nothing: it has no head commit, so it would otherwise fall into the
+# `plain` group of its branch, where it would cancel the push run in progress (whose success is what starts the publish and the deploy of that commit: docker-publish.yml does not
+# count a schedule or a manual run) and be cancelled by the next push. ci/check_workflow_pins.py evaluates both expressions for each kind of run.
 concurrency:
-  group: ci-${{ github.ref }}-${{ (contains(github.event.head_commit.message, '[e2e') || contains(github.event.head_commit.message, '[bench]') || contains(github.event.head_commit.message, '[verse]')) && github.sha || 'plain' }}
-  cancel-in-progress: ${{ !(contains(github.event.head_commit.message, '[e2e') || contains(github.event.head_commit.message, '[bench]') || contains(github.event.head_commit.message, '[verse]')) }}
+  group: ci-${{ github.ref }}-${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && format('{0}-{1}', github.event_name, github.run_id) || (contains(github.event.head_commit.message, '[e2e') || contains(github.event.head_commit.message, '[bench]') || contains(github.event.head_commit.message, '[verse]')) && github.sha || 'plain' }}
+  cancel-in-progress: ${{ github.event_name != 'schedule' && github.event_name != 'workflow_dispatch' && !(contains(github.event.head_commit.message, '[e2e') || contains(github.event.head_commit.message, '[bench]') || contains(github.event.head_commit.message, '[verse]')) }}
 
 permissions:
   contents: read

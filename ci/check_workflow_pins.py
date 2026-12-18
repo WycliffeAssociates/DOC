@@ -21,6 +21,8 @@
 
 * ci.yml runs on a push to any branch (`branches: ["**"]`, not a tag) and on a pull request into any branch (no `branches:`), and nothing in it uses `pull_request_target` or a secret: a pull request from a
   fork runs the code it brings, so it must not have a secret to read. (docker-publish.yml relies on ci.yml having run on the push: it does not re-run the tests.)
+  Its concurrency is evaluated for each kind of run (`check_ci_concurrency`): a newer plain push cancels the older plain run of the same branch, a run with an end-to-end marker is not
+  cancelled, and a weekly or manual run has a group of its own, so it does not cancel the push run the publish waits for and is not cancelled by a push.
 
 Standard library only; mypy --strict clean, no typing.Any.
 """
@@ -37,6 +39,8 @@ from pathlib import Path
 USES = re.compile(r"^\s*(?:-\s+)?uses:\s*(\S+?)(?:@(\S+))?(?:\s+#\s*(.*))?\s*$")
 SHA = re.compile(r"[0-9a-f]{40}")
 VERSION_COMMENT = re.compile(r"v?\d+(\.\d+)*\S*")
+SHA_A = "a" * 40
+SHA_B = "b" * 40
 
 
 def check_pins(name: str, text: str) -> list[str]:
@@ -202,6 +206,7 @@ def check_ci(text: str) -> list[str]:
     for event in ("schedule", "workflow_dispatch"):
         if event not in keys:
             problems.append(f"ci.yml: the {event} trigger is gone")
+    problems += check_ci_concurrency(text)
     result = job_block(text, "result")
     if not result or "always()" not in result or "push|pull_request" not in result:
         problems.append("ci.yml: no `result` job that fails a push or pull request run when the plan or a required job did not succeed (the publish gate relies on it)")
@@ -212,6 +217,58 @@ def check_ci(text: str) -> list[str]:
         if "secrets." in code:
             problems.append(f"ci.yml:{number}: a secret is not available to a pull request from a fork (and must not be): keep secrets in docker-publish.yml")
     return problems
+
+
+# a CI run for the concurrency rule: (its group, its cancel-in-progress)
+Run = tuple[str, bool]
+CI_RUN = {"github.event_name": "push", "github.ref": "refs/heads/doc-dev.walink.org", "github.sha": SHA_A, "github.run_id": "100", "github.event.head_commit.message": "fix a typo"}
+
+
+def check_ci_concurrency(text: str) -> list[str]:
+    """Which CI runs cancel which. A run cancels the run in progress of the SAME group, and only when its own cancel-in-progress is true; both are evaluated as GitHub would.
+    The push run of a commit is what starts its publish (docker-publish.yml counts no other), so a schedule or a manual run, which has no head commit, must not share its group."""
+    group, cancel = concurrency(text)
+    if not group or not cancel:
+        return ["ci.yml: no top-level concurrency group with a cancel-in-progress"]
+    def of(change: dict[str, str]) -> Run:
+        ctx = {**CI_RUN, **change}
+        return render(group, ctx), truthy(eval_value(cancel, ctx)) if "${{" in cancel else cancel == "true"
+
+    def cancels(newer: Run, older: Run) -> bool:
+        return newer[0] == older[0] and newer[1]
+
+    no_commit = {"github.event.head_commit.message": "", "github.run_id": "101"}
+    try:
+        plain = of({})
+        marked = of({"github.event.head_commit.message": "run them [e2e-ui] [e2e-native]"})
+        later_push = of({"github.sha": SHA_B, "github.run_id": "101", "github.event.head_commit.message": "another change"})
+        later_marked = of({"github.sha": SHA_B, "github.run_id": "101", "github.event.head_commit.message": "more [e2e]"})
+        weekly = of({**no_commit, "github.event_name": "schedule"})
+        manual = of({**no_commit, "github.event_name": "workflow_dispatch"})
+        manual_again = of({**no_commit, "github.event_name": "workflow_dispatch", "github.run_id": "102"})
+        pull = of({**no_commit, "github.event_name": "pull_request", "github.ref": "refs/pull/7/merge"})
+        pull_again = of({**no_commit, "github.event_name": "pull_request", "github.ref": "refs/pull/7/merge", "github.run_id": "102"})
+        other_branch = of({"github.ref": "refs/heads/feature/x", "github.sha": SHA_B, "github.run_id": "101"})
+    except (ValueError, IndexError) as e:
+        return [f"ci.yml: the concurrency cannot be evaluated: {e}"]
+    # (what goes wrong, the newer run, the older run in progress, want it cancelled)
+    cases: tuple[tuple[str, Run, Run, bool], ...] = (
+        ("a newer plain push does not cancel the older plain run of the same branch", later_push, plain, True),
+        ("a newer push of a pull request does not cancel its older run", pull_again, pull, True),
+        ("a push cancels a run with an end-to-end marker", later_push, marked, False),
+        ("a push with a marker cancels a run with a marker", later_marked, marked, False),
+        ("a push with a marker cancels the plain run of the same branch", later_marked, plain, False),
+        ("a push to one branch cancels the run of another", other_branch, plain, False),
+        ("the weekly run cancels the plain push run of the default branch (that commit is then not published or deployed)", weekly, plain, False),
+        ("a manual run cancels the plain push run of its branch (that commit is then not published or deployed)", manual, plain, False),
+        ("a plain push cancels the weekly run", later_push, weekly, False),
+        ("a plain push cancels a manual run", later_push, manual, False),
+        ("a manual run cancels a run with a marker", manual, marked, False),
+        ("a manual run cancels another manual run", manual_again, manual, False),
+        ("a manual run cancels the weekly run", manual_again, weekly, False),
+        ("a pull request's run cancels the plain push run", pull, plain, False),
+    )
+    return [f"ci.yml: concurrency: {what} (groups {newer[0]!r} and {older[0]!r}, cancel-in-progress {newer[1]})" for what, newer, older, want in cases if cancels(newer, older) != want]
 
 
 def step_run(text: str, step_id: str) -> str:
@@ -311,10 +368,6 @@ case "$*" in
   *) exit 2 ;;
 esac
 """
-
-SHA_A = "a" * 40
-SHA_B = "b" * 40
-
 
 def run_gate(script: str, scenario: dict[str, str], tip: str, found: int) -> tuple[int, dict[str, str], str]:
     """Run the real gate step with a stub `gh` (no network): returns the exit code, the step outputs and the stub's log."""
@@ -684,6 +737,9 @@ on:
   schedule:
     - cron: "17 4 * * 1"
   workflow_dispatch:
+concurrency:
+  group: ci-${{ github.ref }}-${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && format('{0}-{1}', github.event_name, github.run_id) || (contains(github.event.head_commit.message, '[e2e') || contains(github.event.head_commit.message, '[bench]') || contains(github.event.head_commit.message, '[verse]')) && github.sha || 'plain' }}
+  cancel-in-progress: ${{ github.event_name != 'schedule' && github.event_name != 'workflow_dispatch' && !(contains(github.event.head_commit.message, '[e2e') || contains(github.event.head_commit.message, '[bench]') || contains(github.event.head_commit.message, '[verse]')) }}
 permissions:
   contents: read
 jobs:
@@ -802,6 +858,24 @@ def self_test() -> int:
     expect("pull_request_target", check_ci(GOOD_CI.replace("  pull_request:", "  pull_request_target:")), "pull_request_target runs")
     expect("a secret", check_ci(GOOD_CI + "      - run: echo ${{ secrets.TOKEN }}\n"), "a secret is not available")
     expect("a commented secret is ignored", check_ci(GOOD_CI + "      # ${{ secrets.TOKEN }}\n"), None)
+    own_group = "(github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && format('{0}-{1}', github.event_name, github.run_id) || "
+    own_cancel = "github.event_name != 'schedule' && github.event_name != 'workflow_dispatch' && "
+    shared = GOOD_CI.replace(own_group, "").replace(own_cancel, "")
+    cancel_line = next(ln for ln in GOOD_CI.splitlines() if ln.startswith("  cancel-in-progress:"))
+    ci_cases = (
+        ("a weekly or manual run shares the plain group (the earlier rule)", shared, "the weekly run cancels the plain push run"),
+        ("a weekly or manual run shares the plain group: the manual run", shared, "a manual run cancels the plain push run"),
+        ("a weekly or manual run shares the plain group: cancelled by a push", shared, "a plain push cancels a manual run"),
+        ("only the weekly run has its own group", GOOD_CI.replace("(github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && format", "github.event_name == 'schedule' && format"), "a plain push cancels a manual run"),
+        ("the manual runs share one group and cancel", GOOD_CI.replace("format('{0}-{1}', github.event_name, github.run_id)", "'manual'").replace(own_cancel, ""), "a manual run cancels another manual run"),
+        ("nothing is cancelled", GOOD_CI.replace(cancel_line, "  cancel-in-progress: false"), "a newer plain push does not cancel the older plain run"),
+        ("everything in a group is cancelled", GOOD_CI.replace(cancel_line, "  cancel-in-progress: true").replace("&& github.sha || 'plain'", "&& 'marked' || 'plain'"), "a push with a marker cancels a run with a marker"),
+        ("the group has no ref", GOOD_CI.replace("group: ci-${{ github.ref }}-", "group: ci-"), "a push to one branch cancels the run of another"),
+        ("no concurrency", GOOD_CI.replace("concurrency:\n", "strategy:\n"), "no top-level concurrency group"),
+        ("a concurrency this check cannot read", GOOD_CI.replace("github.sha || 'plain'", "hashFiles('x') || 'plain'"), "the concurrency cannot be evaluated"),
+    )
+    for label, doc, fragment in ci_cases:
+        expect(label, check_ci(doc), fragment)
     for f in failures:
         print("SELF-TEST FAILED:", f)
     if not failures:

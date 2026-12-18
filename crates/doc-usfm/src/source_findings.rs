@@ -33,7 +33,8 @@ pub const MAX_CHAPTERS: usize = 12;
 
 /// The kitchen lint codes DOC reports: the ones that point at an effect a reader of the document can see (a verse run into the previous one, a verse
 /// without its number, a chapter or verse repeated or out of order, a note that is not closed: the text after it is printed in the note, not in the verse; verses that
-/// stand before the first chapter marker, or in a book with none: they are in no chapter, so they are not in the document). Everything else is counted, not reported.
+/// stand before the first chapter marker, or in a book with none: they are in no chapter, so they are not in the document; a chapter or verse marker inside a sidebar, whose verse text is not printed; a marker written with a plus
+/// sign that is not a character marker, which is not read as the marker it names). Everything else is counted, not reported.
 pub const SHIPPED: &[&str] = &[
     "unknown-marker",
     "designator-malformed",
@@ -47,6 +48,8 @@ pub const SHIPPED: &[&str] = &[
     "unclosed-note",
     "verse-before-first-chapter",
     "missing-chapter",
+    "content-outside-sidebar-rule",
+    "nested-spelling-misuse",
 ];
 
 /// Every other kitchen code and why it is not reported (a test makes sure every code of the pinned kitchen is in exactly one of the lists, so a kitchen upgrade that
@@ -62,8 +65,6 @@ pub const NOT_SHIPPED: &[(&str, &str)] = &[
     ("orphan-closer", "no effect on the document"),
     ("orphan-terminator", "no effect on the document"),
     ("orphan-container-end", "no effect on the document"),
-    ("content-outside-sidebar-rule", "no effect on the document"),
-    ("nested-spelling-misuse", "no effect on the document"),
     ("missing-paragraph", "noise: Writer chunks have no paragraph marker (196 of 204 listed repositories); the text is printed as it is"),
     ("ca-cp-placement", "no effect on the document"),
     ("va-vp-placement", "no effect on the document"),
@@ -162,6 +163,10 @@ pub fn document_effect(code: &str) -> Option<&'static str> {
     match code {
         "verse-before-first-chapter" => Some("The verses before the first chapter marker are in no chapter, so they are not in the document"),
         "missing-chapter" => Some("No verse of the book is in a chapter, so the text of the book is not in the document"),
+        // the verse text is read outside sidebars only: a verse marker inside one has no text, and a sidebar with no `\esbe` runs to the end of the book
+        "content-outside-sidebar-rule" => Some("The text of a verse that stands inside a sidebar is not printed in the document; when the sidebar is not closed (\\esbe), that is every verse after it"),
+        // `\+c 2` opens no chapter and `\+v 2` no verse in the table of chapters and verses, so what follows is the text of the chapter or verse before it
+        "nested-spelling-misuse" => Some("The marker may not be read as the one it names: after \\+c or \\+v the text stays in the chapter or the verse before it"),
         _ => None,
     }
 }

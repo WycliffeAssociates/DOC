@@ -151,6 +151,10 @@ type FindingId =
   | 'common_finding_src_before_verse_explain'
   | 'common_finding_src_no_chapter_title'
   | 'common_finding_src_no_chapter_explain'
+  | 'common_finding_src_sidebar_title'
+  | 'common_finding_src_sidebar_explain'
+  | 'common_finding_src_plus_marker_title'
+  | 'common_finding_src_plus_marker_explain'
   | 'common_finding_chapter_not_found_title'
   | 'common_finding_chapter_not_found_explain'
   | 'common_finding_range_verses_title'
@@ -403,7 +407,7 @@ export const FINDING_MESSAGES: Record<string, FindingMessage> = {
     'common_finding_source_defects_title',
     'common_finding_source_defects_explain'
   ),
-  // ── The defects of the source text (`origin: source`): the 13 codes of the source text checker and the 5 of DOC's own detectors; DOC prints the text as the source has it ──
+  // ── The defects of the source text (`origin: source`): the 15 codes of the source text checker and the 5 of DOC's own detectors; DOC prints the text as the source has it ──
   'unknown-marker': M('source', 'common_finding_src_marker_title', 'common_finding_src_marker_explain'),
   'designator-malformed': M(
     'source',
@@ -467,6 +471,18 @@ export const FINDING_MESSAGES: Record<string, FindingMessage> = {
     'source',
     'common_finding_src_no_chapter_title',
     'common_finding_src_no_chapter_explain'
+  ),
+  // a chapter or verse marker inside a sidebar: the verse text inside it is not printed
+  'content-outside-sidebar-rule': M(
+    'source',
+    'common_finding_src_sidebar_title',
+    'common_finding_src_sidebar_explain'
+  ),
+  // a marker written with a plus sign that is not a character marker: it is not read as the marker it names
+  'nested-spelling-misuse': M(
+    'source',
+    'common_finding_src_plus_marker_title',
+    'common_finding_src_plus_marker_explain'
   ),
   'book-structure-not-read': M(
     'source',

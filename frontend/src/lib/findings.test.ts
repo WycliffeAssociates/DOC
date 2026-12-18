@@ -451,7 +451,7 @@ describe('the source text findings (origin: source)', () => {
     expect(groupFindings(list).document).toHaveLength(0)
   })
 
-  it('has a message and the source group for each of the 18 codes, and the Passages and STET codes in their own groups', () => {
+  it('has a message and the source group for each of the 20 codes, and the Passages and STET codes in their own groups', () => {
     const source = [
       'unknown-marker',
       'designator-malformed',
@@ -470,7 +470,9 @@ describe('the source text findings (origin: source)', () => {
       'merge-conflict-marker',
       'missing-verse-one',
       'verse-before-first-chapter',
-      'missing-chapter'
+      'missing-chapter',
+      'content-outside-sidebar-rule',
+      'nested-spelling-misuse'
     ]
     for (const code of source) expect(FINDING_MESSAGES[code]?.group, code).toBe('source')
     // the codes only the Passages and STET cores write (DOC's page never gets them): since the findings note became the kit's they are in the groups of those pages

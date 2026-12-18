@@ -352,3 +352,40 @@ fn verses_before_the_first_chapter_marker_are_reported_as_not_in_the_document() 
     assert_eq!((r["chapter"].as_u64(), r.get("verse"), r["count"].as_u64()), (Some(0), None, Some(1)), "{r}");
     assert_eq!(r["samples"][0]["text"], "\\v 1 Jude, a servant.");
 }
+
+// ---- a chapter or verse marker inside a sidebar, and a marker written with a plus sign where none applies ----
+
+#[test]
+fn a_chapter_or_verse_marker_inside_a_sidebar_is_reported() {
+    let s = "\\id GEN\n\\c 1\n\\p\n\\v 1 a\n\\esb\n\\p in\n\\c 2\n\\p\n\\v 1 b\n\\esbe\n\\c 3\n\\p\n\\v 1 c\n";
+    let model = parse_book(s);
+    let f = findings_json(s, &model, &CTX);
+    let r = by_code(&f, "content-outside-sidebar-rule");
+    assert_eq!((r["chapter"].as_u64(), r["count"].as_u64(), r["producer"].as_str()), (Some(2), Some(2), Some("kitchen/onion")), "{r}");
+    assert_eq!(
+        r["message"],
+        "content-outside-sidebar-rule \u{b7} JUD 2 \u{b7} \\c is inside the sidebar opened by \\esb. The text of a verse that stands inside a sidebar is not printed in the document; when the sidebar is not closed (\\esbe), that is every verse after it \u{b7} 2 in this book"
+    );
+    // what the finding says is what the model has: the verse inside the sidebar has no text, the verses outside it have theirs
+    let texts: Vec<Vec<&str>> = model.chapters.iter().map(|c| c.verses.iter().map(|v| v.text.as_str()).collect()).collect();
+    assert_eq!(texts, vec![vec!["a"], vec![""], vec!["c"]]);
+    // a sidebar that holds no chapter or verse marker is no finding
+    assert!(found("\\id GEN\n\\c 1\n\\p\n\\v 1 a\n\\esb\n\\ms Title\n\\p in the box\n\\esbe\n\\p\n\\v 2 c\n").is_empty());
+}
+
+#[test]
+fn a_marker_written_with_a_plus_sign_where_none_applies_is_reported() {
+    let s = "\\id GEN\n\\c 1\n\\p\n\\v 1 a\n\\+c 2\n\\p\n\\v 1 b\n";
+    let model = parse_book(s);
+    let f = findings_json(s, &model, &CTX);
+    let r = by_code(&f, "nested-spelling-misuse");
+    assert_eq!(
+        r["message"],
+        "nested-spelling-misuse \u{b7} JUD 1:1 \u{b7} \\+c is not a character marker; the nested spelling does not apply. The marker may not be read as the one it names: after \\+c or \\+v the text stays in the chapter or the verse before it"
+    );
+    // the text after `\+c 2` is in chapter 1, as the source's markers have it
+    assert_eq!(model.chapters.len(), 1);
+    assert_eq!(model.chapters[0].verses.iter().map(|v| v.text.as_str()).collect::<Vec<_>>(), vec!["a", "b"]);
+    // a character marker written with a plus sign inside another is the right use: no finding
+    assert!(found("\\id GEN\n\\c 1\n\\p\n\\v 1 He said \\wj I am \\+nd Lord\\+nd*\\wj*.\n").is_empty());
+}

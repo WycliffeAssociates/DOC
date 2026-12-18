@@ -329,7 +329,10 @@ fn verses_of<'a>(r: &BibleReference, book: Option<&'a BookVerses>, compat: &'a C
             let end_chapter_u = u32::try_from(end_chapter).map_err(|_| PyError("KeyError"))?;
             // (a hostile end chapter must not build a huge list: the finding names at most 150)
             c.between = (start_chapter.saturating_add(1)..end_chapter_u).take(150).collect();
-            let keys = doc_verse::cross_chapter_keys(&r.book_code, start_chapter, &lo.max(0).to_string(), end_chapter_u, &hi.max(0).to_string(), &compat.verse(), scheme).map_err(|e| match e {
+            // a chapter the range runs to the end of ends where the text ends it when the text goes past the scheme's last verse (a range inside one chapter reads the
+            // chapter's own verses, `candidate_numbers`; so does this): the highest number a verse of the chapter is labelled with or bridges to
+            let text_last = |chapter: u32| -> Option<u32> { book.and_then(|b| b.chapter(chapter)).and_then(|ch| ch.verses.iter().map(|v| u32::from(v.last).max(v.label.parse::<u32>().unwrap_or(0))).max()) };
+            let keys = doc_verse::cross_chapter_keys_in(&r.book_code, start_chapter, &lo.max(0).to_string(), end_chapter_u, &hi.max(0).to_string(), &compat.verse(), scheme, &text_last).map_err(|e| match e {
                 doc_verse::RangeError::NotANumber(_) => PyError("ValueError"),
                 _ => PyError("KeyError"),
             })?;

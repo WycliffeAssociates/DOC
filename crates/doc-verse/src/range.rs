@@ -49,15 +49,32 @@ pub const MAX_VERSE_NUMBER: u32 = 1_000;
 
 /// The `(chapter, verse)` keys a cross-chapter reference covers, in order. As built: the start chapter from `start_verse` to its
 /// last verse (English count), then the end chapter from verse 1 to `end_verse`; a chapter between the two is skipped.
-/// With `middle_chapters` the chapters between are covered whole. The last verse of a chapter is [`last_verse`]'s, from the Bible's numbering `scheme`.
+/// With `middle_chapters` the chapters between are covered whole. The last verse of a chapter is [`last_verse`]'s, from the Bible's numbering `scheme`: this function
+/// knows no text ([`cross_chapter_keys_in`] is given the text's own last verse of each chapter, and is what Passages calls).
 pub fn cross_chapter_keys(book: &str, start_chapter: u32, start_verse: &str, end_chapter: u32, end_verse: &str, compat: &Compat, scheme: Option<SchemeId>) -> Result<Vec<(u32, u32)>, RangeError> {
+    cross_chapter_keys_in(book, start_chapter, start_verse, end_chapter, end_verse, compat, scheme, &|_| None)
+}
+
+/// [`cross_chapter_keys`] for a text. `text_last` gives the highest verse number the text has in a chapter (`None`: the text has no such chapter). With
+/// [`Compat::scheme_counts`] (the product) the start chapter and each chapter between the ends run to the text's own last verse when the text goes past the scheme's
+/// (Acts 19 has 40 verses in `ulb`; a text with `\v 41` has verse 41 inside the range from 19:39 to 20:2), as a range inside one chapter reads the verses the chapter
+/// has. The scheme still says where a chapter ends when the text stops short of it or lacks the chapter, so a verse the scheme counts and the text lacks is still asked
+/// for (and reported). Without the flag (the `as_built` comparison) the text is not asked: the counts are Python's table.
+#[allow(clippy::too_many_arguments)]
+pub fn cross_chapter_keys_in(book: &str, start_chapter: u32, start_verse: &str, end_chapter: u32, end_verse: &str, compat: &Compat, scheme: Option<SchemeId>, text_last: &dyn Fn(u32) -> Option<u32>) -> Result<Vec<(u32, u32)>, RangeError> {
     let lo: u32 = start_verse.trim().parse().map_err(|_| RangeError::NotANumber(start_verse.to_string()))?;
     let hi: u32 = end_verse.trim().parse::<u32>().map_err(|_| RangeError::NotANumber(end_verse.to_string()))?.min(MAX_VERSE_NUMBER);
-    let last_of_start = u32::from(last_verse(book, start_chapter, compat, scheme)?);
+    // the last verse of a chapter that the range runs to the end of (no number above `MAX_VERSE_NUMBER` is made into a key, whatever the text labels a verse with)
+    let end_of = |chapter: u32| -> Result<u32, RangeError> {
+        let by_scheme = u32::from(last_verse(book, chapter, compat, scheme)?);
+        let by_text = if compat.scheme_counts { text_last(chapter) } else { None };
+        Ok(by_text.map_or(by_scheme, |t| t.min(MAX_VERSE_NUMBER).max(by_scheme)))
+    };
+    let last_of_start = end_of(start_chapter)?;
     let mut out: Vec<(u32, u32)> = (lo..=last_of_start).map(|v| (start_chapter, v)).collect();
     if compat.middle_chapters {
         for ch in start_chapter.saturating_add(1)..end_chapter {
-            let n = u32::from(last_verse(book, ch, compat, scheme)?);
+            let n = end_of(ch)?;
             out.extend((1..=n).map(|v| (ch, v)));
         }
     }
@@ -198,6 +215,35 @@ mod tests {
         let eng = cross_chapter_keys("act", 19, "39", 20, "2", &Compat::fixed(), scheme("eng")).unwrap();
         assert_eq!(ulb.iter().filter(|(c, _)| *c == 19).map(|(_, v)| *v).collect::<Vec<_>>(), vec![39, 40]);
         assert_eq!(eng.iter().filter(|(c, _)| *c == 19).map(|(_, v)| *v).collect::<Vec<_>>(), vec![39, 40, 41]);
+    }
+
+    /// SF-10: the text's own last verse ends a chapter when it is past the scheme's; a text that stops short, or lacks the chapter, leaves the scheme's.
+    #[test]
+    fn a_chapter_runs_to_the_texts_last_verse_when_the_text_goes_past_the_schemes() {
+        let fixed = Compat::fixed();
+        let nineteen = |keys: Vec<(u32, u32)>| keys.iter().filter(|(c, _)| *c == 19).map(|(_, v)| *v).collect::<Vec<_>>();
+        let with = |last: Option<u32>| cross_chapter_keys_in("act", 19, "39", 20, "2", &fixed, scheme("ulb"), &move |ch| if ch == 19 { last } else { None }).unwrap();
+        assert_eq!(nineteen(with(Some(41))), vec![39, 40, 41], "the text has verse 41");
+        assert_eq!(nineteen(with(Some(38))), vec![39, 40], "the text stops short: the scheme's 40 is still asked for");
+        assert_eq!(nineteen(with(None)), vec![39, 40], "the text has no chapter 19: the scheme decides");
+        assert_eq!(with(Some(41)), cross_chapter_keys_in("act", 19, "39", 20, "2", &fixed, scheme("eng"), &|_| None).unwrap(), "the same keys as a Bible numbered `eng`");
+        // a chapter between the ends: Psalm 51 numbered the Hebrew way has 21 verses, `eng` has 19
+        let psalm = cross_chapter_keys_in("psa", 50, "23", 52, "1", &fixed, scheme("eng"), &|ch| (ch == 51).then_some(21)).unwrap();
+        assert_eq!(psalm.iter().filter(|(c, _)| *c == 51).count(), 21);
+        assert_eq!((psalm.first(), psalm.last()), (Some(&(50, 23)), Some(&(52, 1))));
+        // a verse labelled with a number no chapter has does not make a list of thousands
+        let hostile = cross_chapter_keys_in("act", 19, "39", 20, "2", &fixed, scheme("ulb"), &|_| Some(4_000_000_000)).unwrap();
+        assert_eq!(nineteen(hostile).last(), Some(&MAX_VERSE_NUMBER));
+        // the function that knows no text is what it was
+        assert_eq!(nineteen(cross_chapter_keys("act", 19, "39", 20, "2", &fixed, scheme("ulb")).unwrap()), vec![39, 40]);
+    }
+
+    /// As built the text is not asked: the counts are Python's table whatever the text has.
+    #[cfg(feature = "python-parity")]
+    #[test]
+    fn as_built_the_text_does_not_move_the_end_of_a_chapter() {
+        let keys = cross_chapter_keys_in("jhn", 3, "35", 5, "2", &Compat::as_built(), None, &|_| Some(99)).unwrap();
+        assert_eq!(keys, vec![(3, 35), (3, 36), (5, 1), (5, 2)]);
     }
 
     #[test]

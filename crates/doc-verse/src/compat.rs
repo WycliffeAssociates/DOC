@@ -29,7 +29,8 @@ pub struct Compat {
     /// which the cleaning's own `\s+([,;.])` never gets to remove). See [`crate::source::NOTE_GAP`].
     /// The same flag decides what the verse text does with a U+E000 the source has: on, it is text and stays; as built it is taken for a note gap and the verse is cut there.
     pub tight_notes: bool,
-    /// A cross-chapter range ends each chapter at the last verse of the numbering scheme the Bible follows (kitchen's `canon`, found by `doc-scheme`: sniffed, or declared in its table).
+    /// A cross-chapter range ends each chapter at the last verse of the numbering scheme the Bible follows (kitchen's `canon`, found by `doc-scheme`: sniffed, or declared in its table),
+    /// or at the text's own last verse of the chapter when the text goes past the scheme's (`range::cross_chapter_keys_in`).
     /// As built the last verse comes from DOC's English table `BOOK_CHAPTER_VERSES`, which is neither `eng` (Revelation 12 has 17 verses in it, 18 in `eng` and in every real Bible) nor
     /// `ulb` (Acts 19 has 41 and 2 Corinthians 13 has 14 in it, 40 and 13 in the English ULB), and is the same for every Bible.
     pub scheme_counts: bool,

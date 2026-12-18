@@ -149,6 +149,8 @@ type FindingId =
   | 'common_finding_src_merge_explain'
   | 'common_finding_src_before_verse_title'
   | 'common_finding_src_before_verse_explain'
+  | 'common_finding_src_no_chapter_title'
+  | 'common_finding_src_no_chapter_explain'
   | 'common_finding_chapter_not_found_title'
   | 'common_finding_chapter_not_found_explain'
   | 'common_finding_range_verses_title'
@@ -401,7 +403,7 @@ export const FINDING_MESSAGES: Record<string, FindingMessage> = {
     'common_finding_source_defects_title',
     'common_finding_source_defects_explain'
   ),
-  // ── The defects of the source text (`origin: source`): the 11 codes of the source text checker and the 5 of DOC's own detectors; DOC prints the text as the source has it ──
+  // ── The defects of the source text (`origin: source`): the 13 codes of the source text checker and the 5 of DOC's own detectors; DOC prints the text as the source has it ──
   'unknown-marker': M('source', 'common_finding_src_marker_title', 'common_finding_src_marker_explain'),
   'designator-malformed': M(
     'source',
@@ -454,6 +456,17 @@ export const FINDING_MESSAGES: Record<string, FindingMessage> = {
     'source',
     'common_finding_src_before_verse_title',
     'common_finding_src_before_verse_explain'
+  ),
+  // verses before the first chapter marker, or a book with verses and no chapter marker: they are in no chapter, so they are not in the document
+  'verse-before-first-chapter': M(
+    'source',
+    'common_finding_src_no_chapter_title',
+    'common_finding_src_no_chapter_explain'
+  ),
+  'missing-chapter': M(
+    'source',
+    'common_finding_src_no_chapter_title',
+    'common_finding_src_no_chapter_explain'
   ),
   'book-structure-not-read': M(
     'source',

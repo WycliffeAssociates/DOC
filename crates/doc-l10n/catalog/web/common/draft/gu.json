@@ -128,6 +128,8 @@
   "common_finding_src_marker_title": "સ્રોતમાં કલમનું ચિહ્ન ખોટી રીતે લખાયેલું છે",
   "common_finding_src_merge_explain": "ફાઇલના બે સંસ્કરણો ભેળવ્યા પછી બાકી રહેલી લીટીઓ લખાણમાં છે અને જેમ લખી છે તેમ છપાય છે.",
   "common_finding_src_merge_title": "સ્રોત લખાણમાં જોડાણની બાકી રહેલી લીટીઓ છે",
+  "common_finding_src_no_chapter_explain": "Verses are written before the first chapter marker of a book, or the book has no chapter marker at all. Those verses are in no chapter, so they are not in the document.",
+  "common_finding_src_no_chapter_title": "Verses stand before the first chapter marker in the source",
   "common_finding_src_no_verses_explain": "અધ્યાયનું લખાણ છપાય છે, પણ કલમ નંબરો વગર.",
   "common_finding_src_no_verses_title": "સ્રોતમાં અધ્યાયમાં લખાણ છે પણ કલમના ચિહ્નો નથી",
   "common_finding_src_note_explain": "નોંધ શરૂ થાય છે પણ બંધ થતી નથી, તેથી તેના પછીનું લખાણ કલમમાં નહીં પણ નોંધમાં છપાય છે.",

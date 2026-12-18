@@ -128,6 +128,8 @@
   "common_finding_src_marker_title": "В источнике неверно записан маркер стиха",
   "common_finding_src_merge_explain": "Строки, оставшиеся после объединения двух версий файла, находятся в тексте и печатаются как написано.",
   "common_finding_src_merge_title": "В исходном тексте остались строки слияния",
+  "common_finding_src_no_chapter_explain": "Verses are written before the first chapter marker of a book, or the book has no chapter marker at all. Those verses are in no chapter, so they are not in the document.",
+  "common_finding_src_no_chapter_title": "Verses stand before the first chapter marker in the source",
   "common_finding_src_no_verses_explain": "Текст главы напечатан, но без номеров стихов.",
   "common_finding_src_no_verses_title": "В источнике у главы есть текст, но нет маркеров стихов",
   "common_finding_src_note_explain": "Заметка начинается, но не закрывается, поэтому текст после неё печатается внутри заметки, а не в стихе.",

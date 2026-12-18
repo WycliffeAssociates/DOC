@@ -32,7 +32,8 @@ pub const MAX_SAMPLES: usize = 3;
 pub const MAX_CHAPTERS: usize = 12;
 
 /// The kitchen lint codes DOC reports: the ones that point at an effect a reader of the document can see (a verse run into the previous one, a verse
-/// without its number, a chapter or verse repeated or out of order, a note that is not closed: the text after it is printed in the note, not in the verse). Everything else is counted, not reported.
+/// without its number, a chapter or verse repeated or out of order, a note that is not closed: the text after it is printed in the note, not in the verse; verses that
+/// stand before the first chapter marker, or in a book with none: they are in no chapter, so they are not in the document). Everything else is counted, not reported.
 pub const SHIPPED: &[&str] = &[
     "unknown-marker",
     "designator-malformed",
@@ -44,6 +45,8 @@ pub const SHIPPED: &[&str] = &[
     "verse-duplicate",
     "verse-out-of-order",
     "unclosed-note",
+    "verse-before-first-chapter",
+    "missing-chapter",
 ];
 
 /// Every other kitchen code and why it is not reported (a test makes sure every code of the pinned kitchen is in exactly one of the lists, so a kitchen upgrade that
@@ -66,8 +69,6 @@ pub const NOT_SHIPPED: &[(&str, &str)] = &[
     ("va-vp-placement", "no effect on the document"),
     ("marker-out-of-band", "no effect on the document"),
     ("paragraph-before-first-chapter", "no effect on the document"),
-    ("verse-before-first-chapter", "rare; the verse is kept in the introduction and the book has no chapter-less verse a reader looks for"),
-    ("missing-chapter", "rare; the document has no chapters to print"),
     ("missing-id", "no effect on the document (the book code comes from the request)"),
     ("duplicate-id", "no effect on the document"),
     ("duplicate-usfm", "no effect on the document"),
@@ -155,6 +156,16 @@ pub fn unknown_marker_matters(source: &str, at: usize, len: usize) -> bool {
     name == "n" && source.get(at + len..).is_some_and(|rest| rest.trim_start().starts_with(|c: char| c.is_ascii_digit()))
 }
 
+/// What DOC says after kitchen's sentence for a code whose sentence names the marker and not what the document does: the effect a reader sees. `None` for a code
+/// whose own sentence is enough. The chapters of a document are the chapter rows after the front matter, so a verse written before the first `\c` is printed nowhere.
+pub fn document_effect(code: &str) -> Option<&'static str> {
+    match code {
+        "verse-before-first-chapter" => Some("The verses before the first chapter marker are in no chapter, so they are not in the document"),
+        "missing-chapter" => Some("No verse of the book is in a chapter, so the text of the book is not in the document"),
+        _ => None,
+    }
+}
+
 pub fn is_shipped(code: &str) -> bool {
     SHIPPED.contains(&code)
 }
@@ -205,7 +216,8 @@ impl Producer {
     }
 }
 
-/// One observation about the source, placed. `first` and `last` are the verse numbers of the verse it is in (`0`: no verse, the place is the chapter); `line` is a
+/// One observation about the source, placed. `first` and `last` are the verse numbers of the verse it is in (`0`: no verse, the place is the chapter; an observation
+/// before the first chapter marker has chapter `0` and no verse: a verse number with no chapter is not a place, and the line says where it is); `line` is a
 /// line of the text the parser was given (for a Writer repository that is the stitched text, so chapter and verse are the locator and the line is a hint).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Hit {

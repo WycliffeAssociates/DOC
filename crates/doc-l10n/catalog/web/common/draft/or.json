@@ -128,6 +128,8 @@
   "common_finding_src_marker_title": "ମୂଳ ପାଠରେ ପଦ ଚିହ୍ନ ଭୁଲ ଭାବେ ଲେଖାଯାଇଛି",
   "common_finding_src_merge_explain": "ଫାଇଲ୍‌ର ଦୁଇଟି ସଂସ୍କରଣ ମିଶାଇବାରୁ ବଳକା ଧାଡ଼ି ପାଠରେ ଅଛି ଏବଂ ଯେପରି ଲେଖାଯାଇଛି ସେପରି ଛପାଯାଏ।",
   "common_finding_src_merge_title": "ମୂଳ ପାଠରେ ମିଶାଇବାରୁ ବଳକା ଧାଡ଼ି ଅଛି",
+  "common_finding_src_no_chapter_explain": "Verses are written before the first chapter marker of a book, or the book has no chapter marker at all. Those verses are in no chapter, so they are not in the document.",
+  "common_finding_src_no_chapter_title": "Verses stand before the first chapter marker in the source",
   "common_finding_src_no_verses_explain": "ଅଧ୍ୟାୟର ପାଠ ଛପା ହୋଇଛି, କିନ୍ତୁ ପଦ ସଂଖ୍ୟା ବିନା।",
   "common_finding_src_no_verses_title": "ମୂଳ ପାଠରେ ଏକ ଅଧ୍ୟାୟରେ ପାଠ ଅଛି କିନ୍ତୁ ପଦ ଚିହ୍ନ ନାହିଁ",
   "common_finding_src_note_explain": "ଏକ ସୂଚନା ଆରମ୍ଭ ହୁଏ କିନ୍ତୁ ବନ୍ଦ ହୁଏ ନାହିଁ, ତେଣୁ ତା'ପରେ ଥିବା ପାଠ ପଦରେ ନୁହେଁ, ସୂଚନାରେ ଛପାଯାଏ।",

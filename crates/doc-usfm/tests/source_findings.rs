@@ -328,3 +328,27 @@ fn a_chapter_that_starts_at_verse_two_with_no_text_before_it_stays_silent() {
     // text before `\v 1` is not what kitchen's check is about: no finding of this code
     assert!(!codes("\\id MAT\n\\c 3\n\\p Intro words here.\n\\v 1 He said, Repent.\n").contains(&"missing-verse-one".to_string()));
 }
+
+// ---- verses before the first chapter marker (SF-5): `verse-before-first-chapter` and `missing-chapter` ----
+
+#[test]
+fn verses_before_the_first_chapter_marker_are_reported_as_not_in_the_document() {
+    // a one-chapter book typed without its chapter marker: the model has no chapter, so the document has none of the book's text
+    let s = "\\id JUD\n\\h Jude\n\\p\n\\v 1 Jude, a servant.\n\\v 2 Mercy to you.\n";
+    let model = parse_book(s);
+    assert!(model.chapters.is_empty());
+    let f = findings_json(s, &model, &CTX);
+    let r = by_code(&f, "missing-chapter");
+    assert_eq!(r["message"], "missing-chapter \u{b7} JUD \u{b7} this book has verses but no \\c. No verse of the book is in a chapter, so the text of the book is not in the document");
+    assert_eq!((r["chapter"].as_u64(), r.get("verse"), r["line"].as_u64(), r["severity"].as_str()), (Some(0), None, Some(4), Some("warning")), "{r}");
+
+    // verses, then the first chapter marker: the verses before it are in no chapter
+    let s = "\\id JUD\n\\h Jude\n\\p\n\\v 1 Jude, a servant.\n\\v 2 Mercy to you.\n\\c 2\n\\p\n\\v 1 Later.\n";
+    let model = parse_book(s);
+    assert_eq!(model.chapters.len(), 1);
+    let f = findings_json(s, &model, &CTX);
+    let r = by_code(&f, "verse-before-first-chapter");
+    assert_eq!(r["message"], "verse-before-first-chapter \u{b7} JUD \u{b7} \\v comes before the book's first \\c. The verses before the first chapter marker are in no chapter, so they are not in the document");
+    assert_eq!((r["chapter"].as_u64(), r.get("verse"), r["count"].as_u64()), (Some(0), None, Some(1)), "{r}");
+    assert_eq!(r["samples"][0]["text"], "\\v 1 Jude, a servant.");
+}

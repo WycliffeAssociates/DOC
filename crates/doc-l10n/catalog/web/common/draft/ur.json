@@ -128,6 +128,8 @@
   "common_finding_src_marker_title": "ماخذ میں آیت کا نشان غلط لکھا گیا ہے",
   "common_finding_src_merge_explain": "فائل کے دو نسخے ملانے سے بچی ہوئی سطریں متن میں ہیں اور جیسی لکھی ہیں ویسی ہی چھپتی ہیں۔",
   "common_finding_src_merge_title": "ماخذ کے متن میں ملانے کے بعد بچی ہوئی سطریں موجود ہیں",
+  "common_finding_src_no_chapter_explain": "Verses are written before the first chapter marker of a book, or the book has no chapter marker at all. Those verses are in no chapter, so they are not in the document.",
+  "common_finding_src_no_chapter_title": "Verses stand before the first chapter marker in the source",
   "common_finding_src_no_verses_explain": "باب کا متن چھپا ہوا ہے، مگر آیت کے نمبروں کے بغیر۔",
   "common_finding_src_no_verses_title": "ماخذ میں ایک باب میں متن ہے مگر آیت کے نشان نہیں",
   "common_finding_src_note_explain": "ایک نوٹ شروع ہوتا ہے مگر بند نہیں ہوتا، اس لیے اس کے بعد کا متن آیت میں نہیں بلکہ نوٹ میں چھپتا ہے۔",

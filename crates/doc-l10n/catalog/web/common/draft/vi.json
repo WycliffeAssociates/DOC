@@ -128,6 +128,8 @@
   "common_finding_src_marker_title": "Một dấu hiệu câu bị viết sai trong nguồn",
   "common_finding_src_merge_explain": "Các dòng còn sót lại khi gộp hai phiên bản của tệp nằm trong văn bản và được in đúng như đã viết.",
   "common_finding_src_merge_title": "Có các dòng hợp nhất còn sót lại trong văn bản nguồn",
+  "common_finding_src_no_chapter_explain": "Verses are written before the first chapter marker of a book, or the book has no chapter marker at all. Those verses are in no chapter, so they are not in the document.",
+  "common_finding_src_no_chapter_title": "Verses stand before the first chapter marker in the source",
   "common_finding_src_no_verses_explain": "Văn bản của chương được in ra nhưng không có số câu.",
   "common_finding_src_no_verses_title": "Một chương có văn bản nhưng không có dấu hiệu câu trong nguồn",
   "common_finding_src_note_explain": "Một ghi chú bắt đầu nhưng không được đóng, nên văn bản sau đó được in trong ghi chú chứ không phải trong câu.",

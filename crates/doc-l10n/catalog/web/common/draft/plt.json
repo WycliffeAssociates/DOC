@@ -128,6 +128,8 @@
   "common_finding_src_marker_title": "Diso ny fanoratana ny marika andininy ao amin'ny loharano",
   "common_finding_src_merge_explain": "Ny andalana navelan'ny fampiraisana kinova roa amin'ny rakitra dia ao anaty lahatsoratra ary voaprinty araka ny nosoratana.",
   "common_finding_src_merge_title": "Misy andalana sisa avy amin'ny fampiraisana ao amin'ny lahatsoratra fototra",
+  "common_finding_src_no_chapter_explain": "Verses are written before the first chapter marker of a book, or the book has no chapter marker at all. Those verses are in no chapter, so they are not in the document.",
+  "common_finding_src_no_chapter_title": "Verses stand before the first chapter marker in the source",
   "common_finding_src_no_verses_explain": "Voaprinty ny lahatsoratry ny toko, nefa tsy misy laharan'andininy.",
   "common_finding_src_no_verses_title": "Misy lahatsoratra ny toko nefa tsy misy marika andininy ao amin'ny loharano",
   "common_finding_src_note_explain": "Misy fanamarihana manomboka nefa tsy voakatona, ka ny lahatsoratra aorian'izany dia voatonta ao anatin'ilay fanamarihana, fa tsy ao amin'ny andininy.",

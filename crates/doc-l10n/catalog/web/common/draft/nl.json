@@ -128,6 +128,8 @@
   "common_finding_src_marker_title": "Een versmarkering is in de bron verkeerd geschreven",
   "common_finding_src_merge_explain": "Regels die zijn overgebleven van het samenvoegen van twee versies van het bestand staan in de tekst en worden afgedrukt zoals ze er staan.",
   "common_finding_src_merge_title": "Overgebleven samenvoegregels staan in de brontekst",
+  "common_finding_src_no_chapter_explain": "Verses are written before the first chapter marker of a book, or the book has no chapter marker at all. Those verses are in no chapter, so they are not in the document.",
+  "common_finding_src_no_chapter_title": "Verses stand before the first chapter marker in the source",
   "common_finding_src_no_verses_explain": "De tekst van het hoofdstuk wordt afgedrukt, maar zonder versnummers.",
   "common_finding_src_no_verses_title": "Een hoofdstuk heeft tekst maar geen versmarkeringen in de bron",
   "common_finding_src_note_explain": "Een opmerking begint maar wordt niet gesloten, dus de tekst erna wordt in de opmerking afgedrukt en niet in het vers.",

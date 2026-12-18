@@ -9,7 +9,7 @@ host except the production host (`doc.bibleineverylanguage.org`), so a reviewer 
 * The page shows the language with the machine drafts. Each drafted word is highlighted; clicking one opens a panel with the English, the draft and the choices
   **Looks good**, **Change it to** (a text box) and **Skip**.
 * Answers are kept in the browser (autosave; they survive a reload) and nothing is sent anywhere. **Download my answers** writes `fr.csv`: UTF-8 with a byte order mark, the headings
-  of the review sheet, one row per word of the language (354: 34 words printed in documents, 320 words of the pages). Looks good is `yes`, Change it is `yes` with the wording in
+  of the review sheet, one row per word of the language (356: 34 words printed in documents, 322 words of the pages). Looks good is `yes`, Change it is `yes` with the wording in
   `corrected text` exactly as the reviewer left it (the spaces at its ends are kept: the list separator is a comma and a space; a wording of white space only is no answer), Skip is empty. `python ci/approve_labels.py fr.csv` reads it unchanged. The `notes for reviewer` column holds the place and the description (below), so that the
   person who reads the file can tell which words the reviewer looked at.
 * **All words** lists every word of the language, grouped as in the sheet, so a word that is not on any page (the document words) can be answered.

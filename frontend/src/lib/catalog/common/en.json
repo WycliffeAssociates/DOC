@@ -128,6 +128,8 @@
   "common_finding_src_marker_title": "A verse marker is written wrongly in the source",
   "common_finding_src_merge_explain": "Lines left over from combining two versions of the file are in the text and are printed as written.",
   "common_finding_src_merge_title": "Leftover merge lines are in the source text",
+  "common_finding_src_no_chapter_explain": "Verses are written before the first chapter marker of a book, or the book has no chapter marker at all. Those verses are in no chapter, so they are not in the document.",
+  "common_finding_src_no_chapter_title": "Verses stand before the first chapter marker in the source",
   "common_finding_src_no_verses_explain": "The text of the chapter is printed, but without verse numbers.",
   "common_finding_src_no_verses_title": "A chapter has text but no verse markers in the source",
   "common_finding_src_note_explain": "A note starts but is not closed, so the text after it is printed in the note, not in the verse.",

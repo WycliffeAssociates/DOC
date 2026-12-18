@@ -128,6 +128,8 @@
   "common_finding_src_marker_title": "សញ្ញាខត្រូវបានសរសេរខុសនៅក្នុងប្រភព",
   "common_finding_src_merge_explain": "បន្ទាត់ដែលនៅសល់ពីការបញ្ចូលកំណែពីរនៃឯកសារចូលគ្នា មាននៅក្នុងអត្ថបទ ហើយត្រូវបានបោះពុម្ពដូចដែលបានសរសេរ។",
   "common_finding_src_merge_title": "មានបន្ទាត់ដែលនៅសល់ពីការបញ្ចូលគ្នានៅក្នុងអត្ថបទប្រភព",
+  "common_finding_src_no_chapter_explain": "Verses are written before the first chapter marker of a book, or the book has no chapter marker at all. Those verses are in no chapter, so they are not in the document.",
+  "common_finding_src_no_chapter_title": "Verses stand before the first chapter marker in the source",
   "common_finding_src_no_verses_explain": "អត្ថបទរបស់ជំពូកត្រូវបានបោះពុម្ព ប៉ុន្តែគ្មានលេខខ។",
   "common_finding_src_no_verses_title": "ជំពូកមួយមានអត្ថបទ ប៉ុន្តែគ្មានសញ្ញាខនៅក្នុងប្រភព",
   "common_finding_src_note_explain": "កំណត់ចំណាំមួយចាប់ផ្តើមតែមិនត្រូវបានបិទ ដូច្នេះអត្ថបទដែលតាមក្រោយត្រូវបានបោះពុម្ពក្នុងកំណត់ចំណាំ មិនមែនក្នុងខទេ។",

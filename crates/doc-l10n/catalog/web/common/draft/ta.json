@@ -128,6 +128,8 @@
   "common_finding_src_marker_title": "மூலத்தில் வசன அடையாளம் தவறாக எழுதப்பட்டுள்ளது",
   "common_finding_src_merge_explain": "கோப்பின் இரண்டு பதிப்புகளை இணைத்ததில் மிஞ்சிய வரிகள் உரையில் உள்ளன, அவை எழுதியபடியே அச்சிடப்படுகின்றன.",
   "common_finding_src_merge_title": "மூல உரையில் இணைப்பின் எஞ்சிய வரிகள் உள்ளன",
+  "common_finding_src_no_chapter_explain": "Verses are written before the first chapter marker of a book, or the book has no chapter marker at all. Those verses are in no chapter, so they are not in the document.",
+  "common_finding_src_no_chapter_title": "Verses stand before the first chapter marker in the source",
   "common_finding_src_no_verses_explain": "அதிகாரத்தின் உரை அச்சிடப்படுகிறது, ஆனால் வசன எண்கள் இல்லை.",
   "common_finding_src_no_verses_title": "மூலத்தில் ஓர் அதிகாரத்தில் உரை உள்ளது ஆனால் வசன அடையாளங்கள் இல்லை",
   "common_finding_src_note_explain": "ஒரு குறிப்பு தொடங்குகிறது ஆனால் மூடப்படவில்லை, அதனால் அதற்குப் பின் உள்ள உரை வசனத்தில் அல்ல, குறிப்பிலேயே அச்சிடப்படுகிறது.",

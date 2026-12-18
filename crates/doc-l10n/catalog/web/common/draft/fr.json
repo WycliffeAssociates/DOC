@@ -128,6 +128,8 @@
   "common_finding_src_marker_title": "Un marqueur de verset est mal écrit dans la source",
   "common_finding_src_merge_explain": "Des lignes restées de la fusion de deux versions du fichier se trouvent dans le texte et sont imprimées telles qu'elles sont écrites.",
   "common_finding_src_merge_title": "Des lignes de fusion restantes se trouvent dans le texte source",
+  "common_finding_src_no_chapter_explain": "Verses are written before the first chapter marker of a book, or the book has no chapter marker at all. Those verses are in no chapter, so they are not in the document.",
+  "common_finding_src_no_chapter_title": "Verses stand before the first chapter marker in the source",
   "common_finding_src_no_verses_explain": "Le texte du chapitre est imprimé, mais sans numéros de verset.",
   "common_finding_src_no_verses_title": "Un chapitre a du texte mais pas de marqueurs de verset dans la source",
   "common_finding_src_note_explain": "Une note commence mais n'est pas fermée, donc le texte qui suit est imprimé dans la note et non dans le verset.",

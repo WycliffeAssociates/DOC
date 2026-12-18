@@ -128,6 +128,8 @@
   "common_finding_src_marker_title": "Wanpela mak bilong ves i no stret long tok bilong stat",
   "common_finding_src_merge_explain": "Ol lain i stap yet taim ol i bungim tupela kopi bilong fail i stap insait long tok na ol i kamap olsem ol i raitim.",
   "common_finding_src_merge_title": "Ol lain i stap yet bihain long bung i stap long tok bilong stat",
+  "common_finding_src_no_chapter_explain": "Verses are written before the first chapter marker of a book, or the book has no chapter marker at all. Those verses are in no chapter, so they are not in the document.",
+  "common_finding_src_no_chapter_title": "Verses stand before the first chapter marker in the source",
   "common_finding_src_no_verses_explain": "Tok bilong sapta i kamap, tasol i no gat namba bilong ves.",
   "common_finding_src_no_verses_title": "Wanpela sapta i gat tok tasol i no gat mak bilong ves long tok bilong stat",
   "common_finding_src_note_explain": "Wanpela nout i stat tasol i no pinis, olsem na tok i kam bihain i go insait long nout, i no insait long vas.",

@@ -795,7 +795,12 @@ pub fn parse_book_with(source: &str, gaps: &Gaps) -> UsfmModel {
             let Some(text) = chapter.and_then(text_before_first_verse) else { continue };
             message = format!("{message}. {}", source_findings::text_before_first_verse_sentence(&text));
         }
+        if let Some(effect) = source_findings::document_effect(row.name) {
+            message = format!("{message}. {effect}");
+        }
         let sid = table.locate(anchor.start);
+        // before the first chapter marker a verse number is not a place
+        let (first, last) = if sid.chapter == 0 { (0, 0) } else { (u32::from(sid.first), u32::from(sid.last)) };
         let starts = line_starts.get_or_insert_with(|| {
             let mut v = vec![0];
             v.extend(source.match_indices('\n').map(|(i, _)| i + 1));
@@ -807,8 +812,8 @@ pub fn parse_book_with(source: &str, gaps: &Gaps) -> UsfmModel {
             producer: Producer::Kitchen,
             source_severity,
             chapter: u32::from(sid.chapter),
-            first: u32::from(sid.first),
-            last: u32::from(sid.last),
+            first,
+            last,
             line,
             byte: anchor.start,
             message,

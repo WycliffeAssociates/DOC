@@ -128,6 +128,8 @@
   "common_finding_src_marker_title": "มีเครื่องหมายข้อเขียนผิดในต้นทาง",
   "common_finding_src_merge_explain": "บรรทัดที่ตกค้างจากการรวมไฟล์สองฉบับอยู่ในข้อความและถูกพิมพ์ตามที่เขียน",
   "common_finding_src_merge_title": "มีบรรทัดตกค้างจากการรวมไฟล์อยู่ในข้อความต้นทาง",
+  "common_finding_src_no_chapter_explain": "Verses are written before the first chapter marker of a book, or the book has no chapter marker at all. Those verses are in no chapter, so they are not in the document.",
+  "common_finding_src_no_chapter_title": "Verses stand before the first chapter marker in the source",
   "common_finding_src_no_verses_explain": "ข้อความของบทถูกพิมพ์ออกมา แต่ไม่มีเลขข้อ",
   "common_finding_src_no_verses_title": "บทมีข้อความแต่ไม่มีเครื่องหมายข้อในต้นทาง",
   "common_finding_src_note_explain": "หมายเหตุเริ่มแล้วแต่ไม่ได้ปิด ข้อความที่ตามมาจึงถูกพิมพ์ไว้ในหมายเหตุ ไม่ใช่ในข้อ",

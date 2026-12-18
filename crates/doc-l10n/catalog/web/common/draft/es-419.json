@@ -128,6 +128,8 @@
   "common_finding_src_marker_title": "Una marca de versículo está mal escrita en el origen",
   "common_finding_src_merge_explain": "Hay líneas sobrantes de combinar dos versiones del archivo en el texto, y se imprimen tal como están escritas.",
   "common_finding_src_merge_title": "Hay líneas sobrantes de una fusión en el texto de origen",
+  "common_finding_src_no_chapter_explain": "Verses are written before the first chapter marker of a book, or the book has no chapter marker at all. Those verses are in no chapter, so they are not in the document.",
+  "common_finding_src_no_chapter_title": "Verses stand before the first chapter marker in the source",
   "common_finding_src_no_verses_explain": "El texto del capítulo se imprime, pero sin números de versículo.",
   "common_finding_src_no_verses_title": "Un capítulo tiene texto pero no marcas de versículo en el origen",
   "common_finding_src_note_explain": "Una nota empieza pero no se cierra, así que el texto que sigue se imprime en la nota y no en el versículo.",

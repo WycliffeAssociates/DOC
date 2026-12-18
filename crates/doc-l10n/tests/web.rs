@@ -765,7 +765,7 @@ fn every_finding_code_of_the_platform_has_a_group_and_a_message_in_the_page_tabl
     let shipped = &usfm[usfm.find("pub const SHIPPED").unwrap()..];
     let shipped = &shipped[..shipped.find("];").unwrap()];
     let shipped: Vec<String> = shipped.split('"').enumerate().filter(|(i, _)| i % 2 == 1).map(|(_, c)| c.to_string()).collect();
-    assert_eq!(shipped.len(), 10, "the checker's shipped codes: {shipped:?}");
+    assert_eq!(shipped.len(), 12, "the checker's shipped codes: {shipped:?}");
     codes.extend(shipped);
     // the checker's code that is reported in one case only (`SHIPPED_WHEN`: text before the first verse marker of a chapter)
     let when = &usfm[usfm.find("pub const SHIPPED_WHEN").unwrap()..];
@@ -828,7 +828,7 @@ fn every_finding_code_of_the_platform_has_a_group_and_a_message_in_the_page_tabl
 fn the_findings_messages_are_in_english_and_in_every_drafted_language() {
     let en = english();
     let ids: Vec<&String> = en.keys().filter(|i| i.starts_with("common_finding_") || i.starts_with("common_findings_")).collect();
-    assert_eq!(ids.len(), 154, "the findings messages: 14 for the note and 70 pairs of title and explanation: {ids:?}");
+    assert_eq!(ids.len(), 156, "the findings messages: 14 for the note and 71 pairs of title and explanation: {ids:?}");
     // the table names a title and an explanation that exist, and every `common_finding_*_title` has its `_explain`
     for id in &ids {
         if let Some(stem) = id.strip_suffix("_title").filter(|_| id.starts_with("common_finding_")) {

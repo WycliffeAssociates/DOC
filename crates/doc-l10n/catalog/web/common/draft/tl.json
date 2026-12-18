@@ -128,6 +128,8 @@
   "common_finding_src_marker_title": "Maling pagkakasulat ng marka ng talata sa source",
   "common_finding_src_merge_explain": "Ang mga linyang natira sa pagsasama ng dalawang bersyon ng file ay nasa teksto at ipini-print ayon sa pagkakasulat.",
   "common_finding_src_merge_title": "May mga natirang linya ng pagsasanib sa teksto ng source",
+  "common_finding_src_no_chapter_explain": "Verses are written before the first chapter marker of a book, or the book has no chapter marker at all. Those verses are in no chapter, so they are not in the document.",
+  "common_finding_src_no_chapter_title": "Verses stand before the first chapter marker in the source",
   "common_finding_src_no_verses_explain": "Naka-print ang teksto ng kabanata, pero walang numero ng talata.",
   "common_finding_src_no_verses_title": "May teksto ang isang kabanata pero walang marka ng talata sa source",
   "common_finding_src_note_explain": "Nagsimula ang isang tala pero hindi isinara, kaya ang teksto pagkatapos nito ay nakalimbag sa tala at hindi sa talata.",

@@ -128,6 +128,8 @@
   "common_finding_src_marker_title": "Nasukir a madi ti pagilasinan ti bersikulo iti ubbog",
   "common_finding_src_merge_explain": "Dagiti linia a nabati manipud iti panagbalkot ti dua a bersion ti papeles ket adda iti teksto ket maimaldit a kas iti pannakaisuratda.",
   "common_finding_src_merge_title": "Adda dagiti nabati a linia ti panagbalkot iti teksto ti ubbog",
+  "common_finding_src_no_chapter_explain": "Verses are written before the first chapter marker of a book, or the book has no chapter marker at all. Those verses are in no chapter, so they are not in the document.",
+  "common_finding_src_no_chapter_title": "Verses stand before the first chapter marker in the source",
   "common_finding_src_no_verses_explain": "Maimaldit ti teksto ti kapitulo, ngem awan dagiti numero ti bersikulo.",
   "common_finding_src_no_verses_title": "Adda teksto ti maysa a kapitulo ngem awan dagiti pagilasinan ti bersikulo iti ubbog",
   "common_finding_src_note_explain": "Mangrugi ti maysa a nota ngem saan a maserra, isu nga ti teksto a sumaruno kenkuana ket maimprenta iti nota, saan nga iti bersikulo.",

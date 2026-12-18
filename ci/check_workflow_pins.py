@@ -21,6 +21,7 @@
 
 * ci.yml runs on a push to any branch (`branches: ["**"]`, not a tag) and on a pull request into any branch (no `branches:`), and nothing in it uses `pull_request_target` or a secret: a pull request from a
   fork runs the code it brings, so it must not have a secret to read. (docker-publish.yml relies on ci.yml having run on the push: it does not re-run the tests.)
+  It does not clone kitchen by hand: scripts/fetch-kitchen.sh does, and checks the pinned commit.
   Its concurrency is evaluated for each kind of run (`check_ci_concurrency`): a newer plain push cancels the older plain run of the same branch, a run with an end-to-end marker is not
   cancelled, and a weekly or manual run has a group of its own, so it does not cancel the push run the publish waits for and is not cancelled by a push.
 
@@ -248,6 +249,8 @@ def check_ci(text: str) -> list[str]:
         problems.append("ci.yml: no `result` job that fails a push or pull request run when the plan or a required job did not succeed (the publish gate relies on it)")
     for number, line in enumerate(text.splitlines(), start=1):
         code = line.split("#")[0]
+        if "git clone" in code and "KITCHEN" in code:
+            problems.append(f"ci.yml:{number}: kitchen is cloned by hand; run scripts/fetch-kitchen.sh, which stops when the tag is not at the pinned commit (as containers/core.Dockerfile does)")
         if "pull_request_target" in code:
             problems.append(f"ci.yml:{number}: pull_request_target runs with secrets and a write token; a pull request from a fork brings code that would run there")
         if "secrets." in code:
@@ -910,6 +913,8 @@ def self_test() -> int:
     expect("no workflow_dispatch", check_ci(GOOD_CI.replace("  workflow_dispatch:\n", "")), "the workflow_dispatch trigger is gone")
     expect("pull_request_target", check_ci(GOOD_CI.replace("  pull_request:", "  pull_request_target:")), "pull_request_target runs")
     expect("a secret", check_ci(GOOD_CI + "      - run: echo ${{ secrets.TOKEN }}\n"), "a secret is not available")
+    expect("kitchen cloned without the commit check", check_ci(GOOD_CI + '      - run: git clone --depth 1 --branch "$KITCHEN_REF" "$KITCHEN_REPO" _exp/kitchen\n'), "kitchen is cloned by hand")
+    expect("kitchen fetched by the script", check_ci(GOOD_CI + "      - run: bash scripts/fetch-kitchen.sh\n"), None)
     expect("a commented secret is ignored", check_ci(GOOD_CI + "      # ${{ secrets.TOKEN }}\n"), None)
     own_group = "(github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && format('{0}-{1}', github.event_name, github.run_id) || "
     own_cancel = "github.event_name != 'schedule' && github.event_name != 'workflow_dispatch' && "

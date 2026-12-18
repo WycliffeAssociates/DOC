@@ -336,8 +336,10 @@ jobs:
           rustup toolchain install "$RUST_VERSION" --profile minimal -c clippy
           rustup default "$RUST_VERSION"
           rustc --version; cargo --version
-      - name: Kitchen (the read-only dependency of the core)
-        run: git clone --depth 1 --branch "$KITCHEN_REF" "$KITCHEN_REPO" _exp/kitchen && git -C _exp/kitchen rev-parse HEAD
+      # the script clones $KITCHEN_REF from $KITCHEN_REPO into _exp/kitchen and stops when the tag is not at the pinned commit, as the image build does (containers/core.Dockerfile, KITCHEN_SHA):
+      # a tag that was moved must not be what the tests of this job run against
+      - name: Kitchen (the read-only dependency of the core, at the pinned commit)
+        run: bash scripts/fetch-kitchen.sh
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
@@ -429,8 +431,10 @@ jobs:
           rustup toolchain install "$RUST_VERSION" --profile minimal
           rustup default "$RUST_VERSION"
           rustc --version
-      - name: Kitchen (the read-only dependency of the core)
-        run: git clone --depth 1 --branch "$KITCHEN_REF" "$KITCHEN_REPO" _exp/kitchen && git -C _exp/kitchen rev-parse HEAD
+      # the script clones $KITCHEN_REF from $KITCHEN_REPO into _exp/kitchen and stops when the tag is not at the pinned commit, as the image build does (containers/core.Dockerfile, KITCHEN_SHA):
+      # a tag that was moved must not be what the tests of this job run against
+      - name: Kitchen (the read-only dependency of the core, at the pinned commit)
+        run: bash scripts/fetch-kitchen.sh
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |

@@ -5,6 +5,8 @@
 //! * `p.ulb-chapter-num`: the chapter number, a 2-line drop cap in the sample (`w:framePr dropCap`);
 //! * `p.ulb-text`: running prose; verse numbers are `sup.vn`;
 //! * `p.ulb-poetry-1`, `p.ulb-poetry-2`: poetry lines (`\q`/`\q1` and `\q2`), first line indent 0.5 in for level 2.
+//! * `p.ulb-text` also for each row of a USFM table (`\tr`), a paragraph of its own with its cells separated by a space (the sample has no table; the text of one is
+//!   not left out).
 //! The sample collapses all `\p` of a run of prose into one paragraph and breaks paragraphs only at poetry;
 //! that is what `UlbOptions::collapse_paragraphs` (default on) reproduces. Turning it off honours each `\p`/`\m`.
 
@@ -118,6 +120,12 @@ pub fn ulb_chapter_html_with(c: &ChapterModel, o: &UlbOptions, ids: &NoteIds) ->
         }
         let html = runs_html(runs, false, &callers[bi]);
         if html.trim().is_empty() {
+            continue;
+        }
+        // a row of a table is a line of its own: it is not run into the prose before it, and the prose after it starts a new paragraph
+        if marker == crate::usfm::TABLE_ROW {
+            flush(&mut prose, &mut out);
+            out.push_str(&format!("<p class=\"ulb-text\">{}</p>\n", html.trim()));
             continue;
         }
         // The sample (and DOC's sidecar) break a paragraph only where a `\p` starts text that continues the

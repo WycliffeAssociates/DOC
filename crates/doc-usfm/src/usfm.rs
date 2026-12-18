@@ -129,11 +129,15 @@ pub(crate) fn is_note_marker(m: &str) -> bool {
 /// A structural block of a chapter in source order. Headings are their own objects.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Block {
-    /// A paragraph or poetry line (`p`, `m`, `q`, `q1`, `q2`, `b`, `li`, ...), its marker and runs.
+    /// A paragraph or poetry line (`p`, `m`, `q`, `q1`, `q2`, `b`, `li`, ...) or a row of a table ([`TABLE_ROW`]), its marker and runs.
     Para { marker: String, runs: Vec<Run> },
     /// A section heading or related line (`s`, `s1`..`s5`, `ms`, `mr`, `r`, `sp`, `d`), its marker and text.
     Heading { marker: String, text: String },
 }
+
+/// The marker of a [`Block::Para`] that is a row of a USFM table (`\tr`): its runs are the row's cells in order, a space between two cells. A renderer prints a row as a
+/// paragraph of its own.
+pub const TABLE_ROW: &str = "tr";
 
 /// `\s`, `\s1`..`\s5`, `\ms`, `\mr`, `\r`, `\sr`, `\sp`: DOC's HTML gives these a `div.sectionhead-N`
 /// or similar and (as built) nests them in the previous verse's span.
@@ -360,6 +364,14 @@ fn usj_blocks(bytes: &[u8], tokens: &[usfm_onion::Token], tree: &usfm_onion::cst
             _ => {}
         }
     }
+    /// A space between a table cell and the runs before it, unless the text before already ends with one (a verse number needs none after it).
+    fn cell_break(rs: &mut Vec<Run>) {
+        match rs.last_mut() {
+            Some(Run::Text(t)) if !t.ends_with(char::is_whitespace) => t.push(' '),
+            Some(Run::Note(_)) => rs.push(Run::Text(" ".to_string())),
+            _ => {}
+        }
+    }
     let Ok(Value::Object(root)) = serde_json::from_str::<Value>(&usj(bytes, tokens, tree)) else { return None };
     let mut chapters: Vec<Vec<Block>> = Vec::new();
     let mut seen_chapter = false;
@@ -369,15 +381,23 @@ fn usj_blocks(bytes: &[u8], tokens: &[usfm_onion::Token], tree: &usfm_onion::cst
             // top level: they continue the current paragraph (marker ""), no paragraph break
             let floating = match node {
                 Value::String(_) => true,
-                Value::Object(o) => matches!(o.get("type").and_then(Value::as_str), Some("verse" | "char" | "note")),
+                // (a table cell floats the same way when a chunk marker stands inside a table row, `\tr \tc1 \s5 \v 7 text \tcr2 12,000`: the row ends at the `\s5`, the
+                // verse and its text float, and so does the cell that follows them)
+                Value::Object(o) => matches!(o.get("type").and_then(Value::as_str), Some("verse" | "char" | "note" | "table:cell")),
                 _ => false,
             };
             if floating && seen_chapter {
+                let is_cell = node.get("type").and_then(Value::as_str) == Some("table:cell");
                 let mut rs = Vec::new();
                 runs(node, &mut rs);
                 if let Some(last) = chapters.last_mut() {
                     match last.last_mut() {
-                        Some(Block::Para { marker, runs: r }) if marker.is_empty() => r.extend(rs),
+                        Some(Block::Para { marker, runs: r }) if marker.is_empty() => {
+                            if is_cell {
+                                cell_break(r);
+                            }
+                            r.extend(rs);
+                        }
                         _ => last.push(Block::Para { marker: String::new(), runs: rs }),
                     }
                 }
@@ -411,6 +431,28 @@ fn usj_blocks(bytes: &[u8], tokens: &[usfm_onion::Token], tree: &usfm_onion::cst
                         }
                     } else {
                         last.push(Block::Para { marker, runs: rs });
+                    }
+                }
+                // A USFM table (`\\tr`, `\\tc1`, `\\tcr2`): onion writes one `table` node around each run of rows, a `table:row` for each row and a `table:cell` for each cell (the
+                // verse number of a row is inside its cell). The rows are text of the chapter: each is a paragraph (marker `tr`) with the verse numbers, the text and the notes
+                // of its cells in order, the cells separated by a space (as the mask separates them in the verse text).
+                Some("table") if seen_chapter => {
+                    let Some(last) = chapters.last_mut() else { continue };
+                    for row in o.get("content").and_then(Value::as_array).into_iter().flatten() {
+                        let mut rs: Vec<Run> = Vec::new();
+                        match row.get("content").and_then(Value::as_array) {
+                            Some(cells) => {
+                                for cell in cells {
+                                    cell_break(&mut rs);
+                                    runs(cell, &mut rs);
+                                }
+                            }
+                            // not a row with cells (a shape onion does not write): its text is kept all the same
+                            None => runs(row, &mut rs),
+                        }
+                        if !rs.is_empty() {
+                            last.push(Block::Para { marker: TABLE_ROW.to_string(), runs: rs });
+                        }
                     }
                 }
                 _ => {}

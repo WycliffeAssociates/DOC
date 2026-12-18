@@ -1,7 +1,7 @@
 // The review sheet in the browser: the words of a language, the answers, the progress, and the answers file. The file has exactly the headings and the columns of the review
 // sheets (`review-sheets/csv/<lang>.csv`) so the approve script (`ci/approve_labels.py`) reads it unchanged:
 //   Looks good  -> `approve?` = yes
-//   Change it   -> `approve?` = yes and `corrected text` = the wording
+//   Change it   -> `approve?` = yes and `corrected text` = the wording, exactly as the reviewer left it (the spaces at its ends are part of it: a list separator is `, `)
 //   Skip / nothing -> both empty
 // One row per word of the language, the words printed in documents first and then the words of the pages, each group ordered by where it appears and then by id (as the sheets).
 // `notes for reviewer` holds, after the note about curly brackets when the word has one, the specific place of the word (the text the screen shows under "Where it appears") and, for the
@@ -553,7 +553,7 @@ export function placeholders(text: string): string[] {
   return [...names].sort()
 }
 
-/** An answer counts when it says Looks good, or Change it with a wording. Skip and nothing do not. */
+/** An answer counts when it says Looks good, or Change it with a wording (a wording of white space only is none). Skip and nothing do not. */
 export function isAnswered(a: Answer | undefined): boolean {
   return !!a && (a.choice === 'good' || (a.choice === 'change' && (a.text ?? '').trim() !== ''))
 }
@@ -581,7 +581,7 @@ export function toCsv(words: readonly Word[], answers: Answers): string {
     let corrected = ''
     if (a && isAnswered(a)) {
       approve = 'yes'
-      if (a.choice === 'change') corrected = (a.text ?? '').trim()
+      if (a.choice === 'change') corrected = a.text ?? '' // not trimmed: the approve script takes the cell as it is
       note += answeredFor(a)
     }
     lines.push([w.id, whereAppears(w), w.english, w.draft, note, approve, corrected])

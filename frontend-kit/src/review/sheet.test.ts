@@ -93,7 +93,8 @@ describe('the answers file', () => {
     const rows = parseCsv(toCsv(words, answers).slice(1))
     const by = (id: string) => rows.find((r) => r[0] === id) ?? []
     expect([by(a.id)[5], by(a.id)[6]]).toEqual(['yes', ''])
-    expect([by(b.id)[5], by(b.id)[6]]).toEqual(['yes', 'Mon "texte", avec virgule\net ligne'])
+    // changed from the trimmed wording ('Mon "texte", avec virgule\net ligne'): a corrected text is written exactly as the reviewer left it, the spaces at its ends included (PL-2)
+    expect([by(b.id)[5], by(b.id)[6]]).toEqual(['yes', '  Mon "texte", avec virgule\net ligne  '])
     expect([by(c.id)[5], by(c.id)[6]]).toEqual(['', ''])
     expect([by(d.id)[5], by(d.id)[6]]).toEqual(['', ''])
     expect([by(e.id)[5], by(e.id)[6]]).toEqual(['', ''])
@@ -285,6 +286,39 @@ describe('an answer belongs to the text it was given for', () => {
     expect(clearAnswers(storage, 'fr')).toBe(true)
     expect(Object.keys(storage.data)).toEqual(['doc.review.answers.v2.nl'])
     expect(loadAnswers(storage, 'fr')).toEqual({})
+  })
+})
+
+// PL-2 of the second review: the spaces at the ends of a corrected text are part of it
+describe('a corrected text is written exactly as the reviewer left it', () => {
+  const corrected = (w: Word, text: string): string[] => (parseCsv(toCsv([w], { [w.id]: answerTo(w, 'change', text) }).slice(1))[1] ?? []).slice(5)
+
+  it('a changed list separator keeps its space (the test of the review report)', () => {
+    const w = word('common_list_separator', 'document', ', ', ', ')
+    expect(corrected(w, '؛ ')).toEqual(['yes', '؛ ']) // before the fix: '؛'
+    expect(corrected(w, '; ')).toEqual(['yes', '; '])
+    expect(corrected(w, ' · ')).toEqual(['yes', ' · '])
+    expect(corrected(w, '、')).toEqual(['yes', '、']) // a separator with no space stays without one
+  })
+
+  it('the same for every message: spaces, a no-break space and a line break at an end stay; inside the text nothing changes either', () => {
+    const w = word('doc_title', 'document', 'Title', 'Titre')
+    for (const text of ['Titre ', ' Titre', 'Titre\u00a0', 'Titre\n', '  Mon  titre  ']) expect(corrected(w, text), JSON.stringify(text)).toEqual(['yes', text])
+  })
+
+  it('a wording that is empty or only white space is still no answer: nothing approved, nothing written, not counted', () => {
+    const w = word('common_list_separator', 'document', ', ', ', ')
+    for (const text of ['', ' ', '   ', '\t', ' \n ']) {
+      expect(corrected(w, text), JSON.stringify(text)).toEqual(['', ''])
+      expect(progress([w], { [w.id]: answerTo(w, 'change', text) }).done).toBe(0)
+    }
+  })
+
+  it('the file read back as Python\'s csv module reads it gives the same text: a field is quoted for a comma, a quote or a line break, and a space needs no quote', () => {
+    const w = word('common_list_separator', 'document', ', ', ', ')
+    const csv = toCsv([w], { [w.id]: answerTo(w, 'change', '؛ ') })
+    expect(csv.split('\r\n')[1]?.endsWith(',yes,؛ ')).toBe(true)
+    expect(toCsv([w], { [w.id]: answerTo(w, 'change', ', ') }).split('\r\n')[1]?.endsWith(',yes,", "')).toBe(true)
   })
 })
 

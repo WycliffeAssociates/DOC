@@ -13,7 +13,9 @@ the directories, so no Rust file is edited).
 
 **The marker.** A row is approved when its `approve?` cell holds `yes` (any case, spaces ignored). `no` and an empty cell leave the message a draft. Any other word is left
 a draft too and is listed as not understood. **A corrected text.** When the sheet has the column `corrected text` and the cell of an approved row is not empty, that text
-becomes the approved text instead of the draft; otherwise the draft is. (The older instruction "Better: ..." in the notes column is not read: a row with `no` and a
+becomes the approved text instead of the draft; otherwise the draft is. The text is taken exactly as the cell holds it, the spaces at its ends included (the list separator
+is a comma and a space); a cell that holds only white space is an empty cell. A corrected text whose white space at its ends is not that of the English is approved as
+written and named in a warning, so that a space typed by accident, or a space a spreadsheet removed, is seen before `--apply`. (The older instruction "Better: ..." in the notes column is not read: a row with `no` and a
 better wording is listed so the product owner can move the wording to `corrected text` and the answer to `yes` after the reviewer agrees.)
 
 **Messages.** A row's id is a document label (`catalog/en.json`) or a web message (`catalog/web/<area>/en.json`; the area is the id's own). Approving a label writes it to
@@ -339,8 +341,12 @@ def read_sheet(path: Path) -> tuple[list[Row], list[str]]:
             continue
         rid = (cell(r, "message id") or "").strip()
         notes = (cell(r, "notes for reviewer") or "").strip()
+        # exactly as written: the spaces at the ends of a corrected text are part of it (a list separator is `, `); only a cell with nothing but white space is no correction
+        corrected = cell(r, "corrected text") or ""
+        if not corrected.strip():
+            corrected = ""
         answered = ANSWERED_FOR.search(notes)
-        out.append(Row(number, rid, (cell(r, "approve?") or "").strip(), cell(r, "english source"), cell(r, "machine draft"), (cell(r, "corrected text") or "").strip(), notes, (answered.group(1), answered.group(2)) if answered else None))
+        out.append(Row(number, rid, (cell(r, "approve?") or "").strip(), cell(r, "english source"), cell(r, "machine draft"), corrected, notes, (answered.group(1), answered.group(2)) if answered else None))
     return out, []
 
 
@@ -382,6 +388,11 @@ class Plan:
     before: dict[Path, str | None] = field(default_factory=dict)
     created_catalogs: list[str] = field(default_factory=list)
     rows_read: int = 0
+
+
+def end_spaces(text: str) -> tuple[str, str]:
+    """The white space a text begins with and the white space it ends with."""
+    return text[: len(text) - len(text.lstrip())], text[len(text.rstrip()) :]
 
 
 def bible_name_problem(text: str, english: dict[str, str]) -> str | None:
@@ -506,6 +517,8 @@ def build_plan(tree: Tree, lang: str, rows: list[Row]) -> Plan:
             plan.errors.extend(problems)
             continue
         plan.approvals.append(Approval(kind, row.id, text, target is not None and target != draft_text, draft_text))
+        if target is not None and end_spaces(target) != end_spaces(english):
+            plan.warnings.append(f"{row.id}: the corrected text does not begin and end with the same white space as the English (English {english!r}, corrected {target!r}); it is approved exactly as written, so check that its spaces are meant")
         if row.id in BOOK_NAME_IDS:
             plan.warnings.append(f"{row.id}: names Bible books; check that the reviewer used the book names of the language's own Bible")
         a.messages[row.id] = text

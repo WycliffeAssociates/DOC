@@ -483,6 +483,69 @@ def test_refuses_an_empty_corrected_text_that_is_only_spaces_is_no_correction_an
     assert "the id is in the sheet twice" in refused(tmp_path, [GOOD, GOOD], capsys)
 
 
+# ---- a corrected text is taken exactly as it is written (PL-2 of the second review)
+
+
+def separator_tree(root: Path) -> Path:
+    """The fixture catalog with the list separator, the one label whose text is its space, drafted for qq."""
+    cat = make_tree(root)
+    en = {**EN_LABEL, "common_list_separator": ", "}
+    draft = {**DRAFT_LABEL_QQ, "common_list_separator": ", "}
+    put(cat / "en.json", en)
+    put(cat / "draft" / "qq.json", dict(sorted(draft.items())))
+    put(cat / "draft" / "qq.states.json", drafts_states(en, draft))
+    return cat
+
+
+def test_a_corrected_list_separator_keeps_its_space(tmp_path: Path) -> None:
+    cat = separator_tree(tmp_path)
+    s = sheet(tmp_path / "qq.csv", [row("common_list_separator", english=", ", draft=", ", corrected="; ")], corrected=True)
+    assert run(cat, s, "--apply") == 0
+    assert read(cat, "qq.json")["common_list_separator"] == "; "  # before the fix: ";"
+    assert (cat / "qq.json").read_text(encoding="utf-8").count('"common_list_separator": "; "') == 1
+
+
+def test_a_corrected_text_keeps_the_spaces_at_its_ends_for_every_message_and_the_dry_run_names_them(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    cat = separator_tree(tmp_path)
+    rows = [
+        row("common_list_separator", english=", ", draft=", ", corrected="\u061b "),
+        row("doc_title", corrected=" Título nuevo  "),
+        row("doc_chapter_label", corrected="Cap. {number}"),
+        row("passages_title"),
+    ]
+    s = sheet(tmp_path / "qq.csv", rows, corrected=True)
+    assert run(cat, s) == 0
+    out = capsys.readouterr().out
+    # the person who approves is told of a corrected text whose spaces at its ends are not those of the English: a space typed by accident is seen before --apply
+    assert "warning: doc_title: the corrected text does not begin and end with the same white space as the English (English 'Title', corrected ' Título nuevo  '); it is approved exactly as written" in out
+    # a separator that keeps the space of the English, a text with no space at its ends and a draft approved as it is are not named
+    assert "warning: common_list_separator" not in out and "warning: doc_chapter_label" not in out and "warning: passages_title" not in out
+    assert run(cat, s, "--apply") == 0
+    approved = read(cat, "qq.json")
+    assert approved["common_list_separator"] == "\u061b " and approved["doc_title"] == " Título nuevo  " and approved["doc_chapter_label"] == "Cap. {number}" and approved["passages_title"] == "Pasajes"
+    # a second apply of the same sheet changes nothing (the text already approved is compared as before)
+    after = snapshot(cat)
+    assert run(cat, s, "--apply") == 0
+    assert snapshot(cat) == after
+
+
+def test_a_corrected_separator_without_the_space_of_the_english_is_approved_as_written_and_named_in_a_warning(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    # a spreadsheet, or a person, removed the space: the script does not guess one, it says what it sees
+    cat = separator_tree(tmp_path)
+    s = sheet(tmp_path / "qq.csv", [row("common_list_separator", english=", ", draft=", ", corrected=";")], corrected=True)
+    assert run(cat, s, "--apply") == 0
+    assert "warning: common_list_separator: the corrected text does not begin and end with the same white space as the English (English ', ', corrected ';')" in capsys.readouterr().out
+    assert read(cat, "qq.json")["common_list_separator"] == ";"
+
+
+def test_a_corrected_text_that_is_empty_or_only_white_space_is_no_correction_as_before(tmp_path: Path) -> None:
+    for name, text in (("empty", ""), ("spaces", "   "), ("tab", "\t"), ("newline", " \n ")):
+        cat = make_tree(tmp_path / name)
+        s = sheet(tmp_path / name / "qq.csv", [row("doc_title", corrected=text)], corrected=True)
+        assert run(cat, s, "--apply") == 0
+        assert read(cat, "qq.json")["doc_title"] == "Título", name  # the draft as it is
+
+
 def test_refuses_a_sheet_without_the_columns_or_not_utf8(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     cat = make_tree(tmp_path)
     before = snapshot(cat)

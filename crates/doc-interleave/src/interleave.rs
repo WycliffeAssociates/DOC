@@ -644,10 +644,20 @@ fn usfm_by_book(ctx: &mut Ctx, lb: &LangBook, usfm: &UsfmBook) -> Res<Vec<Part>>
     if parts.is_empty() {
         parts.push(Part::new(h1(&usfm.national_book_name), rtl));
     }
+    // The list has a chapter for every `\c` of the file, so a number can be there more than once (a `\c 3` typed twice, or a file of `\c 1` lines). The text under each `\c`
+    // is printed as the source has it. What belongs to the chapter's number (its introductions, its notes, questions and commentary, the second Bible's chapter) is printed
+    // with the first chapter of that number and not again: the document grows with the file, not with the file times the notes of a chapter.
+    let mut seen: std::collections::HashSet<u32> = std::collections::HashSet::new();
     for (n, chapter) in usfm.chapters.iter() {
         let n = *n;
-        parts.extend(ctx.chapter_intros(lb.tn, lb.tnc, n, rtl, o.show_tn_chapter_intro));
+        let first_of_number = seen.insert(n);
+        if first_of_number {
+            parts.extend(ctx.chapter_intros(lb.tn, lb.tnc, n, rtl, o.show_tn_chapter_intro));
+        }
         parts.extend(ctx.usfm_and_tw(usfm, chapter, n, lb.tw, rtl));
+        if !first_of_number {
+            continue;
+        }
         parts.extend(ctx.non_usfm_chapter(lb.tn, lb.tnc, lb.tq, lb.bc, n, rtl));
         if let Some(s) = lb.usfm2 {
             if let Some(c2) = s.chapters.get(n) {
@@ -670,10 +680,22 @@ fn usfm_by_verse_book(ctx: &mut Ctx, lb: &LangBook, usfm: &UsfmBook) -> Res<Vec<
     let o = ctx.req.options.clone();
     let rtl = usfm.lang_direction.is_rtl();
     let mut parts = ctx.book_intros(lb.tn, lb.tnc, lb.bc, rtl, o.show_tn_book_intro, o.show_bc_book_intro);
+    // a chapter number that the file has again: its verses are printed as written; the introductions, the notes and questions of the verses and the second Bible's verses of
+    // that number were printed with the first chapter of the number and are not printed again (see `usfm_by_book`)
+    let mut seen: std::collections::HashSet<u32> = std::collections::HashSet::new();
     for (n, chapter) in usfm.chapters.iter() {
         let n = *n;
-        parts.extend(ctx.chapter_intros(lb.tn, lb.tnc, n, rtl, o.show_tn_chapter_intro));
+        let first_of_number = seen.insert(n);
+        if first_of_number {
+            parts.extend(ctx.chapter_intros(lb.tn, lb.tnc, n, rtl, o.show_tn_chapter_intro));
+        }
         let Some(verses) = chapter.verses.as_ref().filter(|v| !v.is_empty()) else { continue };
+        if !first_of_number {
+            for (at, verse) in verses.iter().enumerate() {
+                parts.extend(ctx.usfm_and_tw_verse(&usfm.national_book_name, n, &verse.label.raw, usfm, verse, chapter.note.as_deref().filter(|_| at == 0), lb.tw, rtl));
+            }
+            continue;
+        }
         ctx.note_findings_for_chapter(&usfm.lang_code, usfm.book_code, n, verses, &[("tn", lb.tn), ("tnc", lb.tnc), ("tq", lb.tq)]);
         for (at, verse) in verses.iter().enumerate() {
             parts.extend(ctx.usfm_and_tw_verse(&usfm.national_book_name, n, &verse.label.raw, usfm, verse, chapter.note.as_deref().filter(|_| at == 0), lb.tw, rtl));

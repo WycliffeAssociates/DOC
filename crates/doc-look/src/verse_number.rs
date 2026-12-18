@@ -28,11 +28,14 @@ pub fn fenced(text: &str, rtl: bool) -> String {
     }
 }
 
-/// Whether `label` is a plain number (`5`, `05`) or a range of two (`5-6`): digits and at most one hyphen between two digit runs. A segment letter (`4a`), a list (`8,9`), a word
-/// glued to the number (`7The`) or a quotation mark (`8"`) is not.
+/// The dashes a range of two verses is written with: a hyphen, an en dash or an em dash (`5-6`, `5–6`, `5—6`).
+pub const RANGE_DASHES: [char; 3] = ['-', '\u{2013}', '\u{2014}'];
+
+/// Whether `label` is a plain number (`5`, `05`) or a range of two (`5-6`, `5–6`): digits and at most one dash ([`RANGE_DASHES`]) between two digit runs. A segment letter
+/// (`4a`), a list (`8,9`), a word glued to the number (`7The`) or a quotation mark (`8"`) is not.
 pub fn is_plain(label: &str) -> bool {
     let digits = |s: &str| !s.is_empty() && s.chars().all(|c| c.is_ascii_digit());
-    match label.split_once('-') {
+    match label.split_once(RANGE_DASHES) {
         Some((a, b)) => digits(a) && digits(b),
         None => digits(label),
     }
@@ -43,7 +46,7 @@ pub fn member_count(label: &str) -> Option<u32> {
     let mut n = 0u32;
     for part in label.split(',') {
         let part = part.trim();
-        match part.split_once(['-', '\u{2013}']) {
+        match part.split_once(RANGE_DASHES) {
             Some((a, b)) => {
                 let (a, b): (u32, u32) = (a.trim().parse().ok()?, b.trim().parse().ok()?);
                 if a > b {
@@ -129,5 +132,19 @@ mod tests {
         for odd in ["4a", "4b", "8,9", "7The", "8\"", "", "-", "5-", "-6", "5-6-7", "a", "5 6", "\u{663}"] {
             assert!(!is_plain(odd), "{odd:?}");
         }
+    }
+
+    #[test]
+    fn a_range_written_with_an_en_dash_or_an_em_dash_is_a_plain_range() {
+        // two numbers joined by one dash, whichever of the three dashes the source writes
+        for plain in ["3\u{2013}4", "3\u{2014}4", "10\u{2013}12"] {
+            assert!(is_plain(plain), "{plain}");
+        }
+        for odd in ["3\u{2013}", "\u{2013}4", "3\u{2013}4\u{2013}5", "3-4\u{2013}5", "3\u{2013}4a", "3\u{2013}\u{2014}4", "\u{2013}"] {
+            assert!(!is_plain(odd), "{odd:?}");
+        }
+        assert_eq!(member_count("3\u{2013}4"), Some(2));
+        assert_eq!(member_count("3\u{2014}4"), Some(2));
+        assert_eq!(member_count("8,10\u{2014}11"), Some(3));
     }
 }

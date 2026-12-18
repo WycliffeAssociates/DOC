@@ -59,3 +59,33 @@ fn the_fields_stet_and_passages_read_do_not_change() {
     assert_eq!(v[4], ("10", "10", "plain", "plain", false));
     assert_eq!(v[5], ("14Deka", "14", "glued", "Deka glued", true));
 }
+
+/// A bridge written with an en dash or an em dash (`\v 3–4`): the label is printed as written and the second number is not text of the verse, in DOC's own HTML and in the
+/// rows of a verse layout, in both shapes.
+#[test]
+fn a_bridge_written_with_a_dash_is_printed_as_its_label_and_its_text() {
+    for dash in ['\u{2013}', '\u{2014}'] {
+        let source = format!("\\id GEN\n\\c 1\n\\p\n\\v 1 one\n\\v 2 two\n\\v 3{dash}4 three and four\n\\v 5 five\n");
+        let model = doc_usfm::usfm::parse_book(&source);
+        let c = &model.chapters[0];
+        let label = format!("3{dash}4");
+        let html = doc_usfm::notes::chapter_html_doc(c, &doc_usfm::notes::NoteIds::default());
+        assert!(html.contains(&format!("<sup class=\"versemarker\">{label}</sup>three and four\n")), "{html}");
+        for shape in [doc_usfm::notes::Shape::Doc, doc_usfm::notes::Shape::Look] {
+            let rows = doc_usfm::notes::chapter_verses(c, &doc_usfm::notes::NoteIds::default(), shape);
+            assert_eq!(rows.iter().map(|r| r.label.as_str()).collect::<Vec<_>>(), vec!["1", "2", label.as_str(), "5"]);
+            assert!(rows[2].html.contains("three and four") && !rows[2].html.contains(dash), "{}", rows[2].html);
+        }
+        // the source is not changed: the label is the designator as written
+        assert_eq!(c.verses[2].label, label);
+        assert_eq!(doc_usfm::usfm::dash_bridge(&label), Some((3, 4)));
+        // the parser's own finding about the designator stays shown, and the label is not taken for a number with a word glued to it
+        let ctx = doc_usfm::source_findings::Context { lang: "xx", resource: "reg", repo: None, book: "gen" };
+        let codes: Vec<String> = doc_usfm::source_findings::findings_json(&source, &model, &ctx).iter().map(|f| f["code"].as_str().unwrap_or("").to_string()).collect();
+        assert_eq!(codes, vec!["designator-malformed"], "{label}");
+    }
+    // two rising numbers and one dash, nothing else
+    for not_a_bridge in ["3-4", "4\u{2013}3", "3\u{2013}3", "3\u{2013}4a", "3\u{2013}4\u{2013}5", "3\u{2013}", "\u{2013}4", "3\u{2013}four", "3\u{2013}4,6", "3 \u{2013} 4", "99999\u{2013}100000"] {
+        assert_eq!(doc_usfm::usfm::dash_bridge(not_a_bridge), None, "{not_a_bridge}");
+    }
+}

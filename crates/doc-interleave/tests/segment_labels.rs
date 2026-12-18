@@ -33,3 +33,31 @@ fn a_row_labelled_with_a_segment_letter_takes_the_notes_of_its_number() {
         assert_eq!(out["findings"], json!([]), "{strategy}");
     }
 }
+
+/// A bridge written with an en dash or an em dash (`3–4`) is a row of a verse layout under its label as written, and takes the notes of the bridge as a bridge written
+/// with a hyphen does.
+#[test]
+fn a_row_labelled_with_a_dash_bridge_is_printed_under_its_label_and_takes_the_notes_of_the_bridge() {
+    for strategy in ["lvo", "bvo"] {
+        for dash in ["\u{2013}", "\u{2014}"] {
+            let label = format!("3{dash}4");
+            let input = json!({
+                "request": {"assembly_strategy_kind": strategy, "document_request_source": "ui", "resource_requests": [
+                    {"lang_code": "en", "resource_type": "ulb", "book_code": "mat"}, {"lang_code": "en", "resource_type": "tn", "book_code": "mat"}]},
+                "books": {
+                  "usfm": [{"lang_code": "en", "lang_name": "English", "book_code": "mat", "national_book_name": "Matthew", "resource_type_name": "Bible", "resource_type": "ulb",
+                            "chapters": [[1, {"content": "<p>chapter</p>", "verses": [["2", "<span>two</span>"], [label, "<span>three and four</span>"], ["5", "<span>five</span>"]]}]]}],
+                  "tn": [{"lang_code": "en", "lang_name": "English", "book_code": "mat", "resource_type_name": "Translation Notes", "resource_type": "tn", "book_intro": "",
+                          "chapters": [[1, {"intro_html": "", "verses": [["2", "<p>tn two</p>"], ["3-4", "<p>tn bridge</p>"], ["5", "<p>tn five</p>"]]}]]}]},
+            });
+            let out: Value = serde_json::from_str(&run_json(&input.to_string())).unwrap();
+            assert_eq!(out["ok"], json!(true), "{strategy}: {out}");
+            let parts: Vec<&str> = out["parts"].as_array().unwrap().iter().map(|p| p["content"].as_str().unwrap()).collect();
+            let at = |needle: &str| parts.iter().position(|p| p.contains(needle)).unwrap_or_else(|| panic!("{strategy}: no part with {needle}: {parts:#?}"));
+            assert!(at(&format!("Matthew 1:{label}<")) < at("three and four"), "{strategy}");
+            let tn = at("tn bridge");
+            assert!(at("three and four") < tn && tn < at("five"), "{strategy}: {parts:#?}");
+            assert_eq!(out["findings"], json!([]), "{strategy}");
+        }
+    }
+}

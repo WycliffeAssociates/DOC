@@ -613,6 +613,20 @@ fn usj_blocks(bytes: &[u8], tokens: &[usfm_onion::Token], tree: &usfm_onion::cst
     Some(chapters)
 }
 
+/// The two numbers of a bridge written with an en dash or an em dash (`3–4`, `3—4`): digits, one dash, digits, the second number greater than the first. The parser
+/// reads a bridge only when it is written with a hyphen, so for this designator it gives no verse numbers (`first` and `last` are 0, and it says `designator-malformed`);
+/// the verse is still the bridge its writer meant, and the layers that match verses by number read it with this. `None` for anything else (`4–3`, `3–3`, `3–4a`,
+/// `3–4–5`, `3-4`): those stay what the parser made of them. The source and the label are not changed.
+pub fn dash_bridge(label: &str) -> Option<(u16, u16)> {
+    let (a, b) = label.split_once(['\u{2013}', '\u{2014}'])?;
+    let digits = |s: &str| !s.is_empty() && s.bytes().all(|c| c.is_ascii_digit());
+    if !digits(a) || !digits(b) {
+        return None;
+    }
+    let (a, b): (u16, u16) = (a.parse().ok()?, b.parse().ok()?);
+    (a < b).then_some((a, b))
+}
+
 /// The whole characters of the source that lie inside a byte span of the parser's. A span is byte offsets, and the parser cuts a token at 65,535 bytes, so the end of
 /// a label can fall inside a character (a designator longer than one token, which only a damaged or hostile file has): slicing there panics. The end moves back and the
 /// start moves forward to the nearest character boundary, and a span that is past the end of the source or empty is the empty text. The source is not changed.

@@ -63,6 +63,15 @@ pub fn chapter_from_usfm(ch: &ChapterModel, compat: &Compat) -> ChapterVerses {
         .verses
         .iter()
         .map(|v| {
+            // A bridge written with an en dash or an em dash (`3–4`): the parser read no verse numbers for it, and DOC's path keys it by its first number with `–4` in
+            // front of the text. It is the bridge 3 to 4: its label is the one written, its numbers are the two of the label, and its text has no remainder, so a
+            // reference to either number finds it as it finds a bridge written with a hyphen. This needs both the bridge rule and the label as written (the product has
+            // both): with either off the verse stays what it was.
+            if compat.bridge_aware_lookup && compat.label_as_written {
+                if let Some((first, last)) = doc_usfm::usfm::dash_bridge(&v.label) {
+                    return VerseText { label: v.label.clone(), written: v.label.clone(), first, last, glued: false, lines: lines_of(v, "", compat), bare_lines: None, headings: v.headings_after.clone() };
+                }
+            }
             // the designator's remainder (`14Ɖeka`) goes in front of the verse text, as DOC's path has it
             let rest = v.text_doc.strip_suffix(v.text.as_str()).unwrap_or("").trim();
             // the lines with the designator's remainder in front (DOC's path) and, for a verse that has one, without it (the label is then printed as written)

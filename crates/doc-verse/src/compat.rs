@@ -9,7 +9,8 @@ use doc_contract::Mode;
 #[cfg_attr(feature = "python-parity", derive(Default))] // the default of the derive is Python's set (every flag off): the product has no such default
 pub struct Compat {
     /// A verse number inside a bridge (`3` in `3-4`) finds the bridge. As built the map is keyed by the label as the
-    /// sidecar printed it, so `3` finds nothing and the verse prints empty.
+    /// sidecar printed it, so `3` finds nothing and the verse prints empty. With `label_as_written` also on, a bridge written with an en dash or an em dash
+    /// (`3–4`) is a bridge too (`doc_usfm::usfm::dash_bridge`): the parser reads no numbers from it, and without this a reference to `4` finds nothing.
     pub bridge_aware_lookup: bool,
     /// A cross-chapter range covers every verse of the chapters between the two ends. As built it takes the tail of the
     /// first chapter and the head of the last, and silently skips any chapter in between.

@@ -4,8 +4,8 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { answerState, answerTo, clearAnswers, currentAnswer, DESCRIBED, describedAs, fillNumber, HEADINGS, HINT_KEY, hintSeen, isAnswered, isPunctuationOnly, KEY, loadAnswers, markHintSeen, NO_PLACE_FOUND, NOTE_ANSWERED_FOR, NOTE_CURLY, NOTE_PLACE, NOTE_SEPARATOR, NOTE_WHAT, numberIn, OLD_KEY, ordered, PLACES, placeholders, placeOf, pluralNumbers, pluralRulesOf, pluralView, progress, reviewerNote, saveAnswers, stampOf, toCsv, visibleChars, WEB_PLACES, whereAppears } from './sheet'
-import type { Answers, Word } from './sheet'
+import { answerState, answerTo, clearAnswers, currentAnswer, DESCRIBED, describedAs, fillNumber, HEADINGS, HINT_KEY, hintSeen, isAnswered, isAnswersKey, isPunctuationOnly, KEY, loadAnswers, markHintSeen, NO_PLACE_FOUND, NOTE_ANSWERED_FOR, NOTE_CURLY, NOTE_PLACE, NOTE_SEPARATOR, NOTE_WHAT, numberIn, OLD_KEY, ordered, PLACES, placeholders, placeOf, pluralNumbers, pluralRulesOf, pluralView, progress, reviewerNote, stampOf, tabAnswers, toCsv, visibleChars, WEB_PLACES, whereAppears } from './sheet'
+import type { Answer, Answers, TabAnswers, Word } from './sheet'
 import { EN, s } from './strings'
 
 const catalog = resolve(dirname(fileURLToPath(import.meta.url)), '../../../crates/doc-l10n/catalog')
@@ -198,7 +198,7 @@ describe('an answer belongs to the text it was given for', () => {
 
   it('Looks good for one English and draft is not written beside another English and draft, is not counted, and the card can say why', () => {
     const storage = memory()
-    saveAnswers(storage, 'fr', { stet_no_bible: answerTo(before, 'good') })
+    tabAnswers(() => storage, 'fr').set('stet_no_bible', answerTo(before, 'good'))
     // while the text is the one the reviewer saw, the answer stands
     expect([row([before], loadAnswers(storage, 'fr'))[5], progress([before], loadAnswers(storage, 'fr')).done]).toEqual(['yes', 1])
     // after the deploy that changed the text of the id, it does not
@@ -213,7 +213,7 @@ describe('an answer belongs to the text it was given for', () => {
 
   it('a corrected wording written for one text is not offered for another, and is kept for the reviewer to use again', () => {
     const storage = memory()
-    saveAnswers(storage, 'fr', { stet_no_bible: answerTo(before, 'change', "{language} n'a pas de Bible.") })
+    tabAnswers(() => storage, 'fr').set('stet_no_bible', answerTo(before, 'change', "{language} n'a pas de Bible."))
     const answers = loadAnswers(storage, 'fr')
     expect([row([now], answers)[5], row([now], answers)[6]]).toEqual(['', ''])
     expect(answers.stet_no_bible?.text).toBe("{language} n'a pas de Bible.") // still there: the card shows it in the box
@@ -272,9 +272,9 @@ describe('an answer belongs to the text it was given for', () => {
     // read: every old answer is there, without hashes (also one that claims some: the old key did not record them)
     expect(loadAnswers(storage, 'fr')).toEqual({ old_only: { choice: 'change', text: 'ancien' }, both: { choice: 'good' }, stamped_in_old: { choice: 'good' } })
     const both = word('both', 'web', 'Both', 'Les deux')
-    expect(saveAnswers(storage, 'fr', { ...loadAnswers(storage, 'fr'), both: answerTo(both, 'skip') })).toBe(true)
+    expect(tabAnswers(() => storage, 'fr').set('both', answerTo(both, 'skip'))).toBe(true)
     expect(storage.data['doc.review.answers.v1.fr']).toBe(oldRaw) // not written
-    expect(JSON.parse(storage.data['doc.review.answers.v2.fr'] ?? '{}').both).toEqual({ choice: 'skip', en: hashOf('Both'), draft: hashOf('Les deux') })
+    expect(JSON.parse(storage.data['doc.review.answers.v2.fr'] ?? '{}')).toEqual({ both: { choice: 'skip', en: hashOf('Both'), draft: hashOf('Les deux') } }) // only what was answered now: the old answers are not copied over
     const loaded = loadAnswers(storage, 'fr')
     expect(loaded.both).toEqual(answerTo(both, 'skip')) // the new key wins for an id both have
     expect(loaded.old_only).toEqual({ choice: 'change', text: 'ancien' })
@@ -322,6 +322,181 @@ describe('a corrected text is written exactly as the reviewer left it', () => {
   })
 })
 
+// PL-3 of the second review: two tabs of one address (DOC in one, STET in another) reviewing one language
+describe('two tabs on one language do not undo each other', () => {
+  type Tab = { answers: TabAnswers; hears: boolean; show: () => void }
+  /**
+   * The storage of one address as a browser gives it to its tabs: one set of values, and a `storage` event to every OTHER open tab when a tab writes a new value or removes a key
+   * (not to the tab that did it, and not when the value is the same). A tab with `hears` false gets no event (it is frozen, or kept aside): it is stale until it is shown again.
+   */
+  function browser(start: Record<string, string> = {}) {
+    const data: Record<string, string> = { ...start }
+    const tabs: Tab[] = []
+    let full = false
+    function open(lang = 'fr'): Tab {
+      const tell = (key: string) => {
+        for (const other of tabs) if (other !== tab && other.hears) other.answers.storageChanged(key)
+      }
+      const storage = {
+        getItem: (k: string) => data[k] ?? null,
+        setItem: (k: string, v: string) => {
+          if (full) throw new Error('QuotaExceededError')
+          if (data[k] === v) return
+          data[k] = v
+          tell(k)
+        },
+        removeItem: (k: string) => {
+          if (!(k in data)) return
+          delete data[k]
+          tell(k)
+        }
+      }
+      const tab: Tab = { answers: tabAnswers(() => storage, lang), hears: true, show: () => void tab.answers.storageChanged(null) }
+      tabs.push(tab)
+      return tab
+    }
+    return { data, open, fill: (on: boolean) => void (full = on), stored: (lang = 'fr') => loadAnswers({ getItem: (k: string) => data[k] ?? null, setItem: () => undefined }, lang) }
+  }
+  const good: Answer = { choice: 'good', en: 'aaaaaaaa', draft: 'bbbbbbbb' }
+  const ids = (answers: Answers): string[] => Object.keys(answers).sort()
+
+  it('an answer saved by another tab is still there after this tab saves (the test of the review report: both tabs were opened before either answered)', () => {
+    const b = browser()
+    const [tabA, tabB] = [b.open(), b.open()]
+    tabA.answers.set('one', good)
+    tabB.answers.set('two', good)
+    expect(ids(b.stored())).toEqual(['one', 'two']) // before the fix: ['two']
+    expect(ids(tabA.answers.get())).toEqual(['one', 'two'])
+    expect(ids(tabB.answers.get())).toEqual(['one', 'two'])
+  })
+
+  it('twenty answers in one tab and then one in a second tab are twenty-one, in storage, in both tabs and in the file of either', () => {
+    const b = browser()
+    const [doc, stet] = [b.open(), b.open()]
+    const words: Word[] = [...Array.from({ length: 20 }, (_, i) => word(`doc_word_${i}`, 'web', `English ${i}`, `Brouillon ${i}`)), word('stet_word', 'web', 'STET', 'STET-fr')]
+    for (const w of words.slice(0, 20)) expect(doc.answers.set(w.id, answerTo(w, 'good'))).toBe(true)
+    expect(ids(stet.answers.get())).toHaveLength(20) // the second tab was told of each one
+    const last = words[20]
+    if (!last) throw new Error('no word')
+    stet.answers.set(last.id, answerTo(last, 'good'))
+    expect(ids(b.stored())).toHaveLength(21)
+    for (const tab of [doc, stet]) {
+      expect(progress(words, tab.answers.get())).toEqual({ done: 21, total: 21 })
+      expect(parseCsv(toCsv(words, tab.answers.get()).slice(1)).slice(1).map((r) => r[5])).toEqual(Array(21).fill('yes'))
+    }
+  })
+
+  it('a tab that was not told (frozen, or kept aside) still does not write over the others: its answer is added to what storage holds, and it then shows all of it', () => {
+    const b = browser()
+    const [fresh, stale] = [b.open(), b.open()]
+    stale.hears = false
+    for (let i = 0; i < 20; i++) fresh.answers.set(`w${i}`, good)
+    expect(ids(stale.answers.get())).toEqual([]) // it was not told: its copy is the one it opened with
+    stale.answers.set('mine', good)
+    expect(ids(b.stored())).toHaveLength(21)
+    expect(ids(stale.answers.get())).toHaveLength(21)
+    expect(ids(fresh.answers.get())).toHaveLength(21)
+  })
+
+  it('a tab that is shown again takes what storage holds now, without answering anything', () => {
+    const b = browser()
+    const [fresh, stale] = [b.open(), b.open()]
+    stale.hears = false
+    fresh.answers.set('one', good)
+    expect(ids(stale.answers.get())).toEqual([])
+    stale.show() // start.ts: `visibilitychange` to visible, or `pageshow` from the back and forward cache
+    expect(ids(stale.answers.get())).toEqual(['one'])
+  })
+
+  it('the two tabs answer the same word: the later answer is the one kept, in both', () => {
+    const b = browser()
+    const [tabA, tabB] = [b.open(), b.open()]
+    tabA.answers.set('w', good)
+    tabB.answers.set('w', { choice: 'change', text: 'autre', en: 'aaaaaaaa', draft: 'bbbbbbbb' })
+    expect(b.stored().w?.choice).toBe('change')
+    expect(tabA.answers.get().w?.text).toBe('autre')
+    tabA.answers.set('w', { choice: 'skip', en: 'aaaaaaaa', draft: 'bbbbbbbb' })
+    expect(tabB.answers.get().w?.choice).toBe('skip')
+  })
+
+  it('Clear my answers in one tab empties the other open tab too, and what the other tab answers afterwards is kept', () => {
+    const b = browser()
+    const [tabA, tabB] = [b.open(), b.open()]
+    tabA.answers.set('one', good)
+    tabB.answers.set('two', good)
+    tabA.answers.clear()
+    expect(b.data).toEqual({})
+    expect(tabA.answers.get()).toEqual({})
+    expect(tabB.answers.get()).toEqual({}) // told by the storage event
+    tabB.answers.set('three', good)
+    expect(ids(b.stored())).toEqual(['three'])
+    expect(ids(tabA.answers.get())).toEqual(['three'])
+  })
+
+  it('answers removed with Clear my answers do not come back from a tab that was not told: Clear wins over its older copy', () => {
+    const b = browser()
+    const tabA = b.open()
+    tabA.answers.set('one', good)
+    tabA.answers.set('two', good)
+    const stale = b.open()
+    stale.hears = false
+    expect(ids(stale.answers.get())).toEqual(['one', 'two'])
+    tabA.answers.clear()
+    expect(ids(stale.answers.get())).toEqual(['one', 'two']) // still on its screen: it was not told
+    stale.answers.set('three', good) // before the fix this wrote the tab's whole copy back: ['one', 'two', 'three']
+    expect(ids(b.stored())).toEqual(['three'])
+    expect(ids(stale.answers.get())).toEqual(['three']) // and its own screen is right from then on
+    expect(ids(tabA.answers.get())).toEqual(['three'])
+    // the same when the stale tab is only shown again
+    const b2 = browser()
+    const first = b2.open()
+    first.answers.set('one', good)
+    const second = b2.open()
+    second.hears = false
+    first.answers.clear()
+    second.show()
+    expect(second.answers.get()).toEqual({})
+    expect(b2.data).toEqual({})
+  })
+
+  it('Clear also removes the answers of the old key for every tab, and another language or another key is not this tab\'s business', () => {
+    const b = browser({ 'doc.review.answers.v1.fr': JSON.stringify({ old: { choice: 'good' } }), 'doc.review.answers.v2.nl': JSON.stringify({ n: good }) })
+    const [tabA, tabB, dutch] = [b.open(), b.open(), b.open('nl')]
+    expect(ids(tabB.answers.get())).toEqual(['old'])
+    tabA.answers.set('new', good)
+    expect(ids(tabB.answers.get())).toEqual(['new', 'old'])
+    expect(ids(dutch.answers.get())).toEqual(['n'])
+    tabA.answers.clear()
+    expect(tabB.answers.get()).toEqual({})
+    expect(ids(dutch.answers.get())).toEqual(['n']) // the other language is untouched
+    expect(Object.keys(b.data)).toEqual(['doc.review.answers.v2.nl'])
+    // which storage events are about this language's answers
+    expect(isAnswersKey('doc.review.answers.v2.fr', 'fr')).toBe(true)
+    expect(isAnswersKey('doc.review.answers.v1.fr', 'fr')).toBe(true)
+    expect(isAnswersKey(null, 'fr')).toBe(true) // the whole storage was emptied
+    for (const key of ['doc.review.answers.v2.nl', 'doc.review.answers.v2.frx', 'doc.review.hint.v1', 'doc.interface_language', 'unrelated']) {
+      expect(isAnswersKey(key, 'fr'), key).toBe(false)
+      expect(tabB.answers.storageChanged(key), key).toBe(false)
+    }
+    expect(tabB.answers.storageChanged('doc.review.answers.v2.fr')).toBe(true)
+  })
+
+  it('answers the browser did not keep (storage full) stay in the tab, are not lost when another tab writes, and are written with the next answer that is kept', () => {
+    const b = browser()
+    const [tabA, tabB] = [b.open(), b.open()]
+    b.fill(true)
+    expect(tabA.answers.set('unkept', good)).toBe(false)
+    expect(ids(tabA.answers.get())).toEqual(['unkept'])
+    expect(b.stored()).toEqual({})
+    b.fill(false)
+    tabB.answers.set('other', good) // tabA is told: it takes storage, and keeps what it could not save
+    expect(ids(tabA.answers.get())).toEqual(['other', 'unkept'])
+    expect(tabA.answers.set('next', good)).toBe(true)
+    expect(ids(b.stored())).toEqual(['next', 'other', 'unkept'])
+    expect(ids(tabB.answers.get())).toEqual(['next', 'other', 'unkept'])
+  })
+})
+
 describe('words and pieces', () => {
   it('lists the pieces a reviewer must keep, plural variables included', () => {
     expect(placeholders('Hello {name}, {count, plural, one {# book} other {# books}} in {n}')).toEqual(['count', 'n', 'name'])
@@ -339,15 +514,21 @@ describe('words and pieces', () => {
 describe('kept in the browser', () => {
   function memory() {
     const data: Record<string, string> = {}
-    return { data, getItem: (k: string) => data[k] ?? null, setItem: (k: string, v: string) => void (data[k] = v) }
+    return { data, getItem: (k: string) => data[k] ?? null, setItem: (k: string, v: string) => void (data[k] = v), removeItem: (k: string) => void delete data[k] }
   }
 
+  // changed: an answer is kept one at a time through the tab's own object (`tabAnswers`; the function that wrote a tab's whole copy is gone, PL-3); what is asserted is as before
   it('saves and loads answers per language, and survives a reload', () => {
     const store = memory()
     const answers: Answers = { a: { choice: 'good' }, b: { choice: 'change', text: 'x' } }
-    expect(saveAnswers(store, 'fr', answers)).toBe(true)
+    const tab = tabAnswers(() => store, 'fr')
+    expect(tab.set('a', { choice: 'good' })).toBe(true)
+    expect(tab.set('b', { choice: 'change', text: 'x' })).toBe(true)
+    expect(tab.get()).toEqual(answers)
     expect(loadAnswers(store, 'fr')).toEqual(answers)
+    expect(tabAnswers(() => store, 'fr').get()).toEqual(answers) // a reload: the page starts again from storage
     expect(loadAnswers(store, 'nl')).toEqual({})
+    expect(tabAnswers(() => store, 'nl').get()).toEqual({})
   })
 
   it('a damaged value, a wrong shape or blocked storage gives no answers and does not throw', () => {
@@ -361,10 +542,17 @@ describe('kept in the browser', () => {
       store.setItem(key, JSON.stringify({ a: { choice: 'maybe' }, b: 3, c: { choice: 'skip' } }))
       expect(loadAnswers(store, 'fr')).toEqual({ c: { choice: 'skip' } })
     }
-    const blocked = { getItem: () => { throw new Error('blocked') }, setItem: () => { throw new Error('blocked') } }
+    const blocked = { getItem: () => { throw new Error('blocked') }, setItem: () => { throw new Error('blocked') }, removeItem: () => { throw new Error('blocked') } }
     expect(loadAnswers(blocked, 'fr')).toEqual({})
-    expect(saveAnswers(blocked, 'fr', {})).toBe(false)
-    expect(saveAnswers(null, 'fr', {})).toBe(false)
+    // changed: asked of the tab's object; a blocked or absent storage still answers false ("not kept"), and the tab holds the answer until the page closes
+    for (const storage of [blocked, null, undefined]) {
+      const tab = tabAnswers(() => storage, 'fr')
+      expect(tab.get()).toEqual({})
+      expect(tab.set('a', { choice: 'good' })).toBe(false)
+      expect(tab.get()).toEqual({ a: { choice: 'good' } })
+      expect(() => tab.clear()).not.toThrow()
+      expect(tab.get()).toEqual({})
+    }
   })
 
   it('names where a word appears in plain words', () => {
@@ -563,9 +751,11 @@ describe('Clear my answers', () => {
   // changed: the key of a language is `doc.review.answers.v2.<lang>` (it was `v1`); what is asserted is the same, for the new key, and the old key of another language stays as well
   it('removes the key of the language under review and nothing else: other languages, the page\'s own choice, the hint and unrelated storage stay', () => {
     const store = memory({ 'doc.interface_language': 'fr', 'unrelated.key': 'keep me', 'doc.review.answers.v2.frx': '{"a":{"choice":"good"}}', 'doc.review.answers.v1.frx': '{"a":{"choice":"good"}}', 'doc.review.answers.v1.nl': '{"z":{"choice":"good"}}' })
-    saveAnswers(store, 'fr', { a: { choice: 'good' }, b: { choice: 'change', text: 'x' } })
-    saveAnswers(store, 'nl', { c: { choice: 'skip' } })
-    saveAnswers(store, 'arb', { d: { choice: 'good' } })
+    const fr = tabAnswers(() => store, 'fr')
+    fr.set('a', { choice: 'good' })
+    fr.set('b', { choice: 'change', text: 'x' })
+    tabAnswers(() => store, 'nl').set('c', { choice: 'skip' })
+    tabAnswers(() => store, 'arb').set('d', { choice: 'good' })
     markHintSeen(store)
     const before = { ...store.data }
     expect(clearAnswers(store, 'fr')).toBe(true)

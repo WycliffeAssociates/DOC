@@ -589,7 +589,7 @@ export function toCsv(words: readonly Word[], answers: Answers): string {
   return '\uFEFF' + lines.map((row) => row.map(field).join(',')).join('\r\n') + '\r\n'
 }
 
-// ---------------------------------------------------------------- kept in the browser
+// ---------------------------------------------------------------- kept in the browser, and shared by the tabs of an address
 
 /** The key of a language's answers: `doc.review.answers.v2.<lang>`. Each answer says which text it was given for (`en`, `draft`). */
 export const KEY = 'doc.review.answers.v2.'
@@ -600,6 +600,7 @@ export const KEY = 'doc.review.answers.v2.'
 export const OLD_KEY = 'doc.review.answers.v1.'
 
 type Store = Pick<Storage, 'getItem' | 'setItem'> | null | undefined
+type TabStore = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null | undefined
 
 /** The answers under one key; `stamped` false leaves out what they say they were given for (the old key: it did not record it). A damaged value gives none. */
 function readKey(storage: Store, key: string, stamped: boolean): Answers {
@@ -628,12 +629,73 @@ export function loadAnswers(storage: Store, lang: string): Answers {
   return { ...readKey(storage, OLD_KEY + lang, false), ...readKey(storage, KEY + lang, true) }
 }
 
-export function saveAnswers(storage: Store, lang: string, answers: Answers): boolean {
+/** What storage holds under `KEY` at this moment; null when storage cannot be read (there is none, or it is blocked). */
+function storedNow(storage: Store, lang: string): Answers | null {
   try {
-    storage?.setItem(KEY + lang, JSON.stringify(answers))
-    return !!storage
+    if (!storage) return null
+    storage.getItem(KEY + lang)
   } catch {
-    return false // storage is blocked or full: the answers last until the page closes, and the page says so
+    return null
+  }
+  return readKey(storage, KEY + lang, true)
+}
+
+/** True for the key of a storage event that can change the answers of `lang`: its key, its older key, or no key at all (the whole storage was emptied). */
+export function isAnswersKey(key: string | null, lang: string): boolean {
+  return key === null || key === KEY + lang || key === OLD_KEY + lang
+}
+
+/** The answers of one language as one tab holds them. Several tabs of an address (DOC, Passages and STET are three) share one storage: see `tabAnswers`. */
+export type TabAnswers = {
+  /** The answers this tab shows. */
+  get: () => Answers
+  /** Keeps one answer. False when the browser is not keeping it (storage is blocked or full): the answer then lasts until the page closes, and the page says so. */
+  set: (id: string, answer: Answer) => boolean
+  /** Clear my answers: removes the answers of the language from storage and from this tab. */
+  clear: () => void
+  /** Another tab changed storage (a `storage` event with this key), or this tab is shown again: the tab takes what storage holds now. True when the key is one of this language's. */
+  storageChanged: (key: string | null) => boolean
+}
+
+/**
+ * The answers of `lang` for one tab, kept so that two tabs do not undo each other. A tab does not write its own copy of the answers: to keep an answer it reads what storage holds
+ * at that moment, puts the one answer in, writes that, and shows the result. So an answer another tab kept in the meantime stays, and answers that another tab removed with Clear my
+ * answers do not come back from this tab's older copy: Clear wins, and what this tab answers after it is kept. `storageChanged` is for the browser's `storage` event, which tells an
+ * open tab that another tab wrote or cleared. `storage` is asked for on each use and gives null when the browser does not let the page reach it.
+ */
+export function tabAnswers(storage: () => TabStore, lang: string): TabAnswers {
+  let mine = loadAnswers(storage(), lang)
+  let unsaved: Answers = {} // answers the browser did not keep (storage blocked or full): written with the next answer that it does keep
+  return {
+    get: () => mine,
+    set(id, answer) {
+      unsaved = { ...unsaved, [id]: answer }
+      const store = storage()
+      const stored = storedNow(store, lang)
+      if (store && stored !== null) {
+        try {
+          store.setItem(KEY + lang, JSON.stringify({ ...stored, ...unsaved }))
+          unsaved = {}
+          mine = loadAnswers(store, lang)
+          return true
+        } catch {
+          /* blocked or full: below */
+        }
+      }
+      mine = { ...mine, [id]: answer }
+      return false
+    },
+    clear() {
+      unsaved = {}
+      mine = {}
+      clearAnswers(storage(), lang)
+    },
+    storageChanged(key) {
+      if (!isAnswersKey(key, lang)) return false
+      const store = storage()
+      if (storedNow(store, lang) !== null) mine = { ...loadAnswers(store, lang), ...unsaved }
+      return true
+    }
   }
 }
 

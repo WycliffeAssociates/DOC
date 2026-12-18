@@ -7,8 +7,8 @@
 import { mark } from './markers'
 import { Marking } from './dom'
 import { forgetReviewSession } from './ask'
-import { clearAnswers, currentAnswer, hintSeen, loadAnswers, markHintSeen, saveAnswers } from './sheet'
-import type { Answers, Word } from './sheet'
+import { currentAnswer, hintSeen, markHintSeen, tabAnswers } from './sheet'
+import type { Word } from './sheet'
 import { mountReview } from './ui'
 
 type Served = { requested?: string; language?: string; approval?: string; version?: string; messages?: Record<string, string>; step?: string }
@@ -73,10 +73,11 @@ export async function startReview(apiBase: string, lang: string): Promise<void> 
     /* storage is blocked: the page's own default applies */
   }
 
-  let answers: Answers = loadAnswers(safeLocal(), lang)
+  // this tab's view of the answers; the tabs of the address share one storage and do not write over each other (`tabAnswers`)
+  const answers = tabAnswers(safeLocal, lang)
   const status = (i: number) => {
     const w = words[i]
-    const a = w ? currentAnswer(w, answers) : undefined // an answer given for another text of the word leaves it to do
+    const a = w ? currentAnswer(w, answers.get()) : undefined // an answer given for another text of the word leaves it to do
     return a === undefined ? 'todo' : a.choice === 'skip' ? 'skip' : 'done'
   }
   let ui: { refresh: () => void } | null = null
@@ -86,16 +87,10 @@ export async function startReview(apiBase: string, lang: string): Promise<void> 
     lang,
     words,
     marking,
-    getAnswers: () => answers,
-    setAnswers: (next) => {
-      answers = next
-      return saveAnswers(safeLocal(), lang, answers)
-    },
-    // Clear my answers: this language's key only (other languages, the page's own language choice and the hint's key stay), and the screen's copy
-    clearAnswers: () => {
-      answers = {}
-      clearAnswers(safeLocal(), lang)
-    },
+    getAnswers: answers.get,
+    setAnswer: answers.set,
+    // Clear my answers: this language's keys only (other languages, the page's own language choice and the hint's key stay), and the screen's copy
+    clearAnswers: answers.clear,
     hintSeen: () => hintSeen(safeLocal()),
     markHintSeen: () => void markHintSeen(safeLocal()),
     leave: () => {
@@ -110,6 +105,18 @@ export async function startReview(apiBase: string, lang: string): Promise<void> 
       url.searchParams.delete('review')
       location.assign(url.href)
     }
+  })
+  // another tab of this address answered or cleared: this tab shows what storage holds now. The browser sends `storage` to the other tabs of the address only. A tab that was
+  // kept aside (the back and forward cache) or frozen may have missed it, so the tab also looks again when it is shown.
+  const again = (key: string | null) => {
+    if (answers.storageChanged(key)) ui?.refresh()
+  }
+  window.addEventListener('storage', (e) => again(e.key))
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) again(null)
+  })
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') again(null)
   })
   const begin = () => {
     marking.start()

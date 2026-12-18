@@ -26,6 +26,17 @@ Answers stored before this (under `doc.review.answers.v1.<lang>`, with no hashes
 
 A row of the file that has an answer carries, last in its notes cell, `Answered for: English <hash>, draft <hash>`. `ci/approve_labels.py` refuses the sheet when a row answered `yes` carries hashes that are not the hashes of the catalog's English and draft now (a file downloaded before a change and approved after it), also for a row with a corrected text, whose draft cell it does not otherwise compare. A row without these words (a sheet filled in by hand) is read as before.
 
+## Two tabs
+
+The word list sends the reviewer to three apps, and a second tab is the natural way to visit them. Two or more tabs of one address on one language share the answers and do not undo each other:
+
+* A tab does not write its own copy of the answers. To keep an answer it reads what the browser holds at that moment, puts that one answer in, and writes the result. An answer another tab kept in the meantime stays.
+* An open tab is told when another tab answers or clears (the browser's `storage` event) and shows it without a reload: the progress, the colours on the page, the cards. A tab that the browser did not tell (it was frozen, or kept aside by the back button) looks again when it is shown.
+* **Clear my answers** in one tab empties every tab of the address for that language. Answers removed with it do not come back from another tab's older copy: the next answer of that tab is added to what the browser holds then, which is nothing. What a tab answers after the Clear is kept.
+* When two tabs answer the same word, the later answer is the one kept.
+
+Nothing is stored on a server for this; the browser's storage is the one place.
+
 ## What the file's notes column holds
 
 `notes for reviewer` holds, in this order and separated by ` | `: the note "Keep every piece in curly brackets exactly as it is." when the English has a piece in curly brackets; `Where it appears: <the text the screen shows under "Where it appears">` (the page or step for a word of the pages, the place in the document for a document word, else the area); and for the three entries the list describes (`common_list_separator` and the two language names) `What it is: <the description>`. The second column keeps the area text, the other columns and the order of the rows are as before. A row with an answer has one more part at the end, `Answered for: English <hash>, draft <hash>` (see "Answers and deploys"). `ci/approve_labels.py` finds its columns by their headings and reads this one for two things only: whether a row answered `no` starts with "Better:" (an older instruction), and the hashes after `Answered for:`; the place and the description change nothing for it. `python/tests/test_approve_labels.py` runs it on a sheet with these notes and gets the same plan and the same files as with empty notes, and the e2e job runs it on the file the browser wrote.

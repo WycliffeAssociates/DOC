@@ -1,10 +1,10 @@
 // Review mode: the bar, the answer panel and the list of every word. Plain DOM (no framework), one root element, English words from `strings.ts`.
-// Everything the reviewer does is kept through `setAnswers` (the browser's own storage); the only thing that leaves the page is the file the reviewer asks for.
+// Everything the reviewer does is kept through `setAnswer` (the browser's own storage); the only thing that leaves the page is the file the reviewer asks for.
 import type { Marking } from './dom'
 import { directionOf } from '../l10n/messages'
 import { s } from './strings'
 import { answerState, answerTo, DESCRIBED, fillNumber, isAnswered, isPunctuationOnly, ordered, placeOf, placeholders, pluralNumbers, pluralView, progress, toCsv, visibleChars, whereAppears } from './sheet'
-import type { Answers, Choice, PluralNumbers, Word } from './sheet'
+import type { Answer, Answers, Choice, PluralNumbers, Word } from './sheet'
 
 export type ReviewUi = { refresh: () => void }
 
@@ -14,7 +14,8 @@ type Options = {
   words: readonly Word[]
   marking: Marking
   getAnswers: () => Answers
-  setAnswers: (next: Answers) => boolean
+  /** Keeps the answer of one word (one answer, not this tab's whole copy: another tab of the address may have kept others since). False when the browser is not keeping it. */
+  setAnswer: (id: string, answer: Answer) => boolean
   /** Removes the saved answers of this language from the browser's storage (and nothing else); the screen is reset by the caller of this function's own `refresh`. */
   clearAnswers: () => void
   /** True when the hint about the answer mode switch was already shown in this browser. */
@@ -186,7 +187,7 @@ export function mountReview(o: Options): ReviewUi {
 
   /** The answer to a word as it is now: it is stored with the hashes of the word's English and draft, so that it is not read later as an answer to another text. */
   function set(w: Word, choice: Choice, text?: string): void {
-    kept = o.setAnswers({ ...o.getAnswers(), [w.id]: answerTo(w, choice, text) })
+    kept = o.setAnswer(w.id, answerTo(w, choice, text))
     refresh()
   }
 
@@ -273,6 +274,7 @@ export function mountReview(o: Options): ReviewUi {
       box.hidden = a?.choice !== 'change' && wording === null
       if (a?.choice === 'change' && doc.activeElement !== box) box.value = a.text ?? ''
       else if (wording !== null && doc.activeElement !== box) box.value = wording
+      else if (state === 'none' && doc.activeElement !== box) box.value = '' // the answers were cleared (in another tab too): a wording of before is not offered again
       const want = placeholders(w.english).join(', ')
       const have = placeholders(box.value).join(', ')
       warn.hidden = !(a?.choice === 'change' && box.value.trim() !== '' && want !== have)

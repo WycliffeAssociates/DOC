@@ -21,7 +21,7 @@ const EXPECT = process.env.REVIEW_EXPECT ?? 'on'
 const OUT = process.env.REVIEW_RESULTS_DIR ?? '/results/review'
 const LANG = 'fr'
 
-type Word = { id: string; kind: 'web' | 'document'; english: string; draft: string }
+type Word = { id: string; kind: 'web' | 'document'; english: string; draft: string; english_hash?: string; draft_hash?: string }
 
 const FLOW_PATH = process.env.REVIEW_FLOW_PATH ?? '/passages/language'
 const ALL_APPS = [
@@ -850,6 +850,101 @@ test.describe('review mode is on by default, refused on the production host', ()
     const row = rows.find((r) => r[0] === word.id) ?? []
     expect([row[5], row[6]]).toEqual(['', ''])
     expect(rows.filter((r) => r[5] !== '' || r[6] !== '')).toEqual([])
+    await context.close()
+  })
+
+  // ---- an answer belongs to the text it was given for, and two tabs share the answers (docs/REVIEW-MODE.md, "Answers and deploys" and "Two tabs")
+  test('an answer stored for another text of a word, or before answers said which text, is not counted, is not in the file, and its card says so with the earlier wording in the box; two tabs do not undo each other and Clear in one empties the other', async ({ browser }) => {
+    const { context, page } = await openReview(browser, UI, FLOW_PATH)
+    await expect(page.getByTestId('review-bar')).toBeVisible()
+    const all = await words(page.request)
+    const total = all.length
+    // the word list says which text each word is: the hash of its English and of its draft
+    for (const w of all) expect([w.english_hash, w.draft_hash].every((h) => /^[0-9a-f]{8}$/.test(h ?? '')), w.id).toBe(true)
+    // four document words with plain text (they are in the list whatever the page shows)
+    const plain = all.filter((w) => w.kind === 'document' && !w.english.includes('{') && /\p{L}/u.test(w.english)).sort((a, b) => (a.id < b.id ? -1 : 1))
+    const [changed, old, kept, extra] = plain
+    if (!changed || !old || !kept || !extra) throw new Error('the language has fewer than four plain document words')
+    // what a browser holds after a deploy changed the draft of one word: an answer with a wording for the draft of before, an answer for the text as it is, and an answer
+    // of the time before answers said which text they were given for (the key `v1`)
+    await page.evaluate(
+      ({ lang, changed, old, kept }) => {
+        localStorage.setItem(`doc.review.answers.v2.${lang}`, JSON.stringify({ [changed.id]: { choice: 'change', text: 'Un ancien texte', en: changed.english_hash, draft: '00000000' }, [kept.id]: { choice: 'good', en: kept.english_hash, draft: kept.draft_hash } }))
+        localStorage.setItem(`doc.review.answers.v1.${lang}`, JSON.stringify({ [old.id]: { choice: 'good' } }))
+      },
+      { lang: LANG, changed, old, kept }
+    )
+    await page.reload()
+    await expect(page.getByTestId('review-bar')).toBeVisible()
+    // only the answer given for the text as it is now counts
+    await expect(page.getByTestId('review-progress')).toHaveText(`1 of ${total} words answered`)
+    await page.getByTestId('review-list-open').click()
+    const listEl = page.getByTestId('review-list')
+    const card = (id: string) => listEl.getByTestId(`review-card-${id}`)
+    await expect(card(kept.id)).toHaveAttribute('data-state', 'done')
+    await expect(listEl.getByTestId(`review-changed-${kept.id}`)).toBeHidden()
+    // the draft changed after the answer: not answered, nothing pressed, one quiet line, and the earlier wording in the box
+    await expect(card(changed.id)).toHaveAttribute('data-state', 'todo')
+    await expect(listEl.getByTestId(`review-changed-${changed.id}`)).toHaveText('The English or the draft of this entry changed after you answered. Your answer is not counted. Please look again and answer. Your earlier wording is in the box. Press "Change it to" if it still fits.')
+    await expect(listEl.getByTestId(`review-text-${changed.id}`)).toBeVisible()
+    await expect(listEl.getByTestId(`review-text-${changed.id}`)).toHaveValue('Un ancien texte')
+    for (const name of ['Looks good', 'Change it to', 'Skip']) await expect(card(changed.id).getByRole('button', { name })).toHaveAttribute('aria-pressed', 'false')
+    // an answer of the old key: not answered, and the line says why
+    await expect(card(old.id)).toHaveAttribute('data-state', 'todo')
+    await expect(listEl.getByTestId(`review-changed-${old.id}`)).toHaveText('You answered this entry before the page could tell whether its text changed afterwards. Your answer is not counted. Please look again and answer.')
+    await page.screenshot({ path: join(OUT, 'shots/answer-for-another-text.png') })
+    // the file: nothing approved for the two, and the row that is approved says which text it was answered for
+    await page.getByTestId('review-list-close').click()
+    let rows = await downloadedRows(page)
+    const row = (id: string): string[] => rows.find((r) => r[0] === id) ?? []
+    expect([row(changed.id)[5], row(changed.id)[6]]).toEqual(['', ''])
+    expect([row(old.id)[5], row(old.id)[6]]).toEqual(['', ''])
+    expect([row(kept.id)[5], row(kept.id)[6]]).toEqual(['yes', ''])
+    expect(row(kept.id)[4].endsWith(` | Answered for: English ${kept.english_hash}, draft ${kept.draft_hash}`)).toBe(true)
+    expect(rows.filter((r) => r[5] !== '').map((r) => r[0])).toEqual([kept.id])
+    expect(rows.filter((r) => r[4].includes('Answered for: ')).map((r) => r[0])).toEqual([kept.id])
+    // the reviewer takes the earlier wording for the text as it is now: it counts, and the line goes
+    await page.getByTestId('review-list-open').click()
+    await card(changed.id).getByRole('button', { name: 'Change it to' }).click()
+    await expect(card(changed.id)).toHaveAttribute('data-state', 'done')
+    await expect(listEl.getByTestId(`review-changed-${changed.id}`)).toBeHidden()
+    await expect(page.getByTestId('review-progress')).toHaveText(`2 of ${total} words answered`)
+
+    // a second tab of the same address, on another app, on the same language
+    const stored = () => page.evaluate((lang) => Object.keys(JSON.parse(localStorage.getItem(`doc.review.answers.v2.${lang}`) ?? '{}') as Record<string, unknown>).sort(), LANG)
+    const second = await context.newPage()
+    await second.goto(`${UI}/stet/source_languages?review=${LANG}`)
+    await expect(second.getByTestId('review-bar')).toBeVisible()
+    await expect(second.getByTestId('review-progress')).toHaveText(`2 of ${total} words answered`)
+    await second.getByTestId('review-list-open').click()
+    const secondList = second.getByTestId('review-list')
+    // an answer in the second tab is added to the first tab's, and the first tab shows it without a reload
+    await secondList.getByTestId(`review-card-${old.id}`).getByRole('button', { name: 'Looks good' }).click()
+    await expect(second.getByTestId('review-progress')).toHaveText(`3 of ${total} words answered`)
+    await expect(page.getByTestId('review-progress')).toHaveText(`3 of ${total} words answered`)
+    await expect(card(old.id)).toHaveAttribute('data-state', 'done')
+    await expect(listEl.getByTestId(`review-changed-${old.id}`)).toBeHidden()
+    // and an answer in the first tab does not remove the second tab's
+    await card(extra.id).getByRole('button', { name: 'Looks good' }).click()
+    await expect(page.getByTestId('review-progress')).toHaveText(`4 of ${total} words answered`)
+    await expect(second.getByTestId('review-progress')).toHaveText(`4 of ${total} words answered`)
+    expect(await stored()).toEqual([changed.id, extra.id, kept.id, old.id].sort())
+    // Clear my answers in the second tab: the first tab, still open on its list, is emptied too
+    await secondList.getByTestId('review-list-close').click()
+    await second.getByTestId('review-clear').click()
+    await second.getByTestId('review-clear-confirm').click()
+    await expect(second.getByTestId('review-progress')).toHaveText(`0 of ${total} words answered`)
+    await expect(page.getByTestId('review-progress')).toHaveText(`0 of ${total} words answered`)
+    for (const w of [changed, old, kept, extra]) await expect(card(w.id)).toHaveAttribute('data-state', 'todo')
+    await expect(listEl.getByTestId(`review-text-${changed.id}`)).toBeHidden()
+    expect(await page.evaluate((lang) => [localStorage.getItem(`doc.review.answers.v2.${lang}`), localStorage.getItem(`doc.review.answers.v1.${lang}`)], LANG)).toEqual([null, null])
+    // the first tab answers after the Clear: only that answer is kept (the answers of before do not come back), in both tabs and in the file
+    await card(kept.id).getByRole('button', { name: 'Looks good' }).click()
+    await expect(page.getByTestId('review-progress')).toHaveText(`1 of ${total} words answered`)
+    await expect(second.getByTestId('review-progress')).toHaveText(`1 of ${total} words answered`)
+    expect(await stored()).toEqual([kept.id])
+    rows = await downloadedRows(second)
+    expect(rows.filter((r) => r[5] !== '' || r[6] !== '').map((r) => r[0])).toEqual([kept.id])
     await context.close()
   })
 

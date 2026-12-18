@@ -28,6 +28,8 @@ x-core-env: &core-env
   # which writes the password in use to the same file (the settings reader prefers a *_FILE to the plain variable, so the services look in this one place). With DOC_JOBD_REDIS_URL naming another
   # server, set DOC_REDIS_PASSWORD to that server's password. See docs/RUNBOOK.md, "The queue store's password".
   DOC_REDIS_PASSWORD_FILE: /secrets/redis_password_in_use
+  # the user name of the queue store, only for another server (DOC_JOBD_REDIS_URL) whose login is a named ACL user; blank = no name is sent (the default user, which is what the bundled Valkey has)
+  DOC_REDIS_USERNAME: ${DOC_REDIS_USERNAME:-}
   DOC_JOBD_STORE: redis
   # `fixed` is the only mode of a product image; DOC's Python behaviour (`as_built`) is compiled only into the CI comparison image (see docs/COMPARISON.md) and a product image refuses it at start
   DOC_SHELL_MODE: ${DOC_SHELL_MODE:-fixed}

@@ -27,7 +27,8 @@ It also keeps four rules of the compose file itself that devops depends on (each
   `DOC_REDIS_PASSWORD` and `DOC_REDIS_PASSWORD_FILE`) is the only writer of the `redis-secret` volume; Valkey, the api and the workers mount it read-only and wait for the step to complete; the
   services get `DOC_REDIS_PASSWORD_FILE` (not the password itself), the Valkey command line and environment hold no password, its health check reads the file, no port is published, and
   `containers/valkey.conf` keeps protected-mode and the bind, holds no password and includes the file the step writes;
-* the settings the code reads but compose once did not pass (`EMAIL_SEND_SUBJECT` to both workers, the other four to the api and both workers) are passed on.
+* the settings the code reads but compose once did not pass (`EMAIL_SEND_SUBJECT` to both workers, the other four and `DOC_REDIS_USERNAME` to the api and both workers) are passed on,
+  and `DOC_REDIS_USERNAME` is blank by default (`${DOC_REDIS_USERNAME:-}`: a blank value counts as unset, so the bundled Valkey's default user is used).
 
 And it keeps `.env.example` safe to copy to `.env` (`check_env_example`). Compose's `.env` reader takes one `NAME=value` per line: the value runs to the end of the line, and only
 whitespace followed by `#` starts a comment, so a line with several pairs sets one wrong value and leaves the other names unset. Each line (a commented-out setting `# NAME=value` counts)
@@ -63,6 +64,8 @@ ENV_COMMENT = re.compile(r"\s#")
 PASSED_ON: tuple[tuple[tuple[str, ...], tuple[str, ...]], ...] = (
     (("EMAIL_SEND_SUBJECT",), WORKERS),
     (("USER_AGENT_STR", "X_REQUESTED_WITH_VALUE", "DATA_API_CACHE_TTL_SECONDS", "ASSET_CACHING_ENABLED"), ("api",) + WORKERS),
+    # the queue store's user name (crates/doc-jobs/src/config.rs reads it): the RUNBOOK named it and compose passed it to nobody
+    (("DOC_REDIS_USERNAME",), ("api",) + WORKERS),
 )
 
 
@@ -276,6 +279,10 @@ def check(runbook_text: str, compose_text: str) -> list[str]:
         for name in VERSION_NAMES:
             if name in env:
                 problems.append(f"compose: {svc} lists {name} ({env[name]!r}); a default replaces the version baked into the image and a bare name deletes it: leave the name out")
+    for svc in ("api",) + WORKERS:
+        user = envs.get(svc, {}).get("DOC_REDIS_USERNAME")
+        if user is not None and user != "${DOC_REDIS_USERNAME:-}":
+            problems.append(f"compose: {svc} DOC_REDIS_USERNAME must be ${{DOC_REDIS_USERNAME:-}} (blank by default: the bundled Valkey has only the default user), not {user!r}")
     for wanted, svcs in PASSED_ON:
         for svc in svcs:
             for name in wanted:
@@ -407,6 +414,7 @@ x-core-env: &core-env
   ASSET_CACHING_ENABLED: ${ASSET_CACHING_ENABLED:-}
   DOC_L10N_APPROVAL: ${DOC_L10N_APPROVAL:-required}
   DOC_REDIS_PASSWORD_FILE: /secrets/redis_password_in_use
+  DOC_REDIS_USERNAME: ${DOC_REDIS_USERNAME:-}
 services:
   redis-secret-init:
     image: valkey/valkey:9.2.0-alpine
@@ -519,6 +527,10 @@ def self_test() -> int:
     expect("a bare name deletes the baked version", SELF_RUNBOOK, SELF_COMPOSE.replace("environment: [PUBLIC_BACKEND_API_URL]", "environment: [PUBLIC_BACKEND_API_URL, PUBLIC_DOC_BUILD_TIMESTAMP]"), "frontend-passages lists PUBLIC_DOC_BUILD_TIMESTAMP")
     expect("an image row that compose passes", SELF_RUNBOOK, SELF_COMPOSE.replace("environment: [PUBLIC_BACKEND_API_URL]", "environment: [PUBLIC_BACKEND_API_URL, PUBLIC_DOC_VERSION]"), "baked into the image")
     expect("a worker without the subject", SELF_RUNBOOK, SELF_COMPOSE.replace('environment: {<<: *core-env, EMAIL_SEND_SUBJECT: "${EMAIL_SEND_SUBJECT:-}"}\n  worker-apps', "environment: {<<: *core-env}\n  worker-apps"), "worker does not pass EMAIL_SEND_SUBJECT")
+    expect("the queue store's user name is not passed on", SELF_RUNBOOK, SELF_COMPOSE.replace("  DOC_REDIS_USERNAME: ${DOC_REDIS_USERNAME:-}\n", ""), "api does not pass DOC_REDIS_USERNAME on")
+    expect("the queue store's user name has a default", SELF_RUNBOOK, SELF_COMPOSE.replace("${DOC_REDIS_USERNAME:-}", "${DOC_REDIS_USERNAME:-doc}"), "DOC_REDIS_USERNAME must be ${DOC_REDIS_USERNAME:-}")
+    expect("the user name in the devops table, and passed on", SELF_RUNBOOK.replace("| `DOC_RS_TAG`", "| `DOC_REDIS_USERNAME` | container | no | none | user name |\n| `DOC_RS_TAG`"), SELF_COMPOSE, None)
+    expect("the user name in the devops table, not passed on", SELF_RUNBOOK.replace("| `DOC_RS_TAG`", "| `DOC_REDIS_USERNAME` | container | no | none | user name |\n| `DOC_RS_TAG`"), SELF_COMPOSE.replace("  DOC_REDIS_USERNAME: ${DOC_REDIS_USERNAME:-}\n", ""), "DOC_REDIS_USERNAME")
     expect("the approval defaults to draft", SELF_RUNBOOK, SELF_COMPOSE.replace("${DOC_L10N_APPROVAL:-required}", "${DOC_L10N_APPROVAL:-draft}"), "DOC_L10N_APPROVAL must be")
     # the queue store's password (changed from "compose refuses to start without DOC_REDIS_PASSWORD" to "nothing needs setting; the init service makes it"):
     # the three cases that asserted the old shape (a default password, the password not passed, valkey without --requirepass) now assert the new one

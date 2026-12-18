@@ -517,6 +517,41 @@
       .section-reference {
       }
 
+      /* The heading lines of a Bible chapter, printed as the source wrote them, each on a
+         line of its own between the verses and kept with the text after it:
+         .doc-heading            a section heading (\s, \ms)
+         .doc-heading-title      a line that belongs to the text it opens: the title of a
+                                 psalm (\d), a speaker (\sp), a chapter description (\cd)
+         .doc-heading-reference  a reference line under a heading (\r, \mr, \sr) */
+      .doc-heading,
+      .doc-heading-title,
+      .doc-heading-reference {
+        display: block;
+        clear: both;
+        font-weight: normal;
+        break-after: avoid;
+        page-break-after: avoid;
+      }
+
+      .doc-heading {
+        margin-top: 0.75em;
+        font-size: 0.95em;
+        font-weight: bold;
+      }
+
+      .doc-heading-title {
+        font-style: italic;
+      }
+
+      /* Arabic script has no italic: a title in a right-to-left document is upright */
+      [dir="rtl"] .doc-heading-title {
+        font-style: normal;
+      }
+
+      .doc-heading-reference {
+        font-size: 0.85em;
+      }
+
       /* List */
       .list-1 {
         line-break: normal;

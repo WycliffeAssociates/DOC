@@ -19,7 +19,7 @@
 //!   existing rule of the cross-reference links (no colour and no underline), so a caller is not blue in Word.
 //! * **Cross references are not linked** (Python does not link them): their caller is text, and the note under the chapter begins with the same caller.
 
-use crate::usfm::{escape, Block, ChapterModel, Note, NotePart, Run, VerseModel};
+use crate::usfm::{block_has_content, escape, heading_html, heading_kind, Block, ChapterModel, HeadingKind, Note, NotePart, Run, VerseModel};
 
 /// Which markup a note is written in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -71,6 +71,8 @@ pub struct NoteEntry<'a> {
     pub ordinal: usize,
     /// The index in the chapter's verses of the verse the note stands in (a note before the first verse belongs to it); `None` in a chapter with no verse.
     pub verse: Option<usize>,
+    /// The note stands in a heading line, not in a verse's text.
+    pub in_heading: bool,
     /// What the caller shows: the number, nothing or the character written.
     pub shown: String,
     pub note: &'a Note,
@@ -92,13 +94,26 @@ fn locate(verses: &[VerseModel], next: &mut usize, label: &str) -> usize {
     at
 }
 
-/// The notes of a chapter in source order.
+/// The notes of a chapter in source order, for a chapter layout: the notes of its text and of its heading lines (a heading is printed there, so its note is too).
 pub fn entries(c: &ChapterModel) -> Vec<NoteEntry<'_>> {
+    entries_of(c, true)
+}
+
+/// The notes of a chapter's verses in source order, for a verse layout: a heading is not printed there, so its notes are not counted and not listed.
+pub fn verse_entries(c: &ChapterModel) -> Vec<NoteEntry<'_>> {
+    entries_of(c, false)
+}
+
+fn entries_of(c: &ChapterModel, headings: bool) -> Vec<NoteEntry<'_>> {
     let (mut out, mut foot, mut xref) = (Vec::new(), 0usize, 0usize);
     let (mut next, mut cur): (usize, Option<usize>) = (0, None);
     let mut pre: Vec<usize> = Vec::new(); // entries before the first verse
     for (bi, b) in c.blocks.iter().enumerate() {
-        let Block::Para { runs, .. } = b else { continue };
+        let runs = match b {
+            Block::Para { runs, .. } => runs,
+            Block::Heading { runs, .. } if headings => runs,
+            Block::Heading { .. } => continue,
+        };
         for (ri, r) in runs.iter().enumerate() {
             match r {
                 Run::Verse(l) => cur = Some(locate(&c.verses, &mut next, l)),
@@ -113,7 +128,7 @@ pub fn entries(c: &ChapterModel) -> Vec<NoteEntry<'_>> {
                     if cur.is_none() {
                         pre.push(out.len());
                     }
-                    out.push(NoteEntry { block: bi, run: ri, index: out.len() + 1, ordinal, verse: cur, shown: caller_text(&n.caller, ordinal), note: n });
+                    out.push(NoteEntry { block: bi, run: ri, index: out.len() + 1, ordinal, verse: cur, in_heading: matches!(b, Block::Heading { .. }), shown: caller_text(&n.caller, ordinal), note: n });
                 }
                 Run::Text(_) => {}
             }
@@ -335,7 +350,7 @@ pub struct VerseRow {
 
 /// The verses of a chapter as rows for the verse layouts. A verse with no note is exactly [`crate::usfm::verse_html`] of its text, as it always was.
 pub fn chapter_verses(c: &ChapterModel, ids: &NoteIds, shape: Shape) -> Vec<VerseRow> {
-    let es = entries(c);
+    let es = verse_entries(c);
     c.verses
         .iter()
         .enumerate()
@@ -353,23 +368,76 @@ pub fn chapter_verses(c: &ChapterModel, ids: &NoteIds, shape: Shape) -> Vec<Vers
         .collect()
 }
 
-/// `USFMChapter.content` for DOC's own HTML: [`crate::usfm::chapter_html_plain`] with the callers in the verses and the block of notes after the chapter's `div`
-/// (the sidecar's shape). A chapter with no note is exactly `chapter_html_plain`.
+/// The class of a heading line's `div` in DOC's own HTML (`data/templates/html/header_enclosing.html` styles the three).
+fn heading_class_doc(marker: &str) -> &'static str {
+    match heading_kind(marker) {
+        HeadingKind::Section => "doc-heading",
+        HeadingKind::Title => "doc-heading-title",
+        HeadingKind::Reference => "doc-heading-reference",
+    }
+}
+
+/// The heading lines of a chapter that print something, for DOC's own HTML, in source order: for each, the index of the verse it follows (`None`: it stands before the
+/// chapter's first verse) and its `div`. This shape is made from the verse list, so a heading has its place between two verses; one written inside a verse follows that verse.
+fn heading_divs(c: &ChapterModel, es: &[NoteEntry<'_>], ids: &NoteIds) -> Vec<(Option<usize>, String)> {
+    let mut out = Vec::new();
+    let (mut next, mut cur): (usize, Option<usize>) = (0, None);
+    for (bi, b) in c.blocks.iter().enumerate() {
+        match b {
+            Block::Para { runs, .. } => {
+                for r in runs {
+                    if let Run::Verse(l) = r {
+                        cur = Some(locate(&c.verses, &mut next, l));
+                    }
+                }
+            }
+            Block::Heading { marker, runs, .. } if block_has_content(b) => {
+                let callers: Vec<String> = es.iter().filter(|e| e.block == bi).map(|e| caller_html(e, c.number, ids, Shape::Doc)).collect();
+                out.push((cur, format!("<div class=\"{}\">{}</div>\n", heading_class_doc(marker), heading_html(runs, &callers))));
+            }
+            Block::Heading { .. } => {}
+        }
+    }
+    out
+}
+
+/// `USFMChapter.content` for DOC's own HTML: [`crate::usfm::chapter_html_plain`] with the callers in the verses, the block of notes after the chapter's `div`
+/// (the sidecar's shape) and the heading lines of the source (section headings, the title of a psalm, reference lines), each a `div` of its own between the verses:
+/// what stands before the first verse is above the chapter number (the number is floated beside the first verse), and a heading is not inside the `p` that holds the
+/// verses of a chapter with a `\p`. A chapter with no note and no heading is exactly `chapter_html_plain`.
 pub fn chapter_html_doc(c: &ChapterModel, ids: &NoteIds) -> String {
     let es = entries(c);
-    if es.is_empty() {
+    let heads = heading_divs(c, &es, ids);
+    if es.is_empty() && heads.is_empty() {
         return crate::usfm::chapter_html_plain(c.number, &c.verses, c.has_p);
     }
-    let mut out = format!("<div class=\"chapter\">\n<span class=\"chaptermarker\">{}</span>\n{}", c.number, if c.has_p { "<p>\n" } else { "" });
+    let mut out = String::from("<div class=\"chapter\">\n");
+    for (_, div) in heads.iter().filter(|(after, _)| after.is_none()) {
+        out.push_str(div);
+    }
+    out.push_str(&format!("<span class=\"chaptermarker\">{}</span>\n{}", c.number, if c.has_p { "<p>\n" } else { "" }));
+    // the `p` of a chapter with a `\p` is closed before a heading and opened again for the verses after it
+    let mut p_open = c.has_p;
     for (i, v) in c.verses.iter().enumerate() {
-        let mine: Vec<&NoteEntry<'_>> = es.iter().filter(|e| e.verse == Some(i)).collect();
+        if c.has_p && !p_open {
+            out.push_str("<p>\n");
+            p_open = true;
+        }
+        let mine: Vec<&NoteEntry<'_>> = es.iter().filter(|e| e.verse == Some(i) && !e.in_heading).collect();
         if mine.is_empty() {
             out.push_str(&format!("<span class=\"verse\">\n<sup class=\"versemarker\">{}</sup>{}\n</span>\n", escape(v.printed_label()), escape(&crate::usfm::doc_interior(v.printed_text()))));
         } else {
             out.push_str(&format!("<span class=\"verse\">\n{}\n</span>\n", verse_inner(v, &mine, c.number, ids, Shape::Doc, true)));
         }
+        for (_, div) in heads.iter().filter(|(after, _)| *after == Some(i)) {
+            if p_open {
+                out.push_str("</p>\n");
+                p_open = false;
+            }
+            out.push_str(div);
+        }
     }
-    out.push_str(if c.has_p { "</p>\n</div>\n" } else { "</div>\n" });
+    out.push_str(if p_open { "</p>\n</div>\n" } else { "</div>\n" });
     let all: Vec<&NoteEntry<'_>> = es.iter().collect();
     out.push_str(&block_html(&all, c.number, ids, Shape::Doc, true));
     out

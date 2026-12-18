@@ -103,6 +103,10 @@ pub fn page_break_css() -> String {
     format!("h1.{PAGE_BREAK_CLASS} {{ break-before: page; }}")
 }
 
+/// The class of a title line of a Bible chapter (the title of a psalm `\d`, a speaker `\sp`, a chapter description `\cd`): the one heading line whose style is italic,
+/// which a right-to-left part writes upright (Arabic script has no italic), in the PDF ([`rtl_css`]) and in the Word file (`doc-docx`).
+pub const TITLE_CLASS: &str = "ulb-title";
+
 /// The class of the wrapper a right-to-left part of the PDF is put in (`<div class="rtl" dir="rtl">`): every rule of [`rtl_css`] is under it, so a document with no such part is
 /// untouched by it, and a left-to-right part inside a right-to-left document ([`LTR_PART_CLASS`]) keeps the look the table gives it.
 pub const RTL_PART_CLASS: &str = "rtl";
@@ -145,6 +149,8 @@ pub fn rtl_css(p: &Look) -> String {
     r.push(format!("html[dir=rtl] p.{} {{ font-style: normal; }}", crate::html::VERSE_NOTICE_CLASS));
     // the same for a note's quotation or alternate translation (`<i>` inside `p.doc-note`)
     r.push(format!("div.{RTL_PART_CLASS} p.doc-note i {{ font-style: normal; }}"));
+    // and for a title line of the text (the title of a psalm, `p.ulb-title`): italic by its style, upright in a right-to-left part
+    r.push(format!("div.{RTL_PART_CLASS} p.{TITLE_CLASS} {{ font-style: normal; }}"));
     r.join("\n")
 }
 

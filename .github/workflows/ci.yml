@@ -458,6 +458,11 @@ jobs:
           mkdir -p ci-out
           set -o pipefail
           DOC_VERSE_PINS="$RUNNER_TEMP/pins" DOC_F10_REPORT="$PWD/ci-out/f10-report.txt" cargo test -p doc-verse --locked --test f10_docx -- --nocapture 2>&1 | tee ci-out/f10-test.log | tail -60
+      - name: "Heading lines of real Bibles (en_ulb and pt-br_ulb Psalms): every title of a psalm is in the chapter of the Word look and of DOC's own HTML, the five book headings open their chapters, no verse row has one"
+        run: |
+          mkdir -p ci-out
+          set -o pipefail
+          DOC_VERSE_PINS="$RUNNER_TEMP/pins" cargo test -p doc-verse --locked --test headings_real -- --nocapture 2>&1 | tee ci-out/headings-real-test.log | tail -20
       - name: "Verse numbering (versification, kitchen's canon through doc-scheme): the sniff of the real Bibles (the scout's table, votes and dissent), the goldens at kitchen v0.1.29, the French pair walk, and the findings of the 7 real STET pairs and the Passages input"
         run: |
           mkdir -p ci-out

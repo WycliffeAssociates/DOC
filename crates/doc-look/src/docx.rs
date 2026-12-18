@@ -13,9 +13,9 @@ fn hp(points: f64) -> i64 {
 }
 
 /// Style ids whose `w:style` carries `w:customStyle` (Word's own names do not).
-const CUSTOM_IDS: [&str; 13] = [
+const CUSTOM_IDS: [&str; 16] = [
     "LicenseText", "PlainHyperlink", "PlainHyperlinkChar0", "UlbText", "IndentedText", "IndentedDefinitionText", "LineSpace", "UlbPoetry1", "UlbPoetry2", "UlbChapterNumber", "VerseNumber", "NoteText",
-    "NoteCaller",
+    "NoteCaller", "UlbHeading", "UlbTitle", "UlbReference",
 ];
 
 fn num_id(s: &Style) -> i64 {

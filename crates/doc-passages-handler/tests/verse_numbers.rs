@@ -189,6 +189,8 @@ fn sha256(bytes: &[u8]) -> String {
 /// DOC's two documents, are the same bytes as before. (The STET pair is checked in the STET handler's tests.)
 /// One deliberate change since: `doc-rtl.docx` (DOC's right-to-left document) has `w:xAlign="right"` on the frame of each chapter number, so Word puts the number at the right edge; its hash was
 /// updated for that and for nothing else (the other three are the bytes they were).
+/// A second deliberate change: the shared style table has three more styles, for the heading lines of the source (`UlbHeading`, `UlbTitle`, `UlbReference`), and every
+/// document carries the whole table in `word/styles.xml`; the four hashes were updated for that (no sample has a heading line, so no paragraph uses them).
 #[test]
 fn the_passages_and_doc_sample_documents_are_byte_identical_with_the_flags_off() {
     let sections = sections();

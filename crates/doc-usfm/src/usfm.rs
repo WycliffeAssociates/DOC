@@ -153,8 +153,69 @@ pub(crate) fn is_note_marker(m: &str) -> bool {
 pub enum Block {
     /// A paragraph or poetry line (`p`, `m`, `q`, `q1`, `q2`, `b`, `li`, ...) or a row of a table ([`TABLE_ROW`]), its marker and runs.
     Para { marker: String, runs: Vec<Run> },
-    /// A section heading or related line (`s`, `s1`..`s5`, `ms`, `mr`, `r`, `sp`, `d`), its marker and text.
-    Heading { marker: String, text: String },
+    /// A section heading or related line (`s`, `s1`..`s5`, `ms`, `mr`, `r`, `sp`, `d`), its marker and text (the text runs joined with a space, white space collapsed: what
+    /// STET and Passages read through [`VerseModel::headings_after`]), and its runs as the source has them (text and notes; no verse), which a DOC document prints
+    /// ([`heading_html`]). A heading that stands between the last text of a chapter and the next `\c`, or before the first `\c`, is in the chapter it leads into.
+    Heading { marker: String, text: String, runs: Vec<Run> },
+}
+
+/// What a heading line is, for the renderers of a DOC document (each kind has one look).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HeadingKind {
+    /// A section heading: `\s`, `\s1`..`\s4`, `\ms` and its numbered forms.
+    Section,
+    /// A line that belongs to the text it opens: the title of a psalm (`\d`), a speaker (`\sp`), a chapter description (`\cd`).
+    Title,
+    /// A reference line under a heading: `\r`, `\mr`, `\sr`.
+    Reference,
+}
+
+/// The kind of a heading marker ([`is_heading_marker`] names them).
+pub fn heading_kind(marker: &str) -> HeadingKind {
+    match marker.trim_end_matches(|c: char| c.is_ascii_digit()) {
+        "d" | "sp" | "cd" => HeadingKind::Title,
+        "r" | "mr" | "sr" => HeadingKind::Reference,
+        _ => HeadingKind::Section,
+    }
+}
+
+/// A heading's runs as HTML: the text as the source wrote it (white space collapsed, the ends trimmed, nothing added) with a caller where each note stood (`callers`: the
+/// markup of the heading's notes in order). Empty for a heading with no text and no note (the chunk marker `\s5`, a `\d` whose words are on the verse line): it prints nothing.
+pub fn heading_html(runs: &[Run], callers: &[String]) -> String {
+    let mut out = String::new();
+    let mut note_at = 0;
+    // white space stood between the last piece written and the next text
+    let mut space = false;
+    for r in runs {
+        match r {
+            Run::Text(t) => {
+                space |= t.starts_with(char::is_whitespace);
+                let words = collapse(t);
+                if !words.is_empty() {
+                    if space && !out.is_empty() {
+                        out.push(' ');
+                    }
+                    out.push_str(&escape(&words));
+                    space = t.ends_with(char::is_whitespace);
+                }
+            }
+            Run::Note(_) => {
+                out.push_str(callers.get(note_at).map_or("", String::as_str));
+                note_at += 1;
+            }
+            Run::Verse(_) => {}
+        }
+    }
+    out
+}
+
+/// Whether a block prints something: a paragraph with a verse number, a note or text; a heading with text or a note.
+pub fn block_has_content(b: &Block) -> bool {
+    let (Block::Para { runs, .. } | Block::Heading { runs, .. }) = b;
+    runs.iter().any(|r| match r {
+        Run::Text(t) => !t.trim().is_empty(),
+        Run::Verse(_) | Run::Note(_) => true,
+    })
 }
 
 /// The marker of a [`Block::Para`] that is a row of a USFM table (`\tr`): its runs are the row's cells in order, a space between two cells. A renderer prints a row as a
@@ -424,8 +485,25 @@ fn usj_blocks(bytes: &[u8], tokens: &[usfm_onion::Token], tree: &usfm_onion::cst
         }
     }
     let Ok(Value::Object(root)) = serde_json::from_str::<Value>(&usj(bytes, tokens, tree)) else { return None };
+    /// The headings that stand after the last text of a chapter (`\ms Book Two` before `\c 42`): they open the next chapter, so they are taken out of this one. A heading
+    /// that prints nothing (`\s5`) stays where it is.
+    fn take_trailing_headings(blocks: &mut Vec<Block>) -> Vec<Block> {
+        let from = blocks.iter().rposition(|b| matches!(b, Block::Para { .. }) && block_has_content(b)).map_or(0, |i| i + 1);
+        let mut taken = Vec::new();
+        let mut i = from;
+        while i < blocks.len() {
+            if matches!(blocks[i], Block::Heading { .. }) && block_has_content(&blocks[i]) {
+                taken.push(blocks.remove(i));
+            } else {
+                i += 1;
+            }
+        }
+        taken
+    }
     let mut chapters: Vec<Vec<Block>> = Vec::new();
     let mut seen_chapter = false;
+    // the headings that stand just before the first `\c` (`\ms Book One`, `\mr (Psalms 1-41)`): they open chapter 1
+    let mut front: Vec<Block> = Vec::new();
     if let Some(Value::Array(content)) = root.get("content") {
         for node in content {
             // onion's USJ floats verses and text that follow an empty heading paragraph (`\s5`) at the
@@ -457,8 +535,30 @@ fn usj_blocks(bytes: &[u8], tokens: &[usfm_onion::Token], tree: &usfm_onion::cst
             let Value::Object(o) = node else { continue };
             match o.get("type").and_then(Value::as_str) {
                 Some("chapter") => {
-                    chapters.push(Vec::new());
+                    let lead = match chapters.last_mut() {
+                        Some(previous) => take_trailing_headings(previous),
+                        None => std::mem::take(&mut front),
+                    };
+                    chapters.push(lead);
                     seen_chapter = true;
+                }
+                // before the first chapter only the headings that lead into it are kept: a heading followed by other front matter is the front matter's own
+                Some("para") if !seen_chapter => {
+                    let marker = o.get("marker").and_then(Value::as_str).unwrap_or("");
+                    if is_heading_marker(marker) {
+                        let mut rs = Vec::new();
+                        for n in o.get("content").and_then(Value::as_array).into_iter().flatten() {
+                            runs(n, &mut rs);
+                        }
+                        rs.retain(|r| !matches!(r, Run::Verse(_)));
+                        let text = rs.iter().filter_map(|r| if let Run::Text(t) = r { Some(t.as_str()) } else { None }).collect::<Vec<_>>().join(" ");
+                        let heading = Block::Heading { marker: marker.to_string(), text: collapse(&text), runs: rs };
+                        if block_has_content(&heading) {
+                            front.push(heading);
+                        }
+                    } else {
+                        front.clear();
+                    }
                 }
                 Some("para") if seen_chapter => {
                     let marker = o.get("marker").and_then(Value::as_str).unwrap_or("").to_string();
@@ -476,7 +576,7 @@ fn usj_blocks(bytes: &[u8], tokens: &[usfm_onion::Token], tree: &usfm_onion::cst
                         let cut = rs.iter().position(|r| matches!(r, Run::Verse(_))).unwrap_or(rs.len());
                         let rest = rs.split_off(cut);
                         let text = rs.iter().filter_map(|r| if let Run::Text(t) = r { Some(t.as_str()) } else { None }).collect::<Vec<_>>().join(" ");
-                        last.push(Block::Heading { marker, text: collapse(&text) });
+                        last.push(Block::Heading { marker, text: collapse(&text), runs: rs });
                         if !rest.is_empty() {
                             last.push(Block::Para { marker: String::new(), runs: rest });
                         }
@@ -628,7 +728,7 @@ pub fn parse_book_with(source: &str, gaps: &Gaps) -> UsfmModel {
                         }
                     }
                 }
-                Block::Heading { marker, text } => {
+                Block::Heading { marker, text, .. } => {
                     // measured against DOC: the sidecar nests `\s`/`\s1`..`\s5` in the previous verse;
                     // `\d`, `\ms`, `\mr`, `\r`, `\sp` it keeps outside the verse
                     let glued_by_doc = marker.trim_end_matches(|c: char| c.is_ascii_digit()) == "s";

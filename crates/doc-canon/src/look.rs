@@ -7,11 +7,17 @@
 //! * `p.ulb-poetry-1`, `p.ulb-poetry-2`: poetry lines (`\q`/`\q1` and `\q2`), first line indent 0.5 in for level 2.
 //! * `p.ulb-text` also for each row of a USFM table (`\tr`), a paragraph of its own with its cells separated by a space (the sample has no table; the text of one is
 //!   not left out).
+//! * `p.ulb-heading`, `p.ulb-title`, `p.ulb-reference`: the heading lines of the source, each a paragraph of its own at its place and kept with the paragraph after it: a
+//!   section heading (`\s`, `\ms`), a line that belongs to the text it opens (the title of a psalm `\d`, a speaker `\sp`, a chapter description `\cd`) and a reference line
+//!   (`\r`, `\mr`, `\sr`). The sample has none (its source has only the empty chunk marker `\s5`, which prints nothing); the text of one is not left out. What stands between
+//!   `\c` and the chapter's first text is written above the chapter number: the number is a drop cap of the first paragraph of text, and a heading between the two would be
+//!   wrapped round it.
+//!
 //! The sample collapses all `\p` of a run of prose into one paragraph and breaks paragraphs only at poetry;
 //! that is what `UlbOptions::collapse_paragraphs` (default on) reproduces. Turning it off honours each `\p`/`\m`.
 
 use crate::notes::{self, NoteEntry, NoteIds, Shape};
-use crate::usfm::{Block, ChapterModel, Run};
+use crate::usfm::{block_has_content, heading_html, heading_kind, Block, ChapterModel, HeadingKind, Run};
 
 #[derive(Clone, Copy, Debug)]
 pub struct UlbOptions {
@@ -82,8 +88,17 @@ fn runs_html(runs: &[Run], tab_after_first_verse: bool, callers: &[String]) -> S
     out
 }
 
-/// The chapter as semantic HTML. Section headings are objects of their own in the model and are not part of
-/// the ULB text block (the sample shows none inside the ULB section). The notes print as [`ulb_chapter_html_with`] has them, under ids that are not unique to a
+/// The class of a heading line's paragraph.
+fn heading_class(marker: &str) -> &'static str {
+    match heading_kind(marker) {
+        HeadingKind::Section => "ulb-heading",
+        HeadingKind::Title => "ulb-title",
+        HeadingKind::Reference => "ulb-reference",
+    }
+}
+
+/// The chapter as semantic HTML: the chapter number, the paragraphs of the text and the heading lines (section headings, the title of a psalm, reference lines), each
+/// at its place in the source. Headings are objects of their own in the model: they are printed here and are in no verse's text. The notes print as [`ulb_chapter_html_with`] has them, under ids that are not unique to a
 /// document (for a caller that has no document: a test, a comparison of the text).
 pub fn ulb_chapter_html(c: &ChapterModel, o: &UlbOptions) -> String {
     ulb_chapter_html_with(c, o, &NoteIds::default())
@@ -98,6 +113,20 @@ pub fn ulb_chapter_html_with(c: &ChapterModel, o: &UlbOptions, ids: &NoteIds) ->
         callers[e.block].push(notes::caller_html(e, c.number, ids, Shape::Look));
     }
     let mut out = String::new();
+    let heading = |bi: usize, marker: &str, runs: &[Run], out: &mut String| {
+        // a heading with no text and no note (the chunk marker `\s5`) prints nothing
+        let html = heading_html(runs, &callers[bi]);
+        if !html.is_empty() {
+            out.push_str(&format!("<p class=\"{}\">{html}</p>\n", heading_class(marker)));
+        }
+    };
+    // the headings between `\c` and the chapter's first text stand above the chapter number (a drop cap of that text); in a chapter with no text they follow the number
+    let lead = c.blocks.iter().position(|b| matches!(b, Block::Para { marker, .. } if marker != "b") && block_has_content(b)).unwrap_or(0);
+    for (bi, b) in c.blocks.iter().enumerate().take(lead) {
+        if let Block::Heading { marker, runs, .. } = b {
+            heading(bi, marker, runs, &mut out);
+        }
+    }
     if o.chapter_number {
         out.push_str(&format!("<p class=\"ulb-chapter-num\">{}</p>\n", c.number));
     }
@@ -109,7 +138,17 @@ pub fn ulb_chapter_html_with(c: &ChapterModel, o: &UlbOptions, ids: &NoteIds) ->
         }
     };
     for (bi, b) in c.blocks.iter().enumerate() {
-        let Block::Para { marker, runs } = b else { continue };
+        let (marker, runs) = match b {
+            Block::Para { marker, runs } => (marker, runs),
+            Block::Heading { marker, runs, .. } => {
+                // a heading is a line of its own: it ends the paragraph before it, and the text after it starts a new one (those above the chapter number are written)
+                if bi >= lead && block_has_content(b) {
+                    flush(&mut prose, &mut out);
+                    heading(bi, marker, runs, &mut out);
+                }
+                continue;
+            }
+        };
         if marker == "b" {
             continue;
         }

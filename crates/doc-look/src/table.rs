@@ -1,4 +1,4 @@
-//! The style table: 29 styles, the page and the license text, as `static` data. Port of python/docxgen/profiles_p3.py (`PROPOSED`) and
+//! The style table: 32 styles, the page and the license text, as `static` data. Port of python/docxgen/profiles_p3.py (`PROPOSED`) and
 //! profile_look.py (`LOOK`); the field names and the order of the styles are the Python's, so `serde_json::to_string(&LOOK)` is the dump the golden
 //! `tests/golden/look.json` holds. Change a look here and both the docx and the PDF follow.
 
@@ -153,6 +153,11 @@ pub static LOOK: Look = Look {
         // a footnote or cross reference of a Bible chapter: its note under the text (9 pt, as Python's `.footnotes` 0.75 em) and its caller, in the text and at the head of the note
         Style { id: "NoteText", name: "Note Text", css: Some("p.doc-note"), size_pt: Some(9.0), after_pt: Some(2.0), ..D },
         Style { id: "NoteCaller", name: "Note Caller", kind: "character", based_on: Some("DefaultParagraphFont"), css: Some("sup.doc-note-caller"), vert_align: Some("superscript"), ..D },
+        // the heading lines of a Bible chapter, each kept with the paragraph after it: a section heading (`\s`, `\ms`), a small bold paragraph; a line that belongs to the
+        // text it opens (the title of a psalm `\d`, a speaker `\sp`, a chapter description `\cd`), italic at the text's size and line; a reference line (`\r`, `\mr`, `\sr`), smaller
+        Style { id: "UlbHeading", name: "ULB Heading", next: Some("UlbText"), css: Some("p.ulb-heading"), bold: Some(true), size_pt: Some(11.0), before_pt: Some(6.0), after_pt: Some(2.0), keep_next: true, keep_lines: true, ..D },
+        Style { id: "UlbTitle", name: "ULB Title", next: Some("UlbText"), css: Some("p.ulb-title"), italic: Some(true), line: Some(("exact", 15.0)), after_pt: Some(2.0), keep_next: true, keep_lines: true, ..D },
+        Style { id: "UlbReference", name: "ULB Reference", next: Some("UlbText"), css: Some("p.ulb-reference"), size_pt: Some(10.0), after_pt: Some(2.0), keep_next: true, keep_lines: true, ..D },
     ],
     license: LICENSE,
 };

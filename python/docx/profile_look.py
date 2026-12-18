@@ -9,7 +9,7 @@ import style_table
 from profiles_p3 import BLACK, COMMON_TAIL, PROPOSED
 from style_table import Profile, Style
 
-style_table.CUSTOM_IDS.update({"IndentedDefinitionText", "LineSpace", "UlbPoetry1", "UlbPoetry2", "UlbChapterNumber", "VerseNumber", "UlbText", "NoteText", "NoteCaller"})
+style_table.CUSTOM_IDS.update({"IndentedDefinitionText", "LineSpace", "UlbPoetry1", "UlbPoetry2", "UlbChapterNumber", "VerseNumber", "UlbText", "NoteText", "NoteCaller", "UlbHeading", "UlbTitle", "UlbReference"})
 
 _base = tuple(s for s in PROPOSED.styles if s.id not in {"IndentedText", "UlbText", "Heading1"})
 
@@ -38,5 +38,10 @@ LOOK = Profile(
         # a footnote or cross reference of a Bible chapter: its note under the text (9 pt, as Python's `.footnotes` 0.75 em) and its caller, in the text and at the head of the note
         Style("NoteText", "Note Text", css="p.doc-note", size_pt=9.0, after_pt=2.0),
         Style("NoteCaller", "Note Caller", kind="character", based_on="DefaultParagraphFont", css="sup.doc-note-caller", vert_align="superscript"),
+        # the heading lines of a Bible chapter, each kept with the paragraph after it: a section heading (`\\s`, `\\ms`), a small bold paragraph; a line that belongs to the
+        # text it opens (the title of a psalm `\\d`, a speaker `\\sp`, a chapter description `\\cd`), italic at the text's size and line; a reference line (`\\r`, `\\mr`, `\\sr`), smaller
+        Style("UlbHeading", "ULB Heading", next="UlbText", css="p.ulb-heading", bold=True, size_pt=11.0, before_pt=6.0, after_pt=2.0, keep_next=True, keep_lines=True),
+        Style("UlbTitle", "ULB Title", next="UlbText", css="p.ulb-title", italic=True, line=("exact", 15.0), after_pt=2.0, keep_next=True, keep_lines=True),
+        Style("UlbReference", "ULB Reference", next="UlbText", css="p.ulb-reference", size_pt=10.0, after_pt=2.0, keep_next=True, keep_lines=True),
     ),
 )

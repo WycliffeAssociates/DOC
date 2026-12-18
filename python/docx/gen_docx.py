@@ -45,6 +45,7 @@ STYLE_FOR: dict[tuple[str, str], str] = {
     ("p", "ulb-text"): "UlbText", ("p", "ulb-poetry-1"): "UlbPoetry1", ("p", "ulb-poetry-2"): "UlbPoetry2",
     ("p", "ulb-chapter-num"): "UlbChapterNumber",
     ("p", "doc-note"): "NoteText",
+    ("p", "ulb-heading"): "UlbHeading", ("p", "ulb-title"): "UlbTitle", ("p", "ulb-reference"): "UlbReference",
     ("li", "num-2"): "ListNumber2", ("li", "num-3"): "ListNumber3", ("li", "bullet-3"): "ListBullet3",
 }
 BLOCKS = {"h1", "h2", "h3", "h4", "h5", "h6", "p", "li"}

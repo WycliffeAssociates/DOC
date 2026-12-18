@@ -171,6 +171,8 @@ fn sha256(bytes: &[u8]) -> String {
 }
 
 /// The STET sample document and its right-to-left variant of the scout (made by the code before this change) are the same bytes with the new flags off.
+/// One deliberate change since: the shared style table has three more styles, for the heading lines of the source (`UlbHeading`, `UlbTitle`, `UlbReference`), and every
+/// document carries the whole table in `word/styles.xml`; the two hashes were updated for that (STET prints no heading line, so no paragraph uses them).
 #[test]
 fn the_stet_sample_documents_are_byte_identical_with_the_flags_off() {
     let sections = sections();

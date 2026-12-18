@@ -23,3 +23,6 @@ li.bullet-3 { margin-top: 0; padding-top: 0pt; margin-bottom: 4pt; margin-left: 
 li.bullet-3:not(:last-child) { margin-bottom: 0; }
 p.doc-note { font-size: 9.0pt; margin-top: 0; padding-top: 0pt; margin-bottom: 2.0pt; margin-left: 0in; }
 sup.doc-note-caller { vertical-align: super; font-size: 58%; line-height: 0; }
+p.ulb-heading { font-size: 11.0pt; font-weight: bold; margin-top: 0; padding-top: 6.0pt; margin-bottom: 2.0pt; margin-left: 0in; break-after: avoid; break-inside: avoid; }
+p.ulb-title { font-style: italic; margin-top: 0; padding-top: 0pt; margin-bottom: 2.0pt; margin-left: 0in; line-height: 15.0pt; break-after: avoid; break-inside: avoid; }
+p.ulb-reference { font-size: 10.0pt; margin-top: 0; padding-top: 0pt; margin-bottom: 2.0pt; margin-left: 0in; break-after: avoid; break-inside: avoid; }

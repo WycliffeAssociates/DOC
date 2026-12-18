@@ -52,6 +52,10 @@ fn style_for(tag: &str, cls: &str) -> Option<&'static str> {
         ("p", "ulb-poetry-2") => "UlbPoetry2",
         ("p", "ulb-chapter-num") => "UlbChapterNumber",
         ("p", NOTE_CLASS) => "NoteText",
+        // the heading lines of a Bible chapter: a section heading, a title line of the text (the title of a psalm), a reference line
+        ("p", "ulb-heading") => "UlbHeading",
+        ("p", doc_look::css::TITLE_CLASS) => "UlbTitle",
+        ("p", "ulb-reference") => "UlbReference",
         ("li", "num-2") => "ListNumber2",
         ("li", "num-3") => "ListNumber3",
         ("li", "bullet-3") => "ListBullet3",
@@ -410,11 +414,16 @@ impl Body {
                 // part the quotation is upright (Arabic script has no italic and Word would shear the letters, as for the notice; the PDF's `div.rtl p.doc-note i` does the same)
                 let italic = self.italic && !self.part_rtl;
                 let note_face = format!("{}{}", if self.bold { if complex { "<w:b/><w:bCs/>" } else { "<w:b/>" } } else { "" }, if italic { if complex { "<w:i/><w:iCs/>" } else { "<w:i/>" } } else { "" });
+                // a title line of the text (the title of a psalm) is italic by its style; in a right-to-left part it is upright, as a note's quotation is (the PDF's
+                // `div.rtl p.ulb-title` does the same): the style's `w:i` and `w:iCs` are switched off on its runs
+                let title_upright = self.part_rtl && self.cur.as_ref().is_some_and(|(t, c)| t == "p" && c == doc_look::css::TITLE_CLASS);
                 let after = if notice {
                     let h = doc_look::html::NOTICE_HALF_POINTS;
                     let italic = if self.label.is_some() { "" } else { "<w:i/>" };
                     let italic_cs = if complex && self.label.is_none() { "<w:iCs/>" } else { "" };
                     format!(r#"{italic}{italic_cs}<w:color w:val="{}"/><w:sz w:val="{h}"/>{}"#, doc_look::html::NOTICE_COLOR, if complex { format!(r#"<w:szCs w:val="{h}"/>"#) } else { String::new() })
+                } else if title_upright {
+                    format!(r#"{note_face}<w:i w:val="0"/><w:iCs w:val="0"/>"#)
                 } else {
                     note_face
                 };

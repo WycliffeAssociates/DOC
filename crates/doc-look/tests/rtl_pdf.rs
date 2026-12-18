@@ -226,3 +226,11 @@ fn an_arabic_script_name_in_parentheses_before_arabic_script_text_in_a_left_to_r
         assert_eq!(title(same), same, "{same}");
     }
 }
+
+/// A title line of the text (the title of a psalm, `p.ulb-title`) is italic by its style; in a right-to-left part it is upright (Arabic script has no italic), as a note's
+/// quotation is. The rule is in the right-to-left sheet only, so a left-to-right document's stylesheet does not have it.
+#[test]
+fn a_title_line_is_upright_in_a_right_to_left_part() {
+    assert!(doc_look::css::style_css(&LOOK).contains("p.ulb-title { font-style: italic;"));
+    assert!(rtl_css(&LOOK).contains(&format!("div.{RTL_PART_CLASS} p.ulb-title {{ font-style: normal; }}")), "{}", rtl_css(&LOOK));
+}

@@ -613,6 +613,21 @@ fn usj_blocks(bytes: &[u8], tokens: &[usfm_onion::Token], tree: &usfm_onion::cst
     Some(chapters)
 }
 
+/// The whole characters of the source that lie inside a byte span of the parser's. A span is byte offsets, and the parser cuts a token at 65,535 bytes, so the end of
+/// a label can fall inside a character (a designator longer than one token, which only a damaged or hostile file has): slicing there panics. The end moves back and the
+/// start moves forward to the nearest character boundary, and a span that is past the end of the source or empty is the empty text. The source is not changed.
+pub fn span(source: &str, start: u32, end: u32) -> &str {
+    let mut end = (end as usize).min(source.len());
+    while !source.is_char_boundary(end) {
+        end -= 1;
+    }
+    let mut start = (start as usize).min(end);
+    while !source.is_char_boundary(start) {
+        start += 1;
+    }
+    source.get(start..end).unwrap_or("")
+}
+
 /// The text that stands between a chapter's `\\c` and its first verse marker, white space collapsed: the text runs of the chapter's paragraphs before the first verse number.
 /// `None` when there is none: a heading, a chapter label, a note, an empty paragraph and a blank line are not text (as for `chapter-without-verse-markers`), and a
 /// chapter whose paragraphs were not read has none to look at. This text is in no verse: the Word look prints it with the paragraph it is in, and DOC's own HTML and the
@@ -665,7 +680,7 @@ pub fn parse_book_with(source: &str, gaps: &Gaps) -> UsfmModel {
 
     // front matter: chapter row 0
     if let Some(row0) = table.chapters.first() {
-        let front = &source[row0.start as usize..row0.end as usize];
+        let front = span(source, row0.start, row0.end);
         model.headers = Headers {
             h: header_value(front, "h"),
             mt: header_value(front, "mt"),
@@ -692,7 +707,7 @@ pub fn parse_book_with(source: &str, gaps: &Gaps) -> UsfmModel {
         let mut verses = Vec::with_capacity(verses_here.len());
         for (i, v) in verses_here.iter().enumerate() {
             let end = verses_here.get(i + 1).map_or(row.end, |n| n.at);
-            let label = source[v.label_start as usize..v.label_end as usize].trim().to_string();
+            let label = span(source, v.label_start, v.label_end).trim().to_string();
             let text = slice(v.at, end);
             let (label_doc, rest) = split_designator(&label);
             let text_doc = if rest.is_empty() { text.clone() } else if text.is_empty() { rest.to_string() } else { format!("{rest} {text}") };
@@ -716,10 +731,10 @@ pub fn parse_book_with(source: &str, gaps: &Gaps) -> UsfmModel {
             }
             verses.push(VerseModel { glued: !rest.is_empty(), label_doc, label, first: v.first, last: v.last, text, text_doc, headings_after: Vec::new(), segments, note_pieces: Vec::new() });
         }
-        let title = table.titles.iter().find(|t| t.at >= row.start && t.at < row.end).map(|t| collapse(&source[t.at as usize..t.end as usize]));
-        let label = source[row.label_start as usize..row.label_end as usize].trim().to_string();
+        let title = table.titles.iter().find(|t| t.at >= row.start && t.at < row.end).map(|t| collapse(span(source, t.at, t.end)));
+        let label = span(source, row.label_start, row.label_end).trim().to_string();
         let _ = ci;
-        let body = &source[row.start as usize..row.end as usize];
+        let body = span(source, row.start, row.end);
         let has_p = body.lines().any(|l| {
             let t = l.trim_start();
             t.starts_with("\\p") && t[2..].chars().next().is_none_or(char::is_whitespace)

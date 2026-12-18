@@ -24,6 +24,10 @@
   Its concurrency is evaluated for each kind of run (`check_ci_concurrency`): a newer plain push cancels the older plain run of the same branch, a run with an end-to-end marker is not
   cancelled, and a weekly or manual run has a group of its own, so it does not cancel the push run the publish waits for and is not cancelled by a push.
 
+* A `run:` written on one line that pipes one command into another names `shell: bash` in its step (both workflows). The default shell of a step is `bash -e {0}`, with no
+  pipefail, so the step's status is that of the LAST command of the pipe: `check.sh 2>&1 | tee out.txt` stays green when the check fails. `shell: bash` is `bash -eo pipefail {0}`.
+  (A `run: |` block is not judged here: the blocks of these files set `pipefail`, read `PIPESTATUS`, or end the pipe with the command whose status is the point.)
+
 Standard library only; mypy --strict clean, no typing.Any.
 """
 
@@ -58,6 +62,38 @@ def check_pins(name: str, text: str) -> list[str]:
             problems.append(f"{name}:{number}: {action} is pinned to {ref!r}, not to a full commit SHA")
         elif comment is None or VERSION_COMMENT.match(comment.strip()) is None:
             problems.append(f"{name}:{number}: {action}@{ref[:8]}... has no version in a comment (`# v4.4.0`)")
+    return problems
+
+
+RUN_LINE = re.compile(r"^(\s*)(- )?run:\s*(\S.*)$")
+
+
+def has_pipe(command: str) -> bool:
+    """True when the shell command pipes one command into another: a `|` outside quotes that is not part of `||`, `|&` aside."""
+    bare = re.sub(r"'[^']*'|\"(?:[^\"\\]|\\.)*\"", "", command)
+    return re.search(r"(?<!\|)\|(?!\|)", bare) is not None
+
+
+def check_piped_runs(name: str, text: str) -> list[str]:
+    """A one-line `run:` with a pipe needs `shell: bash` in its step (pipefail): without it the exit status of every command but the last is lost."""
+    problems: list[str] = []
+    lines = text.splitlines()
+    for i, line in enumerate(lines):
+        m = RUN_LINE.match(line)
+        if m is None or m.group(3)[0] in "|>" or not has_pipe(m.group(3)):
+            continue
+        # the step: from its `- ` line (this one, or the nearest one above at the step's indent) to the next line indented no deeper than that
+        keys = len(m.group(1)) + (2 if m.group(2) else 0)
+        dash = " " * (keys - 2) + "- "
+        first = i
+        while first > 0 and not lines[first].startswith(dash):
+            first -= 1
+        last = i + 1
+        while last < len(lines) and (not lines[last].strip() or lines[last].lstrip().startswith("#") or len(lines[last]) - len(lines[last].lstrip()) >= keys):
+            last += 1
+        step = [ln[keys:] if not ln.startswith(dash) else ln[len(dash):] for ln in lines[first:last]]
+        if not any(re.fullmatch(r"shell:\s*bash\s*(#.*)?", ln) for ln in step):
+            problems.append(f"{name}:{i + 1}: a one-line `run:` pipes into another command and its step does not name `shell: bash`: the default shell has no pipefail, so only the last command's exit status counts (a failed check piped into tee stays green)")
     return problems
 
 
@@ -683,6 +719,7 @@ def check(root: Path) -> list[str]:
     for f in files:
         text = f.read_text(encoding="utf-8")
         problems += check_pins(f.name, text)
+        problems += check_piped_runs(f.name, text)
         if f.name == "docker-publish.yml":
             problems += check_publish(text)
             problems += check_publish_behaviour(text)
@@ -777,6 +814,17 @@ def self_test() -> int:
     expect("a local action is not pinned", check_pins("w.yml", "      - uses: ./.github/actions/x\n"), None)
     expect("a commented use is ignored", check_pins("w.yml", "      # uses: actions/checkout@v4\n"), None)
     expect("the dispatch guard is gone", check_publish(GOOD_PUBLISH.replace("github.event_name != 'workflow_dispatch' || ", "")), "does not limit a manual run")
+    piped = "    steps:\n      - name: a check\n        if: always()\n        run: bash ci/check.sh 2>&1 | tee out.txt\n      - name: next\n        shell: bash\n        run: true\n"
+    expect("a one-line run piped into tee, no shell", check_piped_runs("w.yml", piped), "w.yml:4: a one-line `run:` pipes into another command")
+    expect("the shell of the NEXT step does not count", check_piped_runs("w.yml", piped.replace("        if: always()\n", "")), "w.yml:3: a one-line `run:`")
+    expect("a one-line run piped into tee, shell: bash after it", check_piped_runs("w.yml", piped.replace("tee out.txt\n", "tee out.txt\n        shell: bash\n")), None)
+    expect("a one-line run piped into tee, shell: bash before it", check_piped_runs("w.yml", piped.replace("        if: always()\n", "        shell: bash # pipefail\n")), None)
+    expect("another shell has no pipefail", check_piped_runs("w.yml", piped.replace("        if: always()\n", "        shell: sh\n")), "does not name `shell: bash`")
+    expect("a run that starts its step", check_piped_runs("w.yml", "    steps:\n      - run: make test | tail -5\n      - shell: bash\n        run: true\n"), "w.yml:2: a one-line `run:`")
+    expect("a run that starts its step, with the shell", check_piped_runs("w.yml", "    steps:\n      - run: make test | tail -5\n        shell: bash\n"), None)
+    expect("an or is not a pipe", check_piped_runs("w.yml", "      - run: test -e x || echo 'a | b' \"c | d\"\n"), None)
+    expect("a pipe after an or", check_piped_runs("w.yml", "      - run: test -e x || make | tail\n"), "a one-line `run:`")
+    expect("a block is not judged", check_piped_runs("w.yml", "      - run: |\n          make | tail\n"), None)
     expect("the hook is pasted", check_publish(GOOD_PUBLISH.replace('"$DEV_DEPLOY_HOOK"', "${{ env.DEV_DEPLOY_HOOK }}")), "pasted into the script")
     expect("no timeout", check_publish(GOOD_PUBLISH.replace("    timeout-minutes: 10\n", "")), "no timeout-minutes")
     gate_cases = (
@@ -844,7 +892,12 @@ def self_test() -> int:
             continue
         expect(label, check_publish_behaviour(real.replace(old, new)), fragment)
     expect("a good ci.yml", check_ci(GOOD_CI), None)
-    expect("the real ci.yml", check_ci((Path(__file__).resolve().parent.parent / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")), None)
+    real_ci = (Path(__file__).resolve().parent.parent / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    expect("the real ci.yml", check_ci(real_ci) + check_piped_runs("ci.yml", real_ci), None)
+    gateway_step = "        shell: bash\n        run: bash ci/check_gateway_review_refuse.sh 2>&1 | tee ci-out/gateway-review-refuse.txt\n"
+    if real_ci.count(gateway_step) != 1:
+        failures.append("the gateway refusal step of ci.yml is not `shell: bash` followed by the piped run, exactly once")
+    expect("the gateway refusal check of the real ci.yml without its shell", check_piped_runs("ci.yml", real_ci.replace(gateway_step, gateway_step.split("\n", 1)[1])), "a one-line `run:` pipes into another command")
     expect("no result job", check_ci(GOOD_CI.replace("  result:\n    if: ${{ always() }}\n    steps:\n      - run: case \"$EVENT\" in push|pull_request) ;; *) exit 0;; esac\n", "")), "no `result` job")
     expect("a result job that checks nothing", check_ci(GOOD_CI.replace("push|pull_request", "push")), "no `result` job")
     expect("no pull_request", check_ci(GOOD_CI.replace("  pull_request:\n", "")), "no pull_request trigger")
@@ -898,7 +951,7 @@ def main(argv: list[str]) -> int:
     for p in problems:
         print(p)
     if not problems:
-        print(f"ok: every action of {len(list((root / '.github' / 'workflows').glob('*.yml')))} workflows is pinned by commit SHA, the publish workflow limits a manual run and its gate, tags and deploy behave as documented")
+        print(f"ok: every action of {len(list((root / '.github' / 'workflows').glob('*.yml')))} workflows is pinned by commit SHA, a one-line piped run names shell: bash, the publish workflow limits a manual run and its gate, tags, deploy and concurrency behave as documented, and the concurrency of ci.yml does")
     return 1 if problems else 0
 
 

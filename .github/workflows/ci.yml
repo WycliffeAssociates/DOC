@@ -1400,6 +1400,8 @@ jobs:
           echo "review mode off, exit=$code" | tee -a "$GITHUB_STEP_SUMMARY"
           exit "$code"
       - name: the gateway refuses review addresses and routes for the production host (containers/gateway/default.conf as the gateway image carries it, production host refused and other hosts not)
+        # shell: bash sets pipefail: a step's default shell has none, and the status of this step was that of tee, so the script could print FAIL and the step stayed green
+        shell: bash
         run: bash ci/check_gateway_review_refuse.sh 2>&1 | tee ci-out/gateway-review-refuse.txt
       - name: Logs and state
         if: always()
@@ -2418,10 +2420,12 @@ jobs:
       - name: cargo e2e --help (the alias of README.md; same as cargo run --release --manifest-path crates/doc-e2e/Cargo.toml -- --help)
         run: |
           cargo e2e --help
-          cargo run --release --locked --manifest-path crates/doc-e2e/Cargo.toml -- --help | head -3
+          # to a file, then its first lines: piped into head, the exit status of cargo was lost (a step's default shell has no pipefail)
+          cargo run --release --locked --manifest-path crates/doc-e2e/Cargo.toml -- --help > "$RUNNER_TEMP/e2e-help.txt"
+          head -3 "$RUNNER_TEMP/e2e-help.txt"
       - name: cargo run --release -p doc-e2e from the crate directory (the command of the first run)
         working-directory: crates/doc-e2e
-        run: cargo run --release --locked -p doc-e2e -- --help | head -3
+        run: cargo run --release --locked -p doc-e2e -- --help > "$RUNNER_TEMP/e2e-help-crate.txt" && head -3 "$RUNNER_TEMP/e2e-help-crate.txt"
       - name: The tests, which run the whole catalogue path (submit, poll, fetch, compare) against an in-process mock of the stack
         run: cargo test --release --locked --manifest-path crates/doc-e2e/Cargo.toml
       - name: A catalogue subset against a port with no stack (clean failure, exit 1, not a crash) and the catalogue parses
@@ -2511,6 +2515,7 @@ jobs:
         run: python3 bench/bench.py ${{ matrix.group }} --compose-dir . --worker-mem-var WORKER_MEM --api-port 8081 --worker-port 8082 --raised-mem 10g --out ci-out --budget-min 25
       - name: Summary
         if: ${{ always() && steps.pick.outputs.run == 'true' }}
+        shell: bash
         run: python3 bench/summarize.py ci-out | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Tear down
         if: ${{ always() && steps.pick.outputs.run == 'true' }}

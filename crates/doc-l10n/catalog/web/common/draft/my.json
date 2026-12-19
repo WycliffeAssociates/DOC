@@ -40,6 +40,8 @@
   "common_finding_chapter_beyond_title": "ပုံမှန်အကန့်အသတ်ထက် ကျော်သော အခန်း",
   "common_finding_chapter_not_found_explain": "ကိုးကားချက်တွင် ဖော်ပြထားသော အခန်းသည် စာအုပ်ထဲတွင် မရှိသဖြင့် ၎င်းအတွက် မည်သည့်အရာမျှ မပြပါ။",
   "common_finding_chapter_not_found_title": "အခန်းတစ်ခု မတွေ့ပါ",
+  "common_finding_chapter_text_explain": "In the chapters the technical detail names, the letters of the chapter text in the Word file and the PDF are not the same as the letters of the verses in the source. Some source text may be missing from the document there, or text may have been added to it. Compare those chapters with the source text before you use the document.",
+  "common_finding_chapter_text_title": "The text of a chapter may not match the source",
   "common_finding_email_doubt_explain": "အရင်ကြိုးစားမှုတစ်ခုက အီးမေးလ်ကို ပို့ခဲ့ပုံရသဖြင့် DOC က ထပ်မပို့ခဲ့ပါ။",
   "common_finding_email_doubt_title": "အီးမေးလ်ကို ပို့ပြီးသားဖြစ်နိုင်သည်",
   "common_finding_email_not_sent_explain": "စာရွက်စာတမ်း အဆင်သင့်ဖြစ်ပြီဖြစ်သော်လည်း ၎င်းကို ယူဆောင်သွားရမည့် အီးမေးလ်ကို ပို့၍မရခဲ့ပါ။ ဒေါင်းလုဒ်လင့်ခ်ကို သုံးပါ။",

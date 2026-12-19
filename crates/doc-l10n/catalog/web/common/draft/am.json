@@ -40,6 +40,8 @@
   "common_finding_chapter_beyond_title": "ከተለመደው ክልል በላይ የሆነ ምዕራፍ",
   "common_finding_chapter_not_found_explain": "በማጣቀሻው ውስጥ የተጠቀሰ ምዕራፍ በመጽሐፉ ውስጥ የለም፤ ስለዚህ ለእሱ ምንም አልተታየም።",
   "common_finding_chapter_not_found_title": "ምዕራፍ አልተገኘም",
+  "common_finding_chapter_text_explain": "In the chapters the technical detail names, the letters of the chapter text in the Word file and the PDF are not the same as the letters of the verses in the source. Some source text may be missing from the document there, or text may have been added to it. Compare those chapters with the source text before you use the document.",
+  "common_finding_chapter_text_title": "The text of a chapter may not match the source",
   "common_finding_email_doubt_explain": "ቀደም ያለ ሙከራ ኢሜይሉን ልኮ ሊሆን ይችላል፤ ስለዚህ DOC እንደገና አልላከውም።",
   "common_finding_email_doubt_title": "ኢሜይሉ ቀድሞ ተልኮ ሊሆን ይችላል",
   "common_finding_email_not_sent_explain": "ሰነዱ ዝግጁ ነው፤ ነገር ግን ሊይዘው የነበረው ኢሜይል መላክ አልተቻለም። የማውረጃውን አገናኝ ይጠቀሙ።",

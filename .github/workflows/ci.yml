@@ -476,6 +476,7 @@ jobs:
           set -o pipefail
           DOC_VERSE_PINS="$RUNNER_TEMP/pins" cargo test -p doc-scheme --locked -- --nocapture 2>&1 | tee ci-out/scheme-test.log | grep -E '^(test |test result|error|failures)'
           DOC_VERSE_PINS="$RUNNER_TEMP/pins" cargo test -p doc-jobs --locked --test scheme_real -- --nocapture 2>&1 | tee ci-out/scheme-findings-test.log | grep -E '^(test |test result|f3_|f7_|abu_|error|failures)'
+          DOC_VERSE_PINS="$RUNNER_TEMP/pins" cargo test -p doc-jobs --locked --test chapter_text_real -- --nocapture 2>&1 | tee ci-out/chapter-text-test.log | grep -E '^(test |test result|HIT |chapter text guard|error|failures)'
       - name: Passages against DOC's Python (18 requests from the oracle and from the pinned USFM, 290 parser cases, 93 planner rows, keys, pairing)
         run: |
           mkdir -p ci-out

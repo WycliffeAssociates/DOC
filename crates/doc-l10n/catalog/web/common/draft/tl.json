@@ -40,6 +40,8 @@
   "common_finding_chapter_beyond_title": "Kabanatang lampas sa karaniwang saklaw",
   "common_finding_chapter_not_found_explain": "Wala sa aklat ang kabanatang binanggit sa reperensya, kaya walang ipinakita para rito.",
   "common_finding_chapter_not_found_title": "Hindi nahanap ang isang kabanata",
+  "common_finding_chapter_text_explain": "In the chapters the technical detail names, the letters of the chapter text in the Word file and the PDF are not the same as the letters of the verses in the source. Some source text may be missing from the document there, or text may have been added to it. Compare those chapters with the source text before you use the document.",
+  "common_finding_chapter_text_title": "The text of a chapter may not match the source",
   "common_finding_email_doubt_explain": "Maaaring naipadala na ng naunang pagtatangka ang email, kaya hindi na ito muling ipinadala ng DOC.",
   "common_finding_email_doubt_title": "Maaaring naipadala na ang email",
   "common_finding_email_not_sent_explain": "Handa na ang dokumento, pero hindi naipadala ang email na maghahatid sana nito. Gamitin ang link sa pag-download.",

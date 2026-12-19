@@ -40,6 +40,8 @@
   "common_finding_chapter_beyond_title": "வழக்கமான வரம்பைத் தாண்டிய அதிகாரம்",
   "common_finding_chapter_not_found_explain": "குறிப்பீட்டில் சொல்லப்பட்ட அதிகாரம் புத்தகத்தில் இல்லை, அதனால் அதற்கு எதுவும் காட்டப்படவில்லை.",
   "common_finding_chapter_not_found_title": "ஓர் அதிகாரம் கிடைக்கவில்லை",
+  "common_finding_chapter_text_explain": "In the chapters the technical detail names, the letters of the chapter text in the Word file and the PDF are not the same as the letters of the verses in the source. Some source text may be missing from the document there, or text may have been added to it. Compare those chapters with the source text before you use the document.",
+  "common_finding_chapter_text_title": "The text of a chapter may not match the source",
   "common_finding_email_doubt_explain": "முந்தைய முயற்சியில் மின்னஞ்சல் அனுப்பப்பட்டிருக்கலாம், எனவே DOC அதை மீண்டும் அனுப்பவில்லை.",
   "common_finding_email_doubt_title": "மின்னஞ்சல் ஏற்கெனவே அனுப்பப்பட்டிருக்கலாம்",
   "common_finding_email_not_sent_explain": "ஆவணம் தயாராக உள்ளது, ஆனால் அதைக் கொண்டுவர வேண்டிய மின்னஞ்சலை அனுப்ப முடியவில்லை. பதிவிறக்க இணைப்பைப் பயன்படுத்தவும்.",

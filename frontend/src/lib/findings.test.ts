@@ -320,6 +320,7 @@ describe('the plain-language messages of the codes', () => {
       'resource_not_in_catalog',
       'html_no_verses',
       'note_image_left_out',
+      'chapter_text_differs',
       'source_file_too_large',
       'pdf_engine_fallback',
       'email_in_doubt',

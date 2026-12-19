@@ -40,6 +40,8 @@
   "common_finding_chapter_beyond_title": "अध्याय सामान्य सीमा से आगे",
   "common_finding_chapter_not_found_explain": "संदर्भ में बताया गया अध्याय पुस्तक में नहीं है, इसलिए उसके लिए कुछ नहीं दिखाया गया।",
   "common_finding_chapter_not_found_title": "एक अध्याय नहीं मिला",
+  "common_finding_chapter_text_explain": "In the chapters the technical detail names, the letters of the chapter text in the Word file and the PDF are not the same as the letters of the verses in the source. Some source text may be missing from the document there, or text may have been added to it. Compare those chapters with the source text before you use the document.",
+  "common_finding_chapter_text_title": "The text of a chapter may not match the source",
   "common_finding_email_doubt_explain": "पिछले प्रयास में ईमेल शायद भेजा जा चुका है, इसलिए DOC ने उसे दोबारा नहीं भेजा।",
   "common_finding_email_doubt_title": "हो सकता है ईमेल पहले ही भेजा जा चुका हो",
   "common_finding_email_not_sent_explain": "दस्तावेज़ तैयार है, लेकिन उसे ले जाने वाला ईमेल भेजा नहीं जा सका। डाउनलोड लिंक का उपयोग करें।",

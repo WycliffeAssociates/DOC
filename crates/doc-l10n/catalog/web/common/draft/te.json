@@ -40,6 +40,8 @@
   "common_finding_chapter_beyond_title": "సాధారణ పరిధిని మించిన అధ్యాయం",
   "common_finding_chapter_not_found_explain": "సూచనలో పేర్కొన్న అధ్యాయం పుస్తకంలో లేదు, అందువల్ల దానికి ఏమీ చూపబడలేదు.",
   "common_finding_chapter_not_found_title": "ఒక అధ్యాయం కనబడలేదు",
+  "common_finding_chapter_text_explain": "In the chapters the technical detail names, the letters of the chapter text in the Word file and the PDF are not the same as the letters of the verses in the source. Some source text may be missing from the document there, or text may have been added to it. Compare those chapters with the source text before you use the document.",
+  "common_finding_chapter_text_title": "The text of a chapter may not match the source",
   "common_finding_email_doubt_explain": "ముందటి ప్రయత్నంలో ఇమెయిల్ పంపబడి ఉండవచ్చు, కాబట్టి DOC దానిని మళ్లీ పంపలేదు.",
   "common_finding_email_doubt_title": "ఇమెయిల్ ఇప్పటికే పంపబడి ఉండవచ్చు",
   "common_finding_email_not_sent_explain": "పత్రం సిద్ధంగా ఉంది, కానీ దానిని తీసుకువెళ్లాల్సిన ఇమెయిల్‌ను పంపలేకపోయాము. డౌన్‌లోడ్ లింక్‌ను ఉపయోగించండి.",

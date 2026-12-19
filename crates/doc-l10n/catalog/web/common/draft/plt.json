@@ -40,6 +40,8 @@
   "common_finding_chapter_beyond_title": "Toko mihoatra ny mahazatra",
   "common_finding_chapter_not_found_explain": "Ny toko voatonona ao amin'ny tsiahy dia tsy ao amin'ilay boky, ka tsy misy aseho ho azy.",
   "common_finding_chapter_not_found_title": "Tsy hita ny toko iray",
+  "common_finding_chapter_text_explain": "In the chapters the technical detail names, the letters of the chapter text in the Word file and the PDF are not the same as the letters of the verses in the source. Some source text may be missing from the document there, or text may have been added to it. Compare those chapters with the source text before you use the document.",
+  "common_finding_chapter_text_title": "The text of a chapter may not match the source",
   "common_finding_email_doubt_explain": "Mety efa nalefan'ny fiezahana teo aloha ny mailaka, ka tsy nalefan'ny DOC indray izany.",
   "common_finding_email_doubt_title": "Mety efa nalefa ny mailaka",
   "common_finding_email_not_sent_explain": "Vonona ny antontan-taratasy, fa tsy afaka nalefa ny mailaka tokony nitondra azy. Ampiasao ny rohy fampidinana.",

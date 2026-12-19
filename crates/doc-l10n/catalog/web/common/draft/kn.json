@@ -40,6 +40,8 @@
   "common_finding_chapter_beyond_title": "ಸಾಮಾನ್ಯ ಮಿತಿಯನ್ನು ಮೀರಿದ ಅಧ್ಯಾಯ",
   "common_finding_chapter_not_found_explain": "ಉಲ್ಲೇಖದಲ್ಲಿ ಹೆಸರಿಸಿದ ಅಧ್ಯಾಯ ಪುಸ್ತಕದಲ್ಲಿಲ್ಲ, ಆದ್ದರಿಂದ ಅದಕ್ಕೆ ಏನನ್ನೂ ತೋರಿಸಿಲ್ಲ.",
   "common_finding_chapter_not_found_title": "ಒಂದು ಅಧ್ಯಾಯ ಕಂಡುಬಂದಿಲ್ಲ",
+  "common_finding_chapter_text_explain": "In the chapters the technical detail names, the letters of the chapter text in the Word file and the PDF are not the same as the letters of the verses in the source. Some source text may be missing from the document there, or text may have been added to it. Compare those chapters with the source text before you use the document.",
+  "common_finding_chapter_text_title": "The text of a chapter may not match the source",
   "common_finding_email_doubt_explain": "ಹಿಂದಿನ ಪ್ರಯತ್ನದಲ್ಲಿ ಇಮೇಲ್ ಕಳುಹಿಸಲಾಗಿರಬಹುದು, ಆದ್ದರಿಂದ DOC ಅದನ್ನು ಮತ್ತೆ ಕಳುಹಿಸಲಿಲ್ಲ.",
   "common_finding_email_doubt_title": "ಇಮೇಲ್ ಈಗಾಗಲೇ ಕಳುಹಿಸಲಾಗಿರಬಹುದು",
   "common_finding_email_not_sent_explain": "ದಾಖಲೆ ಸಿದ್ಧವಾಗಿದೆ, ಆದರೆ ಅದನ್ನು ತಲುಪಿಸಬೇಕಿದ್ದ ಇಮೇಲ್ ಅನ್ನು ಕಳುಹಿಸಲು ಆಗಲಿಲ್ಲ. ಡೌನ್‌ಲೋಡ್ ಲಿಂಕ್ ಬಳಸಿ.",

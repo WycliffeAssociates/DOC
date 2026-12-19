@@ -40,6 +40,8 @@
   "common_finding_chapter_beyond_title": "باب معمول کی حد سے آگے",
   "common_finding_chapter_not_found_explain": "حوالے میں جس باب کا ذکر ہے وہ کتاب میں نہیں ہے، اس لیے اس کے لیے کچھ نہیں دکھایا گیا۔",
   "common_finding_chapter_not_found_title": "ایک باب نہیں ملا",
+  "common_finding_chapter_text_explain": "In the chapters the technical detail names, the letters of the chapter text in the Word file and the PDF are not the same as the letters of the verses in the source. Some source text may be missing from the document there, or text may have been added to it. Compare those chapters with the source text before you use the document.",
+  "common_finding_chapter_text_title": "The text of a chapter may not match the source",
   "common_finding_email_doubt_explain": "ہو سکتا ہے پچھلی کوشش میں ای میل بھیج دی گئی ہو، اس لیے DOC نے اسے دوبارہ نہیں بھیجا۔",
   "common_finding_email_doubt_title": "ممکن ہے ای میل پہلے بھیجی جا چکی ہو",
   "common_finding_email_not_sent_explain": "دستاویز تیار ہے، لیکن اسے ساتھ لے جانے والی ای میل بھیجی نہ جا سکی۔ ڈاؤن لوڈ لنک استعمال کریں۔",

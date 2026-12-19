@@ -40,6 +40,8 @@
   "finding_book_list_empty": "{lang} has no USFM book list; its book names are not known and references in {lang} cannot be matched by name",
   "finding_catalog_served_stale": "the data API could not be reached; the catalog from {age} s ago was served",
   "finding_chapter_beyond_table": "static table says {table}",
+  "finding_chapter_text_differs": "{book} ({lang} {resource}): in chapter(s) {chapters} the letters of the chapter text of the Word file and the PDF are not the letters of the verses of the source; source text may be missing from the document or added to it there",
+  "finding_chapter_text_differs_more": "{chapters} and {count} more",
   "finding_compat_flags_passages": "passages flag set: [{flags}] (differences from as_built)",
   "finding_compat_flags_stet": "stet flag set: [{flags}] (differences from as_built)",
   "finding_email_in_doubt": "an earlier attempt may have sent the email; it was not sent again",

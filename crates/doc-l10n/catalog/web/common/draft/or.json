@@ -40,6 +40,8 @@
   "common_finding_chapter_beyond_title": "ଅଧ୍ୟାୟ ସାଧାରଣ ସୀମା ବାହାରେ",
   "common_finding_chapter_not_found_explain": "ସନ୍ଦର୍ଭରେ ଉଲ୍ଲେଖ ହୋଇଥିବା ଅଧ୍ୟାୟ ପୁସ୍ତକରେ ନାହିଁ, ତେଣୁ ତା'ପାଇଁ କିଛି ଦେଖାଯାଏ ନାହିଁ।",
   "common_finding_chapter_not_found_title": "ଏକ ଅଧ୍ୟାୟ ମିଳିଲା ନାହିଁ",
+  "common_finding_chapter_text_explain": "In the chapters the technical detail names, the letters of the chapter text in the Word file and the PDF are not the same as the letters of the verses in the source. Some source text may be missing from the document there, or text may have been added to it. Compare those chapters with the source text before you use the document.",
+  "common_finding_chapter_text_title": "The text of a chapter may not match the source",
   "common_finding_email_doubt_explain": "ଆଗରୁ ଏକ ଚେଷ୍ଟାରେ ଇମେଲ୍ ପଠାଯାଇଥାଇପାରେ, ତେଣୁ DOC ଏହାକୁ ପୁଣି ପଠାଇଲା ନାହିଁ।",
   "common_finding_email_doubt_title": "ଇମେଲ୍ ହୁଏତ ପୂର୍ବରୁ ପଠାଯାଇଛି",
   "common_finding_email_not_sent_explain": "ଦସ୍ତାବିଜ ପ୍ରସ୍ତୁତ ଅଛି, କିନ୍ତୁ ଏହାକୁ ବହନ କରିବାକୁ ଥିବା ଇମେଲ୍ ପଠାଯାଇପାରିଲା ନାହିଁ। ଡାଉନଲୋଡ୍ ଲିଙ୍କ୍ ବ୍ୟବହାର କରନ୍ତୁ।",

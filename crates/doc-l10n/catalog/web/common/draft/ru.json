@@ -40,6 +40,8 @@
   "common_finding_chapter_beyond_title": "Глава за пределами обычного",
   "common_finding_chapter_not_found_explain": "Глава, указанная в ссылке, отсутствует в книге, поэтому для неё ничего не показано.",
   "common_finding_chapter_not_found_title": "Глава не найдена",
+  "common_finding_chapter_text_explain": "In the chapters the technical detail names, the letters of the chapter text in the Word file and the PDF are not the same as the letters of the verses in the source. Some source text may be missing from the document there, or text may have been added to it. Compare those chapters with the source text before you use the document.",
+  "common_finding_chapter_text_title": "The text of a chapter may not match the source",
   "common_finding_email_doubt_explain": "Возможно, письмо было отправлено при предыдущей попытке, поэтому DOC не отправлял его снова.",
   "common_finding_email_doubt_title": "Письмо, возможно, уже отправлено",
   "common_finding_email_not_sent_explain": "Документ готов, но письмо, которое должно было его доставить, отправить не удалось. Воспользуйтесь ссылкой для скачивания.",

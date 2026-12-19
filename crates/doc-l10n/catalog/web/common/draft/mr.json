@@ -40,6 +40,8 @@
   "common_finding_chapter_beyond_title": "नेहमीच्या मर्यादेपलीकडील अध्याय",
   "common_finding_chapter_not_found_explain": "संदर्भात दिलेला अध्याय पुस्तकात नाही, म्हणून त्यासाठी काहीही दाखवले जात नाही.",
   "common_finding_chapter_not_found_title": "एक अध्याय सापडला नाही",
+  "common_finding_chapter_text_explain": "In the chapters the technical detail names, the letters of the chapter text in the Word file and the PDF are not the same as the letters of the verses in the source. Some source text may be missing from the document there, or text may have been added to it. Compare those chapters with the source text before you use the document.",
+  "common_finding_chapter_text_title": "The text of a chapter may not match the source",
   "common_finding_email_doubt_explain": "आधीच्या प्रयत्नात ईमेल पाठवला गेला असावा, म्हणून DOC ने तो पुन्हा पाठवला नाही.",
   "common_finding_email_doubt_title": "ईमेल कदाचित आधीच पाठवला गेला असेल",
   "common_finding_email_not_sent_explain": "दस्तऐवज तयार आहे, पण तो घेऊन जाणारा ईमेल पाठवता आला नाही. डाउनलोड लिंक वापरा.",

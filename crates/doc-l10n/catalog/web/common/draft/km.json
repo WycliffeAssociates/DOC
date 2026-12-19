@@ -40,6 +40,8 @@
   "common_finding_chapter_beyond_title": "ជំពូកហួសកម្រិតធម្មតា",
   "common_finding_chapter_not_found_explain": "ជំពូកដែលបានដាក់ឈ្មោះក្នុងឯកសារយោងមិនមាននៅក្នុងសៀវភៅទេ ដូច្នេះគ្មានអ្វីត្រូវបានបង្ហាញសម្រាប់វា។",
   "common_finding_chapter_not_found_title": "រកមិនឃើញជំពូកមួយ",
+  "common_finding_chapter_text_explain": "In the chapters the technical detail names, the letters of the chapter text in the Word file and the PDF are not the same as the letters of the verses in the source. Some source text may be missing from the document there, or text may have been added to it. Compare those chapters with the source text before you use the document.",
+  "common_finding_chapter_text_title": "The text of a chapter may not match the source",
   "common_finding_email_doubt_explain": "ការព្យាយាមមុនអាចបានផ្ញើអ៊ីមែលរួចហើយ ដូច្នេះ DOC មិនបានផ្ញើម្តងទៀតទេ។",
   "common_finding_email_doubt_title": "អ៊ីមែលប្រហែលជាបានផ្ញើរួចហើយ",
   "common_finding_email_not_sent_explain": "ឯកសារត្រៀមរួចហើយ ប៉ុន្តែអ៊ីមែលដែលត្រូវភ្ជាប់ឯកសារមិនអាចផ្ញើបានទេ។ សូមប្រើតំណទាញយក។",

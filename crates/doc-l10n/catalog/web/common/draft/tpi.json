@@ -40,6 +40,8 @@
   "common_finding_chapter_beyond_title": "Sapta i antap long ol i save",
   "common_finding_chapter_not_found_explain": "Wanpela sapta ol i tokim long rifrens i no stap long buk, olsem na i no gat samting i kamap long en.",
   "common_finding_chapter_not_found_title": "I no painim wanpela sapta",
+  "common_finding_chapter_text_explain": "In the chapters the technical detail names, the letters of the chapter text in the Word file and the PDF are not the same as the letters of the verses in the source. Some source text may be missing from the document there, or text may have been added to it. Compare those chapters with the source text before you use the document.",
+  "common_finding_chapter_text_title": "The text of a chapter may not match the source",
   "common_finding_email_doubt_explain": "Wanpela traim bipo inap salim imel pinis, olsem na DOC i no salim gen.",
   "common_finding_email_doubt_title": "Imel inap i go pinis",
   "common_finding_email_not_sent_explain": "Dokumen i redi, tasol imel i mas karim em i no inap go. Yusim lingk bilong daunim.",

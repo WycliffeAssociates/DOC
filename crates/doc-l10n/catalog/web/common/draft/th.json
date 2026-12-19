@@ -40,6 +40,8 @@
   "common_finding_chapter_beyond_title": "บทเกินช่วงปกติ",
   "common_finding_chapter_not_found_explain": "บทที่ระบุในการอ้างอิงไม่มีอยู่ในหนังสือ จึงไม่แสดงอะไร",
   "common_finding_chapter_not_found_title": "ไม่พบบทหนึ่ง",
+  "common_finding_chapter_text_explain": "In the chapters the technical detail names, the letters of the chapter text in the Word file and the PDF are not the same as the letters of the verses in the source. Some source text may be missing from the document there, or text may have been added to it. Compare those chapters with the source text before you use the document.",
+  "common_finding_chapter_text_title": "The text of a chapter may not match the source",
   "common_finding_email_doubt_explain": "การพยายามครั้งก่อนอาจส่งอีเมลไปแล้ว DOC จึงไม่ส่งซ้ำ",
   "common_finding_email_doubt_title": "อีเมลอาจถูกส่งไปแล้ว",
   "common_finding_email_not_sent_explain": "เอกสารพร้อมแล้ว แต่ส่งอีเมลที่ควรแนบเอกสารไม่ได้ โปรดใช้ลิงก์ดาวน์โหลด",

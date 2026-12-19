@@ -40,6 +40,8 @@
   "common_finding_chapter_beyond_title": "અધ્યાય સામાન્ય મર્યાદાથી વધુ",
   "common_finding_chapter_not_found_explain": "સંદર્ભમાં જણાવેલો અધ્યાય પુસ્તકમાં નથી, તેથી તેના માટે કંઈ બતાવાતું નથી.",
   "common_finding_chapter_not_found_title": "એક અધ્યાય મળ્યો નથી",
+  "common_finding_chapter_text_explain": "In the chapters the technical detail names, the letters of the chapter text in the Word file and the PDF are not the same as the letters of the verses in the source. Some source text may be missing from the document there, or text may have been added to it. Compare those chapters with the source text before you use the document.",
+  "common_finding_chapter_text_title": "The text of a chapter may not match the source",
   "common_finding_email_doubt_explain": "અગાઉના પ્રયાસમાં ઇમેઇલ કદાચ મોકલાઈ ગયો હશે, તેથી DOC એ તે ફરી મોકલ્યો નથી.",
   "common_finding_email_doubt_title": "ઇમેઇલ કદાચ પહેલેથી મોકલાઈ ગયો હોય",
   "common_finding_email_not_sent_explain": "દસ્તાવેજ તૈયાર છે, પણ તેને લઈ જનાર ઇમેઇલ મોકલી શકાયો નહીં. ડાઉનલોડ લિંકનો ઉપયોગ કરો.",

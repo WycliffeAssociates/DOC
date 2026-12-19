@@ -40,6 +40,8 @@
   "common_finding_chapter_beyond_title": "Hoofdstuk buiten het gebruikelijke bereik",
   "common_finding_chapter_not_found_explain": "Een hoofdstuk uit de verwijzing staat niet in het boek, dus daarvoor wordt niets getoond.",
   "common_finding_chapter_not_found_title": "Een hoofdstuk is niet gevonden",
+  "common_finding_chapter_text_explain": "In the chapters the technical detail names, the letters of the chapter text in the Word file and the PDF are not the same as the letters of the verses in the source. Some source text may be missing from the document there, or text may have been added to it. Compare those chapters with the source text before you use the document.",
+  "common_finding_chapter_text_title": "The text of a chapter may not match the source",
   "common_finding_email_doubt_explain": "Een eerdere poging heeft de e-mail mogelijk verstuurd, dus DOC heeft hem niet opnieuw verstuurd.",
   "common_finding_email_doubt_title": "De e-mail is mogelijk al verstuurd",
   "common_finding_email_not_sent_explain": "Het document is klaar, maar de e-mail die het zou meesturen kon niet worden verzonden. Gebruik de downloadlink.",

@@ -40,6 +40,8 @@
   "common_finding_chapter_beyond_title": "Kapitulo nga lapas sa naandan",
   "common_finding_chapter_not_found_explain": "Ang kapitulo nga gihisgotan sa reperensya wala sa libro, busa walay gipakita alang niini.",
   "common_finding_chapter_not_found_title": "Wala makita ang usa ka kapitulo",
+  "common_finding_chapter_text_explain": "In the chapters the technical detail names, the letters of the chapter text in the Word file and the PDF are not the same as the letters of the verses in the source. Some source text may be missing from the document there, or text may have been added to it. Compare those chapters with the source text before you use the document.",
+  "common_finding_chapter_text_title": "The text of a chapter may not match the source",
   "common_finding_email_doubt_explain": "Basin gipadala na sa nauna nga pagsulay ang email, busa wala na kini ipadala pag-usab sa DOC.",
   "common_finding_email_doubt_title": "Basin gipadala na ang email",
   "common_finding_email_not_sent_explain": "Andam na ang dokumento, apan dili mapadala ang email nga angay maghatod niini. Gamita ang link sa pag-download.",

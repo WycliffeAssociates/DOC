@@ -40,6 +40,8 @@
   "common_finding_chapter_beyond_title": "Capítulo fuera del rango habitual",
   "common_finding_chapter_not_found_explain": "Un capítulo nombrado en la referencia no está en el libro, así que no se muestra nada para él.",
   "common_finding_chapter_not_found_title": "No se encontró un capítulo",
+  "common_finding_chapter_text_explain": "In the chapters the technical detail names, the letters of the chapter text in the Word file and the PDF are not the same as the letters of the verses in the source. Some source text may be missing from the document there, or text may have been added to it. Compare those chapters with the source text before you use the document.",
+  "common_finding_chapter_text_title": "The text of a chapter may not match the source",
   "common_finding_email_doubt_explain": "Un intento anterior pudo haber enviado el correo, así que DOC no lo envió de nuevo.",
   "common_finding_email_doubt_title": "Puede que el correo ya se haya enviado",
   "common_finding_email_not_sent_explain": "El documento está listo, pero no se pudo enviar el correo que debía llevarlo. Usa el enlace de descarga.",

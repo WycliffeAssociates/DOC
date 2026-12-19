@@ -40,6 +40,8 @@
   "common_finding_chapter_beyond_title": "أصحاح خارج النطاق المعتاد",
   "common_finding_chapter_not_found_explain": "أصحاح مذكور في المرجع غير موجود في السفر، لذا لا يظهر شيء له.",
   "common_finding_chapter_not_found_title": "لم يتم العثور على أصحاح",
+  "common_finding_chapter_text_explain": "In the chapters the technical detail names, the letters of the chapter text in the Word file and the PDF are not the same as the letters of the verses in the source. Some source text may be missing from the document there, or text may have been added to it. Compare those chapters with the source text before you use the document.",
+  "common_finding_chapter_text_title": "The text of a chapter may not match the source",
   "common_finding_email_doubt_explain": "ربما أرسلت محاولة سابقة البريد الإلكتروني، لذا لم يرسله DOC مرة أخرى.",
   "common_finding_email_doubt_title": "ربما أُرسل البريد الإلكتروني بالفعل",
   "common_finding_email_not_sent_explain": "المستند جاهز، لكن تعذر إرسال البريد الإلكتروني الذي كان سيحمله. استخدم رابط التنزيل.",

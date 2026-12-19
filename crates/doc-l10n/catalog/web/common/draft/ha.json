@@ -40,6 +40,8 @@
   "common_finding_chapter_beyond_title": "Babi ya wuce iyakar da aka saba",
   "common_finding_chapter_not_found_explain": "Babin da aka ambata a cikin nassin ba ya cikin littafin, don haka ba a nuna komai game da shi ba.",
   "common_finding_chapter_not_found_title": "Ba a sami babi ba",
+  "common_finding_chapter_text_explain": "In the chapters the technical detail names, the letters of the chapter text in the Word file and the PDF are not the same as the letters of the verses in the source. Some source text may be missing from the document there, or text may have been added to it. Compare those chapters with the source text before you use the document.",
+  "common_finding_chapter_text_title": "The text of a chapter may not match the source",
   "common_finding_email_doubt_explain": "Wani yunƙuri na baya wataƙila ya aika imel ɗin, don haka DOC bai sake aika shi ba.",
   "common_finding_email_doubt_title": "Wataƙila an riga an aika imel ɗin",
   "common_finding_email_not_sent_explain": "Takardar ta shirya, amma ba a iya aika imel ɗin da ya kamata ya kai ta ba. Yi amfani da hanyar zazzagewa.",

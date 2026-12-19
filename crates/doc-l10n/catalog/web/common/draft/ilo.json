@@ -40,6 +40,8 @@
   "common_finding_chapter_beyond_title": "Ti kapitulo ket lumabes iti kadawyan a patingga",
   "common_finding_chapter_not_found_explain": "Ti kapitulo a naited iti reperensia ket awan iti libro, isu nga awan ti maipakita para iti dayta.",
   "common_finding_chapter_not_found_title": "Saan a nasarakan ti maysa a kapitulo",
+  "common_finding_chapter_text_explain": "In the chapters the technical detail names, the letters of the chapter text in the Word file and the PDF are not the same as the letters of the verses in the source. Some source text may be missing from the document there, or text may have been added to it. Compare those chapters with the source text before you use the document.",
+  "common_finding_chapter_text_title": "The text of a chapter may not match the source",
   "common_finding_email_doubt_explain": "Mabalin a naipatulod ti email iti napalabas a panagpadas, isu a saan a naipatulod manen ti DOC.",
   "common_finding_email_doubt_title": "Mabalin a naipatulod ti email",
   "common_finding_email_not_sent_explain": "Nakasagana ti dokumento, ngem saan a naipatulod ti email a mangiyeg koma iti dayta. Usarenyo ti link para iti panagdownload.",

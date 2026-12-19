@@ -40,6 +40,8 @@
   "common_finding_chapter_beyond_title": "অধ্যায় সাধাৰণ সীমাৰ বাহিৰত",
   "common_finding_chapter_not_found_explain": "প্ৰসংগত উল্লেখ কৰা এটা অধ্যায় পুস্তকত নাই, গতিকে ইয়াৰ বাবে একো দেখুওৱা হোৱা নাই।",
   "common_finding_chapter_not_found_title": "এটা অধ্যায় পোৱা নগ'ল",
+  "common_finding_chapter_text_explain": "In the chapters the technical detail names, the letters of the chapter text in the Word file and the PDF are not the same as the letters of the verses in the source. Some source text may be missing from the document there, or text may have been added to it. Compare those chapters with the source text before you use the document.",
+  "common_finding_chapter_text_title": "The text of a chapter may not match the source",
   "common_finding_email_doubt_explain": "আগৰ এটা চেষ্টাই হয়তো ইমেইলটো পঠিয়াইছে, গতিকে DOC-এ পুনৰ পঠোৱা নাই।",
   "common_finding_email_doubt_title": "ইমেইলটো হয়তো আগতেই পঠোৱা হৈছে",
   "common_finding_email_not_sent_explain": "নথিখন সাজু, কিন্তু যিটো ইমেইলত ইয়াক পঠোৱাৰ কথা আছিল সেইটো পঠিয়াব পৰা নগ'ল। ডাউনলোড লিংক ব্যৱহাৰ কৰক।",

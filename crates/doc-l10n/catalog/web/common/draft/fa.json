@@ -40,6 +40,8 @@
   "common_finding_chapter_beyond_title": "باب خارج از محدوده معمول",
   "common_finding_chapter_not_found_explain": "بابی که در ارجاع آمده در کتاب نیست، بنابراین چیزی برای آن نشان داده نمی‌شود.",
   "common_finding_chapter_not_found_title": "یک باب پیدا نشد",
+  "common_finding_chapter_text_explain": "In the chapters the technical detail names, the letters of the chapter text in the Word file and the PDF are not the same as the letters of the verses in the source. Some source text may be missing from the document there, or text may have been added to it. Compare those chapters with the source text before you use the document.",
+  "common_finding_chapter_text_title": "The text of a chapter may not match the source",
   "common_finding_email_doubt_explain": "ممکن است تلاش قبلی ایمیل را فرستاده باشد، بنابراین DOC دوباره آن را نفرستاد.",
   "common_finding_email_doubt_title": "ممکن است ایمیل پیش‌تر ارسال شده باشد",
   "common_finding_email_not_sent_explain": "سند آماده است، اما ایمیلی که باید آن را می‌رساند ارسال نشد. از پیوند دانلود استفاده کنید.",

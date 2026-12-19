@@ -40,6 +40,8 @@
   "common_finding_chapter_beyond_title": "Sura nje ya kiwango cha kawaida",
   "common_finding_chapter_not_found_explain": "Sura iliyotajwa kwenye rejeleo haipo kwenye kitabu, kwa hiyo hakuna kinachoonyeshwa kwa ajili yake.",
   "common_finding_chapter_not_found_title": "Sura haikupatikana",
+  "common_finding_chapter_text_explain": "In the chapters the technical detail names, the letters of the chapter text in the Word file and the PDF are not the same as the letters of the verses in the source. Some source text may be missing from the document there, or text may have been added to it. Compare those chapters with the source text before you use the document.",
+  "common_finding_chapter_text_title": "The text of a chapter may not match the source",
   "common_finding_email_doubt_explain": "Jaribio la awali huenda lilituma barua pepe, kwa hiyo DOC haikuituma tena.",
   "common_finding_email_doubt_title": "Barua pepe huenda tayari ilitumwa",
   "common_finding_email_not_sent_explain": "Waraka uko tayari, lakini barua pepe iliyopaswa kuubeba haikuweza kutumwa. Tumia kiungo cha kupakua.",

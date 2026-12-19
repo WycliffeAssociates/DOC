@@ -8,6 +8,7 @@
 
 pub mod api;
 pub mod blocking;
+pub mod chapter_text;
 pub mod direction;
 pub mod findings_summary;
 pub mod note_images;

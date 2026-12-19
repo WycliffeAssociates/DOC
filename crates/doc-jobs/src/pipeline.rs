@@ -484,6 +484,7 @@ pub fn parse(p: &Prepared, infos: &[RepoInfo], readers_by_segment: &HashMap<Stri
     // findings about the source text are reported once per (language, resource type, book), however many requests read the same book
     let mut source_seen: HashSet<(String, String, String)> = HashSet::new();
     let mut name_seen: HashSet<(String, String, String)> = HashSet::new();
+    let mut chapter_text_seen: HashSet<(String, String, String)> = HashSet::new();
     // the USFM books (language, book code) whose repository gave no name: entered with the English one, kitchen may name them
     let mut usfm_unnamed: HashSet<(String, String)> = HashSet::new();
     for repo in infos {
@@ -541,6 +542,9 @@ pub fn parse(p: &Prepared, infos: &[RepoInfo], readers_by_segment: &HashMap<Stri
             }
             let opts = doc_canon::look::UlbOptions::default();
             let note_ids = doc_canon::notes::NoteIds::new(&[req.lang_code.as_str(), req.resource_type.as_str(), book]);
+            // the chapters whose text in the Word look is not, letter for letter, the text of the source ([`crate::chapter_text`]); a chapter layout prints that text
+            let guard_chapter_text = !html_shapes && crate::chapter_text::is_chapter_layout(p.valid.strategy);
+            let mut chapters_differ: Vec<u32> = Vec::new();
             let chapters: Vec<Value> = model
                 .chapters
                 .iter()
@@ -551,6 +555,9 @@ pub fn parse(p: &Prepared, infos: &[RepoInfo], readers_by_segment: &HashMap<Stri
                     let rows = doc_canon::notes::chapter_verses(c, &note_ids, shape);
                     let verses: Vec<Value> = rows.iter().map(|r| if r.notes.is_empty() { json!([r.label, r.html]) } else { json!([r.label, r.html, r.notes]) }).collect();
                     let content = if html_shapes { doc_canon::notes::chapter_html_doc(c, &note_ids) } else { doc_canon::look::ulb_chapter_html_with(c, &opts, &note_ids) };
+                    if guard_chapter_text && doc_canon::chapter_text::differs(c, &content) {
+                        chapters_differ.push(c.number);
+                    }
                     let mut chapter = json!({"content": content, "verses": verses});
                     if let Some(note) = chapter_notes.get(&c.number) {
                         chapter["note"] = json!(note);
@@ -559,6 +566,10 @@ pub fn parse(p: &Prepared, infos: &[RepoInfo], readers_by_segment: &HashMap<Stri
                     json!([c.number, chapter])
                 })
                 .collect();
+            // one quiet finding for the book, once however many requests read it
+            if chapter_text_seen.insert((req.lang_code.clone(), req.resource_type.clone(), book.to_lowercase())) {
+                findings.extend(crate::chapter_text::finding(&req.lang_code, &req.resource_type, &repo.url, book, &chapters_differ));
+            }
             // DOC's name for the book in the title: its own markers, the manifest, `front/title.txt`; else the English name of the book code
             let (localized, name_findings, from_toc) = booklist::usfm_book_name_choice(&ws, &ref_, &req.lang_code, book, &source, false, &doc_canon::KitchenCanon::new());
             for f in name_findings {
@@ -1366,7 +1377,8 @@ impl<C: Catalog, A: Acquirer, S: JobStore> DocPipeline<C, A, S> {
         let book = document_book_name(&parts, &first_book_fallback(first));
         insert_verse_notices(&mut parts, &verse_notices(&labels, &p.valid, &out.empty_verse_langs));
         let rtl_lang = document_rtl_lang(&labels, &p.valid);
-        Ok(LookData { parts, book, title1: out.title1, title2: out.title2, footer: footer_of(&labels, &p.valid), generated_on: generated_on_of(&self.cfg.labeler, &labels, &p.valid, &self.cfg.clock), lang: document_lang(&labels, &p.valid).or(rtl_lang), rtl: rtl_lang.is_some(), empty_verse_langs: out.empty_verse_langs })
+        let chapter_text = crate::chapter_text::of(&out.findings);
+        Ok(LookData { parts, book, title1: out.title1, title2: out.title2, footer: footer_of(&labels, &p.valid), generated_on: generated_on_of(&self.cfg.labeler, &labels, &p.valid, &self.cfg.clock), lang: document_lang(&labels, &p.valid).or(rtl_lang), rtl: rtl_lang.is_some(), empty_verse_langs: out.empty_verse_langs, chapter_text })
     }
 
     /// HTML to PDF with Prince or WeasyPrint; the PDF is placed under the request key.
@@ -1459,6 +1471,8 @@ struct LookData {
     rtl: bool,
     /// The languages the notice names (the findings file says so).
     empty_verse_langs: Vec<(String, String)>,
+    /// The books with a chapter whose text in the look is not the text of the source ([`crate::chapter_text`]; the findings file says so).
+    chapter_text: Vec<Value>,
 }
 
 impl<C: Catalog, A: Acquirer, S: JobStore> Handler for DocPipeline<C, A, S> {
@@ -1505,6 +1519,7 @@ impl<C: Catalog, A: Acquirer, S: JobStore> Handler for DocPipeline<C, A, S> {
         if want_pdf {
             let look = if self.cfg.pdf_look == "docx" { Some(self.pdf_look_parts(&ctx, &p, &scratch.path).await?) } else { None };
             let notices = look.as_ref().map(|l| verse_notice_findings(&l.empty_verse_langs)).unwrap_or_default();
+            let chapter_text = look.as_ref().map(|l| l.chapter_text.clone());
             // a picture in a note is not loaded by the PDF engines (nothing the document names is): the same quiet finding, from the HTML the engine is given
             let pictures = match &look {
                 Some(l) => crate::note_images::finding(&l.parts, crate::note_images::Output::Pdf),
@@ -1516,6 +1531,10 @@ impl<C: Catalog, A: Acquirer, S: JobStore> Handler for DocPipeline<C, A, S> {
             let pdf = self.convert_pdf(&ctx, &key, &doc_path, look, &scratch.path, p.valid.options.use_prince).await?;
             self.replace_findings(&key, "no_verse_text_notice", notices).await;
             self.replace_findings(&key, "note_image_left_out", pictures.into_iter().collect()).await;
+            // the PDF made in the Word look prints the look's chapters: what the guard on their text found is said for it too
+            if let Some(found) = chapter_text {
+                self.replace_findings(&key, crate::chapter_text::CODE, found).await;
+            }
             attach = Some((pdf, PDF_MIME));
         }
         if let Some((path, mime)) = attach {

@@ -40,6 +40,8 @@
   "common_finding_chapter_beyond_title": "സാധാരണ പരിധിക്കപ്പുറമുള്ള അധ്യായം",
   "common_finding_chapter_not_found_explain": "റഫറൻസിൽ പറഞ്ഞ ഒരു അധ്യായം പുസ്തകത്തിലില്ല, അതിനാൽ അതിനായി ഒന്നും കാണിക്കുന്നില്ല.",
   "common_finding_chapter_not_found_title": "ഒരു അധ്യായം കണ്ടെത്തിയില്ല",
+  "common_finding_chapter_text_explain": "In the chapters the technical detail names, the letters of the chapter text in the Word file and the PDF are not the same as the letters of the verses in the source. Some source text may be missing from the document there, or text may have been added to it. Compare those chapters with the source text before you use the document.",
+  "common_finding_chapter_text_title": "The text of a chapter may not match the source",
   "common_finding_email_doubt_explain": "മുമ്പത്തെ ശ്രമത്തിൽ ഇമെയിൽ അയച്ചിരിക്കാം, അതിനാൽ DOC അത് വീണ്ടും അയച്ചില്ല.",
   "common_finding_email_doubt_title": "ഇമെയിൽ നേരത്തെ അയച്ചിരിക്കാം",
   "common_finding_email_not_sent_explain": "രേഖ തയ്യാറാണ്, പക്ഷേ അത് എത്തിക്കേണ്ടിയിരുന്ന ഇമെയിൽ അയയ്ക്കാനായില്ല. ഡൗൺലോഡ് ലിങ്ക് ഉപയോഗിക്കുക.",

@@ -40,6 +40,8 @@
   "common_finding_chapter_beyond_title": "Pasal melebihi rentang yang lazim",
   "common_finding_chapter_not_found_explain": "Pasal yang disebut dalam rujukan tidak ada di kitab itu, sehingga tidak ada yang ditampilkan.",
   "common_finding_chapter_not_found_title": "Sebuah pasal tidak ditemukan",
+  "common_finding_chapter_text_explain": "In the chapters the technical detail names, the letters of the chapter text in the Word file and the PDF are not the same as the letters of the verses in the source. Some source text may be missing from the document there, or text may have been added to it. Compare those chapters with the source text before you use the document.",
+  "common_finding_chapter_text_title": "The text of a chapter may not match the source",
   "common_finding_email_doubt_explain": "Percobaan sebelumnya mungkin sudah mengirim email, sehingga DOC tidak mengirimnya lagi.",
   "common_finding_email_doubt_title": "Email mungkin sudah terkirim",
   "common_finding_email_not_sent_explain": "Dokumen sudah siap, tetapi email yang seharusnya membawanya tidak dapat dikirim. Gunakan tautan unduhan.",

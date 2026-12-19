@@ -112,7 +112,7 @@ class Body(HTMLParser):
     def _note_id(self, value: str) -> None:
         (self.cur_ids if self.cur is not None else self.pending_ids).append(value)
 
-    # numbering: every <ol> gets its own w:num so numbering restarts at 1
+    # numbering: every <ol> gets its own w:num, which says that the list starts at 1 (`numbering_patch`)
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         cls = next((v or "" for k, v in attrs if k == "class"), "")
         if tag in ("ol", "ul"):
@@ -314,7 +314,9 @@ class Body(HTMLParser):
 
 
 def numbering_patch(xml: str, nums: list[int]) -> str:
-    """Add abstractNums for List Number 2/3 (and a bullet at level 3) and one w:num per ordered list."""
+    """Add abstractNums for List Number 2/3 (and a bullet at level 3) and one w:num per ordered list. Each w:num says that its level starts at 1 (w:lvlOverride with
+    w:startOverride; every list paragraph is written at level 0, a list inside a list too, which is a w:num of its own): Word carries the count on from one w:num to the
+    next when they share a w:abstractNum and none says where it starts (seen in Word 2013), and LibreOffice starts each w:num at 1 with or without the override."""
     def lvl(fmt: str, text: str, left: int, font: str = "") -> str:
         rpr = f'<w:rPr><w:rFonts w:ascii="{font}" w:hAnsi="{font}" w:hint="default"/></w:rPr>' if font else ""
         return (f'<w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="{fmt}"/><w:lvlText w:val="{text}"/>'
@@ -322,7 +324,7 @@ def numbering_patch(xml: str, nums: list[int]) -> str:
     abstract = (
         f'<w:abstractNum w:abstractNumId="10"><w:nsid w:val="5A00000A"/><w:multiLevelType w:val="singleLevel"/>{lvl("decimal", "%1.", 720)}</w:abstractNum>'
     )
-    nums_xml = "".join(f'<w:num w:numId="{n}"><w:abstractNumId w:val="10"/></w:num>' for n in nums)
+    nums_xml = "".join(f'<w:num w:numId="{n}"><w:abstractNumId w:val="10"/><w:lvlOverride w:ilvl="0"><w:startOverride w:val="1"/></w:lvlOverride></w:num>' for n in nums)
     first_num = xml.index("<w:num ")
     return xml[:first_num] + abstract + xml[first_num:].replace("</w:numbering>", nums_xml + "</w:numbering>")
 

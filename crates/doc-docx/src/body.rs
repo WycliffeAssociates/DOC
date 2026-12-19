@@ -1,5 +1,5 @@
 //! Port of python/docx/gen_docx.py: the parts' HTML to WordprocessingML paragraphs (one table maps tag and class to a Word style), links and bookmarks,
-//! the numbering restarts, the cut of the body into continuous sections at the resource titles (`plan_sections`), and the assembly of the package. Every
+//! the numbering of each ordered list (its own `w:num`, which says that the list starts at 1), the cut of the body into continuous sections at the resource titles (`plan_sections`), and the assembly of the package. Every
 //! rule of the Python is kept on purpose (the acceptance test is a byte comparison against it): the two passes (the first finds the ids a bookmark can be
 //! written for and the anchors that are linked to), one relationship per distinct external URL, an empty bookmark where a linked id sits (the first holder of
 //! an id wins), and a link whose bookmark is not written is plain text plus a warning.
@@ -508,11 +508,14 @@ impl Body {
     }
 }
 
-/// Add an abstractNum for List Number 2/3 and one `w:num` per ordered list to the numbering part.
+/// Add an abstractNum for List Number 2/3 and one `w:num` per ordered list to the numbering part. Each `w:num` says that its level starts at 1 (`w:lvlOverride` with
+/// `w:startOverride`; every list paragraph is written at level 0, a list inside a list too, which is a `w:num` of its own): Word carries the count on from one `w:num` to the
+/// next when they share a `w:abstractNum` and none says where it starts (seen in Word 2013: the second list of a document went on from the first one's last number), and
+/// LibreOffice starts each `w:num` at 1 with or without the override.
 pub fn numbering_patch(xml: &str, nums: &[i64]) -> Result<String, DocxError> {
     let lvl = r#"<w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="%1."/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="720" w:hanging="360"/></w:pPr></w:lvl>"#;
     let abstract_num = format!(r#"<w:abstractNum w:abstractNumId="10"><w:nsid w:val="5A00000A"/><w:multiLevelType w:val="singleLevel"/>{lvl}</w:abstractNum>"#);
-    let nums_xml: String = nums.iter().map(|n| format!(r#"<w:num w:numId="{n}"><w:abstractNumId w:val="10"/></w:num>"#)).collect();
+    let nums_xml: String = nums.iter().map(|n| format!(r#"<w:num w:numId="{n}"><w:abstractNumId w:val="10"/><w:lvlOverride w:ilvl="0"><w:startOverride w:val="1"/></w:lvlOverride></w:num>"#)).collect();
     let first = xml.find("<w:num ").ok_or_else(|| DocxError::render("the numbering part has no w:num"))?;
     Ok(format!("{}{}{}", &xml[..first], abstract_num, xml[first..].replace("</w:numbering>", &format!("{nums_xml}</w:numbering>"))))
 }

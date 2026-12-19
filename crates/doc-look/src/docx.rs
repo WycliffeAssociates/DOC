@@ -160,7 +160,7 @@ pub fn styles_xml_for(p: &Look, bidi_lang: Option<&str>) -> String {
 }
 
 /// Four abstract definitions (bullet, number, bullet 2, an unstyled bullet) and the `w:num`s that point at them; the generator appends one more `w:num`
-/// per `<ol>` so a numbered list restarts at 1.
+/// per `<ol>`, which says that the list starts at 1 (`doc-docx` `numbering_patch`: without that Word carries the count on from the list before it).
 pub fn numbering_xml() -> String {
     let w = r#"xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main""#;
     let lvl = |fmt: &str, text: &str, left: i64, style: &str, font: &str| -> String {

@@ -1286,6 +1286,14 @@
                 "type": "null"
               }
             ]
+          },
+          "findings": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {},
+            "description": "On `SUCCESS`, and only when there is something to say: what is true of this request alone and not of the document (its email was not sent: `email_not_sent`;\nits email may already have been sent: `email_in_doubt`). Entries have the shape of a findings file's (`code`, `severity`, `message`). The findings of the\ndocument itself are in its findings file, which every request for the same document reads."
           }
         }
       },

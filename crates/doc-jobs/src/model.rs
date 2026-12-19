@@ -107,14 +107,21 @@ pub struct JobView {
     pub attempt: u32,
     /// A transient failure is waiting for its next attempt.
     pub retrying: bool,
+    /// The findings of this request alone (the notes about its email), in the shape of a findings file's entries: answered with `SUCCESS`, and only there. They are not in
+    /// the findings file of the document, which every request for the same document reads.
+    pub request_findings: Vec<serde_json::Value>,
 }
 
 impl JobView {
     /// The legacy body: `{state}` while running, `{state, result}` on success; the extended
     /// failure result is added only to `FAILURE`, so a client that reads `state` is unaffected.
+    /// A success with something to say about this request alone adds `findings` (a list); without it the body is the legacy one.
     pub fn body(&self) -> serde_json::Value {
         use serde_json::json;
         if self.state == SUCCESS {
+            if !self.request_findings.is_empty() {
+                return json!({"state": SUCCESS, "result": self.result, "findings": self.request_findings});
+            }
             return json!({"state": SUCCESS, "result": self.result});
         }
         if self.state == FAILURE {

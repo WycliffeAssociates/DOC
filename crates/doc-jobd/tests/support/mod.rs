@@ -484,6 +484,8 @@ pub fn make_certs(dir: &Path) {
 pub struct SmtpKnobs {
     /// Answer this many RCPT commands with 450 (a transient refusal), then accept.
     pub rcpt_refusals: u32,
+    /// Answer every RCPT command with this line (code and text, as a relay that repeats the address it refuses: `550 5.1.1 <a@example.org>: Recipient address rejected`).
+    pub rcpt_answer: Option<String>,
     /// Read the whole message, store it, and close the connection without the final 250.
     pub drop_after_data: bool,
     pub connections: u32,
@@ -525,16 +527,23 @@ impl FakeSmtp {
                         } else if up.starts_with("MAIL FROM") {
                             let _ = w.write_all(b"250 ok\r\n").await;
                         } else if up.starts_with("RCPT TO") {
-                            let refuse = {
+                            let (refuse, answer) = {
                                 let mut k = kn.lock().unwrap();
                                 if k.rcpt_refusals > 0 {
                                     k.rcpt_refusals -= 1;
-                                    true
+                                    (true, None)
                                 } else {
-                                    false
+                                    (false, k.rcpt_answer.clone())
                                 }
                             };
-                            let _ = w.write_all(if refuse { b"450 mailbox busy, try later\r\n" as &[u8] } else { b"250 ok\r\n" }).await;
+                            match answer {
+                                Some(line) => {
+                                    let _ = w.write_all(format!("{line}\r\n").as_bytes()).await;
+                                }
+                                None => {
+                                    let _ = w.write_all(if refuse { b"450 mailbox busy, try later\r\n" as &[u8] } else { b"250 ok\r\n" }).await;
+                                }
+                            }
                         } else if up == "DATA" {
                             let _ = w.write_all(b"354 go ahead\r\n").await;
                             let mut data = String::new();

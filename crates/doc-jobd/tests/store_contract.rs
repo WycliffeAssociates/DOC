@@ -134,6 +134,37 @@ async fn redis_store_takes_back_a_claim_whose_reply_was_lost() {
     lost_claim(&store, "redis").await;
 }
 
+/// The findings of one request (the notes about its email) are kept with the job and answered with its status; a job without any answers as it always did.
+async fn request_findings<S: JobStore>(s: &S, label: &str) {
+    s.enqueue(job("t1", "k1"), TTL).await.unwrap();
+    let c = s.next("w", 1, Duration::from_millis(200), TTL).await.unwrap().expect("claimed");
+    let mut stranger = c.lease.clone();
+    stranger.owner = "someone-else#9".into();
+    let notes = r#"[{"code":"email_not_sent","severity":"warning","message":"RCPT TO answered 550 <address> no such user"}]"#;
+    assert!(!s.complete_with(&stranger, "evil", notes, TTL).await.unwrap(), "{label}: fencing");
+    assert!(s.complete_with(&c.lease, "the-key", notes, TTL).await.unwrap(), "{label}");
+    let v = s.status("t1").await.unwrap().unwrap();
+    assert_eq!(v.body(), serde_json::json!({"state": "SUCCESS", "result": "the-key", "findings": [{"code": "email_not_sent", "severity": "warning", "message": "RCPT TO answered 550 <address> no such user"}]}), "{label}");
+    // the next request for the same document is another job: nothing of the first one's is in its answer
+    s.enqueue(job("t2", "k1"), TTL).await.unwrap();
+    let c2 = s.next("w", 2, Duration::from_millis(200), TTL).await.unwrap().expect("claimed");
+    assert!(s.complete(&c2.lease, "the-key", TTL).await.unwrap(), "{label}");
+    assert_eq!(s.status("t2").await.unwrap().unwrap().body(), serde_json::json!({"state": "SUCCESS", "result": "the-key"}), "{label}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn memory_store_keeps_the_findings_of_a_request_with_its_job() {
+    request_findings(&MemStore::new(), "memory").await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn redis_store_keeps_the_findings_of_a_request_with_its_job() {
+    let dir = TempDir::new("reqfindings");
+    let redis = Redis::start(&dir.path().join("redis"), false).await;
+    let store = RedisStore::connect(&redis.url(), "rf").await.unwrap();
+    request_findings(&store, "redis").await;
+}
+
 fn app_job(id: &str, kind: &str) -> NewJob {
     NewJob { task_id: id.into(), dedup_key: format!("{kind}:{id}"), kind: kind.into(), payload: "{}".into(), request_id: "req-test".into() }
 }

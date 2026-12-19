@@ -120,6 +120,12 @@ export interface components {
         TaskStatusBody: {
             state: string;
             result?: components["schemas"]["TaskResult"] | null;
+            /**
+             * @description On `SUCCESS`, and only when there is something to say: what is true of this request alone and not of the document (its email was not sent: `email_not_sent`;
+             *     its email may already have been sent: `email_in_doubt`). Entries have the shape of a findings file's (`code`, `severity`, `message`). The findings of the
+             *     document itself are in its findings file, which every request for the same document reads.
+             */
+            findings?: unknown[] | null;
         };
         UnavailableBody: {
             kind: components["schemas"]["ErrorKind"];

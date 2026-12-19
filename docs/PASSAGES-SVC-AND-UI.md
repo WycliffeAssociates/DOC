@@ -7,7 +7,7 @@ DOC's FastAPI Passages routes, in Rust, on the api process (`doc-jobd`, role api
 | Route | Answers |
 |---|---|
 | `POST /passages/document_docx` | `{"task_id": ...}`; queues a `passages.docx` job (served by `worker-apps`); a malformed body is DOC's 422 envelope |
-| `GET /passages/task_status/{task_id}` | `{"state": ...}`, and `{"state":"SUCCESS","result":"<key>"}` when done |
+| `GET /passages/task_status/{task_id}` | `{"state": ...}`, and `{"state":"SUCCESS","result":"<key>"}` when done (with `"findings": [...]` when there is a note about this request alone: its email was not sent, or may already have been sent) |
 | `GET /passages/stet_verse_list/{lang_code}` | the exhaustive verse list, localised |
 | `GET /nt_survey_rg_passages/{lang_code}`, `/ot_survey_rg{1..4}_passages/{lang_code}` | the Reviewer's Guide lists |
 

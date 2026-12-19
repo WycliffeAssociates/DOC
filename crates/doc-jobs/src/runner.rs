@@ -58,6 +58,24 @@ impl RunnerConfig {
     }
 }
 
+/// What a job has to say about its own request and not about the document it made: today the notes about the request's email (`email_not_sent`, `email_in_doubt`).
+/// The document's findings file is one file for every request of the same document, so these are not written there: the runner keeps them with the job, and the
+/// task status of that request answers them ([`crate::model::JobView::request_findings`]). Entries have the shape of the findings file's (`code`, `severity`, `message`).
+#[derive(Clone, Debug, Default)]
+pub struct RequestFindings(Arc<Mutex<Vec<serde_json::Value>>>);
+
+impl RequestFindings {
+    pub fn push(&self, finding: serde_json::Value) {
+        if let Ok(mut list) = self.0.lock() {
+            list.push(finding);
+        }
+    }
+    /// The findings noted so far.
+    pub fn list(&self) -> Vec<serde_json::Value> {
+        self.0.lock().map(|l| l.clone()).unwrap_or_default()
+    }
+}
+
 /// What a handler sees of its job.
 #[derive(Clone)]
 pub struct JobCtx {
@@ -71,9 +89,14 @@ pub struct JobCtx {
     pub max_attempts: u32,
     sink: Arc<dyn Fn(String) -> BoxFuture<'static, ()> + Send + Sync>,
     cancel: watch::Receiver<bool>,
+    request_findings: RequestFindings,
 }
 
 impl JobCtx {
+    /// Where the handler notes what is true of this request alone (see [`RequestFindings`]): answered with the task status when the attempt succeeds.
+    pub fn request_findings(&self) -> RequestFindings {
+        self.request_findings.clone()
+    }
     /// Publish a progress string (the legacy status). Awaits the store, so the order is the call order.
     pub async fn progress(&self, p: Progress) {
         (self.sink)(p.as_str().to_string()).await;
@@ -321,7 +344,8 @@ impl<S: JobStore, H: Handler> Runner<S, H> {
                 })
             })
         };
-        let ctx = JobCtx { task_id: task_id.clone(), attempt: claim.attempt, kind: claim.kind.clone(), payload: claim.payload.clone(), request_id: claim.request_id.clone(), max_attempts: self.cfg.max_attempts, sink, cancel: job_cancel_rx.clone() };
+        let request_findings = RequestFindings::default();
+        let ctx = JobCtx { task_id: task_id.clone(), attempt: claim.attempt, kind: claim.kind.clone(), payload: claim.payload.clone(), request_id: claim.request_id.clone(), max_attempts: self.cfg.max_attempts, sink, cancel: job_cancel_rx.clone(), request_findings: request_findings.clone() };
         let handler = self.handler.clone();
         let started = std::time::Instant::now();
         let mut work = tokio::spawn(async move { handler.run(ctx).await });
@@ -356,7 +380,10 @@ impl<S: JobStore, H: Handler> Runner<S, H> {
                 self.store_retrying(|| async { self.store.release(&lease).await }).await;
             }
             (Ended::Finished, Some(Ok(result))) => {
-                let ok = self.store_retrying(|| async { self.store.complete(&lease, &result, self.cfg.result_ttl).await }).await;
+                // what the attempt said about this request alone goes with the job (the task status answers it), not into the document's findings file
+                let noted = request_findings.list();
+                let noted = if noted.is_empty() { String::new() } else { serde_json::to_string(&noted).unwrap_or_default() };
+                let ok = self.store_retrying(|| async { self.store.complete_with(&lease, &result, &noted, self.cfg.result_ttl).await }).await;
                 info!(request_id = %claim.request_id, task_id = %task_id, attempt = claim.attempt, elapsed_ms, recorded = ok, "attempt succeeded; job done");
                 if ok {
                     metrics::incr(&*self.store, "doc_jobs_total", &[("outcome", "succeeded")]).await;

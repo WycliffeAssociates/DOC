@@ -1,9 +1,10 @@
 -- complete (mode "done") or permanently fail (mode "failed")
 -- KEYS: job hash, lease key, in-flight key, stream
--- ARGV: owner, mode, result_or_failure_json, ttl_s, stream_id, task_id, group
+-- ARGV: owner, mode, result_or_failure_json, ttl_s, stream_id, task_id, group, request_findings_json (mode "done": the findings of this request alone, or '')
 if redis.call('HGET', KEYS[1], 'owner') ~= ARGV[1] or redis.call('HGET', KEYS[1], 'st') ~= 'running' then return 0 end
 if ARGV[2] == 'done' then
   redis.call('HSET', KEYS[1], 'st', 'done', 'result', ARGV[3], 'owner', '', 'retrying', 0)
+  if ARGV[8] and ARGV[8] ~= '' then redis.call('HSET', KEYS[1], 'request_findings', ARGV[8]) end
 else
   redis.call('HSET', KEYS[1], 'st', 'failed', 'failure', ARGV[3], 'owner', '', 'retrying', 0)
 end

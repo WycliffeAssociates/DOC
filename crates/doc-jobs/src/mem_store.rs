@@ -31,6 +31,7 @@ struct Rec {
     owner: String,
     result: Option<String>,
     failure: Option<JobFailure>,
+    request_findings: Vec<serde_json::Value>,
 }
 
 #[derive(Default)]
@@ -135,7 +136,7 @@ impl JobStore for MemStore {
             }
             s.jobs.insert(
                 job.task_id.clone(),
-                Rec { st: St::Queued, kind: job.kind, payload: job.payload, request_id: job.request_id, dedup: job.dedup_key.clone(), progress: String::new(), attempt: 0, owner: String::new(), result: None, failure: None },
+                Rec { st: St::Queued, kind: job.kind, payload: job.payload, request_id: job.request_id, dedup: job.dedup_key.clone(), progress: String::new(), attempt: 0, owner: String::new(), result: None, failure: None, request_findings: Vec::new() },
             );
             s.inflight.insert(job.dedup_key, job.task_id.clone());
             s.queue.push_back(job.task_id.clone());
@@ -204,7 +205,7 @@ impl JobStore for MemStore {
         })
     }
 
-    async fn complete(&self, lease: &Lease, result: &str, _ttl: Duration) -> Result<bool, StoreError> {
+    async fn complete_with(&self, lease: &Lease, result: &str, request_findings: &str, _ttl: Duration) -> Result<bool, StoreError> {
         self.with(|s| {
             if !owns(s, lease) {
                 return false;
@@ -212,6 +213,7 @@ impl JobStore for MemStore {
             if let Some(r) = s.jobs.get_mut(&lease.task_id) {
                 r.st = St::Done;
                 r.result = Some(result.to_string());
+                r.request_findings = serde_json::from_str(request_findings).unwrap_or_default();
                 r.owner.clear();
                 let dedup = r.dedup.clone();
                 if s.inflight.get(&dedup) == Some(&lease.task_id) {
@@ -336,6 +338,7 @@ impl JobStore for MemStore {
                 failure: r.failure.clone(),
                 attempt: r.attempt,
                 retrying: r.st == St::Retrying,
+                request_findings: r.request_findings.clone(),
             })
         })
     }

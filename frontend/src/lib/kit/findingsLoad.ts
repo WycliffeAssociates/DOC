@@ -20,6 +20,13 @@ export async function fetchFindings(url: string, fetchImpl: typeof fetch = (...a
   }
 }
 
+/**
+ * The findings of the request the page made last (`requestFindings` of its task status): the page sets them when its job ends and empties them when it starts another, and the
+ * findings note shows them before the findings of the document. They are the person's own: a note that their email was not sent is not shown to anybody else who asks for the
+ * same document.
+ */
+export const requestFindingsStore = writable<DocFinding[]>([])
+
 export type FindingsLoader = {
   /** The findings of the address last asked for (empty while it loads, and when there are none). */
   findings: Readable<DocFinding[]>

@@ -101,6 +101,22 @@ impl Dirs {
         validate_docx_file(&path).await.is_ok()
     }
 
+    /// Take the notes about one request's email (`email_*`) out of a document's findings file. Nothing writes them there any more (they are answered with the task
+    /// status of their request); a file written before that change can still hold one, with the mail server's answer as it was. Every job calls this for its
+    /// document, so such a file is clean the next time anybody asks for the document; a file nobody asks for goes with the output expiry. A file that is not there, or
+    /// has none, is left as it is.
+    pub async fn drop_email_findings(&self, key: &str) {
+        let path = self.findings_path(key);
+        let Some(mut all) = tokio::fs::read(&path).await.ok().and_then(|b| serde_json::from_slice::<Vec<serde_json::Value>>(&b).ok()) else { return };
+        let before = all.len();
+        all.retain(|f| !f["code"].as_str().is_some_and(|c| c.starts_with("email_")));
+        if all.len() != before {
+            if let Ok(bytes) = serde_json::to_vec_pretty(&all) {
+                let _ = write_atomic(&path, &bytes).await;
+            }
+        }
+    }
+
     /// Free bytes on the output filesystem (`statvfs`), or `None` when it cannot be read.
     pub fn free_bytes(&self) -> Option<u64> {
         let st = nix::sys::statvfs::statvfs(&self.output).ok().or_else(|| nix::sys::statvfs::statvfs(self.output.parent()?).ok())?;

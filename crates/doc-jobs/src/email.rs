@@ -320,17 +320,28 @@ fn fault_point(name: &str) {
 #[cfg(not(feature = "fault-injection"))]
 fn fault_point(_name: &str) {}
 
-/// A server's answer as the log gets it: a mail server often repeats the address it refused ("550 <a@b.org> no such user"), and the address is personal data (the answer itself goes to the
-/// findings as it is: they are the requester's own).
+/// A server's answer as it leaves this module (the log, the job's failure, a finding): a mail server often repeats the address it refused ("550 <a@b.org> no such user"), and
+/// the address is personal data. Every occurrence of the address is replaced by `<address>`, whatever its letter case, with or without angle brackets around it.
 fn without_address(message: &str, address: &str) -> String {
     if address.is_empty() {
         return message.to_string();
     }
-    let lower = address.to_lowercase();
-    let mut out = message.replace(address, "<address>");
-    if lower != address {
-        out = out.replace(&lower, "<address>");
+    // ASCII case folding keeps every byte offset, so a place found in the folded text is the same place in the message
+    let (folded, needle) = (message.to_ascii_lowercase(), address.to_ascii_lowercase());
+    let mut out = String::with_capacity(message.len());
+    let mut at = 0;
+    while let Some(found) = folded[at..].find(&needle) {
+        let (mut start, mut end) = (at + found, at + found + needle.len());
+        // `<a@b.org>` is one thing: the brackets go with it
+        if message[..start].ends_with('<') && message[end..].starts_with('>') {
+            start -= 1;
+            end += 1;
+        }
+        out.push_str(&message[at..start]);
+        out.push_str("<address>");
+        at = end;
     }
+    out.push_str(&message[at..]);
     out
 }
 
@@ -369,7 +380,9 @@ pub async fn deliver<S: JobStore>(store: &S, cfg: &EmailConfig, task_id: &str, o
         }
         SendOutcome::Refused { transient, message } => {
             let _ = store.email_release(task_id, owner).await;
-            warn!(task_id, transient, error = %without_address(&message, mail.to), "email not sent");
+            // what is handed back is logged by the runner (a retry), kept in the job record and shown to the requester: the answer, never the address
+            let message = without_address(&message, mail.to);
+            warn!(task_id, transient, error = %message, "email not sent");
             if transient && !final_attempt {
                 Delivery::RetryLater(message)
             } else {
@@ -388,10 +401,80 @@ mod log_tests {
     use super::without_address;
 
     #[test]
-    fn a_server_answer_is_logged_without_the_address() {
-        assert_eq!(without_address("RCPT TO answered 550 <Some.One@Example.org> no such user", "Some.One@Example.org"), "RCPT TO answered 550 <<address>> no such user");
-        assert_eq!(without_address("550 <some.one@example.org> no such user", "Some.One@Example.org"), "550 <<address>> no such user");
+    fn a_server_answer_is_kept_without_the_address() {
+        assert_eq!(without_address("RCPT TO answered 550 <Some.One@Example.org> no such user", "Some.One@Example.org"), "RCPT TO answered 550 <address> no such user");
+        assert_eq!(without_address("550 <some.one@example.org> no such user", "Some.One@Example.org"), "550 <address> no such user");
+        assert_eq!(without_address("550 <SOME.ONE@EXAMPLE.ORG> no such user", "some.one@example.org"), "550 <address> no such user", "whatever its letter case");
+        assert_eq!(without_address("550 mailbox Some.One@example.org unknown (some.one@example.org)", "some.one@Example.org"), "550 mailbox <address> unknown (<address>)", "without brackets, every occurrence");
+        assert_eq!(without_address("550 <some.one@example.org", "some.one@example.org"), "550 <<address>", "a bracket with no partner is not part of it");
+        assert_eq!(without_address("550 Ünbekannt <some.one@example.org> é", "some.one@example.org"), "550 Ünbekannt <address> é", "text that is not ASCII around it");
         assert_eq!(without_address("the server did not accept the message: 554 spam", "a@b.org"), "the server did not accept the message: 554 spam");
         assert_eq!(without_address("550 x", ""), "550 x");
+    }
+}
+
+#[cfg(test)]
+mod delivery_tests {
+    use super::*;
+    use crate::mem_store::MemStore;
+
+    /// A relay that answers `RCPT TO` with `answer` and every other command with what lets the client go on.
+    async fn relay(answer: &'static str) -> u16 {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        tokio::spawn(async move {
+            loop {
+                let Ok((sock, _)) = listener.accept().await else { return };
+                tokio::spawn(async move {
+                    let (r, mut w) = sock.into_split();
+                    let mut r = BufReader::new(r);
+                    let _ = w.write_all(b"220 test relay\r\n").await;
+                    let mut line = String::new();
+                    loop {
+                        line.clear();
+                        if r.read_line(&mut line).await.unwrap_or(0) == 0 {
+                            return;
+                        }
+                        let reply = if line.to_ascii_uppercase().starts_with("RCPT TO") { format!("{answer}\r\n") } else { "250 ok\r\n".to_string() };
+                        let _ = w.write_all(reply.as_bytes()).await;
+                    }
+                });
+            }
+        });
+        port
+    }
+
+    fn cfg(port: u16) -> EmailConfig {
+        EmailConfig { enabled: true, host: "127.0.0.1".into(), port, tls: SmtpTls::None, username: None, password: None, from: "doc@example.org".into(), subject: "Your document".into(), ca_file: None, timeout: Duration::from_secs(5), body_template: None, record_ttl: Duration::from_secs(60) }
+    }
+
+    fn mail(to: &str) -> Mail<'_> {
+        Mail { to, message_id: "t1.key".into(), body: "the body".into(), attachment: None }
+    }
+
+    /// What `deliver` hands back goes into the job's failure (a retry: the log line of the runner and the job record) or into a finding for the requester: the relay's answer
+    /// without the address it repeats, however the relay writes it.
+    #[tokio::test]
+    async fn a_temporary_refusal_is_handed_back_without_the_address() {
+        let port = relay("450 4.2.0 <Some.One@Example.org>: Recipient address rejected: try again later").await;
+        let store = MemStore::new();
+        let Delivery::RetryLater(m) = deliver(&store, &cfg(port), "t1", "t1#a1", &mail("some.one@example.org"), false).await else { panic!("expected a retry") };
+        assert!(!m.to_lowercase().contains("some.one@example.org"), "{m}");
+        assert!(m.contains("450 4.2.0") && m.contains("try again later"), "the answer itself is kept: {m}");
+    }
+
+    #[tokio::test]
+    async fn a_refusal_for_good_is_handed_back_without_the_address() {
+        for (answer, to) in [("550 5.1.1 <some.one@example.org>: Recipient address rejected", "Some.One@Example.org"), ("550 no such user some.one@example.org here", "some.one@example.org")] {
+            let port = relay(answer).await;
+            let store = MemStore::new();
+            let Delivery::Failed(m) = deliver(&store, &cfg(port), "t1", "t1#a1", &mail(to), false).await else { panic!("expected a failure") };
+            assert!(!m.to_lowercase().contains("some.one@example.org"), "{m}");
+            assert!(m.contains("550"), "the answer itself is kept: {m}");
+        }
+        // the last attempt of a temporary refusal ends the same way
+        let port = relay("450 4.2.0 <some.one@example.org> busy").await;
+        let Delivery::Failed(m) = deliver(&MemStore::new(), &cfg(port), "t1", "t1#a3", &mail("some.one@example.org"), true).await else { panic!("expected a failure") };
+        assert!(!m.contains("some.one@example.org") && m.contains("450 4.2.0"), "{m}");
     }
 }

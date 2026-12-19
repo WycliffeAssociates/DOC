@@ -1144,7 +1144,9 @@ impl<C: Catalog, A: Acquirer, S: JobStore> DocPipeline<C, A, S> {
         }
     }
 
-    /// The email step for a docx request: idempotent per task (see [`crate::email`]).
+    /// The email step for a docx request: idempotent per task (see [`crate::email`]). What it has to say (not sent, maybe sent already) is about this request and not
+    /// about the document: it goes to the job's request findings (the task status answers them), and not into the document's findings file, which every request for
+    /// the same document reads.
     async fn send_email(&self, ctx: &JobCtx, p: &Prepared, doc_path: &Path, mime: &'static str) -> Result<(), JobError> {
         let (Some(cfg), Some(to)) = (self.cfg.email.as_ref(), p.valid.email_address.as_deref()) else { return Ok(()) };
         if !cfg.enabled {
@@ -1169,7 +1171,7 @@ impl<C: Catalog, A: Acquirer, S: JobStore> DocPipeline<C, A, S> {
             metrics::incr(&*self.store, "doc_email_total", &[("outcome", label)]).await;
         }
         if let Some((code, message)) = finding {
-            self.append_findings(&p.key, vec![json!({"code": code, "severity": "warning", "message": message})]).await;
+            ctx.request_findings().push(json!({"code": code, "severity": "warning", "message": message}));
         }
         match outcome {
             Delivery::RetryLater(m) => Err(JobError::transient("email_retry", m)),
@@ -1454,6 +1456,8 @@ impl<C: Catalog, A: Acquirer, S: JobStore> Handler for DocPipeline<C, A, S> {
         p.xref_links = self.cfg.xref_links;
         let key = p.key.clone();
         metrics::observe_request_weight(&*self.store, &kind, p.valid.resources.len() as u64).await;
+        // a findings file written before the notes about an email moved to the task status can still hold one
+        self.cfg.dirs.drop_email_findings(&key).await;
         let doc_path = self.cfg.dirs.path_for(&kind, &key);
         let is_docx = kind == KIND_DOCX;
         let want_pdf = !is_docx && p.valid.generate_pdf && self.cfg.pdf.is_some();

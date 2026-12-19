@@ -23,7 +23,7 @@ use doc_jobs::email::{self, Delivery, EmailConfig, Mail};
 use doc_jobs::model::{JobError, Progress};
 use doc_jobs::output::{write_atomic, Dirs};
 use doc_jobs::pipeline::{find_usfm, UsfmFound};
-use doc_jobs::runner::{Handler, JobCtx};
+use doc_jobs::runner::{Handler, JobCtx, RequestFindings};
 use doc_jobs::scheme_findings;
 use doc_jobs::seam::validate_docx_file;
 use doc_jobs::store::JobStore;
@@ -66,18 +66,25 @@ pub struct PassagesHandler<C: Catalog, A: Acquirer, S: JobStore> {
     pub cfg: PassagesConfig,
 }
 
-/// What of the running job the email step needs (the task's identity makes the email once per task).
+/// What of the running job the email step needs (the task's identity makes the email once per task), and where the step notes what it has to say.
 #[derive(Clone, Debug)]
 pub struct RunInfo {
     pub task_id: String,
     pub attempt: u32,
     pub max_attempts: u32,
+    /// What the job says about this request alone (its email was not sent, or may already have been sent): the runner keeps it with the job and the task status
+    /// answers it. It is not written into the document's findings file, which every request for the same document reads.
+    pub request_findings: RequestFindings,
 }
 
 impl RunInfo {
     /// A job that is run once, outside a worker (tests, tools).
     pub fn once(task_id: &str) -> RunInfo {
-        RunInfo { task_id: task_id.to_string(), attempt: 1, max_attempts: 1 }
+        RunInfo::attempt(task_id, 1, 1)
+    }
+    /// One attempt of a job, outside a worker.
+    pub fn attempt(task_id: &str, attempt: u32, max_attempts: u32) -> RunInfo {
+        RunInfo { task_id: task_id.to_string(), attempt, max_attempts, request_findings: RequestFindings::default() }
     }
 }
 
@@ -178,21 +185,12 @@ impl<C: Catalog, A: Acquirer, S: JobStore> PassagesHandler<C, A, S> {
         }
     }
 
-    /// The email of a request, for a document just made and for one served from the cache alike. The document is the file on disk (the cache's own); the result
-    /// of the step is kept in the findings file under `email_*` codes, replacing an earlier run's (a cache hit after a failed send that now succeeds clears it).
-    /// An `Err` is a retry of the job (relay down on a non-final attempt, store down): the document stays, and the retry finds it fresh and comes back here.
+    /// The email of a request, for a document just made and for one served from the cache alike. The document is the file on disk (the cache's own). What the step has
+    /// to say (not sent, maybe sent already) is about this request, so it goes to the run's request findings and not into the findings file of the document. An `Err`
+    /// is a retry of the job (relay down on a non-final attempt, store down): the document stays, and the retry finds it fresh and comes back here.
     async fn email_step(&self, run: &RunInfo, to: &str, key: &str) -> Result<(), JobError> {
-        let finding = self.send_email(run, to, key, &docx_path(&self.cfg.dirs, key)).await?;
-        let path = self.cfg.dirs.findings_path(key);
-        let Ok(bytes) = tokio::fs::read(&path).await else { return Ok(()) };
-        let Ok(mut findings) = serde_json::from_slice::<Vec<Value>>(&bytes) else { return Ok(()) };
-        let before = findings.len();
-        findings.retain(|f| !f["code"].as_str().is_some_and(|c| c.starts_with("email_")));
-        let changed = findings.len() != before || finding.is_some();
-        findings.extend(finding);
-        if changed {
-            let b = serde_json::to_vec_pretty(&findings).map_err(|e| JobError::permanent("job_serialize", e.to_string()))?;
-            write_atomic(&path, &b).await?;
+        if let Some(finding) = self.send_email(run, to, key, &docx_path(&self.cfg.dirs, key)).await? {
+            run.request_findings.push(finding);
         }
         Ok(())
     }
@@ -207,6 +205,8 @@ impl<C: Catalog, A: Acquirer, S: JobStore> PassagesHandler<C, A, S> {
         let key = passages_key_with(&self.cfg.labeler, &req, compat);
         if self.fresh(&key).await {
             info!(key = %key, "cache hit: a fresh document exists");
+            // a findings file written before the notes about an email moved to the task status can still hold one
+            self.cfg.dirs.drop_email_findings(&key).await;
             if let Some(to) = &email_to {
                 progress(Progress::SendingEmail).await;
                 self.email_step(run, to, &key).await?;
@@ -412,7 +412,7 @@ impl<C: Catalog, A: Acquirer, S: JobStore> PassagesHandler<C, A, S> {
         info!(key = %key, rows = job.rows.len(), findings = findings.len(), warnings, bytes = docx_bytes.len(), "passages document written");
         if let Some(to) = &email_to {
             progress(Progress::SendingEmail).await;
-            // the findings of this run are already written; the step adds its own to the file (and takes an earlier run's email finding out)
+            // the findings of the document are already written; what the step says is about this request and goes with the job
             self.email_step(run, to, &key).await?;
         }
         Ok(key)
@@ -425,7 +425,7 @@ impl<C: Catalog, A: Acquirer, S: JobStore> Handler for PassagesHandler<C, A, S> 
             let ctx = ctx.clone();
             Box::pin(async move { ctx.progress(p).await })
         };
-        let run = RunInfo { task_id: ctx.task_id.clone(), attempt: ctx.attempt, max_attempts: ctx.max_attempts };
+        let run = RunInfo { task_id: ctx.task_id.clone(), attempt: ctx.attempt, max_attempts: ctx.max_attempts, request_findings: ctx.request_findings() };
         self.make(progress, &ctx.payload, &run).await
     }
 }

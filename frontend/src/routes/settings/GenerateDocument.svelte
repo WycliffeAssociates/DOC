@@ -4,6 +4,8 @@
   import { env } from '$env/dynamic/public'
   import DownloadButton from './DownloadButton.svelte'
   import DocumentFindings from './DocumentFindings.svelte'
+  import { requestFindings, type DocFinding } from '$kit/findings'
+  import { requestFindingsStore } from '$kit/findingsLoad'
   import { documentReadyStore, errorStore } from '$lib/stores/NotificationStore'
   import { langCodesStore, langCountStore } from '$lib/stores/LanguagesStore'
   import { otBookStore, ntBookStore, bookCountStore } from '$lib/stores/BooksStore'
@@ -57,6 +59,9 @@
   }
   onDestroy(stopPolling)
 
+  // What the task status said about this request alone (its email): read with each answer, shown once the job has ended (`requestFindingsStore`, with the document's findings).
+  let polledRequestFindings: DocFinding[] = []
+
   async function poll(taskId: string): Promise<string | [string, string]> {
     console.log(`taskId in poll: ${taskId}`)
     let res = await fetch(`${apiRootUrl}/task_status/${taskId}`, {
@@ -67,6 +72,7 @@
     let json = await res.json()
     let state = json?.state
     if (state === 'SUCCESS') {
+      polledRequestFindings = requestFindings(json)
       let result = json?.result
       return [state, result]
     }
@@ -114,6 +120,7 @@
         // Update some UI-related state
         $documentReadyStore = true
         $documentRequestKeyStore = finishedDocumentRequestKey
+        $requestFindingsStore = polledRequestFindings
         $errorStore = null
         $taskStateStore = ''
         generatingDocument = false
@@ -181,6 +188,7 @@
     $errorStore = null
     $documentReadyStore = false
     $documentRequestKeyStore = ''
+    $requestFindingsStore = []
     let endpointUrl = `${apiRootUrl}/documents`
     if ($generateDocxStore) {
       endpointUrl = `${apiRootUrl}/documents_docx`

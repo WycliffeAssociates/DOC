@@ -18,10 +18,11 @@ import {
   hasNote,
   messageIds,
   parseFindings,
+  requestFindings,
   visibleFindings,
   type Group
 } from './findings'
-import { createFindingsLoader, fetchFindings } from './findingsLoad'
+import { createFindingsLoader, fetchFindings, requestFindingsStore } from './findingsLoad'
 
 const english = common as Record<string, string>
 const CRATES = resolve(dirname(fileURLToPath(import.meta.url)), '../../crates')
@@ -83,6 +84,33 @@ describe('every code the STET and Passages sources write', () => {
     expect(undecided, 'a finding code of the Rust sources that is neither in FINDING_MESSAGES nor in HIDDEN_CODES (frontend-kit/src/findings.ts): decide where it belongs').toEqual([])
     const both = [...HIDDEN_CODES].filter((c) => c in FINDING_MESSAGES)
     expect(both, 'both shown and hidden').toEqual([])
+  })
+})
+
+describe('the findings of one request (the answer of the task status)', () => {
+  it('are read from `findings` of the answer, by the reading rules of the findings file', () => {
+    const got = requestFindings({
+      state: 'SUCCESS',
+      result: 'the-key',
+      findings: [{ code: 'email_not_sent', severity: 'warning', message: 'RCPT TO answered 550 <address> no such user' }, 'not an entry']
+    })
+    expect(got.map((f) => f.code)).toEqual(['email_not_sent'])
+    expect(got[0]?.severity).toBe('warning')
+    expect(got[0]?.text).toBe('RCPT TO answered 550 <address> no such user')
+    expect(groupOf(got[0]!)).toBe('document')
+  })
+
+  it('are an empty list for an answer without them and for anything that is not an answer', () => {
+    for (const v of [{ state: 'SUCCESS', result: 'the-key' }, { state: 'SUCCESS', findings: 'none' }, null, undefined, 'SUCCESS', []]) {
+      expect(requestFindings(v)).toEqual([])
+    }
+  })
+
+  it('are kept apart from the findings of the document: the store starts empty', () => {
+    let seen: unknown[] = ['unset']
+    const stop = requestFindingsStore.subscribe((v) => (seen = v))
+    stop()
+    expect(seen).toEqual([])
   })
 })
 

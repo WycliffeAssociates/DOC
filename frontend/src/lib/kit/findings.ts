@@ -718,6 +718,16 @@ export function parseFindings(data: unknown): DocFinding[] {
 }
 
 /**
+ * The findings of one request, as the answer of the task status carries them (`findings` of a `SUCCESS` answer): what is true of this request and not of the document. Today
+ * these are the two notes about its email (`email_not_sent`, `email_in_doubt`). They are not in the document's findings file, because every request for the same document reads
+ * that file. An answer without the list (a request with nothing to say, an older server) is an empty list.
+ */
+export function requestFindings(status: unknown): DocFinding[] {
+  if (status === null || typeof status !== 'object' || Array.isArray(status)) return []
+  return parseFindings((status as Record<string, unknown>).findings)
+}
+
+/**
  * The group of a finding. A record whose `origin` is `source` is about the source resource, whatever its code (a code a later checker adds is still a source problem); then the
  * table's group; and for a code the table does not know, the requester's own document (it is the group that is open, so nothing unknown is hidden).
  */

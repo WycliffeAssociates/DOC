@@ -109,6 +109,11 @@ pub enum TaskResult {
 pub struct TaskStatusBody {
     pub state: String,
     pub result: Option<TaskResult>,
+    /// On `SUCCESS`, and only when there is something to say: what is true of this request alone and not of the document (its email was not sent: `email_not_sent`;
+    /// its email may already have been sent: `email_in_doubt`). Entries have the shape of a findings file's (`code`, `severity`, `message`). The findings of the
+    /// document itself are in its findings file, which every request for the same document reads.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub findings: Option<Vec<serde_json::Value>>,
 }
 
 /// A typed, retryable (or not) refusal: 501 (a feature not built), 503 (queue down, disk full).

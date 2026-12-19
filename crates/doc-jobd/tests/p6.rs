@@ -535,6 +535,16 @@ fn email_env<'a>(smtp: &'a FakeSmtp, port: &'a str, extra: &[(&'a str, &'a str)]
     v
 }
 
+/// The codes of the findings the task status carries for its own request (the notes about its email).
+fn request_codes(last: &Value) -> Vec<String> {
+    last["findings"].as_array().map(|l| l.iter().filter_map(|f| f["code"].as_str().map(str::to_string)).collect()).unwrap_or_default()
+}
+
+/// The findings file of a document, as text: one file for every request of that document.
+fn document_findings(rig: &Rig, key: &str) -> String {
+    std::fs::read_to_string(rig.out().join(format!("{key}.findings.json"))).unwrap()
+}
+
 fn mail_request() -> Value {
     jude_request(json!({"email_address": "translator@example.org"}))
 }
@@ -598,10 +608,10 @@ async fn a_redelivered_job_never_emails_twice() {
         assert_eq!(rig.hget(&id, "attempt").await.as_deref(), Some("2"), "[{point}] redelivered");
         assert_eq!(smtp.count(), 1, "[{point}] still one message after the redelivery");
         let key = last["result"].as_str().unwrap();
-        let findings = std::fs::read_to_string(rig.out().join(format!("{key}.findings.json"))).unwrap();
         if point == "after_email_accepted" {
-            assert!(findings.contains("email_in_doubt"), "the unconfirmed claim is reported, not resent");
+            assert_eq!(request_codes(&last), ["email_in_doubt"], "the unconfirmed claim is reported, not resent: {last}");
         }
+        assert!(!document_findings(&rig, key).contains("email_"), "[{point}] the note about one request's email is not in the file every request for the document reads");
     }
 }
 
@@ -622,7 +632,8 @@ async fn a_crash_between_the_claim_and_the_send_sends_at_most_once() {
     let last = rig.done(&b, &id).await;
     assert_eq!(smtp.count(), 0, "in doubt means not sent again: at most once, never twice");
     let key = last["result"].as_str().unwrap();
-    assert!(std::fs::read_to_string(rig.out().join(format!("{key}.findings.json"))).unwrap().contains("email_in_doubt"));
+    assert_eq!(request_codes(&last), ["email_in_doubt"], "{last}");
+    assert!(!document_findings(&rig, key).contains("email_"));
     assert_eq!(check_docx(&rig.out().join(format!("{key}.docx")))["ok"], true, "the document is delivered regardless");
 }
 
@@ -638,7 +649,71 @@ async fn no_answer_after_the_message_is_ambiguous_and_is_not_retried() {
     assert_eq!(rig.hget(&id, "attempt").await.as_deref(), Some("1"), "not retried");
     assert_eq!(smtp.count(), 1);
     let key = last["result"].as_str().unwrap();
-    assert!(std::fs::read_to_string(rig.out().join(format!("{key}.findings.json"))).unwrap().contains("email_in_doubt"));
+    assert_eq!(request_codes(&last), ["email_in_doubt"], "{last}");
+    assert!(!document_findings(&rig, key).contains("email_"));
+}
+
+/// The address of `mail_request`, as a person may type it and as a relay may repeat it.
+const ADDRESS: &str = "translator@example.org";
+
+/// A relay that refuses the recipient for good and repeats the address in its answer. The requester is told, with the task status of that request, that the email was not sent;
+/// the relay's answer is kept without the address; the findings file of the document (one file for every request of the same document, served by the file server) has no note
+/// about the email, and so no address; neither has the log.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_refused_address_is_reported_to_its_requester_only_and_is_not_written_anywhere() {
+    let rig = Rig::new("mail6").await;
+    let smtp = FakeSmtp::start().await;
+    smtp.knobs.lock().unwrap().rcpt_answer = Some("550 5.1.1 <Translator@Example.org>: Recipient address rejected".into());
+    let port = smtp.port.to_string();
+    let d = rig.daemon("d", &email_env(&smtp, &port, &[])).await;
+    let id = rig.submit(&d, &mail_request()).await;
+    let last = rig.done(&d, &id).await;
+    assert_eq!(rig.hget(&id, "attempt").await.as_deref(), Some("1"), "a refusal for good is not retried");
+    assert_eq!(smtp.count(), 0);
+    assert_eq!(request_codes(&last), ["email_not_sent"], "{last}");
+    let note = &last["findings"][0];
+    assert_eq!(note["severity"], "warning");
+    let message = note["message"].as_str().unwrap();
+    assert!(message.contains("550 5.1.1") && message.contains("Recipient address rejected"), "the relay's answer is kept: {message}");
+    assert!(!last.to_string().to_lowercase().contains(ADDRESS), "without the address: {last}");
+    let key = last["result"].as_str().unwrap();
+    let file = document_findings(&rig, key);
+    assert!(!file.contains("email_") && !file.to_lowercase().contains(ADDRESS), "{file}");
+    assert!(!d.log_text().to_lowercase().contains(ADDRESS), "the address is not in the log");
+    assert!(rig.hget(&id, "failure").await.is_none_or(|f| !f.to_lowercase().contains(ADDRESS)), "nor in the job record's last failure");
+
+    // somebody else asks for the same document, with no address: a cache hit, and nothing about the first request's email in the answer or in the file
+    let id2 = rig.submit(&d, &jude_request(json!({}))).await;
+    let other = rig.done(&d, &id2).await;
+    assert_eq!(other["result"], last["result"], "the same document");
+    assert!(other.get("findings").is_none(), "{other}");
+    assert!(!document_findings(&rig, key).contains("email_"));
+}
+
+/// A relay that refuses for now (4xx) and repeats the address: every attempt but the last is a retry of the job, and the retry line of the log and the failure kept in the job
+/// record carry the relay's answer without the address; the last attempt ends the job with the document and the note for its requester.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_temporary_refusal_that_repeats_the_address_is_retried_without_logging_the_address() {
+    let rig = Rig::new("mail7").await;
+    let smtp = FakeSmtp::start().await;
+    smtp.knobs.lock().unwrap().rcpt_answer = Some("450 4.2.0 <translator@example.org>: Recipient address rejected: try again later".into());
+    let port = smtp.port.to_string();
+    let d = rig.daemon("d", &email_env(&smtp, &port, &[("DOC_JOBD_MAX_ATTEMPTS", "3")])).await;
+    let id = rig.submit(&d, &mail_request()).await;
+    let last = rig.done(&d, &id).await;
+    assert_eq!(rig.hget(&id, "attempt").await.as_deref(), Some("3"), "retried up to the last attempt");
+    assert_eq!(smtp.count(), 0);
+    let retries: Vec<Value> = events(&d).into_iter().filter(|(m, f)| m == "attempt failed (transient); will retry" && f["code"] == "email_retry").map(|(_, f)| f).collect();
+    assert_eq!(retries.len(), 2, "{retries:?}");
+    for r in &retries {
+        let error = r["error"].as_str().unwrap();
+        assert!(error.contains("450 4.2.0") && error.contains("try again later") && !error.to_lowercase().contains(ADDRESS), "{error}");
+    }
+    assert!(!d.log_text().to_lowercase().contains(ADDRESS), "the address is not in the log");
+    assert!(rig.hget(&id, "failure").await.is_none_or(|f| !f.to_lowercase().contains(ADDRESS)), "nor in the job record's last failure");
+    assert_eq!(request_codes(&last), ["email_not_sent"], "{last}");
+    assert!(!last.to_string().to_lowercase().contains(ADDRESS), "{last}");
+    assert!(!document_findings(&rig, last["result"].as_str().unwrap()).contains("email_"));
 }
 
 // ============================================================================= E: the request shapes

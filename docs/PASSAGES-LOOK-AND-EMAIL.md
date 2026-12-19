@@ -29,7 +29,8 @@ next to the number.) Checked by `crates/doc-passages-handler/tests/look.rs` (eff
 `PassagesHandler::email_step` runs for a document just made and for one served from the cache: whenever the payload has `email_address`, the mail is sent (Python sent none on a cache hit).
 It is DOC's task-idempotent step (`doc_jobs::email`): one record per *task id* (`none -> sending -> sent`), so a retry or a redelivery of the same job never sends twice, while a second
 request for the same cached document is another task and sends again. A refused send on a non-final attempt fails the job for a retry; the document stays, the retry finds it fresh and comes
-back to the step. The result is an `email_*` finding in the findings file (replaced, not accumulated, on each run).
+back to the step. A send that failed for good, or one that may already have gone out, is an `email_*` finding of that request: it is answered with the request's task status
+(`findings`, next to `result`) and is not written into the findings file, which every request for the same document reads.
 
 ## Comparison with Python's document
 

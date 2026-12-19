@@ -114,7 +114,12 @@ pub trait JobStore: Send + Sync + 'static {
     /// Extend the lease. `false` means the job is no longer this worker's: stop work, write nothing.
     fn heartbeat(&self, lease: &Lease, lease_ttl: Duration) -> impl Future<Output = Result<bool, StoreError>> + Send;
     fn set_progress(&self, lease: &Lease, progress: &str) -> impl Future<Output = Result<bool, StoreError>> + Send;
-    fn complete(&self, lease: &Lease, result: &str, result_ttl: Duration) -> impl Future<Output = Result<bool, StoreError>> + Send;
+    fn complete(&self, lease: &Lease, result: &str, result_ttl: Duration) -> impl Future<Output = Result<bool, StoreError>> + Send {
+        self.complete_with(lease, result, "", result_ttl)
+    }
+    /// As [`JobStore::complete`], with the findings of this request alone (`request_findings`: a JSON list, or `""` for none). They are kept with the job and answered
+    /// with its status ([`JobView::request_findings`]); they are not written where another request for the same document reads them.
+    fn complete_with(&self, lease: &Lease, result: &str, request_findings: &str, result_ttl: Duration) -> impl Future<Output = Result<bool, StoreError>> + Send;
     fn fail(&self, lease: &Lease, failure: &JobFailure, result_ttl: Duration) -> impl Future<Output = Result<bool, StoreError>> + Send;
     /// Park the job for `delay`, then it is queued again (`promote_due`).
     fn retry_later(&self, lease: &Lease, delay: Duration, last: &JobFailure) -> impl Future<Output = Result<bool, StoreError>> + Send;

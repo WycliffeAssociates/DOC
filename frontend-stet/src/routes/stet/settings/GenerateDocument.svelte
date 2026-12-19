@@ -23,6 +23,8 @@
   import TaskStatus from './TaskStatus.svelte'
   import NoBibleWarning from '$lib/stet/NoBibleWarning.svelte'
   import ErrorAlertIcon from '$kit/ErrorAlertIcon.svelte'
+  import { requestFindings, type DocFinding } from '$kit/findings'
+  import { requestFindingsStore } from '$kit/findingsLoad'
   import {
     failureWords,
     jobFailure,
@@ -53,6 +55,9 @@
   }
   onDestroy(stopPolling)
 
+  // What the task status said about this request alone (its email): read with each answer, shown once the job has ended (`requestFindingsStore`, with the document's findings).
+  let polledRequestFindings: DocFinding[] = []
+
   async function poll(taskId: string): Promise<string | [string, unknown]> {
     console.log(`taskId in poll: ${taskId}`)
     let res = await getTaskStatus(apiRootUrl, taskId, AbortSignal.timeout(REQUEST_TIMEOUT_MS))
@@ -61,6 +66,7 @@
     let state = json?.state
     // the result of a finished job: the document's key on success, `{code, message, retryable}` on failure
     if (state === 'SUCCESS' || state === 'FAILURE') {
+      polledRequestFindings = state === 'SUCCESS' ? requestFindings(json) : []
       return [state, json?.result]
     }
     return state
@@ -116,6 +122,7 @@
         // Update some UI-related state
         $documentReadyStore = true
         $documentRequestKeyStore = finishedDocumentRequestKey
+        $requestFindingsStore = polledRequestFindings
         $errorStore = null
         $taskStateStore = ''
         generatingDocument = false
@@ -161,6 +168,7 @@
     requestId = null
     $documentReadyStore = false
     $documentRequestKeyStore = ''
+    $requestFindingsStore = []
     let response: Awaited<ReturnType<typeof postDocumentRequest>>
     try {
       response = await postDocumentRequest(apiRootUrl, documentRequest, AbortSignal.timeout(REQUEST_TIMEOUT_MS))

@@ -205,7 +205,7 @@ impl RedisStore {
         Ok(v)
     }
 
-    async fn finish(&self, lease: &Lease, mode: &str, payload: &str, ttl: Duration) -> Result<bool, StoreError> {
+    async fn finish(&self, lease: &Lease, mode: &str, payload: &str, request_findings: &str, ttl: Duration) -> Result<bool, StoreError> {
         let Some(dedup) = self.job_dedup(&lease.task_id).await? else { return Ok(false) };
         let mut c = self.conn.clone();
         let n: i64 = self
@@ -222,6 +222,7 @@ impl RedisStore {
             .arg(&lease.stream_id)
             .arg(&lease.task_id)
             .arg(GROUP)
+            .arg(request_findings)
             .invoke_async(&mut c)
             .await
             .map_err(unavailable)?;
@@ -457,13 +458,13 @@ impl JobStore for RedisStore {
         Ok(n == 1)
     }
 
-    async fn complete(&self, lease: &Lease, result: &str, result_ttl: Duration) -> Result<bool, StoreError> {
-        self.finish(lease, "done", result, result_ttl).await
+    async fn complete_with(&self, lease: &Lease, result: &str, request_findings: &str, result_ttl: Duration) -> Result<bool, StoreError> {
+        self.finish(lease, "done", result, request_findings, result_ttl).await
     }
 
     async fn fail(&self, lease: &Lease, failure: &JobFailure, result_ttl: Duration) -> Result<bool, StoreError> {
         let json = serde_json::to_string(failure).map_err(unavailable)?;
-        self.finish(lease, "failed", &json, result_ttl).await
+        self.finish(lease, "failed", &json, "", result_ttl).await
     }
 
     async fn retry_later(&self, lease: &Lease, delay: Duration, last: &JobFailure) -> Result<bool, StoreError> {
@@ -509,7 +510,7 @@ impl JobStore for RedisStore {
         let mut c = self.conn.clone();
         let f: Vec<Option<String>> = redis::cmd("HMGET")
             .arg(self.job_key(task_id))
-            .arg(&["st", "progress", "result", "failure", "attempt", "retrying"])
+            .arg(&["st", "progress", "result", "failure", "attempt", "retrying", "request_findings"])
             .query_async(&mut c)
             .await
             .map_err(unavailable)?;
@@ -529,6 +530,7 @@ impl JobStore for RedisStore {
             failure: get(3).and_then(|j| serde_json::from_str(&j).ok()),
             attempt: get(4).and_then(|a| a.parse().ok()).unwrap_or(0),
             retrying: get(5).as_deref() == Some("1"),
+            request_findings: get(6).and_then(|j| serde_json::from_str(&j).ok()).unwrap_or_default(),
         }))
     }
 

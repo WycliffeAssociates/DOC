@@ -1031,24 +1031,15 @@ pub fn text_as_written(text: &str) -> String {
 }
 
 /// DOC's `_normalize_verse_interior` for one caller-free run of text (`parsing.py:1459-1476`): [`text_as_written`], then no space around a hyphen, no space before
-/// `,` `;` `.`, a space after `,` `;`, and no space after an apostrophe. It changes the text, so no DOC document is made with it: STET and Passages call
-/// [`doc_interior_with`] for their own verse text, and the comparisons with Python reach it through [`VerseSpacing::AsBuilt`].
+/// `,` `;` `.`, a space after `,` `;`, and no space after an apostrophe. It changes the text, so no document of the product is made with it: a DOC document, STET and
+/// Passages print [`text_as_written`]. The comparisons with Python reach it through [`VerseSpacing::AsBuilt`] and, for STET and Passages, through the reading as built of
+/// `doc-verse` (`Compat::as_built()`, a test-only Cargo feature).
 pub fn doc_interior(text: &str) -> String {
-    doc_interior_with(text, true)
-}
-
-/// [`doc_interior`] with the last of its steps, `'\s*` to `'` (no white space after an apostrophe), switched by `tighten_apostrophes`. Left off, a space after an
-/// apostrophe stays where the source has it (`'hello' to me`), which is the text as written; the other steps are the same.
-pub fn doc_interior_with(text: &str, tighten_apostrophes: bool) -> String {
     let collapsed = text_as_written(text);
     let s = tighten_hyphens(&collapsed);
     let s = no_space_before_punct(&s);
     let s = space_after_comma(&s);
-    if tighten_apostrophes {
-        tighten_apostrophes_in(&s)
-    } else {
-        s
-    }
+    tighten_apostrophes_in(&s)
 }
 
 /// How the verse text of DOC's own HTML and of the verse rows is spaced. A document is made with [`VerseSpacing::AsWritten`], and a product build has no other value:

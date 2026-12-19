@@ -6,7 +6,8 @@ The product's default (the product call: the platform never drops, reorders, glu
 `DOC_STET_MODE=as_built` and allow nothing here. A run that compares the **product default** with Python passes `--text-allowances`, and then exactly the allowances below
 apply, each named, each with its reason, each counted (cells, not documents):
 
-* `text-white-space`: a cell whose text is Python's once white space is set aside (`tight_word_markup`: `nôtre :` against `nôtre:`; `tight_notes`: `Pai .` against `Pai.`;
+* `text-white-space`: a cell whose text is Python's once white space is set aside (`tight_word_markup`: `nôtre :` against `nôtre:`, and the verse text as the source
+  writes it where Python moves the spaces: `Twenty - five` against `Twenty-five`, `father,' for` against `father, 'for`; `tight_notes`: `Pai .` against `Pai.`;
   `spaced_flat_text`: STET's paragraphs run together against separated);
 * `text-headings-apart`: Python's cell has text the Rust cell does not (`headings_apart`: the section headings that follow a verse are printed inside it by Python); the
   Rust cell may only have **less**: any text the Rust side has and Python's lacks is not this allowance;
@@ -77,7 +78,8 @@ class TextAllowance:
 
 WHITE_SPACE = TextAllowance(
     "text-white-space",
-    "a cell with Python's text but for white space inside it: the words of `\\w` markup and the notes are taken as written (`nôtre:` for `nôtre :`, `Pai.` for `Pai .`), and STET's paragraphs "
+    "a cell with Python's text but for white space inside it: the words of `\\w` markup and the notes are taken as written (`nôtre:` for `nôtre :`, `Pai.` for `Pai .`), the verse text has "
+    "the spaces the source writes where Python moves them (`Twenty - five` for `Twenty-five`, `father,' for` for `father, 'for`), and STET's paragraphs "
     "are separated by a space instead of run together (flags tight_word_markup, tight_notes, spaced_flat_text)",
 )
 HEADINGS = TextAllowance(

@@ -23,7 +23,10 @@ pub struct Compat {
     /// The text of a `\w` word (and of nothing else) is taken as written, with no space around it. As built the sidecar sets every
     /// `\w` word in spaces (`<span class="word-entry"> word </span>`): a `\w*` that is followed at once by `:` or `!` (French
     /// `\w nôtre|strong="G2257"\w*:`) comes out `nôtre :`, an apostrophe after a word `qu 'il`. See [`crate::source::for_compat`].
-    /// The same flag decides what the verse text does with a space after an apostrophe: on, it is the source's (`'hello' to me`); as built DOC's `_normalize_verse_interior` drops it (`'hello'to me`).
+    /// The same flag decides what the verse text does with its spaces: on, the text is printed as the source writes it (`doc_usfm::usfm::text_as_written`, the rule of a DOC
+    /// document: `'hello' to me`, `Twenty - five`, `un mot , un autre`, `one,two`; only a line break and a run of spaces of the source file become one space); as built DOC's
+    /// `_normalize_verse_interior` moves them (`'hello'to me`, `Twenty-five`, `un mot, un autre`, `one, two`). That tidying was written for the spaces the sidecar put round
+    /// every `\w` word; with the words taken as written there is nothing for it to repair, and it changed text the source types.
     pub tight_word_markup: bool,
     /// A footnote or cross reference leaves no gap in the text: `Pai\f + ...\f*.` reads `Pai.`. As built DOC's cleaning splits the
     /// verse at every note caller and joins the pieces with a line break, so the text reads `Pai .` (a space before the punctuation,

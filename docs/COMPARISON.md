@@ -283,6 +283,12 @@ default with Python and allows exactly the **named text allowances** of `ci/text
 `text-headings-apart`, `text-middle-chapters`, `text-bridge-under-member`, `text-more-verses` (STET), `text-row-planning`; and, STET only, the four reading allowances `stet-badge-counts-references`, `stet-note-marker-book-name`, `stet-heading-words`, `stet-empty-row-skipped`; and, in both runs, the verse number allowances `verse-number-shown`, `verse-missing-note`, `verse-bridge-printed-once`, `docs/VERSE-NUMBERS.md`; and `note-language-in-context`, `docs/L10N.md`) and, for the verse list, `verse-list-numeric-order`
 (`ci/passages_lc.py`). A cell with any other difference (text the Rust side changed, text it added that no allowance explains) fails the run. The counts are in the job summary.
 
+**The verse text as written.** With `tight_word_markup` on (the product's set) Passages and STET print the verse text as the source writes it, the rule a DOC document
+follows: a line break and a run of spaces of the source file become one space and nothing else is moved (`Twenty - five`, `un mot , un autre`, `father,' for I tell you`,
+`one,two`). Python closes up a spaced hyphen and a space before `,` `;` `.`, puts a space after `,` `;` and drops one after an apostrophe; that tidying was written for the
+spaces its sidecar puts round every `\w` word, which the product does not put there. Against Python this is a difference of white space alone, so the second run explains
+it with `text-white-space` and no allowance was added; the first run pins Python's reading and compares it as before.
+
 **Nothing is silent.** Where source text cannot be used in full the document's findings file says so: Passages `cross_chapter_middle_included` (info) and
 `cross_chapter_middle_skipped` (warning, as built), `chapter_not_found`, `verse_not_found`; STET `range_verses_not_found`, `verse_reference_not_understood`,
 `verse_part_dropped`, `verse_missing`, `chapter_missing`, `range_text_overwritten` (as built).

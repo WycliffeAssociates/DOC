@@ -1,6 +1,6 @@
 //! Filling the verse model from the USFM model (the kitchen's onion): the chapter's paragraph blocks, cut at verse numbers.
 
-use doc_usfm::usfm::{doc_interior_with, ChapterModel, UsfmModel};
+use doc_usfm::usfm::{doc_interior, text_as_written, ChapterModel, UsfmModel};
 
 use crate::compat::Compat;
 use crate::source::NOTE_GAP;
@@ -22,10 +22,21 @@ fn new_line(marker: &str) -> Line {
     Line { kind, marker: marker.to_string(), level, text: String::new() }
 }
 
+/// The text of one piece of a verse. The product prints it as the source writes it (`tight_word_markup` on: [`text_as_written`], the rule a DOC document follows: only the
+/// layout of the source file is set aside, a line break is a space and a run of spaces is one space). As built it is DOC's `_normalize_verse_interior` ([`doc_interior`]: no
+/// space around a hyphen, none before `,` `;` `.`, one after `,` `;`, none after an apostrophe), which the comparisons with DOC's Python read.
+fn piece_text(text: &str, compat: &Compat) -> String {
+    if compat.tight_word_markup {
+        text_as_written(text)
+    } else {
+        doc_interior(text).trim().to_string()
+    }
+}
+
 /// The lines of one verse, `rest` (the designator's remainder, empty for none) at the start of the first.
 ///
 /// What the sidecar's cleaning does to the text is done only as built: the verse is cut at the note gaps (`source::NOTE_GAP`, which the source pre-pass puts in only
-/// when `tight_notes` is off, so a U+E000 the source itself has is text and stays) and a space after an apostrophe is dropped (`tight_word_markup` off).
+/// when `tight_notes` is off, so a U+E000 the source itself has is text and stays) and the spaces are moved ([`piece_text`], `tight_word_markup` off).
 fn lines_of(v: &doc_usfm::usfm::VerseModel, rest: &str, compat: &Compat) -> Vec<Line> {
     let mut lines: Vec<Line> = Vec::new();
     for (i, seg) in v.segments.iter().filter(|s| s.marker != "qa").enumerate() {
@@ -36,11 +47,10 @@ fn lines_of(v: &doc_usfm::usfm::VerseModel, rest: &str, compat: &Compat) -> Vec<
         }
         line.text.push_str(&seg.text);
         // DOC's cleaning cuts the verse where a note caller was and normalises each piece alone (`source::NOTE_GAP`)
-        let tighten_apostrophes = !compat.tight_word_markup;
         line.text = if compat.tight_notes {
-            doc_interior_with(&line.text, tighten_apostrophes).trim().to_string()
+            piece_text(&line.text, compat)
         } else {
-            line.text.split(NOTE_GAP).map(|p| doc_interior_with(p, tighten_apostrophes).trim().to_string()).filter(|p| !p.is_empty()).collect::<Vec<_>>().join(" ")
+            line.text.split(NOTE_GAP).map(|p| piece_text(p, compat)).filter(|p| !p.is_empty()).collect::<Vec<_>>().join(" ")
         };
         if !line.text.is_empty() {
             lines.push(line);
@@ -55,8 +65,8 @@ fn lines_of(v: &doc_usfm::usfm::VerseModel, rest: &str, compat: &Compat) -> Vec<
 }
 
 /// One chapter's verses as lines: the pieces the USFM model cut each verse into at its paragraph markers (`VerseModel::segments`, the
-/// text as the mask reads it, so the spaces between character-styled words stay), each normalised the way DOC's
-/// `_normalize_verse_interior` does. `\qa` pieces (the acrostic headings of Psalm 119, `ALEPH`) are not part of the verse. The headings
+/// text as the mask reads it, so the spaces between character-styled words stay), each as the source writes it ([`piece_text`]; as built, normalised the way DOC's
+/// `_normalize_verse_interior` does). `\qa` pieces (the acrostic headings of Psalm 119, `ALEPH`) are not part of the verse. The headings
 /// the model attached to a verse stay apart as `headings`.
 pub fn chapter_from_usfm(ch: &ChapterModel, compat: &Compat) -> ChapterVerses {
     let verses = ch

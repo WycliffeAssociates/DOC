@@ -88,6 +88,20 @@ fn runs_html(runs: &[Run], tab_after_first_verse: bool, callers: &[String]) -> S
     out
 }
 
+/// The pieces of one printed paragraph of prose, each the text of a paragraph of the source (or of the verses after an empty chunk marker `\s5`). The source has a line
+/// break where two of them meet, and the reader gives the text on both sides without it: one space stands there, as it does between a verse and the next verse number
+/// inside a paragraph. No space is put in where either side already has white space.
+fn join_prose(pieces: &[String]) -> String {
+    let mut out = String::new();
+    for p in pieces {
+        if !out.is_empty() && !out.ends_with(char::is_whitespace) && !p.starts_with(char::is_whitespace) {
+            out.push(' ');
+        }
+        out.push_str(p);
+    }
+    out
+}
+
 /// The class of a heading line's paragraph.
 fn heading_class(marker: &str) -> &'static str {
     match heading_kind(marker) {
@@ -140,7 +154,7 @@ pub fn ulb_chapter_html_with(c: &ChapterModel, o: &UlbOptions, ids: &NoteIds) ->
     let mut prose: Vec<String> = Vec::new();
     let flush = |prose: &mut Vec<String>, out: &mut String| {
         if !prose.is_empty() {
-            out.push_str(&format!("<p class=\"ulb-text\">{}</p>\n", prose.concat().trim()));
+            out.push_str(&format!("<p class=\"ulb-text\">{}</p>\n", join_prose(prose).trim()));
             prose.clear();
         }
     };

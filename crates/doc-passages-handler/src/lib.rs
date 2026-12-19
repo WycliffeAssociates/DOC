@@ -216,11 +216,13 @@ impl<C: Catalog, A: Acquirer, S: JobStore> PassagesHandler<C, A, S> {
         tokio::fs::create_dir_all(&self.cfg.dirs.output).await.map_err(|e| JobError::transient("output_io", e.to_string()))?;
 
         progress(Progress::LocatingAssets).await;
-        let rows = self.app.catalog_rows(Deadline::after(self.cfg.locate)).await.map_err(|e| JobError::transient("catalog_unavailable", e.to_string()))?;
+        let (rows, catalog_findings) = self.app.catalog_rows_for_document(Deadline::after(self.cfg.locate)).await.map_err(|e| JobError::transient("catalog_unavailable", e.to_string()))?;
         let lang1_code = req.lang1_code.clone().filter(|c| !c.is_empty());
         let mut langs: Vec<String> = vec![req.lang0_code.clone()];
         langs.extend(lang1_code.iter().cloned());
         let mut findings: Vec<Value> = vec![info_finding("compat_flags", doc_l10n::fmt("finding_compat_flags_passages", &[("flags", compat.differences_from_as_built().join(", ").as_str().into())]), None)];
+        // a catalog that could not be refreshed is used as the copy the process holds, and the document says so
+        findings.extend(doc_jobs::stale::catalog(&catalog_findings));
         // the labels of a language fell back (to a parent, a gateway or English): an info finding names the language and the step
         findings.extend(doc_passages::DocLabels::resolve_with(&self.cfg.labeler, &req, compat).findings());
         // per language: the type decision, then the repository of each of its books
@@ -267,6 +269,8 @@ impl<C: Catalog, A: Acquirer, S: JobStore> PassagesHandler<C, A, S> {
         if let Some(f) = acq.failed.first() {
             return Err(JobError::transient("repo_unavailable", format!("{}: {:?} after {} attempt(s): {}", f.url, f.kind, f.attempts, f.message)));
         }
+        // a repository whose refresh failed is read from its earlier copy, and the document says so
+        findings.extend(doc_jobs::stale::repositories(&acq));
         let readers: HashMap<String, Arc<dyn RepoReader>> = acq.acquired.iter().map(|a| (a.segment.clone(), a.reader.clone())).collect();
 
         progress(Progress::ParsingAssetFiles).await;
@@ -320,6 +324,7 @@ impl<C: Catalog, A: Acquirer, S: JobStore> PassagesHandler<C, A, S> {
                             // the first attempt's reasons (no repository, no USFM file) are about a type no longer used
                             findings.retain(|f| !(f["lang"] == lang.as_str() && matches!(f["code"].as_str(), Some("resource_not_in_catalog" | "usfm_not_found"))));
                             findings.extend(next_findings);
+                            findings.extend(doc_jobs::stale::repositories(&acq_next));
                             sources.insert(lang.clone(), (wanted_next.clone(), readers_next.clone()));
                             chosen = Chosen { usfm_type: next.clone(), how: "fell_back_no_verse_text" };
                             fell_back = Some((l.usfm_type.clone(), wanted_next.iter().map(|(_, b, _)| b.clone()).collect()));
@@ -400,6 +405,7 @@ impl<C: Catalog, A: Acquirer, S: JobStore> PassagesHandler<C, A, S> {
         progress(Progress::ConvertingToDocx).await;
         let docx_bytes = doc_jobs::blocking::cpu(|| docx::passages_docx(&job)).map_err(|e| JobError::permanent("docx_render", e.to_string()))?;
         let job_bytes = serde_json::to_vec_pretty(&job).map_err(|e| JobError::permanent("job_serialize", e.to_string()))?;
+        doc_jobs::stale::said_once(&mut findings);
         let findings_bytes = serde_json::to_vec_pretty(&findings).map_err(|e| JobError::permanent("job_serialize", e.to_string()))?;
         let warnings = built.findings.iter().filter(|f| f.severity == Severity::Warning).count();
         // the findings and the job first: the document's freshness is the cache's answer, so it is written last

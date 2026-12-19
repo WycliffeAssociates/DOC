@@ -442,6 +442,8 @@ struct Provisioned {
     readers: HashMap<String, Arc<dyn RepoReader>>,
     roots: HashMap<String, PathBuf>,
     reused: u64,
+    /// One finding for each repository whose refresh failed and whose earlier copy the document is made from.
+    findings: Vec<Value>,
 }
 
 /// Resource files to books: ULB through the USFM model, TN (and the other markdown resources) through
@@ -1060,11 +1062,12 @@ impl<C: Catalog, A: Acquirer, S: JobStore> DocPipeline<C, A, S> {
     /// document.
     async fn locate(&self, p: &Prepared) -> Result<Located, JobError> {
         let deadline = Deadline::after(self.cfg.stages.locate);
-        let rows = self.app.catalog_rows(deadline).await.map_err(|e| JobError::transient("catalog_unavailable", e.to_string()))?;
+        let (rows, catalog_findings) = self.app.catalog_rows_for_document(deadline).await.map_err(|e| JobError::transient("catalog_unavailable", e.to_string()))?;
         let mut resolved: Vec<(usize, RepoRef)> = Vec::new();
         let mut unresolved: Vec<usize> = Vec::new();
         let mut unique: Vec<RepoRef> = Vec::new();
-        let mut findings: Vec<Value> = Vec::new();
+        // a catalog that could not be refreshed is used as the copy the process holds, and the document says so
+        let mut findings: Vec<Value> = crate::stale::catalog(&catalog_findings);
         for (i, r) in p.valid.resources.iter().enumerate() {
             match locator::resource_lookup(&r.lang_code, &r.resource_type, r.book.as_str(), &rows) {
                 Some(found) => {
@@ -1096,7 +1099,7 @@ impl<C: Catalog, A: Acquirer, S: JobStore> DocPipeline<C, A, S> {
         if let Some(f) = acq.failed.first() {
             return Err(JobError::transient("repo_unavailable", format!("{}: {:?} after {} attempt(s): {}", f.url, f.kind, f.attempts, f.message)));
         }
-        let mut out = Provisioned { readers: HashMap::new(), roots: HashMap::new(), reused: 0 };
+        let mut out = Provisioned { readers: HashMap::new(), roots: HashMap::new(), reused: 0, findings: crate::stale::repositories(&acq) };
         for a in acq.acquired {
             if a.freshness == Freshness::Cached {
                 out.reused += 1;
@@ -1263,6 +1266,8 @@ impl<C: Catalog, A: Acquirer, S: JobStore> DocPipeline<C, A, S> {
                 list.extend(verse_notice_findings(&empty_verse_langs));
             }
             list.extend(located.findings.iter().cloned());
+            list.extend(prov.findings.iter().cloned());
+            crate::stale::said_once(list);
             // a picture in a note is not carried by the Word file: one quiet finding for the document (a count and a few examples)
             if is_docx {
                 list.extend(crate::note_images::finding(&parts, crate::note_images::Output::Word));

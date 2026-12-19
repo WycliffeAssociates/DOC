@@ -107,6 +107,92 @@ fn handler(dir: &std::path::Path, compat: Compat, git: FakeGit) -> PassagesHandl
     handler_with(dir, compat, git, None)
 }
 
+/// The acquirer after a refresh that failed while an earlier copy exists: every repository is served as that copy, with the reason and its age.
+#[derive(Clone)]
+struct StaleGit(FakeGit);
+
+impl Acquirer for StaleGit {
+    fn acquire(&self, repos: &[RepoRequest], deadline: Deadline) -> impl Future<Output = Acquisition> + Send {
+        let fresh = self.0.acquire(repos, deadline);
+        async move {
+            let mut acquisition = fresh.await;
+            for a in &mut acquisition.acquired {
+                a.freshness = Freshness::Stale;
+                a.age_secs = 86_400;
+                a.refresh_error = Some("clone exceeded 180 s and was killed".into());
+            }
+            acquisition
+        }
+    }
+}
+
+/// The catalog after a refresh that failed while a snapshot is held: the snapshot of two hours ago, marked stale.
+struct StaleCatalog;
+
+impl Catalog for StaleCatalog {
+    fn snapshot(&self, query: Query, deadline: Deadline) -> impl Future<Output = Result<Arc<CatalogSnapshot>, CatalogError>> + Send {
+        let fresh = FakeCatalog.snapshot(query, deadline);
+        async move { fresh.await.map(|s| Arc::new(s.relabelled(true, 7_200))) }
+    }
+}
+
+fn handler_over<C: Catalog, A: Acquirer>(dir: &std::path::Path, catalog: C, git: A) -> PassagesHandler<C, A, MemStore> {
+    let app = Arc::new(App::new(catalog, git, Arc::new(NoNames), AppConfig::default()));
+    PassagesHandler {
+        app,
+        store: Arc::new(MemStore::new()),
+        cfg: PassagesConfig { dirs: Dirs::new(dir.to_path_buf()), fresh_for: Duration::from_secs(3600), locate: Duration::from_secs(20), provision: Duration::from_secs(20), compat: Compat::as_built(), clock: Clock::fixed(1_700_000_000), email: None, email_body_template: None, labeler: doc_l10n::Labeler::shipped(), findings: true },
+    }
+}
+
+fn findings_of(dir: &std::path::Path, key: &str) -> Vec<Value> {
+    serde_json::from_slice(&std::fs::read(Dirs::new(dir.to_path_buf()).findings_path(key)).unwrap()).unwrap()
+}
+
+fn with_code<'a>(findings: &'a [Value], code: &str) -> Vec<&'a Value> {
+    findings.iter().filter(|f| f["code"] == code).collect()
+}
+
+#[tokio::test]
+async fn a_document_made_from_an_earlier_copy_of_a_repository_says_so_once_for_each_repository() {
+    let dir = tempfile::tempdir().unwrap();
+    let h = handler_over(dir.path(), FakeCatalog, StaleGit(FakeGit(Arc::new(AtomicUsize::new(0)))));
+    let key = h.make(noop, &payload(&[("en", "1"), ("es-419", "1")]), &run()).await.unwrap();
+    let findings = findings_of(dir.path(), &key);
+    let stale = with_code(&findings, "repo_served_stale");
+    let mut repos: Vec<&str> = stale.iter().map(|f| f["repo"].as_str().unwrap()).collect();
+    repos.sort_unstable();
+    assert_eq!(repos, ["https://content.example.org/WycliffeAssociates/en_ulb", "https://content.example.org/WycliffeAssociates/es-419_ulb"], "{findings:?}");
+    for f in &stale {
+        assert_eq!(f["severity"], "warning");
+        let detail = f["detail"].as_str().unwrap();
+        assert!(detail.contains("clone exceeded 180 s and was killed") && detail.contains("86400"), "the reason and the age of the copy: {detail}");
+    }
+    assert!(with_code(&findings, "catalog_served_stale").is_empty(), "the catalog was fresh");
+}
+
+#[tokio::test]
+async fn a_document_made_from_an_earlier_copy_of_the_catalog_says_so_once() {
+    let dir = tempfile::tempdir().unwrap();
+    let h = handler_over(dir.path(), StaleCatalog, FakeGit(Arc::new(AtomicUsize::new(0))));
+    let key = h.make(noop, &payload(&[("en", "1"), ("es-419", "1")]), &run()).await.unwrap();
+    let findings = findings_of(dir.path(), &key);
+    let stale = with_code(&findings, "catalog_served_stale");
+    assert_eq!(stale.len(), 1, "{findings:?}");
+    assert_eq!(stale[0]["severity"], "warning");
+    assert!(stale[0]["detail"].as_str().unwrap().contains("7200"), "the age of the catalog: {}", stale[0]);
+    assert!(with_code(&findings, "repo_served_stale").is_empty(), "the repositories were fresh");
+}
+
+#[tokio::test]
+async fn a_document_made_from_fresh_sources_has_neither_finding() {
+    let dir = tempfile::tempdir().unwrap();
+    let h = handler_over(dir.path(), FakeCatalog, FakeGit(Arc::new(AtomicUsize::new(0))));
+    let key = h.make(noop, &payload(&[("en", "1"), ("es-419", "1")]), &run()).await.unwrap();
+    let findings = findings_of(dir.path(), &key);
+    assert!(with_code(&findings, "repo_served_stale").is_empty() && with_code(&findings, "catalog_served_stale").is_empty(), "{findings:?}");
+}
+
 fn run() -> RunInfo {
     RunInfo::once("task-1")
 }

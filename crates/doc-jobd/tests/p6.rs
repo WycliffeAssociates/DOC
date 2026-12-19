@@ -716,6 +716,39 @@ async fn a_temporary_refusal_that_repeats_the_address_is_retried_without_logging
     assert!(!document_findings(&rig, last["result"].as_str().unwrap()).contains("email_"));
 }
 
+// ============================================================================= D2: an earlier copy of a repository or of the catalog
+
+/// The content server and the data API stop answering after a first document was made. The next document is made from the copies the process holds, and its findings file says
+/// so: once for each repository and once for the catalog.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_document_made_from_an_earlier_copy_of_a_repository_or_of_the_catalog_says_so() {
+    let rig = Rig::new("stale1").await;
+    // a caching period of 0: no repository copy and no document is young enough to be reused, and the catalog is asked for again each time
+    let d = rig.daemon("d", &[("ASSET_CACHING_ENABLED", "False"), ("DATA_API_CACHE_TTL_SECONDS", "0")]).await;
+    let request = jude_request(json!({}));
+    let first = rig.done(&d, &rig.submit(&d, &request).await).await;
+    let key = first["result"].as_str().unwrap().to_string();
+    let codes = |text: &str| -> Vec<(String, String)> {
+        let list: Vec<Value> = serde_json::from_str(text).unwrap();
+        list.iter().filter_map(|f| Some((f["code"].as_str()?.to_string(), f["repo"].as_str().unwrap_or("").to_string()))).filter(|(c, _)| c.ends_with("_served_stale")).collect()
+    };
+    assert!(codes(&document_findings(&rig, &key)).is_empty(), "everything was fetched for the first document");
+
+    rig.git.mode("fail");
+    rig.catalog.set(vec!["status:503".into()]);
+    let second = rig.done(&d, &rig.submit(&d, &request).await).await;
+    assert_eq!(second["result"].as_str(), Some(key.as_str()), "the same document, made again");
+    let mut stale = codes(&document_findings(&rig, &key));
+    stale.sort();
+    let want: Vec<(String, String)> = vec![
+        ("catalog_served_stale".into(), String::new()),
+        ("repo_served_stale".into(), "https://content.example.org/WycliffeAssociates/en_tn".into()),
+        ("repo_served_stale".into(), "https://content.example.org/WycliffeAssociates/en_ulb".into()),
+    ];
+    assert_eq!(stale, want, "one finding for the catalog and one for each repository");
+    assert_eq!(check_docx(&rig.out().join(format!("{key}.docx")))["ok"], true, "the document is made from the earlier copies");
+}
+
 // ============================================================================= E: the request shapes
 
 fn rr(lang: &str, rt: &str, book: &str) -> Value {

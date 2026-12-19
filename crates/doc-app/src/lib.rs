@@ -17,7 +17,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use doc_contract::wire::{BookEntry, ChaptersInBooks, LanguageEntry, ResourceTypeEntry};
-use doc_contract::{Finding, Mode};
+use doc_contract::{Finding, FindingCode, Mode};
 use doc_lookup::booklist;
 #[cfg(feature = "python-parity")]
 use doc_lookup::catalog::AsBuilt;
@@ -311,12 +311,19 @@ impl<C: Catalog, A: Acquirer> App<C, A> {
 
     /// The primary catalog rows plus DOC's augmentation, in catalog order: what DOC's `resource_lookup_dto` walks (fixed mode).
     pub async fn catalog_rows(&self, deadline: Deadline) -> Result<Vec<RepoEntry>, AppError> {
+        Ok(self.catalog_rows_for_document(deadline).await?.0)
+    }
+
+    /// [`App::catalog_rows`] for a job that makes a document, with what the document has to say about the catalog itself: the finding that the rows are an earlier
+    /// copy (`catalog_served_stale`: a refresh failed and the snapshot the process held was served). No finding when the catalog was fetched or is inside its cache window.
+    pub async fn catalog_rows_for_document(&self, deadline: Deadline) -> Result<(Vec<RepoEntry>, Vec<Finding>), AppError> {
         match self.repos(Query::Primary, Mode::Fixed, deadline).await? {
             Some(r) => {
                 let (extras, _) = self.augmented(deadline).await;
-                Ok(locator::augmented(&r.repos, &extras))
+                let earlier_copy = r.findings.iter().filter(|f| f.code == FindingCode::CatalogServedStale).cloned().collect();
+                Ok((locator::augmented(&r.repos, &extras), earlier_copy))
             }
-            None => Ok(Vec::new()),
+            None => Ok((Vec::new(), Vec::new())),
         }
     }
 

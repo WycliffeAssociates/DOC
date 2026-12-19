@@ -469,7 +469,7 @@ its last catalog fetch), `catalog.last_success_unix_s`, `disk`. `status` stays `
 | Jobs stay `PENDING` | No live worker (see `doc_workers_alive`), or the queue is long, or the id is unknown (Redis lost its data) | Start workers; check `/health/status` `problems`. |
 | Many `attempt failed (transient)` with `catalog_unavailable` | The data API is down | Nothing to do; jobs retry with jittered backoff up to `max` attempts over minutes; raise `DOC_JOBD_MAX_ATTEMPTS` for longer outages. Reads are served from the stale catalog for up to 24 h (`serving the stale catalog`). |
 | A user says a document has a verse run into the previous one, a chapter with no verse numbers, a stray `<b>` or a merge-conflict line | the document's `<key>.findings.json` (a `findings` entry with `origin` source, codes `verse-number-glued`, `verse-number-bare`, `chapter-without-verse-markers`, `html-in-text`, `merge-conflict-marker`, or kitchen's `designator-malformed`, `verse-duplicate`, `chapter-gap` ...; list in `docs/L10N.md`, "Findings of the source text") | The defect is in the source repository's USFM, and DOC does not repair it (product decision): the finding names resource, repository, book, chapter, verse and a few samples. Send it to the owner of that repository. Nothing to restart or flush. |
-| `repo_unavailable` | Git host down, repository missing (`Repository not found` is not retried within a request), or a clone timeout | Check the host; the stale copy is used when there is one. |
+| `repo_unavailable` | Git host down, repository missing (`Repository not found` is not retried within a request), or a clone timeout | Check the host; the stale copy is used when there is one, and the findings file of a document made from it says so (`repo_served_stale`, once for each repository). |
 | `core_timeout` / `docx_render_failed` | A hung core child was killed at its deadline, or the writer panicked | If frequent, look at the document that triggers it (the log line has the key and request id); raise the deadline only for genuinely large books. |
 | `stalled recoveries` increasing | Workers dying | Look for OOM kills (`dmesg`), reduce `DOC_JOBD_CONCURRENCY`. |
 | A user says the email never came | `doc_email_total{outcome}` / the task status of the request | `email_not_sent` (refused for good) or `email_in_doubt` (an attempt died or lost the connection after the message was handed to the server: not resent, by design) is in the answer of that request's task status (`findings`, next to `result`), and the result page shows it to that requester. It is not in `<key>.findings.json`: that file belongs to the document and every request for the same document reads it. The mail server's answer is kept without the address. A findings file written by an earlier version can still hold such an entry: the next request for that document takes it out, and a file nobody asks for goes with the output expiry. |
@@ -593,7 +593,7 @@ mirror_down; daemon_start c               # a fresh process that has never had a
 curl -si localhost:8083/book_codes_for_lang/es-419 | head -12   # 503 {"code": ..., "retryable": true} with Retry-After
 mirror_up; daemon_stop c
 ```
-A process that already holds a catalogue keeps answering from it (finding `catalog_served_stale` after the cache window).
+A process that already holds a catalogue keeps answering from it (finding `catalog_served_stale` after the cache window: in the answer of the list routes, and in the findings file of a document made meanwhile).
 
 **6. Metrics, PDF, email.**
 

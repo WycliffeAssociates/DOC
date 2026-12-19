@@ -250,7 +250,9 @@ impl<C: Catalog, A: Acquirer, S: JobStore> StetHandler<C, A, S> {
         let read = doc_wordread::read_stet(&bytes).map_err(|e| JobError::permanent("stet_source_unreadable", format!("{}: {e}", file.display())))?;
 
         progress(Progress::LocatingAssets).await;
-        let rows = self.app.catalog_rows(Deadline::after(self.cfg.locate)).await.map_err(|e| JobError::transient("catalog_unavailable", e.to_string()))?;
+        let (rows, catalog_findings) = self.app.catalog_rows_for_document(Deadline::after(self.cfg.locate)).await.map_err(|e| JobError::transient("catalog_unavailable", e.to_string()))?;
+        // a catalog that could not be refreshed is used as the copy the process holds, and the document says so
+        findings.extend(doc_jobs::stale::catalog(&catalog_findings));
         let lang0_books = self.book_list(&req.lang0_code, &mut findings).await?;
         let lang1_books = self.book_list(&req.lang1_code, &mut findings).await?;
         let english: Vec<(String, String)> = doc_model::tables::english_names_read().into_iter().map(|(c, n)| (c.to_string(), n.to_string())).collect();
@@ -296,6 +298,8 @@ impl<C: Catalog, A: Acquirer, S: JobStore> StetHandler<C, A, S> {
         if let Some(f) = acq.failed.first() {
             return Err(JobError::transient("repo_unavailable", format!("{}: {:?} after {} attempt(s): {}", f.url, f.kind, f.attempts, f.message)));
         }
+        // a repository whose refresh failed is read from its earlier copy, and the document says so
+        findings.extend(doc_jobs::stale::repositories(&acq));
         let readers: HashMap<String, Arc<dyn RepoReader>> = acq.acquired.iter().map(|a| (a.segment.clone(), a.reader.clone())).collect();
 
         progress(Progress::ParsingAssetFiles).await;
@@ -362,6 +366,7 @@ impl<C: Catalog, A: Acquirer, S: JobStore> StetHandler<C, A, S> {
                         // the first attempt's reasons (no repository, no USFM file, a book not read) are about a type no longer used
                         findings.retain(|f| !(f["lang"] == lang.as_str() && matches!(f["code"].as_str(), Some("resource_not_in_catalog" | "usfm_not_found"))));
                         findings.extend(next_findings);
+                        findings.extend(doc_jobs::stale::repositories(&acq_next));
                         sources.insert(lang.clone(), (wanted_next.clone(), readers_next.clone()));
                         if is_source {
                             source_books = books_next;
@@ -437,6 +442,7 @@ impl<C: Catalog, A: Acquirer, S: JobStore> StetHandler<C, A, S> {
         progress(Progress::ConvertingToDocx).await;
         let docx_bytes = doc_jobs::blocking::cpu(|| docx::stet_docx(&job)).map_err(|e| JobError::permanent("docx_render", e.to_string()))?;
         let job_bytes = serde_json::to_vec_pretty(&job).map_err(|e| JobError::permanent("job_serialize", e.to_string()))?;
+        doc_jobs::stale::said_once(&mut findings);
         let findings_bytes = serde_json::to_vec_pretty(&findings).map_err(|e| JobError::permanent("job_serialize", e.to_string()))?;
         // the findings and the job first: the document's freshness is the cache's answer, so it is written last
         if self.cfg.findings {

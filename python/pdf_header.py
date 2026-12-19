@@ -24,7 +24,8 @@ from xml.etree import ElementTree as ET
 
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 R = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
-#: the header text sits 0.5 in from the top edge (the box's padding-top), 12 pt high: everything above 1 in is the header band
+#: the header text sits 0.5 in from the top edge (the box's padding-top), 12 pt high: everything above 1 in is the header band. A glyph is in the band when it lies
+#: wholly above that line: the raised caller of a note that opens a page starts a little above the text margin and is text of the page, not of the header
 HEADER_BAND_PT = 72.0
 #: the text margin (1 in) of the page; a cluster that starts there is the left box, one that ends there the right box
 MARGIN_PT = 72.0
@@ -75,7 +76,7 @@ def _number(c: dict[str, object], key: str) -> float:
 def _boxes(chars: list[dict[str, object]], width: float) -> tuple[str, str, str]:
     """Cluster the glyphs of the header band into boxes by their gaps and name each box by where it sits: the one that starts at the left margin is the book, the one that
     ends at the right margin the chapter, any other the resource."""
-    band = sorted((c for c in chars if _number(c, "top") < HEADER_BAND_PT and str(c.get("text", "")) != ""), key=lambda c: _number(c, "x0"))
+    band = sorted((c for c in chars if _number(c, "bottom") <= HEADER_BAND_PT and str(c.get("text", "")) != ""), key=lambda c: _number(c, "x0"))
     clusters: list[list[dict[str, object]]] = []
     for c in band:
         if clusters and _number(c, "x0") - _number(clusters[-1][-1], "x1") <= BOX_GAP_PT:

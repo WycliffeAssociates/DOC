@@ -227,3 +227,16 @@ def test_the_names_of_the_sections_and_of_the_pages_are_runs() -> None:
     assert pdf_header.header_books(pages) == ["Luke", "Luc", "Luke"]
     assert pdf_header.check_header_books(pages, ["Luke", "Luc", "Luke"]) == []
     assert pdf_header.check_header_books(pages, ["Luke", "Luc"]) != []
+
+
+def test_a_raised_caller_that_opens_the_page_is_not_read_into_the_header() -> None:
+    """Page 665 of the Luke document as Prince 16.1 set it in CI: the page starts with a note, whose raised caller `1` (5.2 pt) has its top half a point above the text
+    margin, at the left margin, straight under the book. The header is the line above the margin; the caller is text of the page."""
+
+    def glyph(text: str, x0: float, top: float, size: float) -> dict[str, object]:
+        return {"text": text, "x0": x0, "x1": x0 + size * 0.55, "top": top, "bottom": top + size}
+
+    header = [glyph(ch, 72.0 + 7.0 * i, 40.3, 12.0) for i, ch in enumerate("Luke")] + [glyph(ch, 526.4 + 7.0 * i, 40.3, 12.0) for i, ch in enumerate("18")]  # the chapter ends at the right margin (540 pt)
+    caller = [glyph("1", 72.0, 71.5, 5.2)]
+    body = [glyph(ch, 77.3 + 5.0 * i, 73.6, 9.0) for i, ch in enumerate("Some")]
+    assert pdf_header._boxes(header + caller + body, 612.0) == ("Luke", "", "18")

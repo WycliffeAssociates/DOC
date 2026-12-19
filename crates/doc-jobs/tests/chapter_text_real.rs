@@ -2,9 +2,11 @@
 //! `verse-corpus` job; skipped without them): every book of every repository that has scripture is read the way the job reads it (the file or the stitched chunk
 //! files, the characters a Word file cannot hold left out, the chapter labels taken out), each chapter is rendered in the look and compared with its source text.
 //!
-//! The guard must not speak about a chapter the look prints in full. The chapters it names here are written down with what was found in them (`KNOWN`): a real
-//! difference between the look and the list of verses stays listed until it is fixed; a mistake of the guard is fixed in the guard. The lines are printed
-//! (`--nocapture`) for the report.
+//! The guard must not speak about a chapter the look prints in full, and it names no chapter of these repositories: a real difference between the look and the list
+//! of verses is fixed in the look, a mistake of the guard in the guard. The lines are printed (`--nocapture`) for the report.
+//!
+//! The same pass holds what the text on the line of a `\b` marker changed: the chapters whose printed letters are other than they were before the look printed
+//! that text are the ones written down (`ONCE_MISSING`), and no other chapter.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 use std::collections::BTreeMap;
@@ -12,6 +14,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use doc_acquire::DiskRepo;
+use doc_canon::usfm::{block_has_content, Block};
 use doc_jobs::pipeline::{find_usfm, UsfmFound};
 use doc_lookup::reader::{RepoReader, Workspace};
 
@@ -26,12 +29,11 @@ fn pins() -> Option<PathBuf> {
     }
 }
 
-/// The chapters the guard names in the pinned repositories, `(repository, book, chapter)`. One cause in all of them: text on the line of a `\\b` marker (a blank line), or
-/// a verse that follows it in the same paragraph. That text is in the list of verses and the look prints no `\\b` paragraph, so it is not in the Word file or the PDF
-/// of a chapter layout: Micah 7:8 (its first line), Matthew 10:36 (the whole verse) and Revelation 7:15 (`they are before the throne of God`) of the English ULB;
-/// the end of Deuteronomy 4:5 and the line after the table of Revelation 7 of the Indonesian AYT; whole verses of the Tok Pisin ULB (Isaiah 57:14, Revelation 18:9-10
-/// and others). The guard is right about each; they stay here until the look prints that text.
-const KNOWN: &[(&str, &str, u32)] = &[
+/// The chapters whose text the look did not print in full until it printed a `\\b` paragraph that has text or a verse number, `(repository, book, chapter)`: Micah 7:8
+/// (its first line), Matthew 10:36 (the whole verse) and Revelation 7:15 (`they are before the throne of God`) of the English ULB; the end of Deuteronomy 4:5 with
+/// verse 6 and the line after the table of Revelation 7 of the Indonesian AYT; whole verses of the Tok Pisin ULB (Isaiah 57:14, Revelation 18:9-10 and others). The
+/// guard named each of them. Their printed letters changed with that fix, and those of no other chapter.
+const ONCE_MISSING: &[(&str, &str, u32)] = &[
     ("en_ulb", "mic", 7),
     ("en_ulb", "mat", 10),
     ("en_ulb", "rev", 7),
@@ -54,6 +56,7 @@ fn the_guard_names_no_chapter_of_the_pinned_repositories_that_the_look_prints_in
     dirs.sort();
     let (mut repos, mut books, mut chapters, mut verses) = (0usize, 0usize, 0usize, 0usize);
     let mut hits: Vec<(String, String, u32)> = Vec::new();
+    let (mut with_text, mut changed) = (0usize, Vec::<(String, String, u32)>::new());
     let mut per_repo: BTreeMap<String, usize> = BTreeMap::new();
     let opts = doc_canon::look::UlbOptions::default();
     for dir in &dirs {
@@ -77,6 +80,19 @@ fn the_guard_names_no_chapter_of_the_pinned_repositories_that_the_look_prints_in
             chapters += model.chapters.len();
             verses += model.chapters.iter().map(|c| c.verses.len()).sum::<usize>();
             let contents: Vec<String> = model.chapters.iter().map(|c| doc_canon::look::ulb_chapter_html(c, &opts)).collect();
+            // What the look printed before it printed the text on the line of a `\b`: the chapter without those paragraphs. A chapter that has none is printed by
+            // the same steps as before.
+            for (c, html) in model.chapters.iter().zip(&contents) {
+                let on_blank_line = |b: &Block| matches!(b, Block::Para { marker, .. } if marker == "b") && block_has_content(b);
+                if c.blocks.iter().any(on_blank_line) {
+                    with_text += 1;
+                    let mut before = c.clone();
+                    before.blocks.retain(|b| !on_blank_line(b));
+                    if doc_canon::chapter_text::printed(&doc_canon::look::ulb_chapter_html(&before, &opts)) != doc_canon::chapter_text::printed(html) {
+                        changed.push((dir.clone(), book.to_string(), c.number));
+                    }
+                }
+            }
             for n in doc_jobs::chapter_text::chapters_that_differ(&model, contents.iter().map(String::as_str)) {
                 let c = model.chapters.iter().find(|c| c.number == n).unwrap();
                 let html = &contents[model.chapters.iter().position(|c| c.number == n).unwrap()];
@@ -93,12 +109,13 @@ fn the_guard_names_no_chapter_of_the_pinned_repositories_that_the_look_prints_in
         eprintln!("chapter text guard: {repo}: {n} chapter(s)");
     }
     assert!(books > 100 && chapters > 2_000, "the pinned repositories were read: {books} books, {chapters} chapters");
-    let known: Vec<(String, String, u32)> = KNOWN.iter().map(|(r, b, c)| ((*r).to_string(), (*b).to_string(), *c)).collect();
-    let unexpected: Vec<_> = hits.iter().filter(|h| !known.contains(h)).collect();
-    assert!(unexpected.is_empty(), "the guard names chapters that are not written down: {unexpected:?}");
-    // a chapter written down that the guard no longer names, in a repository that was read: the list is out of date
-    let stale: Vec<_> = known.iter().filter(|k| dirs.contains(&k.0) && !hits.contains(k)).collect();
-    assert!(stale.is_empty(), "chapters written down that the guard no longer names (take them out of the list): {stale:?}");
+    assert!(hits.is_empty(), "the guard names chapters of the pinned repositories: {hits:?}");
+    eprintln!("chapter text guard: {with_text} chapter(s) have text or a verse number on the line of a `\\b`; the printed letters of {} of them changed when the look printed it: {changed:?}", changed.len());
+    let once: Vec<(String, String, u32)> = ONCE_MISSING.iter().filter(|k| dirs.iter().any(|d| d == k.0)).map(|(r, b, c)| ((*r).to_string(), (*b).to_string(), *c)).collect();
+    let (mut got, mut want) = (changed.clone(), once);
+    got.sort();
+    want.sort();
+    assert_eq!(got, want, "the chapters whose printed letters changed are the ones written down, in the repositories that were read");
 }
 
 /// Where two strings of letters part: the printed letters and the source's letters around the first place they differ.

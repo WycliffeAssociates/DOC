@@ -74,11 +74,11 @@ fn the_heading_of_an_acrostic_is_expected_where_it_stands() {
 }
 
 /// What the guard found in real Bibles (Micah 7:8, Matthew 10:36 and Revelation 7:15 of the English ULB, as the source writes them): text on the line of a `\\b` marker
-/// (a blank line) is text of the verse, in the list of verses, and the look prints no `\\b` paragraph. The guard says so for the chapter. This test holds the report,
-/// not the defect: when the look prints that text the two do not differ and this test is to be turned round.
+/// (a blank line) is text of the verse, in the list of verses, and the look did not print a `\\b` paragraph. It prints that text now (`blank_line_text.rs`), and the
+/// guard has nothing to say about these chapters.
 #[test]
-fn verse_text_on_the_line_of_a_blank_line_marker_is_not_printed_by_the_look_and_the_guard_says_so() {
-    for (source, lost) in [
+fn verse_text_on_the_line_of_a_blank_line_marker_is_printed_by_the_look_and_the_guard_is_silent() {
+    for (source, once_lost) in [
         ("\\id MIC\n\\c 7\n\\q\n\\v 7 I will wait.\n\\q\n\\b\n\\v 8 Do not rejoice over me, my enemy.\n\\q2 After I fall, I will rise.\n", "Donotrejoiceovermemyenemy"),
         ("\\id MAT\n\\c 10\n\\q a daughter-in-law against her mother-in-law.\n\\b\n\\v 36 A man's enemies will be those of his own household.\n\n\\s5\n\\v 37 He who loves father.\n", "Amansenemieswillbethoseofhisownhousehold"),
         ("\\id REV\n\\c 7\n\\q\n\\v 15 For this reason,\n\\b they are before the throne of God,\n\\q2 and they worship him.\n", "theyarebeforethethroneofGod"),
@@ -86,8 +86,9 @@ fn verse_text_on_the_line_of_a_blank_line_marker_is_not_printed_by_the_look_and_
         let c = chapter(source);
         let look = ulb_chapter_html(&c, &UlbOptions::default());
         let (got, want) = (printed(&look), expected(&c));
-        assert!(want.text.contains(lost), "the list of verses has the text: {want:?}");
-        assert!(!got.text.contains(lost), "the look prints it now: turn this test round. {look}");
-        assert!(differs(&c, &look));
+        assert!(want.text.contains(once_lost), "the list of verses has the text: {want:?}");
+        assert!(got.text.contains(once_lost), "the look prints it: {look}");
+        assert_eq!(got, want);
+        assert!(!differs(&c, &look));
     }
 }

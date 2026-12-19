@@ -135,7 +135,7 @@ pub fn ulb_chapter_html_with(c: &ChapterModel, o: &UlbOptions, ids: &NoteIds) ->
         }
     };
     // the headings between `\c` and the chapter's first text stand above the chapter number (a drop cap of that text); in a chapter with no text they follow the number
-    let lead = c.blocks.iter().position(|b| matches!(b, Block::Para { marker, .. } if marker != "b") && block_has_content(b)).unwrap_or(0);
+    let lead = c.blocks.iter().position(|b| matches!(b, Block::Para { .. }) && block_has_content(b)).unwrap_or(0);
     for (bi, b) in c.blocks.iter().enumerate().take(lead) {
         if let Block::Heading { marker, runs, .. } = b {
             heading(bi, marker, runs, &mut out);
@@ -170,9 +170,27 @@ pub fn ulb_chapter_html_with(c: &ChapterModel, o: &UlbOptions, ids: &NoteIds) ->
                 continue;
             }
         };
-        if marker == "b" {
-            continue;
-        }
+        // `\b` is a blank line and USFM gives it no text. Real Bibles write text on its line, or a verse after it (Micah 7:8, Matthew 10:36 and Revelation 7:15 of the
+        // English ULB, Deuteronomy 4:5-6 of the Indonesian AYT): the reader keeps that text in the verse, so it is text of the chapter and is printed. The paragraph takes
+        // the style of the text it stands in: where the paragraph with text before it is poetry it is a line of poetry, of the first level (the line that opens a
+        // stanza); else it is what a `\p` with the same text is, and the break between the two paragraphs is the blank line. The look has no style for a blank line,
+        // so a `\b` with nothing on it prints nothing, as before.
+        let marker: &str = if marker == "b" {
+            if !block_has_content(b) {
+                continue;
+            }
+            let before = c.blocks[..bi].iter().rev().find_map(|x| match x {
+                Block::Para { marker, .. } if marker != "b" && block_has_content(x) => Some(marker.as_str()),
+                _ => None,
+            });
+            if before.is_some_and(|m| poetry_level(m).is_some()) {
+                "q1"
+            } else {
+                "p"
+            }
+        } else {
+            marker
+        };
         if let Some(level) = poetry_level(marker) {
             flush(&mut prose, &mut out);
             out.push_str(&format!("<p class=\"ulb-poetry-{level}\">{}</p>\n", runs_html(runs, true, &callers[bi]).trim_end()));

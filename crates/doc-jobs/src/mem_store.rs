@@ -296,10 +296,11 @@ impl JobStore for MemStore {
         Ok(n)
     }
 
-    async fn reap_stalled(&self, _worker: &str, _min_idle: Duration, _max: usize) -> Result<u32, StoreError> {
+    /// One process, so every lapsed lease is the caller's own: a task the caller says it is running is left alone (as the Redis store leaves it), any other is re-queued.
+    async fn reap_stalled(&self, _worker: &str, running: &[String], _min_idle: Duration, _max: usize) -> Result<u32, StoreError> {
         let n = self.with(|s| {
             let now = Instant::now();
-            let dead: Vec<String> = s.leases.iter().filter(|(_, (_, exp))| *exp <= now).map(|(id, _)| id.clone()).collect();
+            let dead: Vec<String> = s.leases.iter().filter(|(id, (_, exp))| *exp <= now && !running.contains(id)).map(|(id, _)| id.clone()).collect();
             let mut n = 0;
             for id in dead {
                 s.leases.remove(&id);

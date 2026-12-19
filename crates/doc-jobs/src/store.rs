@@ -122,10 +122,11 @@ pub trait JobStore: Send + Sync + 'static {
     fn release(&self, lease: &Lease) -> impl Future<Output = Result<bool, StoreError>> + Send;
     /// Move due delayed jobs to the queue. Returns how many.
     fn promote_due(&self, max: usize) -> impl Future<Output = Result<u32, StoreError>> + Send;
-    /// Re-queue jobs whose lease is gone (the worker died). Deliveries held by `worker` itself are
-    /// skipped: this worker is alive and still owns them (their lease may only have lapsed during a
-    /// store outage). Returns how many were re-queued.
-    fn reap_stalled(&self, worker: &str, min_idle: Duration, max: usize) -> impl Future<Output = Result<u32, StoreError>> + Send;
+    /// Re-queue jobs whose lease is gone (the worker died, or it never learnt that it holds the job: the reply to its claim was lost). `running` names the tasks the
+    /// calling process is running now: a delivery held by `worker` itself whose task is among them is skipped (this process is alive and still owns it; its lease can
+    /// only have lapsed during a store outage, and its own heartbeat takes it back). A delivery held by `worker` whose task is not among them is nobody's: it is
+    /// re-queued like any other. Returns how many were re-queued.
+    fn reap_stalled(&self, worker: &str, running: &[String], min_idle: Duration, max: usize) -> impl Future<Output = Result<u32, StoreError>> + Send;
     fn status(&self, task_id: &str) -> impl Future<Output = Result<Option<JobView>, StoreError>> + Send;
     fn health(&self) -> impl Future<Output = Result<QueueHealth, StoreError>> + Send;
 }

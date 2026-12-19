@@ -285,7 +285,7 @@ These are the settings of the `doc-jobd` binary. The compose file passes a conta
 | `DOC_REDIS_PASSWORD` / `DOC_REDIS_PASSWORD_FILE`, `DOC_REDIS_USERNAME` | none | Credentials kept out of the URL (the URL is redacted in logs). |
 | `DOC_REDIS_CA_FILE` | system roots | PEM root to trust for a private CA (needs `rediss://`). |
 | `DOC_JOBD_NAMESPACE` | `docjobs` | Key prefix; several services can share one Redis. |
-| `DOC_JOBD_WORKER_ID` | `w<pid>-<start token>` | Identity of this process in the queue and in the metrics. **Must be unique per start**: a restarted process that reuses its predecessor's id is treated as that predecessor, and the reaper never takes the dead one's job back (found in the container operations run; in a container the pid alone repeats on every restart, hence the token). Set it only if you can guarantee that. |
+| `DOC_JOBD_WORKER_ID` | `w<pid>-<start token>` | Identity of this process in the queue and in the metrics. **Must be unique per start**: a restarted process that reuses its predecessor's id is treated as that predecessor: the same owner name on its claims, the same row in the metrics (found in the container operations run; in a container the pid alone repeats on every restart, hence the token). Set it only if you can guarantee that. The reaper takes back a job claimed under the process's own id when the process is not running it (a claim whose reply was lost, a predecessor's job), once its lease has lapsed; a job the process is running is left to its own heartbeat. |
 | `DOC_SHELL_ADDR` | `127.0.0.1:8081` | Listen address of the API. |
 | `DOC_SHELL_MODE` | `fixed` | `fixed`, the only value of a product image (a product image refuses any other value). |
 | `DOC_JOBD_OUTPUT_DIR` | `document_output_rs` | Where documents (`<key>.docx`, `<key>.html`, `<key>.findings.json`) are placed. Scratch is `.scratch/` inside it. |
@@ -416,7 +416,7 @@ Follow one request: `grep '"request_id":"<id>"' log`.
 | `attempt failed (transient); will retry` | `code`, `error`, `retry_in_ms`: the job is parked and comes back. The UI never sees FAILURE for this. |
 | `attempt failed; job failed` | Terminal failure: `code`, `retryable`, `exhausted` (attempts used up). The status answer is `FAILURE` with `{code, message, retryable}`. |
 | `lease lost: another worker owns this job now` | This worker was stalled past the lease; it stops and writes nothing (fencing). |
-| `stalled jobs (worker lost) queued again` | The reaper found jobs whose worker died; counted in `doc_stalled_recoveries_total`. |
+| `stalled jobs (worker lost) queued again` | The reaper found jobs whose worker died, or a job this worker claimed and is not running (the reply to its claim did not arrive); counted in `doc_stalled_recoveries_total`. |
 | `core stage killed (process group)` | A hung or runaway core child was killed at its deadline; the attempt is retried. |
 | `repository fetched` / `clone attempt failed, will retry` / `clone failed, giving up` | One line per clone attempt. |
 | `waiting for another process's clone of this repository` / `clone lock acquired after waiting` | Another process is cloning the same repository; this one waits, then reuses the finished copy. Repeated every 30 s while waiting. |

@@ -40,7 +40,7 @@ async fn contract<S: JobStore>(s: &S, label: &str) {
     // the lease lapses (worker died): the job is taken back and a second claim gets attempt 2; the first
     // owner is fenced out of every later write
     tokio::time::sleep(Duration::from_millis(500)).await;
-    let n = s.reap_stalled("other", Duration::from_millis(100), 10).await.unwrap();
+    let n = s.reap_stalled("other", &[], Duration::from_millis(100), 10).await.unwrap();
     // redis' heartbeat may re-take a lapsed lease nobody else claimed (that is a feature); only in that
     // case nothing is re-queued
     if n == 0 {
@@ -101,6 +101,37 @@ async fn redis_store_contract() {
     let redis = Redis::start(&dir.path().join("redis"), false).await;
     let store = RedisStore::connect(&redis.url(), "c").await.unwrap();
     contract(&store, "redis").await;
+}
+
+/// A claim whose reply did not reach the worker: the store says the job is running and owned by the worker, and the worker does not run it, so it beats no heart for it. The
+/// worker's own reaper takes it back once the lease has lapsed (it is the only worker of its lane: nobody else would). A job the worker says it is running is left alone, lapsed
+/// lease or not: its own heartbeat takes the lease back.
+async fn lost_claim<S: JobStore>(s: &S, label: &str) {
+    s.enqueue(job("t1", "k1"), TTL).await.unwrap();
+    // the claim ran in the store; the worker did not see the reply
+    let lost = s.next("w", 1, Duration::from_millis(200), Duration::from_millis(300)).await.unwrap().expect("claimed");
+    tokio::time::sleep(Duration::from_millis(500)).await; // the lease lapses
+    assert_eq!(s.reap_stalled("w", &["t1".to_string()], Duration::from_millis(100), 10).await.unwrap(), 0, "{label}: a job this process is running is not taken from it");
+    assert_eq!(s.status("t1").await.unwrap().unwrap().attempt, 1, "{label}: and it is still the first attempt");
+    assert_eq!(s.reap_stalled("w", &[], Duration::from_millis(100), 10).await.unwrap(), 1, "{label}: the job the worker does not run comes back to the queue");
+    let again = s.next("w", 2, Duration::from_millis(500), TTL).await.unwrap().expect("claimed again by the same worker");
+    assert_eq!((again.task_id.as_str(), again.attempt), ("t1", 2), "{label}");
+    assert!(!s.complete(&lost.lease, "stale", TTL).await.unwrap(), "{label}: the lost claim is fenced");
+    assert!(s.complete(&again.lease, "k1-result", TTL).await.unwrap(), "{label}");
+    assert_eq!(s.status("t1").await.unwrap().unwrap().state, SUCCESS, "{label}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn memory_store_takes_back_a_claim_whose_reply_was_lost() {
+    lost_claim(&MemStore::new(), "memory").await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn redis_store_takes_back_a_claim_whose_reply_was_lost() {
+    let dir = TempDir::new("lostclaim");
+    let redis = Redis::start(&dir.path().join("redis"), false).await;
+    let store = RedisStore::connect(&redis.url(), "lc").await.unwrap();
+    lost_claim(&store, "redis").await;
 }
 
 fn app_job(id: &str, kind: &str) -> NewJob {
@@ -171,7 +202,7 @@ async fn redis_lanes_keep_each_workers_kinds_apart() {
     everything.enqueue(app_job("s2", "stet.docx"), TTL).await.unwrap();
     let lost = apps.next("apps", 6, Duration::from_millis(500), Duration::from_millis(200)).await.unwrap().expect("claimed");
     tokio::time::sleep(Duration::from_millis(400)).await;
-    assert_eq!(apps.reap_stalled("apps-2", Duration::from_millis(100), 10).await.unwrap(), 1, "recovered");
+    assert_eq!(apps.reap_stalled("apps-2", &[], Duration::from_millis(100), 10).await.unwrap(), 1, "recovered");
     let back = apps.next("apps-2", 7, Duration::from_millis(500), TTL).await.unwrap().expect("re-claimed on the app lane");
     assert_eq!((back.task_id.as_str(), back.attempt), (lost.task_id.as_str(), 2));
 }

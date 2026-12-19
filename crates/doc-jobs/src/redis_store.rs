@@ -481,7 +481,7 @@ impl JobStore for RedisStore {
         Ok(u32::try_from(n).unwrap_or(0))
     }
 
-    async fn reap_stalled(&self, worker: &str, min_idle: Duration, max: usize) -> Result<u32, StoreError> {
+    async fn reap_stalled(&self, worker: &str, running: &[String], min_idle: Duration, max: usize) -> Result<u32, StoreError> {
         let mut c = self.conn.clone();
         let mut total = 0u32;
         for stream in &self.read {
@@ -496,6 +496,7 @@ impl JobStore for RedisStore {
                 .arg(ms(min_idle))
                 .arg(max)
                 .arg(worker)
+                .arg(running)
                 .invoke_async(&mut c)
                 .await
                 .map_err(unavailable)?;

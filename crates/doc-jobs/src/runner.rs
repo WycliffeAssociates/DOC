@@ -1,9 +1,10 @@
 //! The runner: claim loop, lease heartbeats, retry with backoff and jitter, the reaper, the delayed-job
 //! promoter, graceful drain. Written against [`JobStore`], so the same code runs on Redis or in memory.
 
+use std::collections::HashMap;
 use std::future::Future;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use futures::future::BoxFuture;
@@ -108,15 +109,50 @@ pub struct Runner<S: JobStore, H: Handler> {
     cfg: RunnerConfig,
     tag: AtomicU64,
     running: Arc<AtomicUsize>,
+    /// The tasks this process is running now (a task, and how many runs of it are still unwinding): what the reaper may not take from it.
+    running_tasks: Arc<Mutex<HashMap<String, u32>>>,
+}
+
+/// One run of a task in [`Runner::running_tasks`], from the claim to the end of its run (also when the run panics).
+struct RunningTask {
+    tasks: Arc<Mutex<HashMap<String, u32>>>,
+    task_id: String,
+}
+
+impl RunningTask {
+    fn enter(tasks: &Arc<Mutex<HashMap<String, u32>>>, task_id: &str) -> RunningTask {
+        if let Ok(mut t) = tasks.lock() {
+            *t.entry(task_id.to_string()).or_insert(0) += 1;
+        }
+        RunningTask { tasks: tasks.clone(), task_id: task_id.to_string() }
+    }
+}
+
+impl Drop for RunningTask {
+    fn drop(&mut self) {
+        if let Ok(mut t) = self.tasks.lock() {
+            if let Some(n) = t.get_mut(&self.task_id) {
+                *n = n.saturating_sub(1);
+                if *n == 0 {
+                    t.remove(&self.task_id);
+                }
+            }
+        }
+    }
 }
 
 impl<S: JobStore, H: Handler> Runner<S, H> {
     pub fn new(store: Arc<S>, handler: Arc<H>, cfg: RunnerConfig) -> Arc<Runner<S, H>> {
-        Arc::new(Runner { store, handler, cfg, tag: AtomicU64::new(0), running: Arc::new(AtomicUsize::new(0)) })
+        Arc::new(Runner { store, handler, cfg, tag: AtomicU64::new(0), running: Arc::new(AtomicUsize::new(0)), running_tasks: Arc::new(Mutex::new(HashMap::new())) })
     }
 
     pub fn running_jobs(&self) -> usize {
         self.running.load(Ordering::SeqCst)
+    }
+
+    /// The ids of the tasks this process is running now.
+    fn running_task_ids(&self) -> Vec<String> {
+        self.running_tasks.lock().map(|t| t.keys().cloned().collect()).unwrap_or_default()
     }
 
     /// Run until `shutdown` turns true, then drain.
@@ -155,7 +191,10 @@ impl<S: JobStore, H: Handler> Runner<S, H> {
                     let me = self.clone();
                     let cancel = cancel_rx.clone();
                     self.running.fetch_add(1, Ordering::SeqCst);
+                    // from here the process is running the task: its own reaper leaves it alone (no await between the claim's answer and this line)
+                    let running = RunningTask::enter(&self.running_tasks, &claim.task_id);
                     jobs.spawn(async move {
+                        let _running = running;
                         me.run_job(claim, cancel).await;
                         me.running.fetch_sub(1, Ordering::SeqCst);
                         drop(permit);
@@ -201,7 +240,8 @@ impl<S: JobStore, H: Handler> Runner<S, H> {
                     Err(e) => warn!(error = %e, "promote_due failed"),
                 }
             } else {
-                match self.store.reap_stalled(&self.cfg.worker_id, self.cfg.lease_ttl, 100).await {
+                // a job claimed under this worker's id that this process is not running (the reply to its claim was lost) is taken back like a dead worker's
+                match self.store.reap_stalled(&self.cfg.worker_id, &self.running_task_ids(), self.cfg.lease_ttl, 100).await {
                     Ok(n) if n > 0 => warn!(recovered = n, "stalled jobs (worker lost) queued again"),
                     Ok(_) => {}
                     Err(e) => warn!(error = %e, "reap_stalled failed"),

@@ -42,6 +42,9 @@ def page_css(book: str, generated_on: str | None = None, generated_pt: int = GEN
     as the docx's per-resource header parts), the chapter is the first chapter number on the page, else the last before it (Word's STYLEREF). The first body page has no earlier page
     to take the resource from, so the headings that open the body set nothing (`h1.title-lead`) and an empty span at the end of the front matter sets it (`span.resource-preset`,
     `lead_titles`): the last title of the run, as the docx's `plan_sections` labels it.
+    The book is the one in force where the page starts too (`string(book, start)`): `book` is the document's first, set on the front pages, and each later book section of
+    the body sets its own (`div.book-set`, `book_marker`), so a page of the second book of a document, or of the same book in another language, carries that name, as the
+    docx's header parts do. No rule sets one name on the whole body: WeasyPrint would read it again on every page.
     Footer: the logo at the left and "Page n of N" centred, 0.5 in from the bottom edge (`w:footer`). With `generated_on` (the line as printed) the right box carries it, 10 pt,
     aligned to the right edge: the Word footer's right tab stop; the two side boxes are then both 2.45 in wide so the page number stays on the centre line.
     `generated_pt`: the size of that line; below 10 (the Rust product writes 8) "Page n of N" is `PAGE_SMALL_PT` (10 pt, larger than the line) and the front pages carry no line (the docx's first section)."""
@@ -68,14 +71,17 @@ def page_css(book: str, generated_on: str | None = None, generated_pt: int = GEN
     front_end = ' @bottom-right { content: ""; }' if generated_on is not None and generated_pt < GENERATED_PT else ""
     return "\n".join(
         [
-            f"body {{ string-set: book {css_string(book)}; }}",
+            # the book: the front pages (which print no header) set the document's first book, so the first body page is entered with it; an empty element sets each
+            # later book where its section begins (`book_marker`), and the box below reads the value the page starts with
+            f"div.front {{ string-set: book {css_string(book)}; }}",
+            "div.book-set { string-set: book attr(data-book); }",
             "h1.resource-title { string-set: resource content(); }",
             # the headings that open the body set nothing; the first page's resource is set on the last front page by the preset (`lead_titles`)
             "h1.title-lead { string-set: booktitle content(); }",
             "span.resource-preset { display: block; height: 0; overflow: hidden; visibility: hidden; string-set: resource content(); }",
             "p.ulb-chapter-num { string-set: chapter content(); }",
             "@page {",
-            f"  @top-left {{ content: string(book); {head} }}",
+            f"  @top-left {{ content: string(book, start); {head} }}",
             f"  @top-center {{ content: string(resource, start); {head} }}",
             f"  @top-right {{ content: string(chapter, first); {head} }}",
             f'  @bottom-left {{ content: ""; width: {side_w}in; background: url("data:image/png;base64,{logo}") no-repeat 0 {logo_top:.1f}pt / 1.2in auto; }}',
@@ -179,6 +185,30 @@ def front_matter(title1: str, title2: str, year: int, preset: str | None = None)
         out.append(f'<span class="resource-preset">{preset}</span>')
     out.append("</div>")
     return "\n".join(out)
+
+
+def book_marker(name: str) -> str:
+    """The element that sets the running header's book to `name` from the next page on: it stands in the body where the parts of another book begin. Empty and without
+    height, so the paragraphs on both sides are spaced as they were."""
+    return f'<div class="book-set" data-book="{html.escape(name)}"></div>'
+
+
+def look_body(parts: list[dict[str, object]]) -> str:
+    """The body of a left-to-right document: the parts' `content` in order, with a `book_marker` before a part whose `book_name` is not the name in force (another book, or
+    the same book in another language). The first name is the document's (the front pages set it); a part with no name stays with the book before it."""
+    out: list[str] = []
+    book: str | None = None
+    for p in parts:
+        content = p.get("content")
+        if not isinstance(content, str):
+            continue
+        name = p.get("book_name")
+        if isinstance(name, str) and name:
+            if book is not None and book != name:
+                out.append(book_marker(name))
+            book = name
+        out.append(content)
+    return "".join(out)
 
 
 def pdf_document(body: str, book: str, title1: str, title2: str, year: int, generated_on: str | None = None, generated_pt: int = GENERATED_PT) -> str:

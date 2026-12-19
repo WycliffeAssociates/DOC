@@ -1,7 +1,8 @@
 """PDF look proof against a running stack: ceb and en Luke with every resource type either language offers (so the notes and the Bible commentary are in
 it), once as a docx, once as a PDF through WeasyPrint and once through Prince; then `python/pdfcheck.py` compares each PDF with the docx (indents, sizes,
 bold, font read from the glyph positions), `python/pdf_header.py` reads the running header of pages 1 to 8 of each PDF and checks that the first page that has a
-header names the book at the left and the resource (the docx's, Word being the reference) in the middle, in both engines, and page images of the first pages and of the first translation notes and Bible commentary pages are written
+header names the book at the left and the resource (the docx's, Word being the reference) in the middle, in both engines, the book in the header of every page is held to the docx's sections
+(this document, one book in two languages, and a second, small one of two books: each name in turn, `header_book_lines`), and page images of the first pages and of the first translation notes and Bible commentary pages are written
 for looking at.
 
     API=http://localhost:5005 FILES=http://localhost:8089 OUT=ci-out/pdf-look python3 ci/pdf_look_check.py
@@ -35,6 +36,8 @@ BOOK = os.environ.get("PDF_LOOK_BOOK", "luk")
 LANGS = os.environ.get("PDF_LOOK_LANGS", "ceb,en").split(",")
 PARTS_LANGS = [x for x in os.environ.get("PDF_PARTS_LANGS", "en,ceb,es-419").split(",") if x]  # the languages whose Translation Words HTML (the look's) is checked; empty: none
 HEADER_PAGES = 8  # the running header is read from pages 1 to 8 (title page, license, then the first pages of the body)
+ALL_PAGES = 100_000  # the book of the header is read from every page
+TWO_BOOKS = tuple(x for x in os.environ.get("PDF_LOOK_TWO_BOOKS", "phm,jud").split(",") if x)  # the two-book case: short books, so the case is small
 TIMEOUT_S = int(os.environ.get("PDF_LOOK_TIMEOUT_S", "1500"))
 
 
@@ -51,7 +54,7 @@ def resource_types(lang: str) -> list[str]:
     return [str(item[0]) for item in raw if isinstance(item, list) and item]
 
 
-def request_body(types: dict[str, list[str]], pdf: bool, prince: bool, tw_mode: str = "link") -> dict[str, object]:
+def request_body(types: dict[str, list[str]], pdf: bool, prince: bool, tw_mode: str = "link", books: tuple[str, ...] = (BOOK,)) -> dict[str, object]:
     return {
         "email_address": None,
         "assembly_strategy_kind": "lbo",
@@ -61,7 +64,7 @@ def request_body(types: dict[str, list[str]], pdf: bool, prince: bool, tw_mode: 
         "generate_pdf": pdf,
         "generate_docx": not pdf,
         "use_prince": prince,
-        "resource_requests": [{"lang_code": lang, "resource_type": t, "book_code": BOOK} for lang, ts in types.items() for t in ts],
+        "resource_requests": [{"lang_code": lang, "resource_type": t, "book_code": book} for lang, ts in types.items() for book in books for t in ts],
     }
 
 
@@ -122,7 +125,7 @@ def look_html_lines(key: str) -> tuple[list[str], bool]:
     if not isinstance(raw, dict):
         return ["PROBLEM: the kept parts are not an object", ""], True
     parts = raw.get("parts")
-    body = "".join(str(p["content"]) for p in parts if isinstance(p, dict) and isinstance(p.get("content"), str)) if isinstance(parts, list) else ""
+    body = pdf_look.look_body([p for p in parts if isinstance(p, dict)]) if isinstance(parts, list) else ""
     generated_on = raw.get("generated_on")
     generated_pt = raw.get("generated_pt")  # the size of the line the Rust PDF was made with (10: as_built, 8: the product's)
     want = pdf_look.pdf_document(body, str(raw.get("book_name", "")), str(raw.get("title1", "")), str(raw.get("title2", "")), int(str(raw["year"])), generated_on if isinstance(generated_on, str) and generated_on else None, generated_pt if isinstance(generated_pt, int) and generated_pt > 0 else pdf_look.GENERATED_PT)
@@ -137,6 +140,48 @@ def look_html_lines(key: str) -> tuple[list[str], bool]:
         at = next((i for i, (a, b) in enumerate(zip(norm(want), norm(got))) if a != b), min(len(norm(want)), len(norm(got))))
         lines += [f"PROBLEM: first difference at character {at}:", "```", norm(want)[max(0, at - 80) : at + 120], "---", norm(got)[max(0, at - 80) : at + 120], "```", ""]
     return lines, not same
+
+
+def header_book_lines(docx: bytes, types: dict[str, list[str]]) -> tuple[list[str], bool]:
+    """The book in the header of every page (F1 of the second review), against the docx's sections, in both engines, for two documents: the one already made (one book in
+    two languages: each language's name of the book in turn) and a document of two books in English (the Bible text and the notes of each). The PDF used to name the first
+    book on every page."""
+    lines = ["## the book in the running header of every page, against the header parts of the docx's sections", ""]
+    failed = False
+
+    def compare(label: str, reference: bytes, pdfs: dict[str, Path]) -> None:
+        nonlocal failed
+        want = pdf_header.docx_header_books(reference)
+        lines.append(f"* {label}: the docx's sections name {want!r}")
+        for engine, pdf in pdfs.items():
+            pages = pdf_header.headers(pdf, 1, ALL_PAGES)
+            problems = pdf_header.check_header_books(pages, want)
+            first = {name: next(h.page for h in pages if h.left == name) for name in pdf_header.header_books(pages)}
+            lines.append(f"  * {engine}: {len(pages)} pages, first page of each name {first}: " + ("the same names in the same order" if not problems else "PROBLEM"))
+            lines.extend(f"    * PROBLEM: {p}" for p in problems)
+            failed = failed or bool(problems)
+        if len(want) < 2:
+            lines.append(f"  * PROBLEM: the docx names {len(want)} book(s); the case needs two to show anything")
+            failed = True
+
+    compare(f"{BOOK} in {', '.join(LANGS)}", docx, {engine: OUT / f"luke-{engine}.pdf" for engine in ("weasyprint", "prince")})
+    two_types: dict[str, list[str]] = {"en": [t for t in ("ulb", "tn") if t in types.get("en", [])]}
+    if len(TWO_BOOKS) == 2 and two_types["en"]:
+        tasks = {
+            "docx": submit("/documents_docx", request_body(two_types, pdf=False, prince=False, books=TWO_BOOKS)),
+            "weasyprint": submit("/documents", request_body(two_types, pdf=True, prince=False, books=TWO_BOOKS)),
+            "prince": submit("/documents", request_body(two_types, pdf=True, prince=True, books=TWO_BOOKS)),
+        }
+        keys = {name: wait(task) for name, task in tasks.items()}
+        fetch(keys["docx"], "docx", OUT / "two-books.docx")
+        for engine in ("weasyprint", "prince"):
+            fetch(keys[engine], "pdf", OUT / f"two-books-{engine}.pdf")
+        compare(f"{' and '.join(TWO_BOOKS)} in en ({', '.join(two_types['en'])})", (OUT / "two-books.docx").read_bytes(), {engine: OUT / f"two-books-{engine}.pdf" for engine in ("weasyprint", "prince")})
+    else:
+        lines.append("* PROBLEM: the two-book case was not run (no English Bible text or notes offered, or PDF_LOOK_TWO_BOOKS does not name two books)")
+        failed = True
+    lines.append("")
+    return lines, failed
 
 
 def tw_parts_check(lang: str) -> tuple[list[str], bool]:
@@ -213,6 +258,9 @@ def main() -> int:
         "",
     ]
     failed = failed or bool(header_problems)
+    book_lines, book_failed = header_book_lines(docx, types)
+    summary += book_lines
+    failed = failed or book_failed
     for engine in ("weasyprint", "prince"):
         report = pdfcheck.check(docx, OUT / f"luke-{engine}.pdf")
         summary += [f"## {engine}", "", "| docx style | expected x (pt from margin) | observed x | size pt | bold | sampled | found |", "|---|---:|---|---:|---|---:|---:|"]

@@ -138,3 +138,92 @@ def test_a_run_inside_the_wrappers_of_a_right_to_left_document_is_found() -> Non
     wrapped = f'<div class="ltr" dir="ltr">{t}Lucas</h1></div>\n<div class="ltr" dir="ltr"><p class="line-space"></p></div><div class="rtl" dir="rtl">{t}Notes</h1></div><div class="rtl" dir="rtl"><p class="ulb-chapter-num">1</p></div>'
     found = pdf_look.lead_titles(wrapped)
     assert found is not None and found[1] == "Notes" and found[0].count(' title-lead"') == 2
+
+
+def _book_parts(name: str, chapters: int) -> list[dict[str, object]]:
+    """The parts of one book as the pipeline writes them, each with the book's name: its heading, the resource's title, the chapters (several pages)."""
+    parts: list[dict[str, object]] = [
+        {"content": f'<h1 class="resource-title">{name}</h1>\n', "book_name": name},
+        {"content": LINE, "book_name": name},
+        {"content": '<h1 class="resource-title">Unlocked Literal Bible</h1>\n', "book_name": name},
+    ]
+    for n in range(1, chapters + 1):
+        parts.append({"content": f'<p class="ulb-chapter-num">{n}</p>\n' + VERSE.replace("Since many", f"{name}text since many") * 4, "book_name": name})
+    parts.append({"content": LINE})
+    return parts
+
+
+TWO_BOOKS: list[dict[str, object]] = [*_book_parts("Philemon", 3), *_book_parts("Jude", 3), *_book_parts("Lucas", 2)]
+
+
+def _page_books(pdf: Path) -> list[set[str]]:
+    """The books whose text is on each page (the marked words of `_book_parts`)."""
+    plumber: pdf_header.PdfPlumber = importlib.import_module("pdfplumber")
+    doc = plumber.open(pdf)
+    try:
+        out: list[set[str]] = []
+        for page in doc.pages:
+            text = "".join(str(c.get("text", "")) for c in page.chars if float(str(c.get("top", 0))) >= pdf_header.HEADER_BAND_PT)
+            out.append({b for b in ("Philemon", "Jude", "Lucas") if f"{b}text" in text})
+        return out
+    finally:
+        doc.close()
+
+
+@pytest.mark.parametrize("engine", sorted(ENGINES))
+def test_each_page_names_the_book_it_starts_in_as_the_sections_of_the_docx_do(engine: str, tmp_path: Path) -> None:
+    """A document of three books (F1 of the second review): the left box of every page is the book of the text the page starts with, in WeasyPrint and in Prince, and the names
+    follow each other as the header parts of the Word file's sections do. Before, every page carried the first book's name."""
+    data, _warnings = gen_docx.build(TWO_BOOKS, "Philemon", "A", "B", 2026, GENERATED)
+    books = pdf_header.docx_header_books(data)
+    assert books == ["Philemon", "Jude", "Lucas"], "the Word reference: a header part for each book"
+    html = pdf_look.pdf_document(pdf_look.look_body(TWO_BOOKS), "Philemon", "A", "B", 2026, GENERATED)
+    assert html.count('class="book-set"') == 2
+    pdf = tmp_path / f"{engine}.pdf"
+    ENGINES[engine](html, pdf)
+    pages = pdf_header.headers(pdf, 1, 1000)
+    assert pdf_header.check_header_books(pages, books) == [], pages
+    on_page = _page_books(pdf)
+    assert len(on_page) == len(pages) and len(pages) >= 8, "each book runs over more than one page"
+    seen: list[str] = []
+    for h, here in zip(pages[2:], on_page[2:]):
+        # the page's own book is on it, and a book not seen before is on a page only together with the book the page starts in (the one before it)
+        assert h.left in here, (h, here)
+        new = [b for b in here if b not in seen]
+        assert new in ([], [h.left]) or (len(here) == 2 and seen and h.left == seen[-1]), (h, here, seen)
+        seen += [b for b in ("Philemon", "Jude", "Lucas") if b in here and b not in seen]
+    assert seen == books
+
+
+@pytest.mark.parametrize("engine", sorted(ENGINES))
+def test_the_book_check_is_not_vacuous_one_name_for_the_whole_body_is_reported(engine: str, tmp_path: Path) -> None:
+    """The stylesheet as it was (one name set on `body`, read as the page's first): every page names the first book, and the check says so."""
+    html = pdf_look.pdf_document(pdf_look.look_body(TWO_BOOKS), "Philemon", "A", "B", 2026, GENERATED)
+    old = html.replace('div.front { string-set: book "Philemon"; }', 'body { string-set: book "Philemon"; }').replace("content: string(book, start);", "content: string(book);").replace("div.book-set { string-set: book attr(data-book); }\n", "")
+    assert old != html and "book-set {" not in old and "string(book, start)" not in old
+    pdf = tmp_path / f"{engine}.pdf"
+    ENGINES[engine](old, pdf)
+    pages = pdf_header.headers(pdf, 1, 1000)
+    assert pdf_header.header_books(pages) == ["Philemon"], pages
+    problems = pdf_header.check_header_books(pages, ["Philemon", "Jude", "Lucas"])
+    assert len(problems) == 1 and "['Philemon']" in problems[0], problems
+
+
+def test_the_body_has_a_marker_where_the_book_changes_and_nowhere_else() -> None:
+    parts: list[dict[str, object]] = [
+        {"content": "<p>a</p>", "book_name": "Luke"},
+        {"content": "<p>b</p>"},
+        {"content": "<p>c</p>", "book_name": "Luke"},
+        {"content": "<p>d</p>", "book_name": 'Luc & "x" <1>'},
+        {"content": 5, "book_name": "Not a part"},
+        {"content": "<p>e</p>", "book_name": ""},
+    ]
+    assert pdf_look.look_body(parts) == '<p>a</p><p>b</p><p>c</p><div class="book-set" data-book="Luc &amp; &quot;x&quot; &lt;1&gt;"></div><p>d</p><p>e</p>'
+    assert pdf_look.look_body([{"content": "<p>a</p>"}, {"content": "<p>b</p>", "book_name": "Jude"}]) == "<p>a</p><p>b</p>", "the first name is the document's"
+
+
+def test_the_names_of_the_sections_and_of_the_pages_are_runs() -> None:
+    pages = [pdf_header.Header(n, left, "", "") for n, left in enumerate(["", "", "Luke", "Luke", "Luc", "", "Luc", "Luke"], 1)]
+    assert pdf_header.header_books(pages) == ["Luke", "Luc", "Luke"]
+    assert pdf_header.check_header_books(pages, ["Luke", "Luc", "Luke"]) == []
+    assert pdf_header.check_header_books(pages, ["Luke", "Luc"]) != []

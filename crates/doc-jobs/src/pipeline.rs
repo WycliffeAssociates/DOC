@@ -1419,17 +1419,27 @@ impl<C: Catalog, A: Acquirer, S: JobStore> DocPipeline<C, A, S> {
 }
 
 /// The body of the PDF in the docx's look: the parts' `content` in order, each put in a `div` that sets its direction when it is not the document's ([`doc_look::html::part_html`]:
-/// a left-to-right part of a left-to-right document is its own string, so the body of every document that has no right-to-left part is what it always was). The parts' `is_rtl` is the
-/// interleaver's flag, set from the heart language's direction.
+/// a left-to-right part of a left-to-right document is its own string). The parts' `is_rtl` is the interleaver's flag, set from the heart language's direction.
+///
+/// Where the book changes (a part's `book_name` is not the name in force: another book, or the same book in another language) an empty element stands before the part and
+/// sets the running header's book ([`doc_look::html::book_marker`]). The first name is the document's ([`document_book_name`], set by the front matter), and a part with no
+/// name stays with the book before it: the rule of the Word writer (`doc-docx` `build`). The body of a document of one book is the parts and nothing else, as it always was.
 pub fn look_body(parts: &Value, document_rtl: bool) -> String {
     let Some(list) = parts.as_array() else { return String::new() };
-    list.iter()
-        .filter_map(|p| {
-            let content = p.get("content").and_then(Value::as_str)?;
-            let rtl = p.get("is_rtl").and_then(Value::as_bool).unwrap_or(false);
-            Some(doc_look::html::part_html(content, rtl, document_rtl, p.get("lang").and_then(Value::as_str)))
-        })
-        .collect()
+    let mut book: Option<&str> = None;
+    let mut out = String::new();
+    for p in list {
+        let Some(content) = p.get("content").and_then(Value::as_str) else { continue };
+        if let Some(name) = p.get("book_name").and_then(Value::as_str).filter(|n| !n.is_empty()) {
+            if book.is_some_and(|b| b != name) {
+                out.push_str(&doc_look::html::book_marker(name));
+            }
+            book = Some(name);
+        }
+        let rtl = p.get("is_rtl").and_then(Value::as_bool).unwrap_or(false);
+        out.push_str(&doc_look::html::part_html(content, rtl, document_rtl, p.get("lang").and_then(Value::as_str)));
+    }
+    out
 }
 
 /// What the PDF in the docx's look is made from: the core's proposed-look parts (the very ones the docx is made from) and the strings around them.

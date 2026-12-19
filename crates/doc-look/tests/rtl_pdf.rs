@@ -105,8 +105,8 @@ fn the_margin_boxes_of_a_right_to_left_document_are_mirrored_and_a_left_to_right
     let rtl = page_css_dir("luk", &footer, true);
     let box_of = |css: &str, name: &str| css.lines().find(|l| l.trim_start().starts_with(&format!("@{name} "))).unwrap_or_else(|| panic!("no @{name}")).trim().to_string();
     // the book is at the left of an LTR page and the right of an RTL one; the chapter the other way; the centre boxes do not move
-    assert!(box_of(&ltr, "top-left").contains("string(book)") && box_of(&ltr, "top-right").contains("string(chapter, first)"));
-    assert!(box_of(&rtl, "top-right").contains("string(book)") && box_of(&rtl, "top-left").contains("string(chapter, first)"));
+    assert!(box_of(&ltr, "top-left").contains("string(book, start)") && box_of(&ltr, "top-right").contains("string(chapter, first)"));
+    assert!(box_of(&rtl, "top-right").contains("string(book, start)") && box_of(&rtl, "top-left").contains("string(chapter, first)"));
     assert_eq!(box_of(&ltr, "top-center"), box_of(&rtl, "top-center"));
     assert_eq!(box_of(&ltr, "bottom-center"), box_of(&rtl, "bottom-center"));
     // the logo: in the left box at 0 in a left-to-right document, in the right box flush right (100%) in a right-to-left one, the other corner empty, the same size and height

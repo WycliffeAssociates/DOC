@@ -92,6 +92,14 @@ pub fn front_matter_preset(title1: &str, title2: &str, year: i32, preset: Option
     out.join("\n")
 }
 
+/// The element that sets the running header's book to `name` from the next page on (`crate::css::page_css`: `div.book-set` sets the string `book`, the header reads the value
+/// the page starts with). It stands in the body where the parts of another book begin: after the last element of the book before it, so a page that starts in the new book
+/// is entered with the new name, and a page that still starts in the old one keeps the old name, as Word keeps the header of the section a page starts in. It is empty and has
+/// no height: the paragraphs on both sides are spaced as they were.
+pub fn book_marker(name: &str) -> String {
+    format!("<div class=\"{}\" data-book=\"{}\"></div>", crate::css::BOOK_SET_CLASS, html_escape(name))
+}
+
 /// The whole PDF source: front matter, then the parts. `body` is the core's own HTML (already escaped by the core).
 pub fn pdf_document(body: &str, book: &str, title1: &str, title2: &str, year: i32) -> String {
     pdf_document_with(body, book, title1, title2, year, None)

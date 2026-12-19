@@ -98,6 +98,9 @@ pub fn look_css() -> String {
 /// The class of a title that starts a page (`doc_model::model::PAGE_BREAK_CLASS`; this crate depends on no stage, so the value is written once more and a test pins them equal).
 pub const PAGE_BREAK_CLASS: &str = "page-break-before";
 
+/// The class of the empty element that sets the running header's book where a book section of the body begins (`html::book_marker`; its `data-book` is the name).
+pub const BOOK_SET_CLASS: &str = "book-set";
+
 /// The rule of a title that starts a page. Written only for a document whose body has the class (`html::pdf_document_full`), so the stylesheet of every other document is what it was.
 pub fn page_break_css() -> String {
     format!("h1.{PAGE_BREAK_CLASS} {{ break-before: page; }}")
@@ -238,6 +241,9 @@ pub fn base64(data: &[u8]) -> String {
 /// resource from (Prince: the value the page was entered with; WeasyPrint: the first heading of the page, the book name), so the headings that open the body set nothing (`h1.title-lead`) and an empty
 /// span at the end of the front matter sets it (`span.resource-preset`, `html::lead_titles`): the last title of the run, as the docx's `plan_sections` labels it. Footer: the logo
 /// at the left and "Page n of N" centred, 0.5 in from the bottom edge (`w:footer`).
+/// The book is the one in force where the page starts too (`string(book, start)`): `book` is the document's first, set on the front pages, and each later book section of the body
+/// sets its own ([`BOOK_SET_CLASS`]), so a page of the second book of a document, or of the same book in another language, carries that name, as the Word file's header parts
+/// do (one per book and resource title). No rule sets one name on the whole body: WeasyPrint would read it again on every page.
 pub fn page_css(book: &str) -> String {
     page_css_with(book, &english_footer())
 }
@@ -299,14 +305,17 @@ pub fn page_css_sized(book: &str, footer: &str, generated: Option<&str>, generat
     // the front pages: no header text, no page phrase and (the small size) no "Generated on" line, the logo stays: the line starts on the page where the docx's second section starts
     let front_end = if small { format!(" @bottom-{end} {{ content: \"\"; }}") } else { String::new() };
     [
-        format!("body {{ string-set: book {}; }}", css_string(book)),
+        // the book: the front pages (which print no header) set the document's first book, so the first body page is entered with it; an empty element sets each later
+        // book where its section begins (`html::book_marker`), and the box below reads the value the page starts with
+        format!("div.front {{ string-set: book {}; }}", css_string(book)),
+        format!("div.{BOOK_SET_CLASS} {{ string-set: book attr(data-book); }}"),
         "h1.resource-title { string-set: resource content(); }".to_string(),
         // the headings that open the body set nothing; the first page's resource is set on the last front page by the preset (html.rs `lead_titles`)
         "h1.title-lead { string-set: booktitle content(); }".to_string(),
         "span.resource-preset { display: block; height: 0; overflow: hidden; visibility: hidden; string-set: resource content(); }".to_string(),
         "p.ulb-chapter-num { string-set: chapter content(); }".to_string(),
         "@page {".to_string(),
-        format!("  @top-{} {{ content: string(book); {head} }}", if rtl { "right" } else { "left" }),
+        format!("  @top-{} {{ content: string(book, start); {head} }}", if rtl { "right" } else { "left" }),
         format!("  @top-center {{ content: string(resource, start); {head} }}"),
         format!("  @top-{} {{ content: string(chapter, first); {head} }}", if rtl { "left" } else { "right" }),
         // the logo box: the picture sits at the box's start side (0 from the left; 100% = flush to the right side in a right-to-left document)

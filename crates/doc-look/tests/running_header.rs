@@ -59,3 +59,16 @@ fn the_stylesheet_has_the_run_rules_and_still_reads_the_resource_at_the_start_of
     assert!(css.contains("@top-center { content: string(resource, start);"));
     assert!(css.find("h1.resource-title {").unwrap() < css.find("h1.title-lead").unwrap(), "later, so it wins at equal specificity");
 }
+
+/// The header's book (F1): the front pages set the document's first book, an empty element sets each later book where its section begins, and the box reads the value the
+/// page starts with: the book of the section in force at the top of the page, which is what Word prints. No rule sets one book for the whole body.
+#[test]
+fn the_stylesheet_reads_the_book_at_the_start_of_the_page_and_lets_each_book_section_set_it() {
+    let css = doc_look::css::page_css("luk");
+    assert!(css.contains("div.front { string-set: book \"luk\"; }"), "{css}");
+    assert!(css.contains("div.book-set { string-set: book attr(data-book); }"), "{css}");
+    assert!(css.contains("@top-left { content: string(book, start);"), "{css}");
+    assert!(!css.contains("body {"), "{css}");
+    let rtl = doc_look::css::page_css_dir("luk", &doc_look::css::english_footer(), true);
+    assert!(rtl.contains("@top-right { content: string(book, start);"), "{rtl}");
+}

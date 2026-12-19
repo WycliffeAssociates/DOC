@@ -1,10 +1,12 @@
 """The running header of each page of a PDF, read back from the glyph positions, and the first page that has one compared with the docx (the reference).
 
-    python pdf_header.py DOCUMENT.docx DOCUMENT.pdf [FIRST LAST]
+    python pdf_header.py DOCUMENT.docx DOCUMENT.pdf [FIRST LAST [books]]
 
 The docx's running header is *Book, tab, resource name, tab, chapter* (`word/header*.xml`); the first section after the title pages names the resource. The PDF's header is
 three margin boxes on the line 0.5 in from the top edge (`doc-look` `page_css`): the book at the left, the resource in the middle, the chapter at the right. Neither engine
-may show the book name or nothing where Word shows the resource: `check_first_header_page` is that comparison, for WeasyPrint and for Prince alike.
+may show the book name or nothing where Word shows the resource: `check_first_header_page` is that comparison, for WeasyPrint and for Prince alike. The book at the left is
+the book of the page: `check_header_books` holds the names the pages carry, in order, to the names of the docx's sections (a document of two books, or of one book in two
+languages, names each in turn).
 mypy --strict clean, no typing.Any.
 """
 
@@ -137,6 +139,47 @@ def docx_first_body_header(docx: bytes) -> tuple[str, str] | None:
     return None
 
 
+def _runs(names: list[str]) -> list[str]:
+    """Each name once for each run of it, the empty ones left out: `["A", "A", "", "B", "A"]` is `["A", "B", "A"]`."""
+    out: list[str] = []
+    for n in names:
+        if n and (not out or out[-1] != n):
+            out.append(n)
+    return out
+
+
+def docx_header_books(docx: bytes) -> list[str]:
+    """The book the running header of each section of the docx names, in document order, each name once for each run of sections that carry it: the books a reader of the Word
+    file sees in the header as the pages go by (a document of Philemon and Jude: `["Philemon", "Jude"]`; of Luke in two languages: the two names of Luke)."""
+    with zipfile.ZipFile(io.BytesIO(docx)) as z:
+        rels = ET.fromstring(z.read("word/_rels/document.xml.rels"))
+        target = {str(r.get("Id")): str(r.get("Target")) for r in rels}
+        doc = ET.fromstring(z.read("word/document.xml"))
+        names: list[str] = []
+        for sect in doc.iter(f"{W}sectPr"):
+            for ref in sect.findall(f"{W}headerReference"):
+                rid = ref.get(f"{R}id")
+                if rid is None or rid not in target:
+                    continue
+                text = _header_text(z.read("word/" + target[rid].removeprefix("/word/")))
+                names.append(text[0] if text else "")
+    return _runs(names)
+
+
+def header_books(pages: list[Header]) -> list[str]:
+    """The book the left box of each page names, each name once for each run of pages that carry it."""
+    return _runs([h.left for h in pages])
+
+
+def check_header_books(pages: list[Header], books: list[str]) -> list[str]:
+    """The problems of the books the PDF's pages name against the docx's sections (`docx_header_books`): the same names in the same order. A PDF that names the first book on
+    every page of a document of two books is reported."""
+    got = header_books(pages)
+    if got == books:
+        return []
+    return [f"the pages name the books {got!r} in their header's left box, the docx's sections name {books!r}"]
+
+
 def first_header_page(pages: list[Header]) -> Header | None:
     """The first page whose header has any text (the title and license pages have none)."""
     return next((h for h in pages if h.any()), None)
@@ -173,6 +216,9 @@ def main(argv: list[str]) -> int:
         return 1
     problems = check_first_header_page(pages, *want)
     print(f"docx first header: book {want[0]!r}, resource {want[1]!r}")
+    if len(argv) >= 5 and argv[4] == "books":
+        # every page of the range against the books of the docx's sections (give the whole document as the range)
+        problems += check_header_books(pages, docx_header_books(docx))
     for p in problems:
         print("PROBLEM:", p)
     return 1 if problems else 0

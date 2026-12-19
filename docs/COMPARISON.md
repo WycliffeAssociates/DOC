@@ -157,10 +157,10 @@ All RAN on GitHub Actions, workflow `CI` (images are built into the runner and p
 
 | This build | Size | DOC's stack | Size |
 |---|---:|---|---:|
-| `doc-rs/core` (api and worker, one image, two roles) | 187 MB | `wycliffeassociates/doc` (FastAPI and the Celery worker, one image; Calibre step removed) | 1,574 MB |
+| `wycliffeassociates/doc-rs-core` (api and worker, one image, two roles) | 187 MB | `wycliffeassociates/doc` (FastAPI and the Celery worker, one image; Calibre step removed) | 1,574 MB |
 | `doc-rs/pyworker` (Python 3.13, Prince, WeasyPrint, fonts) | 746 MB | `doc-usfmparser` (.NET sidecar) | 294 MB |
-| `doc-rs/gateway` (nginx) | 54 MB | `doc-fileserver` (nginx) | 142 MB |
-| `doc-rs/frontend` (DOC's, unchanged) | 968 MB | frontend (the same image) | 968 MB |
+| `wycliffeassociates/doc-rs-gateway` (nginx) | 54 MB | `doc-fileserver` (nginx) | 142 MB |
+| `wycliffeassociates/doc-rs-frontend` (DOC's, unchanged) | 968 MB | frontend (the same image) | 968 MB |
 | **Total for the stack** | **1,955 MB** (plus Valkey alpine) | **Total** | **2,978 MB** (plus Redis, Flower from the same API image) |
 
 **Build times** (job wall seconds, `build-info` artifacts): cold cache (run 1) core **279 s**, frontend 123 s, DOC api 186 s, DOC usfmparser 52 s, gateway 5 s, DOC fileserver 5 s; pyworker cold: its apt, Prince and font layers took under a minute and the rest 90 s (run 1's build failed at the pip step, run 2 reused the earlier layers: 90 s; a fully cold pyworker build was not timed, INFERRED about 2.5 minutes). Warm (layer cache from the previous run, only the Rust sources changed in run 4): core 140 s (the cargo-chef dependency layer is reused, the workspace crates recompile), otherwise 18 to 110 s. The image build is not what costs time in this build; the Rust compile is.

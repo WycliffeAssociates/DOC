@@ -6,6 +6,8 @@
 #   8001 the UI (DOC's own frontend image)      5005 the API (the gateway, in front of the Rust service)
 #   8089 the generated documents (the gateway)  -- nothing else is published; Valkey stays private
 #
+# Image names: the repositories the publish workflow pushes to Docker Hub (wycliffeassociates/doc-rs-core ...; .github/workflows/docker-publish.yml, checked by ci/check_image_names.py), so a host
+# that pulls gets them as they are and `docker compose build` tags the same names.
 # Image tag: DOC_RS_TAG, or IMAGE_TAG (the old product's name for it) when only that is set; `local` otherwise. Every name a deployment may supply from its environment is listed under
 # `environment:` below (compose passes nothing that is not listed) and in the devops table of docs/RUNBOOK.md, section 2; ci/check_compose_env.py keeps the two in step.
 #
@@ -125,7 +127,7 @@ services:
     logging: *logging
 
   api:
-    image: doc-rs/core:${DOC_RS_TAG:-${IMAGE_TAG:-local}}
+    image: wycliffeassociates/doc-rs-core:${DOC_RS_TAG:-${IMAGE_TAG:-local}}
     build:
       context: .
       dockerfile: containers/core.Dockerfile
@@ -153,7 +155,7 @@ services:
     logging: *logging
 
   worker:
-    image: doc-rs/worker:${DOC_RS_TAG:-${IMAGE_TAG:-local}}
+    image: wycliffeassociates/doc-rs-worker:${DOC_RS_TAG:-${IMAGE_TAG:-local}}
     build:
       context: .
       dockerfile: containers/core.Dockerfile
@@ -198,7 +200,7 @@ services:
   worker-apps:
     extends:
       service: worker
-    image: doc-rs/worker:${DOC_RS_TAG:-${IMAGE_TAG:-local}}
+    image: wycliffeassociates/doc-rs-worker:${DOC_RS_TAG:-${IMAGE_TAG:-local}}
     environment:
       <<: *core-env
       DOC_JOBD_ROLE: worker
@@ -219,7 +221,7 @@ services:
     cpus: ${WORKER_APPS_CPUS:-1.0}
 
   gateway:
-    image: doc-rs/gateway:${DOC_RS_TAG:-${IMAGE_TAG:-local}}
+    image: wycliffeassociates/doc-rs-gateway:${DOC_RS_TAG:-${IMAGE_TAG:-local}}
     build:
       context: ./containers/gateway
     ports:
@@ -247,7 +249,7 @@ services:
 
   frontend:
     # DOC's own frontend, built from DOC's own frontend/Dockerfile unchanged; only environment configures it.
-    image: doc-rs/frontend:${DOC_RS_TAG:-${IMAGE_TAG:-local}}
+    image: wycliffeassociates/doc-rs-frontend:${DOC_RS_TAG:-${IMAGE_TAG:-local}}
     build:
       context: ./frontend
       # a local `docker compose build` bakes a placeholder so the footer shows something; the publish workflow bakes the short commit and the build date instead, and a
@@ -286,7 +288,7 @@ services:
 
   frontend-passages:
     # The Passages UI: its own package (frontend-passages, with the shared kit frontend-kit), same SvelteKit, Svelte and Node versions as DOC's frontend.
-    image: doc-rs/frontend-passages:${DOC_RS_TAG:-${IMAGE_TAG:-local}}
+    image: wycliffeassociates/doc-rs-frontend-passages:${DOC_RS_TAG:-${IMAGE_TAG:-local}}
     build:
       context: .
       dockerfile: frontend-passages/Dockerfile
@@ -317,7 +319,7 @@ services:
 
   frontend-stet:
     # The STET UI: its own package (frontend-stet, with the shared kit frontend-kit), same SvelteKit, Svelte and Node versions as DOC's frontend.
-    image: doc-rs/frontend-stet:${DOC_RS_TAG:-${IMAGE_TAG:-local}}
+    image: wycliffeassociates/doc-rs-frontend-stet:${DOC_RS_TAG:-${IMAGE_TAG:-local}}
     build:
       context: .
       dockerfile: frontend-stet/Dockerfile

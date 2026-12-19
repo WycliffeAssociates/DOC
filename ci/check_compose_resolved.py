@@ -61,7 +61,7 @@ def verify(scenario: str, host: dict[str, str], resolved: object) -> list[str]:
     tag = host.get("DOC_RS_TAG") or host.get("IMAGE_TAG") or "local"
     for svc, body in services.items():
         image = as_dict(body).get("image")
-        if isinstance(image, str) and image.startswith("doc-rs/") and not image.endswith(":" + tag):
+        if isinstance(image, str) and image.startswith("wycliffeassociates/doc-rs-") and not image.endswith(":" + tag):
             problems.append(f"[{scenario}] {svc}: image {image!r} should end in :{tag}")
     queue = host.get("DOC_JOBD_REDIS_URL") or "redis://valkey:6379/0"
     for svc in CORE:
@@ -95,10 +95,10 @@ def fake(host: dict[str, str], tag_ignored: bool = False, mask_version: bool = F
     services: dict[str, object] = {}
     for svc in CORE:
         extra = {"EMAIL_SEND_SUBJECT": host.get("EMAIL_SEND_SUBJECT", "")} if svc != "api" else {}
-        services[svc] = {"image": f"doc-rs/{svc}:{tag}", "environment": {**core, **extra}}
+        services[svc] = {"image": f"wycliffeassociates/doc-rs-{svc}:{tag}", "environment": {**core, **extra}}
     for svc in FRONTENDS:
         version = {"PUBLIC_DOC_VERSION": "rs-build"} if mask_version else {}
-        services[svc] = {"image": f"doc-rs/{svc}:{tag}", "environment": {"PUBLIC_BACKEND_API_URL": "http://localhost:5005", **version}}
+        services[svc] = {"image": f"wycliffeassociates/doc-rs-{svc}:{tag}", "environment": {"PUBLIC_BACKEND_API_URL": "http://localhost:5005", **version}}
     return {"services": services}
 
 

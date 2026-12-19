@@ -3,7 +3,7 @@
 # The Rust shell + core + job runner (`doc-jobd`): one small image, two roles (DOC_JOBD_ROLE=api | worker).
 # Build context: the repository root (the HTML header templates come from DOC's own data/templates).
 #
-#   docker build -f containers/core.Dockerfile -t doc-rs/core:local .
+#   docker build -f containers/core.Dockerfile -t wycliffeassociates/doc-rs-core:local .
 #
 # Stages: kitchen (read-only clone of scripture-kitchen, the core's dependency) -> planner/builder (cargo-chef: the
 # dependency layer is cached until Cargo.lock changes) -> runtime (debian slim, git for clones, non-root, health check)

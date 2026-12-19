@@ -183,6 +183,9 @@ jobs:
           # every name of the RUNBOOK's devops table reaches the containers (compose passes nothing that is not listed), and the rules the old flow depends on: IMAGE_TAG, CELERY_BROKER_URL, the footer's version
           python ci/check_compose_env.py --self-test
           python ci/check_compose_env.py
+          # the image names of the compose file are the repositories docker-publish.yml pushes (the host pulls them from Docker Hub, it does not build)
+          python ci/check_image_names.py --self-test
+          python ci/check_image_names.py
           # the same, resolved by docker compose with the old product's names set on the host (no container is started)
           python ci/check_compose_resolved.py --self-test
           python ci/check_compose_resolved.py docker-compose.yml
@@ -224,7 +227,7 @@ jobs:
           done
       - name: mypy --strict, no typing.Any
         run: |
-          MYPYPATH=python/docx mypy --strict e2e/e2e_remote.py e2e/usfm_repair_off.py ci/check_compose.py ci/check_compose_env.py ci/check_workflow_pins.py ci/check_compose_resolved.py ci/check_build_paths.py ci/e2e_table.py ci/loadgen.py ci/stats_summary.py \
+          MYPYPATH=python/docx mypy --strict e2e/e2e_remote.py e2e/usfm_repair_off.py ci/check_compose.py ci/check_compose_env.py ci/check_workflow_pins.py ci/check_compose_resolved.py ci/check_image_names.py ci/check_build_paths.py ci/e2e_table.py ci/loadgen.py ci/stats_summary.py \
             ci/docx_check.py ci/docx_xml_chars.py ci/tw_survey.py ci/verse_designator_scan.py python/tests/test_verse_designator_scan.py ci/tw_link_check.py ci/pdf_parts_check.py python/tests/test_tw_survey.py python/tests/test_tw_same_stem.py python/tests/test_pdf_parts_check.py ci/docx_looks.py ci/docx_pages.py ci/docx_real.py ci/docx_single.py ci/docx_verse.py ci/docx_compare.py ci/native_parity.py ci/pdf_look_check.py ci/pdf_use_links.py ci/look_golden.py ci/docx_golden.py ci/gen_entities.py ci/check_deps.py ci/passages_docx_compare.py ci/stet_docx_compare.py ci/text_allowances.py ci/passages_lc.py ci/stet_lc.py ci/abu_diag.py ci/wordread_oracle.py ci/gen_verse_oracle.py ci/gen_stet_tables.py ci/gen_stet_oracle.py ci/check_frontend_fence.py ci/check_logical_css.py ci/refresh_gateway_relations.py ci/refresh_gateway_flags.py ci/draft_gateway_curation.py ci/gen_gateways.py ci/gen_web_states.py ci/gen_label_states.py ci/approve_labels.py ci/draft_labels.py ci/refresh_augmented_repos.py ci/languages_oracle.py python/pdf_look.py python/pdf_header.py python/pdfcheck.py python/tests/docx_fixture.py python/tests/test_docx_items.py python/tests/test_docx_xml_chars.py python/tests/test_docx_looks.py python/tests/test_docx_pages.py python/tests/test_docx_compare.py python/tests/test_passages_docx_compare.py python/tests/test_passages_lc_poll.py python/tests/test_stet_docx_compare.py python/tests/test_native_parity.py python/tests/test_pdf_look.py python/tests/test_pdf_header.py python/tests/test_gateway_relations.py python/tests/test_gateway_flags.py python/tests/test_label_drafts.py python/tests/test_approve_labels.py python/tests/test_gateway_curation.py python/tests/test_augmented_repos.py
           python ci/check_no_any.py python ci e2e scripts
       - name: Python tests of the docx writer (items 2, 8, 9, 10, 11), of the PDF look (item 12) and of the CI comparison scripts
@@ -564,31 +567,31 @@ jobs:
           - name: core
             context: .
             file: containers/core.Dockerfile
-            tag: doc-rs/core:local
+            tag: wycliffeassociates/doc-rs-core:local
           # the worker: the core image plus the PDF engines it runs itself (Prince, WeasyPrint's command line, fonts): the `worker` stage of core.Dockerfile
           - name: worker
             context: .
             file: containers/core.Dockerfile
-            tag: doc-rs/worker:local
+            tag: wycliffeassociates/doc-rs-worker:local
             target: worker
           - name: gateway
             context: containers/gateway
             file: containers/gateway/Dockerfile
-            tag: doc-rs/gateway:local
+            tag: wycliffeassociates/doc-rs-gateway:local
           - name: frontend
             context: frontend
             file: frontend/Dockerfile
-            tag: doc-rs/frontend:local
+            tag: wycliffeassociates/doc-rs-frontend:local
           # the Passages UI: its own package and the shared kit (context: the repository root), the contract it is generated from
           - name: frontend-passages
             context: .
             file: frontend-passages/Dockerfile
-            tag: doc-rs/frontend-passages:local
+            tag: wycliffeassociates/doc-rs-frontend-passages:local
           # the STET UI: same pattern (context: the repository root; the contract it is generated from)
           - name: frontend-stet
             context: .
             file: frontend-stet/Dockerfile
-            tag: doc-rs/frontend-stet:local
+            tag: wycliffeassociates/doc-rs-frontend-stet:local
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
@@ -644,9 +647,9 @@ jobs:
       matrix:
         include:
           - name: core
-            tag: doc-rs/core:parity
+            tag: wycliffeassociates/doc-rs-core:parity
           - name: worker
-            tag: doc-rs/worker:parity
+            tag: wycliffeassociates/doc-rs-worker:parity
             target: worker
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -688,7 +691,7 @@ jobs:
       - name: Load images
         run: for f in "${{ runner.temp }}"/images/*.tar; do docker load -i "$f"; done
       - name: Gateway configuration (nginx -t inside the gateway image)
-        run: docker run --rm --add-host api:127.0.0.1 doc-rs/gateway:local nginx -t
+        run: docker run --rm --add-host api:127.0.0.1 wycliffeassociates/doc-rs-gateway:local nginx -t
       - name: Start the stack (waits for every health check)
         run: |
           start=$(date +%s)
@@ -734,7 +737,7 @@ jobs:
           echo "answered in mode: $mode (the request asked for as_built)"
           [ "$mode" = fixed ] || { echo "a product image must answer in fixed mode whatever the header says"; exit 1; }
           for setting in DOC_SHELL_MODE=as_built DOC_PASSAGES_MODE=as_built DOC_STET_MODE=as_built DOC_BOOK_NAME_RULE=doc; do
-            code=0; out=$(docker run --rm -e DATA_API_URL=http://localhost:1/none -e "$setting" doc-rs/core:local check-config 2>&1) || code=$?
+            code=0; out=$(docker run --rm -e DATA_API_URL=http://localhost:1/none -e "$setting" wycliffeassociates/doc-rs-core:local check-config 2>&1) || code=$?
             echo "$setting -> exit $code"; echo "$out" | head -5
             [ "$code" -ne 0 ] || { echo "the product image accepted $setting"; exit 1; }
             echo "$out" | grep -q "${setting%%=*}" || { echo "the refusal does not name ${setting%%=*}"; exit 1; }
@@ -1453,7 +1456,7 @@ jobs:
       - name: Load images
         run: for f in "${{ runner.temp }}"/images/*.tar; do docker load -i "$f"; done
       - name: DOC's frontend image is the one this stack uses too (built unchanged from frontend/Dockerfile)
-        run: docker tag doc-rs/frontend:local wycliffeassociates/doc-ui:local
+        run: docker tag wycliffeassociates/doc-rs-frontend:local wycliffeassociates/doc-ui:local
       - name: Prepare DOC's compose stack
         run: |
           mkdir -p -m 0777 e2e-results ci-out

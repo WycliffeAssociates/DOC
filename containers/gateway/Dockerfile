@@ -1,5 +1,5 @@
 # The gateway: nginx (unprivileged: non-root, no capabilities) with DOC's two origins, 5005 (API) and 8089 (files), and the UI edge on 8001.
-#   docker build -f containers/gateway/Dockerfile -t doc-rs/gateway:local containers/gateway
+#   docker build -f containers/gateway/Dockerfile -t wycliffeassociates/doc-rs-gateway:local containers/gateway
 FROM nginxinc/nginx-unprivileged:1.29-alpine
 COPY default.conf /etc/nginx/conf.d/default.conf
 EXPOSE 5005 8089 8001

@@ -65,8 +65,9 @@ permissions:
 
 env:
   # THE image repositories: the only place this file names one. They are not the names of the earlier Python images (wycliffeassociates/doc, doc-ui,
-  # doc-usfmparser) and must be confirmed with devops. Docker Hub has no `doc-rs/` organisation, so the compose file's local names `doc-rs/core` ... map to
-  # `doc-rs-core` ... in this namespace.
+  # doc-usfmparser) and must be confirmed with devops. docker-compose.yml names its images exactly these (`wycliffeassociates/doc-rs-core:<tag>` ...), so a host
+  # that pulls from Docker Hub needs no retagging and a local `docker compose build` tags the same names; ci/check_image_names.py (the static job) fails when
+  # the two lists differ.
   REPO_CORE: wycliffeassociates/doc-rs-core
   REPO_WORKER: wycliffeassociates/doc-rs-worker
   REPO_GATEWAY: wycliffeassociates/doc-rs-gateway

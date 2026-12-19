@@ -4,7 +4,7 @@
 # not for any other host (the pre-production site, localhost, a look-alike name, a name that starts or ends with it), while every ordinary address of the production host still passes through to the upstream
 # (here there is none, so it answers 502, not 404). The platform's own settings are not involved: no API runs in this check. The container is removed at the end.
 set -euo pipefail
-image="${GATEWAY_IMAGE:-doc-rs/gateway:local}"
+image="${GATEWAY_IMAGE:-wycliffeassociates/doc-rs-gateway:local}"
 trap 'docker rm -f gw-review-test >/dev/null 2>&1 || true' EXIT
 docker run -d --name gw-review-test -p 15005:5005 -p 18001:8001 "$image" >/dev/null
 for _ in $(seq 1 30); do

@@ -265,8 +265,8 @@ if want rollback; then
   old=$(lg submit doc 5) && lg wait "$old" 120 >/dev/null; key=$(curl -fsS "$API/task_status/$old" | python3 -c 'import sys,json; print(json.load(sys.stdin)["result"])')
   before=$(docker run --rm -v doc-rs_output:/o:ro alpine sh -c 'ls /o | wc -l')
   # the rollback mechanism (the only one: there is no engine switch any more): another image tag for the same service, same volumes, same Valkey
-  docker tag "doc-rs/core:${DOC_RS_TAG:-local}" "doc-rs/core:rollback"
-  docker tag "doc-rs/worker:${DOC_RS_TAG:-local}" "doc-rs/worker:rollback"
+  docker tag "wycliffeassociates/doc-rs-core:${DOC_RS_TAG:-local}" "wycliffeassociates/doc-rs-core:rollback"
+  docker tag "wycliffeassociates/doc-rs-worker:${DOC_RS_TAG:-local}" "wycliffeassociates/doc-rs-worker:rollback"
   DOC_RS_TAG=rollback docker compose up -d --no-build api worker >/dev/null 2>&1
   wait_running api 120; wait_running worker 120
   restart_gateway   # a recreated API container may get another address and the gateway resolves it once, at start (RUNBOOK, rolling back)

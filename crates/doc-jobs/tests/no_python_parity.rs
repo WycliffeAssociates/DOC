@@ -139,7 +139,7 @@ fn the_product_images_and_stacks_do_not_build_with_the_feature() {
         assert!(!text.contains("python-parity") && !text.contains("CARGO_FEATURES") && !text.contains(":parity"), "{compose} is a product stack and must not use the parity image");
     }
     let parity = read_rel("docker-compose.python-parity.yml");
-    assert!(parity.contains("doc-rs/core:parity") && parity.contains("doc-rs/worker:parity"), "the override that points at the parity images");
+    assert!(parity.contains("wycliffeassociates/doc-rs-core:parity") && parity.contains("wycliffeassociates/doc-rs-worker:parity"), "the override that points at the parity images");
     // the jobs of the workflow: which of them touch the parity image
     let workflow = std::fs::read_to_string(platform().join(".github/workflows/ci.yml")).unwrap();
     let mut job = String::new();

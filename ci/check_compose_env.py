@@ -245,7 +245,7 @@ def check(runbook_text: str, compose_text: str) -> list[str]:
     services = as_dict(compose.get("services"))
     for svc, body in services.items():
         image = as_dict(body).get("image")
-        if isinstance(image, str) and image.startswith("doc-rs/") and not re.search(r"\$\{DOC_RS_TAG:-\$\{IMAGE_TAG:-[^}]+\}\}$", image):
+        if isinstance(image, str) and image.startswith("wycliffeassociates/doc-rs-") and not re.search(r"\$\{DOC_RS_TAG:-\$\{IMAGE_TAG:-[^}]+\}\}$", image):
             problems.append(f"compose: {svc} image {image!r} must end in ${{DOC_RS_TAG:-${{IMAGE_TAG:-...}}}} (DOC_RS_TAG, else the old name IMAGE_TAG)")
     core = as_dict(compose.get("x-core-env"))
     redis = core.get("DOC_JOBD_REDIS_URL")
@@ -436,7 +436,7 @@ services:
     healthcheck:
       test: ["CMD-SHELL", "REDISCLI_AUTH=\\"$$(cat /secrets/redis_password_in_use)\\" valkey-cli ping | grep -q PONG"]
   api:
-    image: doc-rs/core:${DOC_RS_TAG:-${IMAGE_TAG:-local}}
+    image: wycliffeassociates/doc-rs-core:${DOC_RS_TAG:-${IMAGE_TAG:-local}}
     environment: {<<: *core-env, DOC_REVIEW_MODE: "${DOC_REVIEW_MODE:-on}", DOC_REVIEW_DENY_HOSTS: "${DOC_REVIEW_DENY_HOSTS:-doc.bibleineverylanguage.org}"}
     mem_limit: ${API_MEM:-768m}
     cpus: ${API_CPUS:-1.0}
@@ -446,7 +446,7 @@ services:
       redis-secret-init:
         condition: service_completed_successfully
   worker:
-    image: doc-rs/worker:${DOC_RS_TAG:-${IMAGE_TAG:-local}}
+    image: wycliffeassociates/doc-rs-worker:${DOC_RS_TAG:-${IMAGE_TAG:-local}}
     volumes:
       - redis-secret:/secrets:ro
     depends_on:
@@ -454,17 +454,17 @@ services:
         condition: service_completed_successfully
     environment: {<<: *core-env, EMAIL_SEND_SUBJECT: "${EMAIL_SEND_SUBJECT:-}"}
   worker-apps:
-    image: doc-rs/worker:${DOC_RS_TAG:-${IMAGE_TAG:-local}}
+    image: wycliffeassociates/doc-rs-worker:${DOC_RS_TAG:-${IMAGE_TAG:-local}}
     environment: {<<: *core-env, EMAIL_SEND_SUBJECT: "${EMAIL_SEND_SUBJECT:-}"}
   frontend:
-    image: doc-rs/frontend:${DOC_RS_TAG:-${IMAGE_TAG:-local}}
+    image: wycliffeassociates/doc-rs-frontend:${DOC_RS_TAG:-${IMAGE_TAG:-local}}
     environment:
       PUBLIC_SOURCE_FIX_HINT: ${DOC_SOURCE_FIX_HINT:-neutral}
   frontend-passages:
-    image: doc-rs/frontend-passages:${DOC_RS_TAG:-${IMAGE_TAG:-local}}
+    image: wycliffeassociates/doc-rs-frontend-passages:${DOC_RS_TAG:-${IMAGE_TAG:-local}}
     environment: [PUBLIC_BACKEND_API_URL]
   frontend-stet:
-    image: doc-rs/frontend-stet:${DOC_RS_TAG:-${IMAGE_TAG:-local}}
+    image: wycliffeassociates/doc-rs-frontend-stet:${DOC_RS_TAG:-${IMAGE_TAG:-local}}
     environment:
       PUBLIC_BACKEND_API_URL: ${PUBLIC_BACKEND_API_URL:-x}
 volumes:
@@ -520,10 +520,10 @@ def self_test() -> int:
     expect("a name only in a comment does not count", SELF_RUNBOOK, SELF_COMPOSE.replace("${API_CPUS:-1.0}", "1.0") + "# ${API_CPUS}\n", "API_CPUS")
     expect("unmarked row", SELF_RUNBOOK.replace("| container | yes | none", "| somewhere | yes | none"), SELF_COMPOSE, "must be `container`, `compose` or `image`")
     expect("no table", "## nothing\n", SELF_COMPOSE, "no table under")
-    expect("tag without the old name", SELF_RUNBOOK, SELF_COMPOSE.replace("doc-rs/core:${DOC_RS_TAG:-${IMAGE_TAG:-local}}", "doc-rs/core:${DOC_RS_TAG:-local}"), "must end in")
+    expect("tag without the old name", SELF_RUNBOOK, SELF_COMPOSE.replace("wycliffeassociates/doc-rs-core:${DOC_RS_TAG:-${IMAGE_TAG:-local}}", "wycliffeassociates/doc-rs-core:${DOC_RS_TAG:-local}"), "must end in")
     expect("queue address without its own name", SELF_RUNBOOK, SELF_COMPOSE.replace("${DOC_JOBD_REDIS_URL:-redis://valkey:6379/0}", "redis://valkey:6379/0"), "DOC_JOBD_REDIS_URL must be")
     expect("queue address falls back to the Celery name", SELF_RUNBOOK, SELF_COMPOSE.replace("${DOC_JOBD_REDIS_URL:-redis://valkey:6379/0}", "${DOC_JOBD_REDIS_URL:-${CELERY_BROKER_URL:-redis://valkey:6379/0}}"), "DOC_JOBD_REDIS_URL must be")
-    expect("a default replaces the baked version", SELF_RUNBOOK, SELF_COMPOSE.replace("  frontend-stet:\n    image: doc-rs/frontend-stet:${DOC_RS_TAG:-${IMAGE_TAG:-local}}\n    environment:\n", "  frontend-stet:\n    image: doc-rs/frontend-stet:${DOC_RS_TAG:-${IMAGE_TAG:-local}}\n    environment:\n      PUBLIC_DOC_VERSION: ${PUBLIC_DOC_VERSION:-rs-build}\n"), "frontend-stet lists PUBLIC_DOC_VERSION")
+    expect("a default replaces the baked version", SELF_RUNBOOK, SELF_COMPOSE.replace("  frontend-stet:\n    image: wycliffeassociates/doc-rs-frontend-stet:${DOC_RS_TAG:-${IMAGE_TAG:-local}}\n    environment:\n", "  frontend-stet:\n    image: wycliffeassociates/doc-rs-frontend-stet:${DOC_RS_TAG:-${IMAGE_TAG:-local}}\n    environment:\n      PUBLIC_DOC_VERSION: ${PUBLIC_DOC_VERSION:-rs-build}\n"), "frontend-stet lists PUBLIC_DOC_VERSION")
     expect("a bare name deletes the baked version", SELF_RUNBOOK, SELF_COMPOSE.replace("environment: [PUBLIC_BACKEND_API_URL]", "environment: [PUBLIC_BACKEND_API_URL, PUBLIC_DOC_BUILD_TIMESTAMP]"), "frontend-passages lists PUBLIC_DOC_BUILD_TIMESTAMP")
     expect("an image row that compose passes", SELF_RUNBOOK, SELF_COMPOSE.replace("environment: [PUBLIC_BACKEND_API_URL]", "environment: [PUBLIC_BACKEND_API_URL, PUBLIC_DOC_VERSION]"), "baked into the image")
     expect("a worker without the subject", SELF_RUNBOOK, SELF_COMPOSE.replace('environment: {<<: *core-env, EMAIL_SEND_SUBJECT: "${EMAIL_SEND_SUBJECT:-}"}\n  worker-apps', "environment: {<<: *core-env}\n  worker-apps"), "worker does not pass EMAIL_SEND_SUBJECT")
@@ -550,7 +550,7 @@ def self_test() -> int:
     expect("valkey does not wait for the init service", SELF_RUNBOOK, SELF_COMPOSE.replace("    depends_on:\n      redis-secret-init:\n        condition: service_completed_successfully\n    healthcheck:", "    healthcheck:"), "valkey must depend on redis-secret-init")
     expect("the api waits for the start of the init service only", SELF_RUNBOOK, SELF_COMPOSE.replace("    cpus: ${API_CPUS:-1.0}\n    volumes:\n      - redis-secret:/secrets:ro\n    depends_on:\n      redis-secret-init:\n        condition: service_completed_successfully\n", "    cpus: ${API_CPUS:-1.0}\n    volumes:\n      - redis-secret:/secrets:ro\n    depends_on:\n      redis-secret-init:\n        condition: service_started\n"), "api must depend on redis-secret-init")
     expect("the worker does not mount the volume", SELF_RUNBOOK, SELF_COMPOSE.replace("    volumes:\n      - redis-secret:/secrets:ro\n    depends_on:\n      redis-secret-init:\n        condition: service_completed_successfully\n    environment: {<<: *core-env, EMAIL_SEND_SUBJECT", "    depends_on:\n      redis-secret-init:\n        condition: service_completed_successfully\n    environment: {<<: *core-env, EMAIL_SEND_SUBJECT"), "worker must mount redis-secret:/secrets:ro")
-    expect("a service mounts the volume read-write", SELF_RUNBOOK, SELF_COMPOSE.replace("  worker:\n    image: doc-rs/worker:${DOC_RS_TAG:-${IMAGE_TAG:-local}}\n    volumes:\n      - redis-secret:/secrets:ro", "  worker:\n    image: doc-rs/worker:${DOC_RS_TAG:-${IMAGE_TAG:-local}}\n    volumes:\n      - redis-secret:/secrets"), "mounts the redis-secret volume read-write")
+    expect("a service mounts the volume read-write", SELF_RUNBOOK, SELF_COMPOSE.replace("  worker:\n    image: wycliffeassociates/doc-rs-worker:${DOC_RS_TAG:-${IMAGE_TAG:-local}}\n    volumes:\n      - redis-secret:/secrets:ro", "  worker:\n    image: wycliffeassociates/doc-rs-worker:${DOC_RS_TAG:-${IMAGE_TAG:-local}}\n    volumes:\n      - redis-secret:/secrets"), "mounts the redis-secret volume read-write")
     expect("the volume is not declared", SELF_RUNBOOK, SELF_COMPOSE.replace("volumes:\n  redis-secret:\n", ""), "the volume redis-secret is not declared")
     expect("valkey is started with the password on its command line", SELF_RUNBOOK, SELF_COMPOSE.replace('["valkey-server", "/conf"]', '["valkey-server", "/conf", "--requirepass", "x"]'), "valkey command line holds the password")
     expect("valkey reads the password from its environment", SELF_RUNBOOK, SELF_COMPOSE.replace('["valkey-server", "/conf"]', '["sh", "-c", "exec valkey-server /conf --requirepass $$DOC_REDIS_PASSWORD"]'), "valkey command line holds the password")

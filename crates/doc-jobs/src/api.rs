@@ -104,10 +104,11 @@ fn detail(status: StatusCode, msg: &str, code: &str, retryable: bool) -> Respons
 /// that asks for more than the running one, or for another address, must not be answered with the running job's id: the
 /// address would never receive the document and a PDF would never be made. An HTML request adds whether it asks for a PDF;
 /// the document route builds no PDF, so the flag is not part of its key. The address is part of both (as in the
-/// Passages and STET routes: a different address is a different job).
+/// Passages and STET routes: a different address is a different job), and as there it is a hash of the address and not the
+/// address ([`crate::store::mailed_dedup_key`]): the key becomes a key name in the queue store, and the address is personal data.
 fn dedup_key(kind: &str, key: &str, generate_pdf: bool, email: Option<&str>) -> String {
     let pdf = if kind == KIND_HTML && generate_pdf { ":pdf" } else { "" };
-    format!("{kind}:{key}{pdf}:{}", email.unwrap_or(""))
+    crate::store::mailed_dedup_key(kind, &format!("{key}{pdf}"), email)
 }
 
 async fn submit<S: JobStore>(api: Arc<JobsApi<S>>, rid: String, body: Bytes, kind: &'static str) -> Response {
@@ -260,5 +261,25 @@ mod tests {
         assert_ne!(dedup_key(KIND_HTML, "k", true, None), dedup_key(KIND_HTML, "k", false, None));
         assert_eq!(dedup_key(KIND_DOCX, "k", true, None), dedup_key(KIND_DOCX, "k", false, None), "the docx route makes no PDF");
         assert_ne!(dedup_key(KIND_DOCX, "k", false, None), dedup_key(KIND_HTML, "k", false, None));
+    }
+
+    /// The key becomes a queue-store key name (`<ns>:inflight:<key>`), which `KEYS`, `SCAN`, a slow log and monitoring show: the address is personal data and is not in it.
+    #[test]
+    fn the_in_flight_key_does_not_hold_the_address() {
+        for kind in [KIND_DOCX, KIND_HTML] {
+            for pdf in [false, true] {
+                let k = dedup_key(kind, "k", pdf, Some("Someone.Name@Example.org"));
+                assert!(!k.contains('@') && !k.to_lowercase().contains("someone") && !k.to_lowercase().contains("example"), "{k}");
+            }
+        }
+    }
+
+    /// Which requests share a key is as it was: the kind, the document key, the PDF flag of an HTML request and the address, each its own part.
+    #[test]
+    fn the_parts_of_the_in_flight_key_do_not_run_into_each_other() {
+        assert_eq!(dedup_key(KIND_HTML, "k", false, Some("")), dedup_key(KIND_HTML, "k", false, None), "an empty address is no address");
+        assert_ne!(dedup_key(KIND_HTML, "k", true, Some("a@x.org")), dedup_key(KIND_HTML, "k", false, Some("pdf:a@x.org")), "an address that starts with `pdf:` is not the PDF flag");
+        assert_ne!(dedup_key(KIND_HTML, "k", true, Some("a@x.org")), dedup_key(KIND_HTML, "k", false, Some("a@x.org")));
+        assert_ne!(dedup_key(KIND_HTML, "k", true, Some("a@x.org")), dedup_key(KIND_HTML, "k", true, Some("A@x.org")), "the address is compared as written, as before");
     }
 }

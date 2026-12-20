@@ -344,7 +344,8 @@ Bible documents show a chapter's footnotes (`\f`) and cross references (`\x`), a
 * STET and Passages: routes and tests (`tests/e2e/stet`, `tests/e2e/passages`, `frontend/tests/e2e/stet_test*.ts`, `passages_test*.ts`) are out of this phase and were not run.
   Since then (2026-12-18): STET and Passages are served by this stack (`docs/RUNBOOK.md`); the product owner checked the Word output of DOC, STET and Passages by hand (Word 2013 for Windows, LibreOffice, browsers).
 * DOC's randomized and `all` e2e selections (excluded by DOC's own marker expression), DOC's `tests/unit`.
-* `docker compose up` on the product owner's own machine, arm64 images, Docker Desktop on macOS or Windows (CI built and ran x86_64 on Linux runners only); a fresh-clone rehearsal of the README on a second machine (CI starts from a clean checkout, which covers the compose path, not the README text).
+* arm64 images, Docker Desktop on Windows (CI built and ran x86_64 on Linux runners only); a fresh-clone rehearsal of the README on a second machine (CI starts from a clean checkout, which covers the compose path, not the README text).
+  Since then (2026-12-20): the developer ran `docker compose up` on a Mac with Docker Desktop (macOS).
 * A container hitting its memory limit (the engine's OOM kill), CPU throttling, soaks longer than 10 minutes in containers (the P6 host soak was 31 minutes), faults injected during a soak, more than 24 documents at once in containers, multi-host, image vulnerability scanning, Kubernetes.
 * The Redis 8 suite in containers (CI ran Valkey 9.2.0; P6 passed the suite on both on the host).
 * The TypeScript build's own pass numbers were read (its report and checkpoint), not re-run; its code was not copied except where the report names it (CI scripts, the USFM repair module).

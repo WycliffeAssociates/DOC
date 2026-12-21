@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/l10n'
   import { ntBookStore, otBookStore } from '$lib/stores/BooksStore'
   import { getCode, getName } from '$lib/utils'
 
@@ -35,7 +36,7 @@
           class="checkbox-target checkbox-style"
           on:change={(event) => selectAllOtBookCodes(event)}
         />
-        <label for="select-all-old-testament" class="pl-1 text-xl text-[#33445C]">Select all</label>
+        <label for="select-all-old-testament" class="ps-1 text-xl text-[#33445C]">{$t('doc_select_all')}</label>
       </div>
     {/if}
     {#if otBookCodes?.length > 0}
@@ -53,7 +54,7 @@
                 value={bookCodeAndName}
                 class="checkbox-target checkbox-style"
               />
-              <span class="pl-1 text-xl text-[#33445C]">{getName(bookCodeAndName)}</span>
+              <span class="ps-1 text-xl text-[#33445C]" dir="auto">{getName(bookCodeAndName)}</span>
             </div>
             <span class="text-xl text-[#33445C]">{getCode(bookCodeAndName)}</span>
           </div>
@@ -71,8 +72,8 @@
         />
         <label
           for="select-all-new-testament"
-          class="pl-1
-                                                     text-xl text-[#33445C]">Select all</label
+          class="ps-1
+                                                     text-xl text-[#33445C]">{$t('doc_select_all')}</label
         >
       </div>
     {/if}
@@ -91,7 +92,7 @@
                 value={bookCodeAndName}
                 class="checkbox-target checkbox-style"
               />
-              <span class="pl-1 text-xl text-[#33445C]">{getName(bookCodeAndName)}</span>
+              <span class="ps-1 text-xl text-[#33445C]" dir="auto">{getName(bookCodeAndName)}</span>
             </div>
             <span class="text-xl text-[#33445C]">{getCode(bookCodeAndName)}</span>
           </div>

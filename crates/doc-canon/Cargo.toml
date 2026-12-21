@@ -1,0 +1,33 @@
+[package]
+name = "doc-canon"
+description = "The adapter to scripture-kitchen for the document pipeline: book names, USFM and Writer title stitching."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+[lints.rust]
+unsafe_code = "forbid"
+
+# kitchen is public: https://github.com/WycliffeAssociates/scripture-kitchen, examined at
+# c1e0125053cd4aadbffc6ae023901dc8a6b1b5a2 (tag v0.1.29). Path dependency on a read-only clone;
+# the pinned forms DOC would use are
+#   canon = { git = "https://github.com/WycliffeAssociates/scripture-kitchen", tag = "v0.1.29" }
+# or a vendored subtree (the fork seam).
+[dependencies]
+doc-l10n.workspace = true
+canon = { path = "../../_exp/kitchen/canon" }
+doc-model = { path = "../doc-model" }
+doc-kitchen = { path = "../doc-kitchen" }  # the two file readings of H3 (bento, bttwriter) are written once, there
+doc-interleave = { path = "../doc-interleave" }
+doc-usfm = { path = "../doc-usfm" }
+doc-look = { path = "../doc-look" }
+serde_json = "1"
+fancy-regex = "0.14"
+unicode-general-category = "1"
+usfm_onion = { path = "../../_exp/kitchen/onion" }
+bttwriter = { path = "../../_exp/kitchen/bttwriter" }
+mise = { path = "../../_exp/kitchen/mise" }
+
+[features]
+# TEST-ONLY, see doc-usfm: the Python USFM repair rules as an oracle for parity tests. No product crate enables it.
+python-parity-oracle = ["doc-usfm/python-parity-oracle"]

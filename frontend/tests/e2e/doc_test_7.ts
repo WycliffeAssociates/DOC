@@ -11,28 +11,48 @@ test('visibility of optional settings based on resources chosen', async ({ page 
   await page.getByRole('button', { name: 'Next' }).click()
   await page.getByRole('radio', { name: 'PDF' }).click()
   await page.getByRole('button', { name: '▶ Show Optional Settings' }).click()
-  await expect(page.getByRole('main')).toContainText(
-    "Use chapter labels, e.g., 'Chapter 1' instead of '1'"
-  )
-  await expect(page.getByRole('main')).toContainText('Show visual separator')
+  // the "use chapter labels" option was removed from the settings page (it is not a requirement)
+  await expect(page.getByRole('main')).not.toContainText('Use chapter labels')
   await expect(page.getByRole('main')).toContainText('Include TN book intro')
   await expect(page.getByRole('main')).toContainText('Include TN chapter intro')
   await page.getByRole('button', { name: 'Edit' }).nth(2).click()
   await page.getByLabel('Translation Notes tn').uncheck()
   await page.getByRole('button', { name: 'Next' }).click()
-  await page.getByRole('button', { name: '▶ Show Optional Settings' }).click()
-  await expect(page.getByRole('main')).toContainText(
-    "Use chapter labels, e.g., 'Chapter 1' instead of '1'"
-  )
+  // no resource that offers options is chosen any more: the control is not rendered
+  await expect(page.getByRole('main')).not.toContainText('Show Optional Settings')
   await expect(page.getByRole('main')).not.toContainText('Include TN book intro')
   await expect(page.getByRole('main')).not.toContainText('Include TN chapter intro')
-  await expect(page.getByRole('main')).toContainText('Show visual separator')
+})
+
+test('optional settings control is shown only when a chosen resource offers options', async ({
+  page
+}) => {
+  await page.goto('http://localhost:8001/')
+  await page.getByText('Français (French)').click()
+  await page.getByRole('button', { name: 'Next' }).click()
+  await page.getByText('Select all').click()
+  await page.getByRole('button', { name: 'Next' }).click()
+  // USFM only: nothing to set, so no control
+  await page.getByLabel('French Louis Segond 1910').check()
+  await page.getByRole('button', { name: 'Next' }).click()
+  await page.getByRole('radio', { name: 'PDF' }).click()
+  await expect(page.getByRole('main')).not.toContainText('Show Optional Settings')
+  // add Translation Notes: the control appears
+  await page.getByRole('button', { name: 'Edit' }).nth(2).click()
+  await page.getByLabel('Translation Notes tn').check()
+  await page.getByRole('button', { name: 'Next' }).click()
+  await expect(page.getByRole('button', { name: '▶ Show Optional Settings' })).toBeVisible()
+  // remove it again: the control is gone
+  await page.getByRole('button', { name: 'Edit' }).nth(2).click()
+  await page.getByLabel('Translation Notes tn').uncheck()
+  await page.getByRole('button', { name: 'Next' }).click()
+  await expect(page.getByRole('main')).not.toContainText('Show Optional Settings')
 })
 
 test('burmese', async ({ page }) => {
   await page.goto('http://localhost:8001/')
-  await page.getByPlaceholder('Search Gateway Languages').click()
-  await page.getByPlaceholder('Search Gateway Languages').fill('my')
+  await page.getByLabel('Search Gateway Languages').click()
+  await page.getByLabel('Search Gateway Languages').fill('my')
   await page.getByText('ျမန္မာစာ (Burmese)').click()
   await page.getByRole('button', { name: 'Next' }).click()
   await expect(page.getByText('ရှင်မဿဲခရစ်ဝင်။')).toBeVisible()

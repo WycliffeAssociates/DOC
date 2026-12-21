@@ -1,0 +1,8794 @@
+{
+ "doc_commit": "50de21cd3bab5c6f48961da64257118f6f0ead0e",
+ "slice_docx_key": "en_ulb-tn_jud_26b9d6448c79",
+ "cases": [
+  {
+   "name": "golden_test_default",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "en",
+      "resource_type": "ulb",
+      "book_code": "mat"
+     }
+    ]
+   },
+   "key": "en_ulb_mat_304e15909aa8"
+  },
+  {
+   "name": "golden_ui_tw",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "assembly_layout_kind": "1c",
+    "document_request_source": "ui",
+    "limit_words": false,
+    "resource_requests": [
+     {
+      "lang_code": "en",
+      "resource_type": "ulb",
+      "book_code": "mat"
+     },
+     {
+      "lang_code": "en",
+      "resource_type": "tw",
+      "book_code": "mat"
+     }
+    ]
+   },
+   "key": "en_ulb-tw_mat_d385cc530841"
+  },
+  {
+   "name": "oracle_jud_ulb_tn",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "document_request_source": "ui",
+    "resource_requests": [
+     {
+      "lang_code": "en",
+      "resource_type": "ulb",
+      "book_code": "jud"
+     },
+     {
+      "lang_code": "en",
+      "resource_type": "tn",
+      "book_code": "jud"
+     }
+    ]
+   },
+   "key": "en_ulb-tn_jud_14979c4c5aa9"
+  },
+  {
+   "name": "random_000",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "ur",
+      "resource_type": "cuv",
+      "book_code": "rom"
+     }
+    ],
+    "document_request_source": "ui",
+    "generate_docx": true,
+    "use_prince": true,
+    "show_tn_book_intro": false,
+    "generate_epub": false
+   },
+   "key": "ur_cuv_rom_7ff11c3c91e3"
+  },
+  {
+   "name": "random_001",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "ru",
+      "resource_type": "udb",
+      "book_code": "rom"
+     },
+     {
+      "lang_code": "pt-br",
+      "resource_type": "tw",
+      "book_code": "tit"
+     },
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "tn",
+      "book_code": "phm"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "f10",
+      "book_code": "jud"
+     },
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "nav",
+      "book_code": "tit"
+     }
+    ],
+    "document_request_source": "ui",
+    "show_tn_book_intro": false,
+    "show_bc_chapter_commentary": false
+   },
+   "key": "4langs_udb-tw-tn-f10-nav_rom-tit-phm-jud_570e6f6c7512"
+  },
+  {
+   "name": "random_002",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "ur",
+      "resource_type": "udb",
+      "book_code": "mrk"
+     },
+     {
+      "lang_code": "es-419",
+      "resource_type": "cuv",
+      "book_code": "rev"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "show_tn_chapter_intro": false,
+    "show_bc_chapter_commentary": false,
+    "email_address": "a@b.co",
+    "generate_epub": false
+   },
+   "key": "ur-es-419_udb-cuv_mrk-rev_15e4f47e5068"
+  },
+  {
+   "name": "random_003",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "tw",
+      "book_code": "1co"
+     },
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "udb",
+      "book_code": "rom"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "tn",
+      "book_code": "phm"
+     }
+    ],
+    "document_request_source": "test",
+    "use_chapter_labels": true,
+    "show_tn_book_intro": false,
+    "email_address": "a@b.co",
+    "generate_epub": false
+   },
+   "key": "ach-ss-acholi-tpi_tw-udb-tn_1co-rom-phm_662b0dc9a8e1"
+  },
+  {
+   "name": "random_004",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "en",
+      "resource_type": "nav",
+      "book_code": "exo"
+     },
+     {
+      "lang_code": "en",
+      "resource_type": "ulb",
+      "book_code": "isa"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "cuv",
+      "book_code": "mrk"
+     }
+    ],
+    "document_request_source": "ui",
+    "use_chapter_labels": true,
+    "use_prince": true
+   },
+   "key": "en-ur_nav-ulb-cuv_exo-isa-mrk_3e10735b239b"
+  },
+  {
+   "name": "random_005",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "arb",
+      "resource_type": "nav",
+      "book_code": "tit"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "tw",
+      "book_code": "rev"
+     }
+    ],
+    "document_request_source": "biel_ui"
+   },
+   "key": "arb-tpi_nav-tw_tit-rev_a302000f4089"
+  },
+  {
+   "name": "random_006",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "zh",
+      "resource_type": "tq",
+      "book_code": "exo"
+     }
+    ],
+    "document_request_source": "test",
+    "show_tn_chapter_intro": false
+   },
+   "key": "zh_tq_exo_6b17c16a658f"
+  },
+  {
+   "name": "random_007",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "sw",
+      "resource_type": "bc",
+      "book_code": "psa"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "tw",
+      "book_code": "tit"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "blv",
+      "book_code": "act"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "ulb",
+      "book_code": "tit"
+     }
+    ],
+    "document_request_source": "test",
+    "assembly_layout_kind": "2c_sl_sr",
+    "show_tn_book_intro": false,
+    "generate_epub": false
+   },
+   "key": "sw-tpi-ur-hi_bc-tw-blv-ulb_psa-tit-act_2c16df25f560"
+  },
+  {
+   "name": "random_008",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "pt-br",
+      "resource_type": "bc",
+      "book_code": "luk"
+     },
+     {
+      "lang_code": "zh",
+      "resource_type": "tn",
+      "book_code": "1co"
+     },
+     {
+      "lang_code": "es-419",
+      "resource_type": "cuv",
+      "book_code": "rev"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "generate_docx": true,
+    "show_tn_book_intro": false,
+    "show_tn_chapter_intro": false,
+    "generate_pdf": true
+   },
+   "key": "pt-br-zh-es-419_bc-tn-cuv_luk-1co-rev_15446e098d89"
+  },
+  {
+   "name": "random_009",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "zh",
+      "resource_type": "f10",
+      "book_code": "mrk"
+     },
+     {
+      "lang_code": "pt-br",
+      "resource_type": "f10",
+      "book_code": "1co"
+     },
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "bc",
+      "book_code": "phm"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "assembly_layout_kind": "1c",
+    "generate_docx": true,
+    "use_prince": true,
+    "show_tn_book_intro": false,
+    "show_bc_chapter_commentary": false,
+    "email_address": "a@b.co",
+    "generate_epub": false
+   },
+   "key": "3langs_f10-bc_mrk-1co-phm_bc9aed3dbc5e"
+  },
+  {
+   "name": "random_010",
+   "request": {
+    "assembly_strategy_kind": "bvo",
+    "resource_requests": [
+     {
+      "lang_code": "ur",
+      "resource_type": "tq",
+      "book_code": "gen"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "reg",
+      "book_code": "exo"
+     }
+    ],
+    "document_request_source": "test",
+    "assembly_layout_kind": "stet",
+    "limit_words": false,
+    "use_chapter_labels": true,
+    "generate_epub": false
+   },
+   "key": "ur-ru_tq-reg_gen-exo_83f93cd13ecc"
+  },
+  {
+   "name": "random_011",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "fr",
+      "resource_type": "ulb",
+      "book_code": "1co"
+     },
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "blv",
+      "book_code": "jhn"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "tn-condensed",
+      "book_code": "exo"
+     }
+    ],
+    "document_request_source": "test",
+    "limit_words": false,
+    "use_chapter_labels": true,
+    "show_tn_chapter_intro": false
+   },
+   "key": "fr-ach-ss-acholi-ur_ulb-blv-tn-condensed_1co-jhn-exo_d98228b2e076"
+  },
+  {
+   "name": "random_012",
+   "request": {
+    "assembly_strategy_kind": "bvo",
+    "resource_requests": [
+     {
+      "lang_code": "hi",
+      "resource_type": "blv",
+      "book_code": "isa"
+     },
+     {
+      "lang_code": "es-419",
+      "resource_type": "ulb",
+      "book_code": "jud"
+     }
+    ],
+    "document_request_source": "test",
+    "assembly_layout_kind": null,
+    "show_tn_book_intro": false,
+    "show_bc_book_intro": false
+   },
+   "key": "hi-es-419_blv-ulb_isa-jud_221e95dbd890"
+  },
+  {
+   "name": "random_013",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "tpi",
+      "resource_type": "blv",
+      "book_code": "gen"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "tw",
+      "book_code": "jhn"
+     }
+    ],
+    "document_request_source": "test",
+    "use_chapter_labels": true
+   },
+   "key": "tpi-hi_blv-tw_gen-jhn_d4abe8d7dadc"
+  },
+  {
+   "name": "random_014",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "es-419",
+      "resource_type": "ulb",
+      "book_code": "phm"
+     },
+     {
+      "lang_code": "zh",
+      "resource_type": "tn-condensed",
+      "book_code": "exo"
+     },
+     {
+      "lang_code": "pt-br",
+      "resource_type": "blv",
+      "book_code": "rom"
+     },
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "tn",
+      "book_code": "3jn"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "ulb",
+      "book_code": "phm"
+     }
+    ],
+    "document_request_source": "ui",
+    "assembly_layout_kind": "stet",
+    "generate_docx": true,
+    "use_chapter_labels": true,
+    "show_tn_book_intro": false,
+    "email_address": "a@b.co",
+    "generate_epub": false
+   },
+   "key": "5langs_4types_phm-exo-rom-3jn_c3f174905c7b"
+  },
+  {
+   "name": "random_015",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "pt-br",
+      "resource_type": "bc",
+      "book_code": "rev"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "cuv",
+      "book_code": "act"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "tw",
+      "book_code": "rev"
+     },
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "nav",
+      "book_code": "mat"
+     },
+     {
+      "lang_code": "en",
+      "resource_type": "tq",
+      "book_code": "tit"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "show_tn_book_intro": false,
+    "show_tn_chapter_intro": false,
+    "email_address": "a@b.co"
+   },
+   "key": "5langs_bc-cuv-tw-nav-tq_rev-act-mat-tit_b1f281ff1b5b"
+  },
+  {
+   "name": "random_016",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "zh",
+      "resource_type": "reg",
+      "book_code": "mrk"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "reg",
+      "book_code": "1co"
+     },
+     {
+      "lang_code": "zh",
+      "resource_type": "tq",
+      "book_code": "jhn"
+     },
+     {
+      "lang_code": "en",
+      "resource_type": "tw",
+      "book_code": "mat"
+     },
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "bc",
+      "book_code": "1co"
+     }
+    ],
+    "document_request_source": "ui",
+    "limit_words": false,
+    "show_bc_chapter_commentary": false,
+    "generate_pdf": true
+   },
+   "key": "4langs_reg-tq-tw-bc_mrk-1co-jhn-mat_661e73950569"
+  },
+  {
+   "name": "random_017",
+   "request": {
+    "assembly_strategy_kind": "bvo",
+    "resource_requests": [
+     {
+      "lang_code": "tpi",
+      "resource_type": "nav",
+      "book_code": "exo"
+     },
+     {
+      "lang_code": "zh",
+      "resource_type": "ulb",
+      "book_code": "rev"
+     },
+     {
+      "lang_code": "sw",
+      "resource_type": "bc",
+      "book_code": "isa"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "tn-condensed",
+      "book_code": "phm"
+     },
+     {
+      "lang_code": "fr",
+      "resource_type": "tn-condensed",
+      "book_code": "phm"
+     }
+    ],
+    "document_request_source": "test",
+    "assembly_layout_kind": "stet",
+    "limit_words": false,
+    "use_prince": true,
+    "generate_pdf": true,
+    "generate_epub": false
+   },
+   "key": "tpi-zh-sw-hi-fr_4types_exo-rev-isa-phm_31c468c9eff2"
+  },
+  {
+   "name": "random_018",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "ur",
+      "resource_type": "tw",
+      "book_code": "exo"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "f10",
+      "book_code": "jhn"
+     }
+    ],
+    "document_request_source": "ui",
+    "assembly_layout_kind": null,
+    "generate_docx": true,
+    "show_tn_book_intro": false,
+    "show_bc_chapter_commentary": false,
+    "email_address": "a@b.co"
+   },
+   "key": "ur-tpi_tw-f10_exo-jhn_dc3f24f76008"
+  },
+  {
+   "name": "random_019",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "tpi",
+      "resource_type": "ulb",
+      "book_code": "gen"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "use_chapter_labels": true,
+    "use_prince": true,
+    "show_tn_chapter_intro": false
+   },
+   "key": "tpi_ulb_gen_775707a50e6a"
+  },
+  {
+   "name": "random_020",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "km",
+      "resource_type": "tq",
+      "book_code": "jud"
+     }
+    ],
+    "document_request_source": "test",
+    "assembly_layout_kind": "2c_sl_sr",
+    "limit_words": false,
+    "use_prince": true,
+    "show_tn_book_intro": false,
+    "show_tn_chapter_intro": false,
+    "generate_pdf": true,
+    "generate_epub": false
+   },
+   "key": "km_tq_jud_a1b8bfdf2b65"
+  },
+  {
+   "name": "random_021",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "pt-br",
+      "resource_type": "tq",
+      "book_code": "luk"
+     },
+     {
+      "lang_code": "fr",
+      "resource_type": "tn",
+      "book_code": "jud"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "tw",
+      "book_code": "1co"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "bc",
+      "book_code": "mrk"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "generate_docx": true,
+    "show_tn_chapter_intro": false,
+    "generate_epub": false
+   },
+   "key": "pt-br-fr-tpi-hi_tq-tn-tw-bc_luk-jud-1co-mrk_447cc4e0e566"
+  },
+  {
+   "name": "random_022",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "ru",
+      "resource_type": "tn",
+      "book_code": "mat"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "reg",
+      "book_code": "jud"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "limit_words": false,
+    "use_chapter_labels": true,
+    "show_bc_chapter_commentary": false,
+    "generate_pdf": true,
+    "generate_epub": false
+   },
+   "key": "ru-ur_tn-reg_mat-jud_0f2cb9b398ca"
+  },
+  {
+   "name": "random_023",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "km",
+      "resource_type": "f10",
+      "book_code": "jud"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "tq",
+      "book_code": "rom"
+     },
+     {
+      "lang_code": "arb",
+      "resource_type": "udb",
+      "book_code": "gen"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "f10",
+      "book_code": "1co"
+     },
+     {
+      "lang_code": "fr",
+      "resource_type": "udb",
+      "book_code": "tit"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "assembly_layout_kind": "1c",
+    "show_tn_book_intro": false,
+    "email_address": "a@b.co",
+    "generate_pdf": true
+   },
+   "key": "km-hi-arb-ru-fr_f10-tq-udb_jud-rom-gen-1co-tit_a9301e881e32"
+  },
+  {
+   "name": "random_024",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "tpi",
+      "resource_type": "bc",
+      "book_code": "phm"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "blv",
+      "book_code": "psa"
+     },
+     {
+      "lang_code": "arb",
+      "resource_type": "udb",
+      "book_code": "mrk"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "reg",
+      "book_code": "1co"
+     }
+    ],
+    "document_request_source": "test",
+    "use_prince": true
+   },
+   "key": "tpi-ur-arb-ru_bc-blv-udb-reg_phm-psa-mrk-1co_decdf279138e"
+  },
+  {
+   "name": "random_025",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "arb",
+      "resource_type": "nav",
+      "book_code": "1co"
+     }
+    ],
+    "document_request_source": "test",
+    "assembly_layout_kind": "2c_sl_sr",
+    "limit_words": false,
+    "show_tn_chapter_intro": false
+   },
+   "key": "arb_nav_1co_386c87f492d4"
+  },
+  {
+   "name": "random_026",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "tpi",
+      "resource_type": "tq",
+      "book_code": "act"
+     },
+     {
+      "lang_code": "arb",
+      "resource_type": "tn",
+      "book_code": "act"
+     },
+     {
+      "lang_code": "km",
+      "resource_type": "tw",
+      "book_code": "luk"
+     },
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "ulb",
+      "book_code": "act"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "use_chapter_labels": true,
+    "show_bc_book_intro": false,
+    "show_bc_chapter_commentary": false,
+    "generate_epub": false
+   },
+   "key": "4langs_tq-tn-tw-ulb_act-luk_b6aad6550e83"
+  },
+  {
+   "name": "random_027",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "ur",
+      "resource_type": "f10",
+      "book_code": "gen"
+     },
+     {
+      "lang_code": "km",
+      "resource_type": "bc",
+      "book_code": "jud"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "show_bc_book_intro": false,
+    "show_bc_chapter_commentary": false
+   },
+   "key": "ur-km_f10-bc_gen-jud_ac39a5be78eb"
+  },
+  {
+   "name": "random_028",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "hi",
+      "resource_type": "tn-condensed",
+      "book_code": "rev"
+     },
+     {
+      "lang_code": "sw",
+      "resource_type": "reg",
+      "book_code": "tit"
+     },
+     {
+      "lang_code": "zh",
+      "resource_type": "blv",
+      "book_code": "psa"
+     },
+     {
+      "lang_code": "km",
+      "resource_type": "bc",
+      "book_code": "luk"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "tw",
+      "book_code": "act"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "show_tn_chapter_intro": false,
+    "show_bc_chapter_commentary": false,
+    "email_address": "a@b.co",
+    "generate_pdf": false
+   },
+   "key": "hi-sw-zh-km_5types_rev-tit-psa-luk-act_e57ecc9edaae"
+  },
+  {
+   "name": "random_029",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "arb",
+      "resource_type": "bc",
+      "book_code": "rev"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "use_prince": true,
+    "generate_pdf": true
+   },
+   "key": "arb_bc_rev_f83946608ba6"
+  },
+  {
+   "name": "random_030",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "tpi",
+      "resource_type": "nav",
+      "book_code": "exo"
+     },
+     {
+      "lang_code": "pt-br",
+      "resource_type": "tn-condensed",
+      "book_code": "psa"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "blv",
+      "book_code": "luk"
+     },
+     {
+      "lang_code": "pt-br",
+      "resource_type": "ulb",
+      "book_code": "isa"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "assembly_layout_kind": null,
+    "limit_words": false,
+    "use_chapter_labels": true,
+    "show_tn_book_intro": false,
+    "show_bc_chapter_commentary": false,
+    "email_address": "a@b.co"
+   },
+   "key": "tpi-pt-br-ur_4types_exo-psa-luk-isa_cbac0c66c918"
+  },
+  {
+   "name": "random_031",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "ru",
+      "resource_type": "udb",
+      "book_code": "mrk"
+     },
+     {
+      "lang_code": "arb",
+      "resource_type": "tn-condensed",
+      "book_code": "tit"
+     },
+     {
+      "lang_code": "es-419",
+      "resource_type": "f10",
+      "book_code": "1co"
+     }
+    ],
+    "document_request_source": "test",
+    "generate_docx": true,
+    "use_prince": true,
+    "generate_pdf": true
+   },
+   "key": "ru-arb-es-419_udb-tn-condensed-f10_mrk-tit-1co_27fe36b19695"
+  },
+  {
+   "name": "random_032",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "tpi",
+      "resource_type": "ulb",
+      "book_code": "exo"
+     },
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "bc",
+      "book_code": "tit"
+     },
+     {
+      "lang_code": "es-419",
+      "resource_type": "tn-condensed",
+      "book_code": "jud"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "ulb",
+      "book_code": "rom"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "tn",
+      "book_code": "isa"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "assembly_layout_kind": "1c",
+    "limit_words": false,
+    "show_tn_chapter_intro": false,
+    "generate_pdf": false
+   },
+   "key": "5langs_4types_exo-tit-jud-rom-isa_741ea7df7a24"
+  },
+  {
+   "name": "random_033",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "pt-br",
+      "resource_type": "tn",
+      "book_code": "phm"
+     }
+    ],
+    "document_request_source": "test",
+    "assembly_layout_kind": null,
+    "limit_words": false,
+    "use_chapter_labels": true,
+    "show_bc_chapter_commentary": false,
+    "generate_pdf": false,
+    "generate_epub": false
+   },
+   "key": "pt-br_tn_phm_b02db47ba8a4"
+  },
+  {
+   "name": "random_034",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "km",
+      "resource_type": "blv",
+      "book_code": "1co"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "udb",
+      "book_code": "mrk"
+     }
+    ],
+    "document_request_source": "ui",
+    "generate_docx": true,
+    "show_tn_book_intro": false,
+    "show_bc_chapter_commentary": false,
+    "email_address": "a@b.co",
+    "generate_epub": false
+   },
+   "key": "km-ur_blv-udb_1co-mrk_26ebfec145e5"
+  },
+  {
+   "name": "random_035",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "tpi",
+      "resource_type": "udb",
+      "book_code": "exo"
+     },
+     {
+      "lang_code": "sw",
+      "resource_type": "blv",
+      "book_code": "mrk"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "f10",
+      "book_code": "exo"
+     }
+    ],
+    "document_request_source": "ui",
+    "generate_docx": true,
+    "use_chapter_labels": true,
+    "use_prince": true,
+    "show_bc_book_intro": false,
+    "email_address": "a@b.co"
+   },
+   "key": "tpi-sw-ur_udb-blv-f10_exo-mrk_2e5caebe7d5a"
+  },
+  {
+   "name": "random_036",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "es-419",
+      "resource_type": "tn",
+      "book_code": "psa"
+     },
+     {
+      "lang_code": "fr",
+      "resource_type": "tn-condensed",
+      "book_code": "mat"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "reg",
+      "book_code": "3jn"
+     },
+     {
+      "lang_code": "sw",
+      "resource_type": "f10",
+      "book_code": "isa"
+     }
+    ],
+    "document_request_source": "ui",
+    "assembly_layout_kind": null,
+    "limit_words": false,
+    "generate_pdf": true,
+    "generate_epub": false
+   },
+   "key": "es-419-fr-tpi-sw_4types_psa-mat-3jn-isa_fb82f0534291"
+  },
+  {
+   "name": "random_037",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "tn",
+      "book_code": "gen"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "cuv",
+      "book_code": "act"
+     }
+    ],
+    "document_request_source": "test",
+    "generate_docx": true,
+    "show_tn_book_intro": false,
+    "show_bc_book_intro": false,
+    "generate_pdf": false
+   },
+   "key": "ach-ss-acholi-ur_tn-cuv_gen-act_0722b30128ce"
+  },
+  {
+   "name": "random_038",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "en",
+      "resource_type": "tn-condensed",
+      "book_code": "gen"
+     },
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "tq",
+      "book_code": "rev"
+     }
+    ],
+    "document_request_source": "ui",
+    "use_prince": true,
+    "show_bc_book_intro": false,
+    "email_address": "a@b.co",
+    "generate_pdf": false
+   },
+   "key": "en-ach-ss-acholi_tn-condensed-tq_gen-rev_6e9f66f495f6"
+  },
+  {
+   "name": "random_039",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "es-419",
+      "resource_type": "tn-condensed",
+      "book_code": "mrk"
+     },
+     {
+      "lang_code": "sw",
+      "resource_type": "reg",
+      "book_code": "gen"
+     },
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "tn",
+      "book_code": "rev"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "bc",
+      "book_code": "1co"
+     }
+    ],
+    "document_request_source": "ui",
+    "generate_docx": true,
+    "limit_words": false,
+    "email_address": "a@b.co",
+    "generate_pdf": false
+   },
+   "key": "4langs_4types_mrk-gen-rev-1co_e278df3f8323"
+  },
+  {
+   "name": "random_040",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "es-419",
+      "resource_type": "tw",
+      "book_code": "jhn"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "blv",
+      "book_code": "luk"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "cuv",
+      "book_code": "mat"
+     }
+    ],
+    "document_request_source": "ui",
+    "show_bc_chapter_commentary": false,
+    "generate_pdf": true
+   },
+   "key": "es-419-hi-ru_tw-blv-cuv_jhn-luk-mat_992d5aa21481"
+  },
+  {
+   "name": "random_041",
+   "request": {
+    "assembly_strategy_kind": "bvo",
+    "resource_requests": [
+     {
+      "lang_code": "tpi",
+      "resource_type": "bc",
+      "book_code": "1co"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "udb",
+      "book_code": "phm"
+     },
+     {
+      "lang_code": "sw",
+      "resource_type": "cuv",
+      "book_code": "exo"
+     },
+     {
+      "lang_code": "en",
+      "resource_type": "ulb",
+      "book_code": "isa"
+     },
+     {
+      "lang_code": "en",
+      "resource_type": "ulb",
+      "book_code": "luk"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "show_tn_chapter_intro": false
+   },
+   "key": "tpi-ru-sw-en_bc-udb-cuv-ulb_1co-phm-exo-isa-luk_9689514c2877"
+  },
+  {
+   "name": "random_042",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "udb",
+      "book_code": "1co"
+     },
+     {
+      "lang_code": "arb",
+      "resource_type": "reg",
+      "book_code": "luk"
+     },
+     {
+      "lang_code": "en",
+      "resource_type": "udb",
+      "book_code": "rom"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "tw",
+      "book_code": "phm"
+     }
+    ],
+    "document_request_source": "ui",
+    "limit_words": false,
+    "show_bc_book_intro": false,
+    "email_address": "a@b.co"
+   },
+   "key": "4langs_udb-reg-tw_1co-luk-rom-phm_4df546b9c0ed"
+  },
+  {
+   "name": "random_043",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "arb",
+      "resource_type": "tn",
+      "book_code": "phm"
+     },
+     {
+      "lang_code": "en",
+      "resource_type": "blv",
+      "book_code": "1co"
+     },
+     {
+      "lang_code": "fr",
+      "resource_type": "bc",
+      "book_code": "phm"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "use_prince": true,
+    "show_bc_book_intro": false,
+    "generate_pdf": false,
+    "generate_epub": false
+   },
+   "key": "arb-en-fr_tn-blv-bc_phm-1co_540f1215e44b"
+  },
+  {
+   "name": "random_044",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "tpi",
+      "resource_type": "blv",
+      "book_code": "phm"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "reg",
+      "book_code": "exo"
+     },
+     {
+      "lang_code": "fr",
+      "resource_type": "tn-condensed",
+      "book_code": "tit"
+     },
+     {
+      "lang_code": "es-419",
+      "resource_type": "blv",
+      "book_code": "exo"
+     }
+    ],
+    "document_request_source": "test",
+    "assembly_layout_kind": null,
+    "generate_docx": true,
+    "limit_words": false,
+    "use_prince": true,
+    "show_tn_book_intro": false,
+    "generate_epub": false
+   },
+   "key": "tpi-hi-fr-es-419_blv-reg-tn-condensed_phm-exo-tit_bbf343231346"
+  },
+  {
+   "name": "random_045",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "ur",
+      "resource_type": "udb",
+      "book_code": "jud"
+     },
+     {
+      "lang_code": "pt-br",
+      "resource_type": "tn",
+      "book_code": "psa"
+     },
+     {
+      "lang_code": "arb",
+      "resource_type": "tn",
+      "book_code": "luk"
+     },
+     {
+      "lang_code": "fr",
+      "resource_type": "nav",
+      "book_code": "gen"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "use_prince": true,
+    "show_bc_book_intro": false,
+    "show_tn_chapter_intro": false,
+    "generate_epub": false
+   },
+   "key": "ur-pt-br-arb-fr_udb-tn-nav_jud-psa-luk-gen_7cc94f8e3183"
+  },
+  {
+   "name": "random_046",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "udb",
+      "book_code": "psa"
+     },
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "nav",
+      "book_code": "rev"
+     }
+    ],
+    "document_request_source": "test",
+    "assembly_layout_kind": null,
+    "generate_docx": true,
+    "email_address": "a@b.co",
+    "generate_epub": false
+   },
+   "key": "ach-ss-acholi_udb-nav_psa-rev_db0b77127d29"
+  },
+  {
+   "name": "random_047",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "ur",
+      "resource_type": "tw",
+      "book_code": "gen"
+     },
+     {
+      "lang_code": "km",
+      "resource_type": "tw",
+      "book_code": "3jn"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "ulb",
+      "book_code": "luk"
+     },
+     {
+      "lang_code": "sw",
+      "resource_type": "f10",
+      "book_code": "isa"
+     }
+    ],
+    "document_request_source": "ui",
+    "use_prince": true,
+    "show_bc_book_intro": false,
+    "show_bc_chapter_commentary": false
+   },
+   "key": "ur-km-hi-sw_tw-ulb-f10_gen-3jn-luk-isa_b5bbe33489ff"
+  },
+  {
+   "name": "random_048",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "ru",
+      "resource_type": "cuv",
+      "book_code": "mat"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "bc",
+      "book_code": "luk"
+     },
+     {
+      "lang_code": "sw",
+      "resource_type": "udb",
+      "book_code": "tit"
+     }
+    ],
+    "document_request_source": "test",
+    "assembly_layout_kind": "stet",
+    "email_address": "a@b.co",
+    "generate_epub": false
+   },
+   "key": "ru-sw_cuv-bc-udb_mat-luk-tit_0f0205550c42"
+  },
+  {
+   "name": "random_049",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "hi",
+      "resource_type": "nav",
+      "book_code": "isa"
+     },
+     {
+      "lang_code": "es-419",
+      "resource_type": "reg",
+      "book_code": "3jn"
+     },
+     {
+      "lang_code": "en",
+      "resource_type": "reg",
+      "book_code": "3jn"
+     }
+    ],
+    "document_request_source": "test",
+    "assembly_layout_kind": null,
+    "use_prince": true,
+    "show_tn_book_intro": false
+   },
+   "key": "hi-es-419-en_nav-reg_isa-3jn_db35cf9b6f8d"
+  },
+  {
+   "name": "random_050",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "tpi",
+      "resource_type": "cuv",
+      "book_code": "1co"
+     },
+     {
+      "lang_code": "fr",
+      "resource_type": "tn-condensed",
+      "book_code": "rom"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "cuv",
+      "book_code": "jud"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "ulb",
+      "book_code": "isa"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "tn-condensed",
+      "book_code": "gen"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "assembly_layout_kind": null,
+    "generate_docx": true,
+    "use_chapter_labels": true,
+    "show_bc_book_intro": false,
+    "show_bc_chapter_commentary": false
+   },
+   "key": "tpi-fr-hi_cuv-tn-condensed-ulb_1co-rom-jud-isa-gen_a13a03baff55"
+  },
+  {
+   "name": "random_051",
+   "request": {
+    "assembly_strategy_kind": "bvo",
+    "resource_requests": [
+     {
+      "lang_code": "zh",
+      "resource_type": "reg",
+      "book_code": "jud"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "reg",
+      "book_code": "act"
+     },
+     {
+      "lang_code": "es-419",
+      "resource_type": "tq",
+      "book_code": "exo"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "assembly_layout_kind": "stet",
+    "generate_docx": true,
+    "limit_words": false,
+    "use_prince": true,
+    "email_address": "a@b.co"
+   },
+   "key": "zh-ru-es-419_reg-tq_jud-act-exo_288574451236"
+  },
+  {
+   "name": "random_052",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "en",
+      "resource_type": "udb",
+      "book_code": "mat"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "ulb",
+      "book_code": "rom"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "reg",
+      "book_code": "mrk"
+     },
+     {
+      "lang_code": "arb",
+      "resource_type": "bc",
+      "book_code": "rom"
+     }
+    ],
+    "document_request_source": "test",
+    "assembly_layout_kind": "2c_sl_sr",
+    "use_prince": true
+   },
+   "key": "en-hi-ru-arb_udb-ulb-reg-bc_mat-rom-mrk_b20f2ab0b0b5"
+  },
+  {
+   "name": "random_053",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "ru",
+      "resource_type": "tn",
+      "book_code": "luk"
+     }
+    ],
+    "document_request_source": "ui",
+    "generate_docx": true,
+    "use_prince": true
+   },
+   "key": "ru_tn_luk_5b58c7172c24"
+  },
+  {
+   "name": "random_054",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "en",
+      "resource_type": "bc",
+      "book_code": "mat"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "tn-condensed",
+      "book_code": "act"
+     }
+    ],
+    "document_request_source": "ui",
+    "assembly_layout_kind": "1c",
+    "limit_words": false,
+    "use_chapter_labels": true,
+    "show_tn_chapter_intro": false
+   },
+   "key": "en-tpi_bc-tn-condensed_mat-act_fcf4cfe87d5a"
+  },
+  {
+   "name": "random_055",
+   "request": {
+    "assembly_strategy_kind": "bvo",
+    "resource_requests": [
+     {
+      "lang_code": "tpi",
+      "resource_type": "ulb",
+      "book_code": "isa"
+     },
+     {
+      "lang_code": "km",
+      "resource_type": "tw",
+      "book_code": "phm"
+     },
+     {
+      "lang_code": "zh",
+      "resource_type": "tq",
+      "book_code": "mat"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "ulb",
+      "book_code": "mat"
+     },
+     {
+      "lang_code": "arb",
+      "resource_type": "tq",
+      "book_code": "isa"
+     }
+    ],
+    "document_request_source": "ui",
+    "use_prince": true,
+    "show_tn_book_intro": false,
+    "show_tn_chapter_intro": false
+   },
+   "key": "tpi-km-zh-hi-arb_ulb-tw-tq_isa-phm-mat_67187c0a2341"
+  },
+  {
+   "name": "random_056",
+   "request": {
+    "assembly_strategy_kind": "bvo",
+    "resource_requests": [
+     {
+      "lang_code": "arb",
+      "resource_type": "cuv",
+      "book_code": "jud"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "reg",
+      "book_code": "luk"
+     },
+     {
+      "lang_code": "zh",
+      "resource_type": "udb",
+      "book_code": "tit"
+     },
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "tw",
+      "book_code": "mrk"
+     },
+     {
+      "lang_code": "es-419",
+      "resource_type": "reg",
+      "book_code": "mrk"
+     }
+    ],
+    "document_request_source": "test",
+    "show_bc_chapter_commentary": false,
+    "generate_pdf": false,
+    "generate_epub": false
+   },
+   "key": "5langs_cuv-reg-udb-tw_jud-luk-tit-mrk_b3fb4e855148"
+  },
+  {
+   "name": "random_057",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "km",
+      "resource_type": "reg",
+      "book_code": "gen"
+     },
+     {
+      "lang_code": "sw",
+      "resource_type": "blv",
+      "book_code": "exo"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "f10",
+      "book_code": "luk"
+     },
+     {
+      "lang_code": "fr",
+      "resource_type": "reg",
+      "book_code": "mrk"
+     },
+     {
+      "lang_code": "fr",
+      "resource_type": "cuv",
+      "book_code": "mrk"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "generate_docx": true,
+    "use_prince": true,
+    "show_bc_book_intro": false,
+    "show_tn_chapter_intro": false
+   },
+   "key": "km-sw-ru-fr_reg-blv-f10-cuv_gen-exo-luk-mrk_5e60113d4809"
+  },
+  {
+   "name": "random_058",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "arb",
+      "resource_type": "ulb",
+      "book_code": "1co"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "tn-condensed",
+      "book_code": "exo"
+     },
+     {
+      "lang_code": "es-419",
+      "resource_type": "bc",
+      "book_code": "isa"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "tq",
+      "book_code": "3jn"
+     }
+    ],
+    "document_request_source": "test",
+    "assembly_layout_kind": "1c",
+    "generate_docx": true,
+    "limit_words": false,
+    "email_address": "a@b.co",
+    "generate_epub": false
+   },
+   "key": "arb-ru-es-419-hi_4types_1co-exo-isa-3jn_482ef61732a2"
+  },
+  {
+   "name": "random_059",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "sw",
+      "resource_type": "nav",
+      "book_code": "mat"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "use_prince": true,
+    "generate_epub": false
+   },
+   "key": "sw_nav_mat_dd7c97e38831"
+  },
+  {
+   "name": "random_060",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "es-419",
+      "resource_type": "ulb",
+      "book_code": "gen"
+     }
+    ],
+    "document_request_source": "ui",
+    "generate_docx": true,
+    "limit_words": false,
+    "use_chapter_labels": true,
+    "show_tn_book_intro": false,
+    "show_bc_chapter_commentary": false,
+    "generate_pdf": true
+   },
+   "key": "es-419_ulb_gen_23ab06d94bcc"
+  },
+  {
+   "name": "random_061",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "pt-br",
+      "resource_type": "tn-condensed",
+      "book_code": "luk"
+     }
+    ],
+    "document_request_source": "test",
+    "limit_words": false,
+    "email_address": "a@b.co"
+   },
+   "key": "pt-br_tn-condensed_luk_2d234c3eb421"
+  },
+  {
+   "name": "random_062",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "pt-br",
+      "resource_type": "ulb",
+      "book_code": "jud"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "bc",
+      "book_code": "gen"
+     },
+     {
+      "lang_code": "sw",
+      "resource_type": "cuv",
+      "book_code": "tit"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "generate_docx": true,
+    "limit_words": false,
+    "use_prince": true,
+    "show_tn_book_intro": false,
+    "show_bc_book_intro": false,
+    "email_address": "a@b.co",
+    "generate_pdf": true
+   },
+   "key": "pt-br-tpi-sw_ulb-bc-cuv_jud-gen-tit_eab3481e49c8"
+  },
+  {
+   "name": "random_063",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "es-419",
+      "resource_type": "cuv",
+      "book_code": "jhn"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "tw",
+      "book_code": "rom"
+     },
+     {
+      "lang_code": "en",
+      "resource_type": "bc",
+      "book_code": "isa"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "assembly_layout_kind": "stet",
+    "limit_words": false,
+    "email_address": "a@b.co"
+   },
+   "key": "es-419-tpi-en_cuv-tw-bc_jhn-rom-isa_98a7ffca9739"
+  },
+  {
+   "name": "random_064",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "pt-br",
+      "resource_type": "tq",
+      "book_code": "rom"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "cuv",
+      "book_code": "psa"
+     },
+     {
+      "lang_code": "arb",
+      "resource_type": "nav",
+      "book_code": "luk"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "show_tn_book_intro": false,
+    "show_bc_book_intro": false
+   },
+   "key": "pt-br-hi-arb_tq-cuv-nav_rom-psa-luk_a219806175ba"
+  },
+  {
+   "name": "random_065",
+   "request": {
+    "assembly_strategy_kind": "bvo",
+    "resource_requests": [
+     {
+      "lang_code": "tpi",
+      "resource_type": "nav",
+      "book_code": "phm"
+     },
+     {
+      "lang_code": "pt-br",
+      "resource_type": "bc",
+      "book_code": "1co"
+     },
+     {
+      "lang_code": "en",
+      "resource_type": "bc",
+      "book_code": "isa"
+     }
+    ],
+    "document_request_source": "test",
+    "assembly_layout_kind": "2c_sl_sr",
+    "show_tn_book_intro": false,
+    "generate_epub": false
+   },
+   "key": "tpi-pt-br-en_nav-bc_phm-1co-isa_3e7f98bafd50"
+  },
+  {
+   "name": "random_066",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "f10",
+      "book_code": "act"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "cuv",
+      "book_code": "mat"
+     },
+     {
+      "lang_code": "km",
+      "resource_type": "tn-condensed",
+      "book_code": "rev"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "udb",
+      "book_code": "3jn"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "bc",
+      "book_code": "rev"
+     }
+    ],
+    "document_request_source": "ui",
+    "generate_docx": true,
+    "use_chapter_labels": true,
+    "generate_epub": false
+   },
+   "key": "4langs_5types_act-mat-rev-3jn_3d325cde6f22"
+  },
+  {
+   "name": "random_067",
+   "request": {
+    "assembly_strategy_kind": "bvo",
+    "resource_requests": [
+     {
+      "lang_code": "arb",
+      "resource_type": "tq",
+      "book_code": "luk"
+     },
+     {
+      "lang_code": "pt-br",
+      "resource_type": "udb",
+      "book_code": "tit"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "bc",
+      "book_code": "tit"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "blv",
+      "book_code": "exo"
+     }
+    ],
+    "document_request_source": "ui",
+    "use_chapter_labels": true,
+    "show_tn_chapter_intro": false,
+    "email_address": "a@b.co",
+    "generate_epub": false
+   },
+   "key": "arb-pt-br-ur-tpi_tq-udb-bc-blv_luk-tit-exo_eca51cbc279d"
+  },
+  {
+   "name": "random_068",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "ur",
+      "resource_type": "ulb",
+      "book_code": "jud"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "tq",
+      "book_code": "psa"
+     },
+     {
+      "lang_code": "es-419",
+      "resource_type": "f10",
+      "book_code": "gen"
+     }
+    ],
+    "document_request_source": "test",
+    "show_tn_chapter_intro": false,
+    "show_bc_chapter_commentary": false,
+    "generate_pdf": false
+   },
+   "key": "ur-ru-es-419_ulb-tq-f10_jud-psa-gen_bc40ee7c6bfb"
+  },
+  {
+   "name": "random_069",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "sw",
+      "resource_type": "nav",
+      "book_code": "phm"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "bc",
+      "book_code": "luk"
+     },
+     {
+      "lang_code": "en",
+      "resource_type": "f10",
+      "book_code": "isa"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "nav",
+      "book_code": "luk"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "blv",
+      "book_code": "tit"
+     }
+    ],
+    "document_request_source": "ui",
+    "assembly_layout_kind": "1c",
+    "show_bc_book_intro": false,
+    "show_tn_chapter_intro": false,
+    "show_bc_chapter_commentary": false
+   },
+   "key": "sw-ru-en-hi-tpi_nav-bc-f10-blv_phm-luk-isa-tit_ec862f80e1cf"
+  },
+  {
+   "name": "random_070",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "pt-br",
+      "resource_type": "bc",
+      "book_code": "rom"
+     }
+    ],
+    "document_request_source": "ui",
+    "assembly_layout_kind": null,
+    "use_prince": true,
+    "show_tn_book_intro": false,
+    "show_bc_book_intro": false,
+    "show_tn_chapter_intro": false,
+    "email_address": "a@b.co"
+   },
+   "key": "pt-br_bc_rom_2afca379a347"
+  },
+  {
+   "name": "random_071",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "es-419",
+      "resource_type": "bc",
+      "book_code": "3jn"
+     },
+     {
+      "lang_code": "es-419",
+      "resource_type": "nav",
+      "book_code": "luk"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "f10",
+      "book_code": "luk"
+     },
+     {
+      "lang_code": "pt-br",
+      "resource_type": "nav",
+      "book_code": "phm"
+     }
+    ],
+    "document_request_source": "test",
+    "generate_docx": true,
+    "limit_words": false,
+    "show_tn_book_intro": false,
+    "show_bc_chapter_commentary": false
+   },
+   "key": "es-419-ru-pt-br_bc-nav-f10_3jn-luk-phm_febf3f2de9ca"
+  },
+  {
+   "name": "random_072",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "ur",
+      "resource_type": "tq",
+      "book_code": "luk"
+     },
+     {
+      "lang_code": "arb",
+      "resource_type": "tq",
+      "book_code": "isa"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "f10",
+      "book_code": "jhn"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "tq",
+      "book_code": "isa"
+     },
+     {
+      "lang_code": "km",
+      "resource_type": "tw",
+      "book_code": "gen"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "limit_words": false,
+    "use_chapter_labels": true,
+    "email_address": "a@b.co",
+    "generate_pdf": false
+   },
+   "key": "ur-arb-tpi-ru-km_tq-f10-tw_luk-isa-jhn-gen_775a71c0bbea"
+  },
+  {
+   "name": "random_073",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "sw",
+      "resource_type": "blv",
+      "book_code": "tit"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "ulb",
+      "book_code": "mrk"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "cuv",
+      "book_code": "3jn"
+     }
+    ],
+    "document_request_source": "ui",
+    "assembly_layout_kind": "2c_sl_sr",
+    "generate_docx": true,
+    "show_bc_chapter_commentary": false
+   },
+   "key": "sw-ur-tpi_blv-ulb-cuv_tit-mrk-3jn_bda5d5aab0f6"
+  },
+  {
+   "name": "random_074",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "en",
+      "resource_type": "tq",
+      "book_code": "phm"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "tn",
+      "book_code": "rom"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "udb",
+      "book_code": "3jn"
+     },
+     {
+      "lang_code": "fr",
+      "resource_type": "reg",
+      "book_code": "mat"
+     },
+     {
+      "lang_code": "sw",
+      "resource_type": "udb",
+      "book_code": "1co"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "assembly_layout_kind": null,
+    "email_address": "a@b.co",
+    "generate_epub": false
+   },
+   "key": "en-ur-fr-sw_tq-tn-udb-reg_phm-rom-3jn-mat-1co_f6c2179d82b5"
+  },
+  {
+   "name": "random_075",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "arb",
+      "resource_type": "tn",
+      "book_code": "isa"
+     },
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "f10",
+      "book_code": "act"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "f10",
+      "book_code": "1co"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "ulb",
+      "book_code": "isa"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "tw",
+      "book_code": "act"
+     }
+    ],
+    "document_request_source": "ui",
+    "show_tn_book_intro": false
+   },
+   "key": "5langs_tn-f10-ulb-tw_isa-act-1co_e04bb686048f"
+  },
+  {
+   "name": "random_076",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "pt-br",
+      "resource_type": "bc",
+      "book_code": "rom"
+     },
+     {
+      "lang_code": "es-419",
+      "resource_type": "reg",
+      "book_code": "exo"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "nav",
+      "book_code": "mrk"
+     },
+     {
+      "lang_code": "pt-br",
+      "resource_type": "udb",
+      "book_code": "rom"
+     }
+    ],
+    "document_request_source": "ui",
+    "limit_words": false,
+    "show_tn_book_intro": false,
+    "show_bc_book_intro": false
+   },
+   "key": "pt-br-es-419-hi_bc-reg-nav-udb_rom-exo-mrk_e7e9185d6072"
+  },
+  {
+   "name": "random_077",
+   "request": {
+    "assembly_strategy_kind": "bvo",
+    "resource_requests": [
+     {
+      "lang_code": "tpi",
+      "resource_type": "tn-condensed",
+      "book_code": "rev"
+     },
+     {
+      "lang_code": "sw",
+      "resource_type": "cuv",
+      "book_code": "rev"
+     },
+     {
+      "lang_code": "zh",
+      "resource_type": "ulb",
+      "book_code": "gen"
+     },
+     {
+      "lang_code": "zh",
+      "resource_type": "ulb",
+      "book_code": "act"
+     },
+     {
+      "lang_code": "zh",
+      "resource_type": "nav",
+      "book_code": "rom"
+     }
+    ],
+    "document_request_source": "ui",
+    "assembly_layout_kind": "1c",
+    "limit_words": false,
+    "use_chapter_labels": true,
+    "show_bc_chapter_commentary": false
+   },
+   "key": "tpi-sw-zh_4types_rev-gen-act-rom_1eec18465b5f"
+  },
+  {
+   "name": "random_078",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "km",
+      "resource_type": "cuv",
+      "book_code": "phm"
+     },
+     {
+      "lang_code": "es-419",
+      "resource_type": "tn-condensed",
+      "book_code": "luk"
+     }
+    ],
+    "document_request_source": "ui",
+    "use_chapter_labels": true,
+    "use_prince": true,
+    "show_bc_book_intro": false,
+    "show_tn_chapter_intro": false,
+    "email_address": "a@b.co",
+    "generate_epub": false
+   },
+   "key": "km-es-419_cuv-tn-condensed_phm-luk_c72f7087e4d4"
+  },
+  {
+   "name": "random_079",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "es-419",
+      "resource_type": "cuv",
+      "book_code": "mat"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "blv",
+      "book_code": "act"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "assembly_layout_kind": "1c",
+    "generate_docx": true,
+    "limit_words": false,
+    "use_chapter_labels": true,
+    "generate_pdf": false
+   },
+   "key": "es-419-ru_cuv-blv_mat-act_5556440babbc"
+  },
+  {
+   "name": "random_080",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "ur",
+      "resource_type": "udb",
+      "book_code": "act"
+     },
+     {
+      "lang_code": "km",
+      "resource_type": "tq",
+      "book_code": "phm"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "use_chapter_labels": true,
+    "use_prince": true,
+    "email_address": "a@b.co",
+    "generate_pdf": false
+   },
+   "key": "ur-km_udb-tq_act-phm_44c6a8e5e0db"
+  },
+  {
+   "name": "random_081",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "hi",
+      "resource_type": "ulb",
+      "book_code": "rom"
+     }
+    ],
+    "document_request_source": "ui",
+    "assembly_layout_kind": "2c_sl_sr",
+    "use_prince": true,
+    "show_tn_book_intro": false,
+    "generate_epub": false
+   },
+   "key": "hi_ulb_rom_213a49f3dfa8"
+  },
+  {
+   "name": "random_082",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "es-419",
+      "resource_type": "tn",
+      "book_code": "act"
+     },
+     {
+      "lang_code": "km",
+      "resource_type": "udb",
+      "book_code": "jhn"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "tn-condensed",
+      "book_code": "luk"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "reg",
+      "book_code": "rom"
+     },
+     {
+      "lang_code": "fr",
+      "resource_type": "tn",
+      "book_code": "luk"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "assembly_layout_kind": "2c_sl_sr",
+    "generate_docx": true,
+    "use_prince": true,
+    "show_tn_chapter_intro": false,
+    "show_bc_chapter_commentary": false
+   },
+   "key": "es-419-km-ur-ru-fr_4types_act-jhn-luk-rom_559d84e9b6b8"
+  },
+  {
+   "name": "random_083",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "tpi",
+      "resource_type": "ulb",
+      "book_code": "rom"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "cuv",
+      "book_code": "psa"
+     }
+    ],
+    "document_request_source": "ui",
+    "generate_docx": true,
+    "use_prince": true,
+    "show_bc_book_intro": false
+   },
+   "key": "tpi_ulb-cuv_rom-psa_164eb53ea02b"
+  },
+  {
+   "name": "random_084",
+   "request": {
+    "assembly_strategy_kind": "bvo",
+    "resource_requests": [
+     {
+      "lang_code": "pt-br",
+      "resource_type": "blv",
+      "book_code": "exo"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "reg",
+      "book_code": "phm"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "tn",
+      "book_code": "isa"
+     },
+     {
+      "lang_code": "km",
+      "resource_type": "blv",
+      "book_code": "rev"
+     }
+    ],
+    "document_request_source": "ui",
+    "use_prince": true,
+    "show_tn_book_intro": false,
+    "generate_pdf": true
+   },
+   "key": "pt-br-hi-tpi-km_blv-reg-tn_exo-phm-isa-rev_3ad96fa70c6e"
+  },
+  {
+   "name": "random_085",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "ru",
+      "resource_type": "udb",
+      "book_code": "gen"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "tn",
+      "book_code": "exo"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "blv",
+      "book_code": "3jn"
+     },
+     {
+      "lang_code": "sw",
+      "resource_type": "blv",
+      "book_code": "phm"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "tn",
+      "book_code": "tit"
+     }
+    ],
+    "document_request_source": "biel_ui"
+   },
+   "key": "ru-ur-sw_udb-tn-blv_gen-exo-3jn-phm-tit_b9caf6596d90"
+  },
+  {
+   "name": "random_086",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "hi",
+      "resource_type": "udb",
+      "book_code": "1co"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "bc",
+      "book_code": "tit"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "ulb",
+      "book_code": "phm"
+     },
+     {
+      "lang_code": "zh",
+      "resource_type": "tn-condensed",
+      "book_code": "jhn"
+     },
+     {
+      "lang_code": "fr",
+      "resource_type": "nav",
+      "book_code": "mrk"
+     }
+    ],
+    "document_request_source": "test",
+    "show_bc_chapter_commentary": false
+   },
+   "key": "hi-ur-ru-zh-fr_5types_1co-tit-phm-jhn-mrk_2ca3345a7444"
+  },
+  {
+   "name": "random_087",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "zh",
+      "resource_type": "bc",
+      "book_code": "isa"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "f10",
+      "book_code": "luk"
+     }
+    ],
+    "document_request_source": "ui",
+    "use_prince": true,
+    "show_bc_book_intro": false,
+    "show_bc_chapter_commentary": false,
+    "email_address": "a@b.co"
+   },
+   "key": "zh-hi_bc-f10_isa-luk_390ed0971711"
+  },
+  {
+   "name": "random_088",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "zh",
+      "resource_type": "cuv",
+      "book_code": "tit"
+     },
+     {
+      "lang_code": "sw",
+      "resource_type": "tn",
+      "book_code": "mat"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "generate_docx": true,
+    "show_bc_book_intro": false,
+    "show_tn_chapter_intro": false
+   },
+   "key": "zh-sw_cuv-tn_tit-mat_fc672d882fc4"
+  },
+  {
+   "name": "random_089",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "hi",
+      "resource_type": "blv",
+      "book_code": "jud"
+     },
+     {
+      "lang_code": "arb",
+      "resource_type": "f10",
+      "book_code": "luk"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "blv",
+      "book_code": "3jn"
+     },
+     {
+      "lang_code": "fr",
+      "resource_type": "udb",
+      "book_code": "tit"
+     }
+    ],
+    "document_request_source": "test",
+    "assembly_layout_kind": "stet",
+    "generate_docx": true,
+    "limit_words": false,
+    "use_chapter_labels": true
+   },
+   "key": "hi-arb-ur-fr_blv-f10-udb_jud-luk-3jn-tit_b48d6d5fe2a8"
+  },
+  {
+   "name": "random_090",
+   "request": {
+    "assembly_strategy_kind": "bvo",
+    "resource_requests": [
+     {
+      "lang_code": "ru",
+      "resource_type": "reg",
+      "book_code": "mrk"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "f10",
+      "book_code": "gen"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "nav",
+      "book_code": "rev"
+     },
+     {
+      "lang_code": "pt-br",
+      "resource_type": "reg",
+      "book_code": "jud"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "bc",
+      "book_code": "luk"
+     }
+    ],
+    "document_request_source": "ui",
+    "show_tn_book_intro": false,
+    "generate_pdf": false
+   },
+   "key": "ru-hi-tpi-pt-br-ur_reg-f10-nav-bc_mrk-gen-rev-jud-luk_ad5430b65301"
+  },
+  {
+   "name": "random_091",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "km",
+      "resource_type": "tn",
+      "book_code": "isa"
+     },
+     {
+      "lang_code": "km",
+      "resource_type": "tq",
+      "book_code": "phm"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "blv",
+      "book_code": "jhn"
+     },
+     {
+      "lang_code": "fr",
+      "resource_type": "reg",
+      "book_code": "rev"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "assembly_layout_kind": "stet",
+    "show_bc_book_intro": false,
+    "show_bc_chapter_commentary": false
+   },
+   "key": "km-ur-fr_tn-tq-blv-reg_isa-phm-jhn-rev_b002ecb780a6"
+  },
+  {
+   "name": "random_092",
+   "request": {
+    "assembly_strategy_kind": "bvo",
+    "resource_requests": [
+     {
+      "lang_code": "ur",
+      "resource_type": "cuv",
+      "book_code": "mrk"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "ulb",
+      "book_code": "phm"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "tq",
+      "book_code": "luk"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "blv",
+      "book_code": "mrk"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "cuv",
+      "book_code": "phm"
+     }
+    ],
+    "document_request_source": "ui",
+    "show_bc_chapter_commentary": false
+   },
+   "key": "ur-hi-tpi-ru_cuv-ulb-tq-blv_mrk-phm-luk_a3b80fbc61db"
+  },
+  {
+   "name": "random_093",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "km",
+      "resource_type": "tn",
+      "book_code": "rev"
+     },
+     {
+      "lang_code": "arb",
+      "resource_type": "bc",
+      "book_code": "exo"
+     }
+    ],
+    "document_request_source": "ui",
+    "generate_docx": true,
+    "limit_words": false,
+    "use_chapter_labels": true,
+    "email_address": "a@b.co",
+    "generate_epub": false
+   },
+   "key": "km-arb_tn-bc_rev-exo_9a85d3c52cbb"
+  },
+  {
+   "name": "random_094",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "pt-br",
+      "resource_type": "udb",
+      "book_code": "jud"
+     },
+     {
+      "lang_code": "arb",
+      "resource_type": "tn-condensed",
+      "book_code": "luk"
+     }
+    ],
+    "document_request_source": "test",
+    "limit_words": false,
+    "use_prince": true,
+    "show_tn_book_intro": false,
+    "show_bc_book_intro": false,
+    "show_bc_chapter_commentary": false,
+    "email_address": "a@b.co"
+   },
+   "key": "pt-br-arb_udb-tn-condensed_jud-luk_6f25958e4b66"
+  },
+  {
+   "name": "random_095",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "es-419",
+      "resource_type": "bc",
+      "book_code": "psa"
+     }
+    ],
+    "document_request_source": "test",
+    "show_bc_book_intro": false,
+    "show_tn_chapter_intro": false,
+    "generate_pdf": false
+   },
+   "key": "es-419_bc_psa_e5fa8dc20a60"
+  },
+  {
+   "name": "random_096",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "fr",
+      "resource_type": "ulb",
+      "book_code": "gen"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "f10",
+      "book_code": "3jn"
+     },
+     {
+      "lang_code": "sw",
+      "resource_type": "ulb",
+      "book_code": "1co"
+     },
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "reg",
+      "book_code": "mrk"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "blv",
+      "book_code": "rom"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "limit_words": false,
+    "use_prince": true,
+    "show_bc_book_intro": false,
+    "show_bc_chapter_commentary": false
+   },
+   "key": "5langs_ulb-f10-reg-blv_gen-3jn-1co-mrk-rom_33a0f3f35072"
+  },
+  {
+   "name": "random_097",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "es-419",
+      "resource_type": "tn-condensed",
+      "book_code": "isa"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "tn-condensed",
+      "book_code": "jud"
+     },
+     {
+      "lang_code": "arb",
+      "resource_type": "tw",
+      "book_code": "1co"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "udb",
+      "book_code": "mrk"
+     }
+    ],
+    "document_request_source": "test",
+    "show_bc_book_intro": false,
+    "show_bc_chapter_commentary": false
+   },
+   "key": "es-419-ur-arb-ru_tn-condensed-tw-udb_isa-jud-1co-mrk_19b2a68ee054"
+  },
+  {
+   "name": "random_098",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "sw",
+      "resource_type": "reg",
+      "book_code": "isa"
+     }
+    ],
+    "document_request_source": "ui",
+    "assembly_layout_kind": "1c",
+    "show_bc_book_intro": false,
+    "show_tn_chapter_intro": false
+   },
+   "key": "sw_reg_isa_1fdf6fb3b8ec"
+  },
+  {
+   "name": "random_099",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "en",
+      "resource_type": "f10",
+      "book_code": "3jn"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "cuv",
+      "book_code": "3jn"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "tw",
+      "book_code": "phm"
+     },
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "nav",
+      "book_code": "isa"
+     },
+     {
+      "lang_code": "sw",
+      "resource_type": "f10",
+      "book_code": "isa"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "show_tn_book_intro": false,
+    "show_bc_book_intro": false,
+    "show_tn_chapter_intro": false,
+    "show_bc_chapter_commentary": false,
+    "email_address": "a@b.co",
+    "generate_epub": false
+   },
+   "key": "5langs_f10-cuv-tw-nav_3jn-phm-isa_c6f909fad97b"
+  },
+  {
+   "name": "random_100",
+   "request": {
+    "assembly_strategy_kind": "bvo",
+    "resource_requests": [
+     {
+      "lang_code": "km",
+      "resource_type": "nav",
+      "book_code": "tit"
+     },
+     {
+      "lang_code": "sw",
+      "resource_type": "tq",
+      "book_code": "3jn"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "bc",
+      "book_code": "psa"
+     },
+     {
+      "lang_code": "es-419",
+      "resource_type": "tn",
+      "book_code": "rev"
+     }
+    ],
+    "document_request_source": "test",
+    "assembly_layout_kind": "1c",
+    "show_bc_chapter_commentary": false,
+    "email_address": "a@b.co",
+    "generate_pdf": false
+   },
+   "key": "km-sw-ru-es-419_nav-tq-bc-tn_tit-3jn-psa-rev_9056ae6d797b"
+  },
+  {
+   "name": "random_101",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "hi",
+      "resource_type": "blv",
+      "book_code": "isa"
+     },
+     {
+      "lang_code": "pt-br",
+      "resource_type": "blv",
+      "book_code": "rom"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "cuv",
+      "book_code": "3jn"
+     }
+    ],
+    "document_request_source": "ui",
+    "generate_docx": true,
+    "generate_pdf": true
+   },
+   "key": "hi-pt-br-ru_blv-cuv_isa-rom-3jn_c1577adbfda7"
+  },
+  {
+   "name": "random_102",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "hi",
+      "resource_type": "tn",
+      "book_code": "1co"
+     },
+     {
+      "lang_code": "fr",
+      "resource_type": "tn",
+      "book_code": "3jn"
+     }
+    ],
+    "document_request_source": "ui",
+    "assembly_layout_kind": "1c",
+    "use_prince": true,
+    "show_bc_chapter_commentary": false,
+    "email_address": "a@b.co",
+    "generate_epub": false
+   },
+   "key": "hi-fr_tn_1co-3jn_fa4757df108b"
+  },
+  {
+   "name": "random_103",
+   "request": {
+    "assembly_strategy_kind": "bvo",
+    "resource_requests": [
+     {
+      "lang_code": "pt-br",
+      "resource_type": "nav",
+      "book_code": "luk"
+     },
+     {
+      "lang_code": "arb",
+      "resource_type": "udb",
+      "book_code": "rev"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "udb",
+      "book_code": "exo"
+     }
+    ],
+    "document_request_source": "test",
+    "assembly_layout_kind": null,
+    "show_tn_book_intro": false,
+    "show_tn_chapter_intro": false,
+    "email_address": "a@b.co",
+    "generate_epub": false
+   },
+   "key": "pt-br-arb-tpi_nav-udb_luk-rev-exo_abffb35d2fe8"
+  },
+  {
+   "name": "random_104",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "zh",
+      "resource_type": "bc",
+      "book_code": "rom"
+     }
+    ],
+    "document_request_source": "test",
+    "generate_docx": true,
+    "use_chapter_labels": true,
+    "use_prince": true,
+    "show_bc_book_intro": false,
+    "email_address": "a@b.co"
+   },
+   "key": "zh_bc_rom_a4d4583992d5"
+  },
+  {
+   "name": "random_105",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "ur",
+      "resource_type": "nav",
+      "book_code": "rev"
+     }
+    ],
+    "document_request_source": "ui",
+    "generate_docx": true,
+    "show_tn_book_intro": false,
+    "show_tn_chapter_intro": false,
+    "generate_epub": false
+   },
+   "key": "ur_nav_rev_1c0d3ab1ffa6"
+  },
+  {
+   "name": "random_106",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "km",
+      "resource_type": "cuv",
+      "book_code": "tit"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "blv",
+      "book_code": "rom"
+     }
+    ],
+    "document_request_source": "ui",
+    "use_chapter_labels": true,
+    "show_tn_book_intro": false
+   },
+   "key": "km-hi_cuv-blv_tit-rom_d8e3c828d918"
+  },
+  {
+   "name": "random_107",
+   "request": {
+    "assembly_strategy_kind": "bvo",
+    "resource_requests": [
+     {
+      "lang_code": "en",
+      "resource_type": "f10",
+      "book_code": "mat"
+     }
+    ],
+    "document_request_source": "ui",
+    "generate_docx": true,
+    "limit_words": false,
+    "show_tn_book_intro": false,
+    "generate_pdf": false
+   },
+   "key": "en_f10_mat_ceee2a699e44"
+  },
+  {
+   "name": "random_108",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "pt-br",
+      "resource_type": "blv",
+      "book_code": "rom"
+     }
+    ],
+    "document_request_source": "test",
+    "generate_docx": true,
+    "show_tn_chapter_intro": false
+   },
+   "key": "pt-br_blv_rom_4360bc7f0aef"
+  },
+  {
+   "name": "random_109",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "en",
+      "resource_type": "tw",
+      "book_code": "rom"
+     },
+     {
+      "lang_code": "en",
+      "resource_type": "cuv",
+      "book_code": "jhn"
+     },
+     {
+      "lang_code": "zh",
+      "resource_type": "blv",
+      "book_code": "gen"
+     },
+     {
+      "lang_code": "fr",
+      "resource_type": "cuv",
+      "book_code": "psa"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "ulb",
+      "book_code": "exo"
+     }
+    ],
+    "document_request_source": "test",
+    "generate_docx": true,
+    "limit_words": false,
+    "email_address": "a@b.co",
+    "generate_epub": false
+   },
+   "key": "en-zh-fr-hi_tw-cuv-blv-ulb_rom-jhn-gen-psa-exo_14ee653ac2e5"
+  },
+  {
+   "name": "random_110",
+   "request": {
+    "assembly_strategy_kind": "bvo",
+    "resource_requests": [
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "tn-condensed",
+      "book_code": "jhn"
+     },
+     {
+      "lang_code": "zh",
+      "resource_type": "f10",
+      "book_code": "1co"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "tn-condensed",
+      "book_code": "rev"
+     },
+     {
+      "lang_code": "en",
+      "resource_type": "tn-condensed",
+      "book_code": "3jn"
+     },
+     {
+      "lang_code": "pt-br",
+      "resource_type": "tn-condensed",
+      "book_code": "tit"
+     }
+    ],
+    "document_request_source": "ui",
+    "generate_docx": true,
+    "limit_words": false,
+    "use_chapter_labels": true,
+    "show_tn_book_intro": false,
+    "email_address": "a@b.co"
+   },
+   "key": "5langs_tn-condensed-f10_jhn-1co-rev-3jn-tit_0df2f8ff7b57"
+  },
+  {
+   "name": "random_111",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "zh",
+      "resource_type": "bc",
+      "book_code": "jhn"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "bc",
+      "book_code": "psa"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "cuv",
+      "book_code": "gen"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "show_bc_book_intro": false,
+    "generate_pdf": true,
+    "generate_epub": false
+   },
+   "key": "zh-ru_bc-cuv_jhn-psa-gen_fe36fe9f93f1"
+  },
+  {
+   "name": "random_112",
+   "request": {
+    "assembly_strategy_kind": "bvo",
+    "resource_requests": [
+     {
+      "lang_code": "hi",
+      "resource_type": "reg",
+      "book_code": "tit"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "assembly_layout_kind": null,
+    "generate_docx": true,
+    "use_chapter_labels": true,
+    "generate_pdf": true
+   },
+   "key": "hi_reg_tit_d39bb5a01dde"
+  },
+  {
+   "name": "random_113",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "es-419",
+      "resource_type": "f10",
+      "book_code": "mat"
+     },
+     {
+      "lang_code": "km",
+      "resource_type": "tq",
+      "book_code": "rev"
+     }
+    ],
+    "document_request_source": "test",
+    "show_bc_book_intro": false,
+    "show_tn_chapter_intro": false,
+    "show_bc_chapter_commentary": false
+   },
+   "key": "es-419-km_f10-tq_mat-rev_9598080c6bbd"
+  },
+  {
+   "name": "random_114",
+   "request": {
+    "assembly_strategy_kind": "bvo",
+    "resource_requests": [
+     {
+      "lang_code": "ru",
+      "resource_type": "tn-condensed",
+      "book_code": "isa"
+     },
+     {
+      "lang_code": "sw",
+      "resource_type": "tw",
+      "book_code": "jhn"
+     }
+    ],
+    "document_request_source": "test",
+    "assembly_layout_kind": "1c",
+    "limit_words": false,
+    "use_prince": true,
+    "generate_pdf": true,
+    "generate_epub": false
+   },
+   "key": "ru-sw_tn-condensed-tw_isa-jhn_127c58a53caa"
+  },
+  {
+   "name": "random_115",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "arb",
+      "resource_type": "tn-condensed",
+      "book_code": "gen"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "cuv",
+      "book_code": "exo"
+     },
+     {
+      "lang_code": "es-419",
+      "resource_type": "tw",
+      "book_code": "isa"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "tq",
+      "book_code": "mat"
+     },
+     {
+      "lang_code": "en",
+      "resource_type": "nav",
+      "book_code": "tit"
+     }
+    ],
+    "document_request_source": "ui",
+    "limit_words": false,
+    "show_tn_book_intro": false,
+    "email_address": "a@b.co",
+    "generate_pdf": true,
+    "generate_epub": false
+   },
+   "key": "arb-tpi-es-419-ur-en_5types_gen-exo-isa-mat-tit_d92ca305b348"
+  },
+  {
+   "name": "random_116",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "en",
+      "resource_type": "nav",
+      "book_code": "exo"
+     },
+     {
+      "lang_code": "sw",
+      "resource_type": "reg",
+      "book_code": "rom"
+     }
+    ],
+    "document_request_source": "ui",
+    "assembly_layout_kind": null,
+    "use_prince": true,
+    "generate_epub": false
+   },
+   "key": "en-sw_nav-reg_exo-rom_f5c33f3a6cc9"
+  },
+  {
+   "name": "random_117",
+   "request": {
+    "assembly_strategy_kind": "bvo",
+    "resource_requests": [
+     {
+      "lang_code": "zh",
+      "resource_type": "cuv",
+      "book_code": "gen"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "udb",
+      "book_code": "3jn"
+     },
+     {
+      "lang_code": "pt-br",
+      "resource_type": "tq",
+      "book_code": "jud"
+     },
+     {
+      "lang_code": "pt-br",
+      "resource_type": "tw",
+      "book_code": "tit"
+     },
+     {
+      "lang_code": "fr",
+      "resource_type": "tn-condensed",
+      "book_code": "jhn"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "generate_pdf": false,
+    "generate_epub": false
+   },
+   "key": "zh-ru-pt-br-fr_5types_gen-3jn-jud-tit-jhn_4d55fe9a21df"
+  },
+  {
+   "name": "random_118",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "en",
+      "resource_type": "tn",
+      "book_code": "tit"
+     },
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "bc",
+      "book_code": "isa"
+     },
+     {
+      "lang_code": "arb",
+      "resource_type": "f10",
+      "book_code": "isa"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "bc",
+      "book_code": "jud"
+     }
+    ],
+    "document_request_source": "ui",
+    "generate_docx": true,
+    "use_prince": true,
+    "show_bc_book_intro": false,
+    "email_address": "a@b.co",
+    "generate_epub": false
+   },
+   "key": "4langs_tn-bc-f10_tit-isa-jud_b87c08a75c8e"
+  },
+  {
+   "name": "random_119",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "ru",
+      "resource_type": "cuv",
+      "book_code": "tit"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "tq",
+      "book_code": "gen"
+     },
+     {
+      "lang_code": "arb",
+      "resource_type": "f10",
+      "book_code": "3jn"
+     },
+     {
+      "lang_code": "zh",
+      "resource_type": "cuv",
+      "book_code": "exo"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "reg",
+      "book_code": "exo"
+     }
+    ],
+    "document_request_source": "ui",
+    "assembly_layout_kind": "stet",
+    "use_chapter_labels": true,
+    "use_prince": true,
+    "show_bc_book_intro": false,
+    "show_tn_chapter_intro": false,
+    "email_address": "a@b.co",
+    "generate_pdf": false
+   },
+   "key": "ru-arb-zh-ur_cuv-tq-f10-reg_tit-gen-3jn-exo_befc4e06e863"
+  },
+  {
+   "name": "random_120",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "hi",
+      "resource_type": "reg",
+      "book_code": "mrk"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "tq",
+      "book_code": "3jn"
+     },
+     {
+      "lang_code": "fr",
+      "resource_type": "cuv",
+      "book_code": "psa"
+     },
+     {
+      "lang_code": "en",
+      "resource_type": "nav",
+      "book_code": "act"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "assembly_layout_kind": "1c"
+   },
+   "key": "hi-tpi-fr-en_reg-tq-cuv-nav_mrk-3jn-psa-act_d997b4753f8e"
+  },
+  {
+   "name": "random_121",
+   "request": {
+    "assembly_strategy_kind": "bvo",
+    "resource_requests": [
+     {
+      "lang_code": "ur",
+      "resource_type": "tw",
+      "book_code": "jud"
+     },
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "bc",
+      "book_code": "rev"
+     },
+     {
+      "lang_code": "arb",
+      "resource_type": "udb",
+      "book_code": "jud"
+     }
+    ],
+    "document_request_source": "test",
+    "generate_docx": true,
+    "limit_words": false,
+    "use_chapter_labels": true,
+    "show_tn_chapter_intro": false,
+    "generate_epub": false
+   },
+   "key": "ur-ach-ss-acholi-arb_tw-bc-udb_jud-rev_9063c0c1f7b0"
+  },
+  {
+   "name": "random_122",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "fr",
+      "resource_type": "ulb",
+      "book_code": "mat"
+     }
+    ],
+    "document_request_source": "ui",
+    "use_chapter_labels": true,
+    "use_prince": true,
+    "show_tn_chapter_intro": false,
+    "generate_epub": false
+   },
+   "key": "fr_ulb_mat_65ace33cd708"
+  },
+  {
+   "name": "random_123",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "sw",
+      "resource_type": "udb",
+      "book_code": "jhn"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "reg",
+      "book_code": "rev"
+     }
+    ],
+    "document_request_source": "test",
+    "assembly_layout_kind": "2c_sl_sr",
+    "generate_docx": true,
+    "use_prince": true,
+    "show_tn_book_intro": false,
+    "email_address": "a@b.co",
+    "generate_epub": false
+   },
+   "key": "sw-ur_udb-reg_jhn-rev_ea92d2c548ff"
+  },
+  {
+   "name": "random_124",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "arb",
+      "resource_type": "tq",
+      "book_code": "jhn"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "reg",
+      "book_code": "1co"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "udb",
+      "book_code": "rom"
+     }
+    ],
+    "document_request_source": "test",
+    "show_bc_book_intro": false,
+    "show_tn_chapter_intro": false,
+    "generate_pdf": true
+   },
+   "key": "arb-tpi-ur_tq-reg-udb_jhn-1co-rom_b9ca01f3034c"
+  },
+  {
+   "name": "random_125",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "km",
+      "resource_type": "tq",
+      "book_code": "rom"
+     }
+    ],
+    "document_request_source": "test",
+    "limit_words": false,
+    "use_prince": true,
+    "show_tn_book_intro": false,
+    "show_tn_chapter_intro": false,
+    "show_bc_chapter_commentary": false,
+    "generate_pdf": true
+   },
+   "key": "km_tq_rom_a5d2f8087620"
+  },
+  {
+   "name": "random_126",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "tpi",
+      "resource_type": "tw",
+      "book_code": "1co"
+     },
+     {
+      "lang_code": "pt-br",
+      "resource_type": "bc",
+      "book_code": "act"
+     }
+    ],
+    "document_request_source": "test",
+    "show_tn_chapter_intro": false,
+    "generate_epub": false
+   },
+   "key": "tpi-pt-br_tw-bc_1co-act_b61e03331e30"
+  },
+  {
+   "name": "random_127",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "tpi",
+      "resource_type": "cuv",
+      "book_code": "isa"
+     },
+     {
+      "lang_code": "km",
+      "resource_type": "f10",
+      "book_code": "psa"
+     },
+     {
+      "lang_code": "zh",
+      "resource_type": "ulb",
+      "book_code": "3jn"
+     },
+     {
+      "lang_code": "km",
+      "resource_type": "tq",
+      "book_code": "mat"
+     }
+    ],
+    "document_request_source": "test",
+    "use_prince": true,
+    "show_bc_book_intro": false,
+    "show_bc_chapter_commentary": false,
+    "email_address": "a@b.co",
+    "generate_epub": false
+   },
+   "key": "tpi-km-zh_cuv-f10-ulb-tq_isa-psa-3jn-mat_50300c3c4c2b"
+  },
+  {
+   "name": "random_128",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "ru",
+      "resource_type": "tn",
+      "book_code": "gen"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "cuv",
+      "book_code": "jhn"
+     },
+     {
+      "lang_code": "es-419",
+      "resource_type": "udb",
+      "book_code": "rev"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "ulb",
+      "book_code": "rev"
+     },
+     {
+      "lang_code": "fr",
+      "resource_type": "tn",
+      "book_code": "3jn"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "assembly_layout_kind": "stet",
+    "limit_words": false,
+    "show_bc_book_intro": false,
+    "show_bc_chapter_commentary": false,
+    "email_address": "a@b.co",
+    "generate_epub": false
+   },
+   "key": "ru-ur-es-419-hi-fr_tn-cuv-udb-ulb_gen-jhn-rev-3jn_c86f0fabbd5d"
+  },
+  {
+   "name": "random_129",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "es-419",
+      "resource_type": "cuv",
+      "book_code": "jud"
+     },
+     {
+      "lang_code": "es-419",
+      "resource_type": "tn",
+      "book_code": "rom"
+     }
+    ],
+    "document_request_source": "ui",
+    "assembly_layout_kind": null,
+    "generate_docx": true,
+    "generate_epub": false
+   },
+   "key": "es-419_cuv-tn_jud-rom_259ec4b918f3"
+  },
+  {
+   "name": "random_130",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "sw",
+      "resource_type": "nav",
+      "book_code": "tit"
+     },
+     {
+      "lang_code": "pt-br",
+      "resource_type": "tw",
+      "book_code": "3jn"
+     }
+    ],
+    "document_request_source": "ui",
+    "assembly_layout_kind": "stet",
+    "generate_pdf": true,
+    "generate_epub": false
+   },
+   "key": "sw-pt-br_nav-tw_tit-3jn_27695673357e"
+  },
+  {
+   "name": "random_131",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "es-419",
+      "resource_type": "tn",
+      "book_code": "exo"
+     }
+    ],
+    "document_request_source": "test",
+    "generate_docx": true,
+    "use_prince": true,
+    "email_address": "a@b.co",
+    "generate_pdf": true
+   },
+   "key": "es-419_tn_exo_ec71fc06a47a"
+  },
+  {
+   "name": "random_132",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "ur",
+      "resource_type": "udb",
+      "book_code": "3jn"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "reg",
+      "book_code": "3jn"
+     },
+     {
+      "lang_code": "pt-br",
+      "resource_type": "ulb",
+      "book_code": "mrk"
+     }
+    ],
+    "document_request_source": "ui",
+    "assembly_layout_kind": "1c",
+    "show_tn_chapter_intro": false,
+    "email_address": "a@b.co"
+   },
+   "key": "ur-tpi-pt-br_udb-reg-ulb_3jn-mrk_8fb063b498e5"
+  },
+  {
+   "name": "random_133",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "es-419",
+      "resource_type": "reg",
+      "book_code": "rom"
+     },
+     {
+      "lang_code": "es-419",
+      "resource_type": "reg",
+      "book_code": "3jn"
+     },
+     {
+      "lang_code": "es-419",
+      "resource_type": "udb",
+      "book_code": "phm"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "cuv",
+      "book_code": "luk"
+     },
+     {
+      "lang_code": "zh",
+      "resource_type": "tn-condensed",
+      "book_code": "mat"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "use_prince": true,
+    "show_tn_book_intro": false
+   },
+   "key": "es-419-ur-zh_4types_rom-3jn-phm-luk-mat_bcbd1d7b3a91"
+  },
+  {
+   "name": "random_134",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "en",
+      "resource_type": "cuv",
+      "book_code": "mat"
+     },
+     {
+      "lang_code": "es-419",
+      "resource_type": "tn",
+      "book_code": "luk"
+     },
+     {
+      "lang_code": "pt-br",
+      "resource_type": "tn-condensed",
+      "book_code": "3jn"
+     }
+    ],
+    "document_request_source": "ui",
+    "limit_words": false,
+    "show_tn_book_intro": false,
+    "generate_pdf": false
+   },
+   "key": "en-es-419-pt-br_cuv-tn-tn-condensed_mat-luk-3jn_e95055a39a61"
+  },
+  {
+   "name": "random_135",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "ru",
+      "resource_type": "tq",
+      "book_code": "rev"
+     },
+     {
+      "lang_code": "pt-br",
+      "resource_type": "tn-condensed",
+      "book_code": "luk"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "udb",
+      "book_code": "isa"
+     },
+     {
+      "lang_code": "sw",
+      "resource_type": "ulb",
+      "book_code": "phm"
+     },
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "tw",
+      "book_code": "3jn"
+     }
+    ],
+    "document_request_source": "ui",
+    "assembly_layout_kind": null,
+    "show_tn_book_intro": false,
+    "show_bc_book_intro": false
+   },
+   "key": "4langs_5types_rev-luk-isa-phm-3jn_c04e8c2f81fd"
+  },
+  {
+   "name": "random_136",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "fr",
+      "resource_type": "nav",
+      "book_code": "phm"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "nav",
+      "book_code": "act"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "blv",
+      "book_code": "isa"
+     }
+    ],
+    "document_request_source": "test",
+    "assembly_layout_kind": "2c_sl_sr",
+    "use_chapter_labels": true,
+    "use_prince": true,
+    "show_bc_book_intro": false,
+    "email_address": "a@b.co",
+    "generate_pdf": true
+   },
+   "key": "fr-tpi-ru_nav-blv_phm-act-isa_cc9be728390d"
+  },
+  {
+   "name": "random_137",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "pt-br",
+      "resource_type": "cuv",
+      "book_code": "1co"
+     },
+     {
+      "lang_code": "pt-br",
+      "resource_type": "tw",
+      "book_code": "jud"
+     },
+     {
+      "lang_code": "km",
+      "resource_type": "nav",
+      "book_code": "exo"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "assembly_layout_kind": "1c",
+    "use_chapter_labels": true,
+    "use_prince": true,
+    "show_tn_book_intro": false,
+    "show_bc_book_intro": false
+   },
+   "key": "pt-br-km_cuv-tw-nav_1co-jud-exo_140794593c97"
+  },
+  {
+   "name": "random_138",
+   "request": {
+    "assembly_strategy_kind": "bvo",
+    "resource_requests": [
+     {
+      "lang_code": "km",
+      "resource_type": "udb",
+      "book_code": "exo"
+     }
+    ],
+    "document_request_source": "ui",
+    "assembly_layout_kind": "stet",
+    "generate_docx": true,
+    "show_bc_chapter_commentary": false,
+    "generate_pdf": false
+   },
+   "key": "km_udb_exo_6e32640486a1"
+  },
+  {
+   "name": "random_139",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "ru",
+      "resource_type": "cuv",
+      "book_code": "jud"
+     },
+     {
+      "lang_code": "km",
+      "resource_type": "cuv",
+      "book_code": "mrk"
+     }
+    ],
+    "document_request_source": "test",
+    "assembly_layout_kind": "2c_sl_sr",
+    "use_chapter_labels": true
+   },
+   "key": "ru-km_cuv_jud-mrk_d5b80999d341"
+  },
+  {
+   "name": "random_140",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "en",
+      "resource_type": "reg",
+      "book_code": "act"
+     },
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "nav",
+      "book_code": "tit"
+     }
+    ],
+    "document_request_source": "test",
+    "assembly_layout_kind": "1c",
+    "use_chapter_labels": true,
+    "show_tn_book_intro": false,
+    "show_tn_chapter_intro": false,
+    "show_bc_chapter_commentary": false,
+    "generate_pdf": true
+   },
+   "key": "en-ach-ss-acholi_reg-nav_act-tit_85db39c2dea0"
+  },
+  {
+   "name": "random_141",
+   "request": {
+    "assembly_strategy_kind": "bvo",
+    "resource_requests": [
+     {
+      "lang_code": "tpi",
+      "resource_type": "tq",
+      "book_code": "isa"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "nav",
+      "book_code": "rom"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "tq",
+      "book_code": "act"
+     }
+    ],
+    "document_request_source": "ui",
+    "assembly_layout_kind": "stet",
+    "limit_words": false,
+    "show_bc_book_intro": false
+   },
+   "key": "tpi-hi_tq-nav_isa-rom-act_56bb0d58fff9"
+  },
+  {
+   "name": "random_142",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "zh",
+      "resource_type": "bc",
+      "book_code": "jhn"
+     },
+     {
+      "lang_code": "sw",
+      "resource_type": "udb",
+      "book_code": "jud"
+     },
+     {
+      "lang_code": "fr",
+      "resource_type": "f10",
+      "book_code": "isa"
+     },
+     {
+      "lang_code": "sw",
+      "resource_type": "bc",
+      "book_code": "psa"
+     },
+     {
+      "lang_code": "zh",
+      "resource_type": "nav",
+      "book_code": "jud"
+     }
+    ],
+    "document_request_source": "ui",
+    "show_bc_book_intro": false,
+    "show_tn_chapter_intro": false,
+    "generate_pdf": false
+   },
+   "key": "zh-sw-fr_bc-udb-f10-nav_jhn-jud-isa-psa_06064009d8be"
+  },
+  {
+   "name": "random_143",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "en",
+      "resource_type": "blv",
+      "book_code": "jhn"
+     },
+     {
+      "lang_code": "sw",
+      "resource_type": "bc",
+      "book_code": "gen"
+     },
+     {
+      "lang_code": "zh",
+      "resource_type": "f10",
+      "book_code": "psa"
+     },
+     {
+      "lang_code": "arb",
+      "resource_type": "blv",
+      "book_code": "isa"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "generate_docx": true,
+    "use_chapter_labels": true,
+    "generate_pdf": true,
+    "generate_epub": false
+   },
+   "key": "en-sw-zh-arb_blv-bc-f10_jhn-gen-psa-isa_8ed787ccca97"
+  },
+  {
+   "name": "random_144",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "fr",
+      "resource_type": "f10",
+      "book_code": "3jn"
+     },
+     {
+      "lang_code": "en",
+      "resource_type": "tq",
+      "book_code": "jhn"
+     },
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "nav",
+      "book_code": "rev"
+     },
+     {
+      "lang_code": "sw",
+      "resource_type": "nav",
+      "book_code": "1co"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "blv",
+      "book_code": "isa"
+     }
+    ],
+    "document_request_source": "test",
+    "show_bc_book_intro": false,
+    "show_bc_chapter_commentary": false,
+    "email_address": "a@b.co",
+    "generate_pdf": false
+   },
+   "key": "5langs_f10-tq-nav-blv_3jn-jhn-rev-1co-isa_b9665d9f62c9"
+  },
+  {
+   "name": "random_145",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "fr",
+      "resource_type": "nav",
+      "book_code": "mrk"
+     },
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "ulb",
+      "book_code": "tit"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "tw",
+      "book_code": "jhn"
+     },
+     {
+      "lang_code": "pt-br",
+      "resource_type": "cuv",
+      "book_code": "1co"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "assembly_layout_kind": "1c",
+    "limit_words": false,
+    "show_tn_book_intro": false,
+    "show_bc_book_intro": false,
+    "show_tn_chapter_intro": false,
+    "show_bc_chapter_commentary": false,
+    "generate_pdf": true,
+    "generate_epub": false
+   },
+   "key": "4langs_nav-ulb-tw-cuv_mrk-tit-jhn-1co_e65972168243"
+  },
+  {
+   "name": "random_146",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "ru",
+      "resource_type": "cuv",
+      "book_code": "act"
+     },
+     {
+      "lang_code": "en",
+      "resource_type": "bc",
+      "book_code": "phm"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "tq",
+      "book_code": "1co"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "f10",
+      "book_code": "gen"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "generate_docx": true,
+    "show_bc_book_intro": false,
+    "generate_pdf": true
+   },
+   "key": "ru-en-ur_cuv-bc-tq-f10_act-phm-1co-gen_574a9aa650e2"
+  },
+  {
+   "name": "random_147",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "tpi",
+      "resource_type": "tw",
+      "book_code": "3jn"
+     },
+     {
+      "lang_code": "en",
+      "resource_type": "reg",
+      "book_code": "1co"
+     },
+     {
+      "lang_code": "km",
+      "resource_type": "f10",
+      "book_code": "isa"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "cuv",
+      "book_code": "1co"
+     }
+    ],
+    "document_request_source": "ui",
+    "generate_docx": true,
+    "generate_epub": false
+   },
+   "key": "tpi-en-km-ur_tw-reg-f10-cuv_3jn-1co-isa_fca8525cac83"
+  },
+  {
+   "name": "random_148",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "ulb",
+      "book_code": "rev"
+     },
+     {
+      "lang_code": "es-419",
+      "resource_type": "tn",
+      "book_code": "psa"
+     }
+    ],
+    "document_request_source": "ui",
+    "show_tn_book_intro": false,
+    "show_bc_book_intro": false,
+    "show_tn_chapter_intro": false,
+    "generate_pdf": true
+   },
+   "key": "ach-ss-acholi-es-419_ulb-tn_rev-psa_e34ce7137391"
+  },
+  {
+   "name": "random_149",
+   "request": {
+    "assembly_strategy_kind": "bvo",
+    "resource_requests": [
+     {
+      "lang_code": "arb",
+      "resource_type": "tn",
+      "book_code": "tit"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "assembly_layout_kind": "1c",
+    "generate_docx": true,
+    "show_tn_book_intro": false,
+    "show_bc_book_intro": false
+   },
+   "key": "arb_tn_tit_ff1f0dd8f58c"
+  },
+  {
+   "name": "random_150",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "hi",
+      "resource_type": "udb",
+      "book_code": "3jn"
+     },
+     {
+      "lang_code": "sw",
+      "resource_type": "f10",
+      "book_code": "jud"
+     },
+     {
+      "lang_code": "fr",
+      "resource_type": "tw",
+      "book_code": "rom"
+     }
+    ],
+    "document_request_source": "test",
+    "show_tn_book_intro": false,
+    "generate_epub": false
+   },
+   "key": "hi-sw-fr_udb-f10-tw_3jn-jud-rom_6c4bce61387c"
+  },
+  {
+   "name": "random_151",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "en",
+      "resource_type": "f10",
+      "book_code": "mat"
+     }
+    ],
+    "document_request_source": "test",
+    "use_chapter_labels": true,
+    "show_tn_book_intro": false
+   },
+   "key": "en_f10_mat_f872bd6189a9"
+  },
+  {
+   "name": "random_152",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "km",
+      "resource_type": "cuv",
+      "book_code": "jud"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "tn-condensed",
+      "book_code": "jhn"
+     },
+     {
+      "lang_code": "sw",
+      "resource_type": "nav",
+      "book_code": "jhn"
+     },
+     {
+      "lang_code": "pt-br",
+      "resource_type": "tn-condensed",
+      "book_code": "3jn"
+     },
+     {
+      "lang_code": "fr",
+      "resource_type": "reg",
+      "book_code": "act"
+     }
+    ],
+    "document_request_source": "test",
+    "generate_docx": true,
+    "generate_epub": false
+   },
+   "key": "km-ur-sw-pt-br-fr_4types_jud-jhn-3jn-act_59ef5e0fb2ea"
+  },
+  {
+   "name": "random_153",
+   "request": {
+    "assembly_strategy_kind": "bvo",
+    "resource_requests": [
+     {
+      "lang_code": "arb",
+      "resource_type": "ulb",
+      "book_code": "tit"
+     },
+     {
+      "lang_code": "sw",
+      "resource_type": "blv",
+      "book_code": "tit"
+     }
+    ],
+    "document_request_source": "test",
+    "show_tn_book_intro": false,
+    "generate_pdf": false,
+    "generate_epub": false
+   },
+   "key": "arb-sw_ulb-blv_tit_189d9a6026d4"
+  },
+  {
+   "name": "random_154",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "tpi",
+      "resource_type": "cuv",
+      "book_code": "exo"
+     },
+     {
+      "lang_code": "km",
+      "resource_type": "cuv",
+      "book_code": "luk"
+     },
+     {
+      "lang_code": "en",
+      "resource_type": "nav",
+      "book_code": "tit"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "generate_docx": true,
+    "limit_words": false,
+    "use_prince": true,
+    "show_tn_book_intro": false,
+    "generate_epub": false
+   },
+   "key": "tpi-km-en_cuv-nav_exo-luk-tit_d72c128b7964"
+  },
+  {
+   "name": "random_155",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "es-419",
+      "resource_type": "blv",
+      "book_code": "gen"
+     },
+     {
+      "lang_code": "es-419",
+      "resource_type": "cuv",
+      "book_code": "jud"
+     },
+     {
+      "lang_code": "km",
+      "resource_type": "tw",
+      "book_code": "act"
+     },
+     {
+      "lang_code": "es-419",
+      "resource_type": "reg",
+      "book_code": "exo"
+     },
+     {
+      "lang_code": "fr",
+      "resource_type": "bc",
+      "book_code": "rom"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "use_chapter_labels": true,
+    "show_tn_book_intro": false,
+    "email_address": "a@b.co",
+    "generate_epub": false
+   },
+   "key": "es-419-km-fr_blv-cuv-tw-reg-bc_gen-jud-act-exo-rom_cc8cedf11813"
+  },
+  {
+   "name": "random_156",
+   "request": {
+    "assembly_strategy_kind": "bvo",
+    "resource_requests": [
+     {
+      "lang_code": "en",
+      "resource_type": "ulb",
+      "book_code": "tit"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "generate_pdf": false
+   },
+   "key": "en_ulb_tit_e96a9357ee7b"
+  },
+  {
+   "name": "random_157",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "tpi",
+      "resource_type": "tw",
+      "book_code": "phm"
+     },
+     {
+      "lang_code": "arb",
+      "resource_type": "cuv",
+      "book_code": "jud"
+     },
+     {
+      "lang_code": "sw",
+      "resource_type": "nav",
+      "book_code": "act"
+     },
+     {
+      "lang_code": "sw",
+      "resource_type": "bc",
+      "book_code": "tit"
+     }
+    ],
+    "document_request_source": "test",
+    "generate_docx": true,
+    "use_chapter_labels": true,
+    "show_tn_book_intro": false,
+    "email_address": "a@b.co"
+   },
+   "key": "tpi-arb-sw_tw-cuv-nav-bc_phm-jud-act-tit_8da78a3a5ce7"
+  },
+  {
+   "name": "random_158",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "ru",
+      "resource_type": "nav",
+      "book_code": "rom"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "tw",
+      "book_code": "jhn"
+     },
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "tn",
+      "book_code": "exo"
+     },
+     {
+      "lang_code": "zh",
+      "resource_type": "cuv",
+      "book_code": "mrk"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "bc",
+      "book_code": "psa"
+     }
+    ],
+    "document_request_source": "test",
+    "assembly_layout_kind": null,
+    "use_chapter_labels": true,
+    "show_tn_book_intro": false,
+    "generate_pdf": true,
+    "generate_epub": false
+   },
+   "key": "5langs_nav-tw-tn-cuv-bc_rom-jhn-exo-mrk-psa_141e8e28d019"
+  },
+  {
+   "name": "random_159",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "es-419",
+      "resource_type": "nav",
+      "book_code": "mat"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "cuv",
+      "book_code": "jud"
+     },
+     {
+      "lang_code": "en",
+      "resource_type": "tw",
+      "book_code": "act"
+     },
+     {
+      "lang_code": "km",
+      "resource_type": "reg",
+      "book_code": "luk"
+     }
+    ],
+    "document_request_source": "test",
+    "use_prince": true,
+    "email_address": "a@b.co"
+   },
+   "key": "es-419-ur-en-km_nav-cuv-tw-reg_mat-jud-act-luk_26e479224d65"
+  },
+  {
+   "name": "random_160",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "tpi",
+      "resource_type": "reg",
+      "book_code": "luk"
+     },
+     {
+      "lang_code": "zh",
+      "resource_type": "ulb",
+      "book_code": "rom"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "udb",
+      "book_code": "jhn"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "show_tn_chapter_intro": false,
+    "generate_pdf": true
+   },
+   "key": "tpi-zh_reg-ulb-udb_luk-rom-jhn_ace1d4b6708e"
+  },
+  {
+   "name": "random_161",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "ur",
+      "resource_type": "tn",
+      "book_code": "3jn"
+     },
+     {
+      "lang_code": "es-419",
+      "resource_type": "f10",
+      "book_code": "mrk"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "tn",
+      "book_code": "rev"
+     },
+     {
+      "lang_code": "sw",
+      "resource_type": "tq",
+      "book_code": "rom"
+     },
+     {
+      "lang_code": "en",
+      "resource_type": "nav",
+      "book_code": "gen"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "assembly_layout_kind": null,
+    "generate_pdf": true
+   },
+   "key": "ur-es-419-ru-sw-en_tn-f10-tq-nav_3jn-mrk-rev-rom-gen_811a26b8bf0d"
+  },
+  {
+   "name": "random_162",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "bc",
+      "book_code": "rom"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "nav",
+      "book_code": "rom"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "f10",
+      "book_code": "isa"
+     }
+    ],
+    "document_request_source": "ui",
+    "generate_docx": true,
+    "limit_words": false,
+    "email_address": "a@b.co"
+   },
+   "key": "ach-ss-acholi-ru-hi_bc-nav-f10_rom-isa_6dc661b752c5"
+  },
+  {
+   "name": "random_163",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "cuv",
+      "book_code": "gen"
+     },
+     {
+      "lang_code": "pt-br",
+      "resource_type": "f10",
+      "book_code": "gen"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "f10",
+      "book_code": "exo"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "assembly_layout_kind": "1c",
+    "generate_docx": true,
+    "use_prince": true,
+    "email_address": "a@b.co"
+   },
+   "key": "3langs_cuv-f10_gen-exo_2c4273520016"
+  },
+  {
+   "name": "random_164",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "en",
+      "resource_type": "nav",
+      "book_code": "mat"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "blv",
+      "book_code": "phm"
+     },
+     {
+      "lang_code": "en",
+      "resource_type": "tn-condensed",
+      "book_code": "tit"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "generate_docx": true,
+    "show_bc_book_intro": false,
+    "show_bc_chapter_commentary": false,
+    "email_address": "a@b.co"
+   },
+   "key": "en-ur_nav-blv-tn-condensed_mat-phm-tit_2f09df46abb5"
+  },
+  {
+   "name": "random_165",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "en",
+      "resource_type": "blv",
+      "book_code": "1co"
+     },
+     {
+      "lang_code": "pt-br",
+      "resource_type": "bc",
+      "book_code": "jhn"
+     },
+     {
+      "lang_code": "fr",
+      "resource_type": "bc",
+      "book_code": "phm"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "generate_docx": true,
+    "show_bc_chapter_commentary": false
+   },
+   "key": "en-pt-br-fr_blv-bc_1co-jhn-phm_f77e8a7799fa"
+  },
+  {
+   "name": "random_166",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "pt-br",
+      "resource_type": "udb",
+      "book_code": "act"
+     },
+     {
+      "lang_code": "es-419",
+      "resource_type": "reg",
+      "book_code": "rom"
+     },
+     {
+      "lang_code": "sw",
+      "resource_type": "blv",
+      "book_code": "rev"
+     },
+     {
+      "lang_code": "fr",
+      "resource_type": "udb",
+      "book_code": "phm"
+     },
+     {
+      "lang_code": "fr",
+      "resource_type": "tn",
+      "book_code": "mrk"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "limit_words": false,
+    "use_prince": true,
+    "show_tn_book_intro": false,
+    "show_bc_book_intro": false
+   },
+   "key": "pt-br-es-419-sw-fr_udb-reg-blv-tn_act-rom-rev-phm-mrk_8f0f0a27b054"
+  },
+  {
+   "name": "random_167",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "sw",
+      "resource_type": "tn-condensed",
+      "book_code": "phm"
+     }
+    ],
+    "document_request_source": "test",
+    "generate_docx": true,
+    "show_tn_book_intro": false,
+    "show_tn_chapter_intro": false,
+    "email_address": "a@b.co"
+   },
+   "key": "sw_tn-condensed_phm_744b85f01726"
+  },
+  {
+   "name": "random_168",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "sw",
+      "resource_type": "tn",
+      "book_code": "mat"
+     },
+     {
+      "lang_code": "arb",
+      "resource_type": "tq",
+      "book_code": "luk"
+     },
+     {
+      "lang_code": "en",
+      "resource_type": "tw",
+      "book_code": "mrk"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "nav",
+      "book_code": "3jn"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "generate_docx": true,
+    "use_chapter_labels": true,
+    "use_prince": true,
+    "show_bc_book_intro": false
+   },
+   "key": "sw-arb-en-hi_tn-tq-tw-nav_mat-luk-mrk-3jn_41a572166838"
+  },
+  {
+   "name": "random_169",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "pt-br",
+      "resource_type": "tq",
+      "book_code": "rom"
+     },
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "tn",
+      "book_code": "rom"
+     }
+    ],
+    "document_request_source": "ui",
+    "generate_docx": true,
+    "use_chapter_labels": true,
+    "generate_pdf": true
+   },
+   "key": "pt-br-ach-ss-acholi_tq-tn_rom_7e37c52d163d"
+  },
+  {
+   "name": "random_170",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "es-419",
+      "resource_type": "udb",
+      "book_code": "phm"
+     },
+     {
+      "lang_code": "km",
+      "resource_type": "tn-condensed",
+      "book_code": "exo"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "tw",
+      "book_code": "mrk"
+     },
+     {
+      "lang_code": "sw",
+      "resource_type": "ulb",
+      "book_code": "jud"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "udb",
+      "book_code": "1co"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "limit_words": false,
+    "use_chapter_labels": true,
+    "show_bc_chapter_commentary": false,
+    "generate_pdf": false
+   },
+   "key": "es-419-km-ur-sw-hi_4types_phm-exo-mrk-jud-1co_e7697a721d05"
+  },
+  {
+   "name": "random_171",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "fr",
+      "resource_type": "bc",
+      "book_code": "rev"
+     }
+    ],
+    "document_request_source": "ui",
+    "limit_words": false,
+    "show_bc_book_intro": false
+   },
+   "key": "fr_bc_rev_930f75a89e54"
+  },
+  {
+   "name": "random_172",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "tpi",
+      "resource_type": "blv",
+      "book_code": "exo"
+     },
+     {
+      "lang_code": "sw",
+      "resource_type": "cuv",
+      "book_code": "rom"
+     },
+     {
+      "lang_code": "pt-br",
+      "resource_type": "f10",
+      "book_code": "mat"
+     }
+    ],
+    "document_request_source": "ui",
+    "assembly_layout_kind": "2c_sl_sr",
+    "use_chapter_labels": true
+   },
+   "key": "tpi-sw-pt-br_blv-cuv-f10_exo-rom-mat_d44cae4ea2a3"
+  },
+  {
+   "name": "random_173",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "zh",
+      "resource_type": "cuv",
+      "book_code": "3jn"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "generate_docx": true,
+    "limit_words": false,
+    "use_chapter_labels": true,
+    "email_address": "a@b.co"
+   },
+   "key": "zh_cuv_3jn_b014d3400f18"
+  },
+  {
+   "name": "random_174",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "arb",
+      "resource_type": "nav",
+      "book_code": "gen"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "limit_words": false,
+    "show_bc_book_intro": false,
+    "show_bc_chapter_commentary": false,
+    "email_address": "a@b.co",
+    "generate_pdf": true
+   },
+   "key": "arb_nav_gen_2317d4a41dab"
+  },
+  {
+   "name": "random_175",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "fr",
+      "resource_type": "tw",
+      "book_code": "luk"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "tq",
+      "book_code": "mat"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "tw",
+      "book_code": "phm"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "use_chapter_labels": true,
+    "email_address": "a@b.co",
+    "generate_pdf": true
+   },
+   "key": "fr-ur-tpi_tw-tq_luk-mat-phm_142b80838d59"
+  },
+  {
+   "name": "random_176",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "km",
+      "resource_type": "tn-condensed",
+      "book_code": "exo"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "bc",
+      "book_code": "3jn"
+     },
+     {
+      "lang_code": "en",
+      "resource_type": "tn-condensed",
+      "book_code": "3jn"
+     },
+     {
+      "lang_code": "en",
+      "resource_type": "f10",
+      "book_code": "rev"
+     },
+     {
+      "lang_code": "zh",
+      "resource_type": "f10",
+      "book_code": "jud"
+     }
+    ],
+    "document_request_source": "test",
+    "email_address": "a@b.co",
+    "generate_pdf": true,
+    "generate_epub": false
+   },
+   "key": "km-tpi-en-zh_tn-condensed-bc-f10_exo-3jn-rev-jud_7a39be436758"
+  },
+  {
+   "name": "random_177",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "es-419",
+      "resource_type": "tw",
+      "book_code": "gen"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "bc",
+      "book_code": "psa"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "tw",
+      "book_code": "psa"
+     },
+     {
+      "lang_code": "es-419",
+      "resource_type": "tn-condensed",
+      "book_code": "exo"
+     }
+    ],
+    "document_request_source": "ui",
+    "limit_words": false,
+    "show_bc_book_intro": false,
+    "show_bc_chapter_commentary": false
+   },
+   "key": "es-419-ur-ru_tw-bc-tn-condensed_gen-psa-exo_1d65330a3261"
+  },
+  {
+   "name": "random_178",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "hi",
+      "resource_type": "reg",
+      "book_code": "luk"
+     }
+    ],
+    "document_request_source": "ui",
+    "generate_docx": true,
+    "show_tn_book_intro": false,
+    "email_address": "a@b.co",
+    "generate_pdf": true
+   },
+   "key": "hi_reg_luk_0ccc7fba2188"
+  },
+  {
+   "name": "random_179",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "fr",
+      "resource_type": "tq",
+      "book_code": "act"
+     },
+     {
+      "lang_code": "es-419",
+      "resource_type": "cuv",
+      "book_code": "phm"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "f10",
+      "book_code": "jhn"
+     },
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "tq",
+      "book_code": "3jn"
+     },
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "f10",
+      "book_code": "mrk"
+     }
+    ],
+    "document_request_source": "test",
+    "generate_docx": true,
+    "limit_words": false,
+    "generate_pdf": true
+   },
+   "key": "4langs_tq-cuv-f10_act-phm-jhn-3jn-mrk_89d77033a96f"
+  },
+  {
+   "name": "random_180",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "tpi",
+      "resource_type": "ulb",
+      "book_code": "mrk"
+     }
+    ],
+    "document_request_source": "ui",
+    "assembly_layout_kind": "1c",
+    "show_tn_book_intro": false
+   },
+   "key": "tpi_ulb_mrk_17b6427ccf64"
+  },
+  {
+   "name": "random_181",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "pt-br",
+      "resource_type": "tq",
+      "book_code": "jud"
+     },
+     {
+      "lang_code": "en",
+      "resource_type": "tn-condensed",
+      "book_code": "3jn"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "use_chapter_labels": true,
+    "show_tn_book_intro": false,
+    "show_bc_book_intro": false,
+    "show_tn_chapter_intro": false
+   },
+   "key": "pt-br-en_tq-tn-condensed_jud-3jn_76210636b718"
+  },
+  {
+   "name": "random_182",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "hi",
+      "resource_type": "blv",
+      "book_code": "phm"
+     }
+    ],
+    "document_request_source": "test",
+    "assembly_layout_kind": null,
+    "limit_words": false,
+    "show_bc_chapter_commentary": false,
+    "email_address": "a@b.co"
+   },
+   "key": "hi_blv_phm_94f7ed5bde74"
+  },
+  {
+   "name": "random_183",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "sw",
+      "resource_type": "cuv",
+      "book_code": "exo"
+     },
+     {
+      "lang_code": "pt-br",
+      "resource_type": "tq",
+      "book_code": "mrk"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "use_chapter_labels": true,
+    "use_prince": true,
+    "show_tn_chapter_intro": false,
+    "email_address": "a@b.co"
+   },
+   "key": "sw-pt-br_cuv-tq_exo-mrk_6f3c6e89f0cd"
+  },
+  {
+   "name": "random_184",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "en",
+      "resource_type": "blv",
+      "book_code": "isa"
+     }
+    ],
+    "document_request_source": "test",
+    "use_chapter_labels": true,
+    "use_prince": true,
+    "show_tn_book_intro": false,
+    "email_address": "a@b.co"
+   },
+   "key": "en_blv_isa_6e0ce1b262c1"
+  },
+  {
+   "name": "random_185",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "hi",
+      "resource_type": "bc",
+      "book_code": "isa"
+     },
+     {
+      "lang_code": "arb",
+      "resource_type": "cuv",
+      "book_code": "mat"
+     },
+     {
+      "lang_code": "km",
+      "resource_type": "tn",
+      "book_code": "luk"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "bc",
+      "book_code": "act"
+     },
+     {
+      "lang_code": "fr",
+      "resource_type": "tn",
+      "book_code": "psa"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "generate_docx": true,
+    "show_tn_chapter_intro": false,
+    "generate_pdf": false,
+    "generate_epub": false
+   },
+   "key": "hi-arb-km-ru-fr_bc-cuv-tn_isa-mat-luk-act-psa_5702d9fa32ab"
+  },
+  {
+   "name": "random_186",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "zh",
+      "resource_type": "tw",
+      "book_code": "tit"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "blv",
+      "book_code": "psa"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "tn-condensed",
+      "book_code": "jud"
+     }
+    ],
+    "document_request_source": "ui",
+    "assembly_layout_kind": "2c_sl_sr",
+    "use_chapter_labels": true,
+    "show_bc_book_intro": false,
+    "show_bc_chapter_commentary": false,
+    "email_address": "a@b.co"
+   },
+   "key": "zh-tpi_tw-blv-tn-condensed_tit-psa-jud_75d3ac992471"
+  },
+  {
+   "name": "random_187",
+   "request": {
+    "assembly_strategy_kind": "bvo",
+    "resource_requests": [
+     {
+      "lang_code": "es-419",
+      "resource_type": "tn-condensed",
+      "book_code": "luk"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "bc",
+      "book_code": "jhn"
+     }
+    ],
+    "document_request_source": "ui",
+    "assembly_layout_kind": "stet",
+    "use_chapter_labels": true,
+    "email_address": "a@b.co"
+   },
+   "key": "es-419-hi_tn-condensed-bc_luk-jhn_def302d574eb"
+  },
+  {
+   "name": "random_188",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "tpi",
+      "resource_type": "ulb",
+      "book_code": "exo"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "blv",
+      "book_code": "rom"
+     }
+    ],
+    "document_request_source": "ui",
+    "assembly_layout_kind": null,
+    "show_tn_book_intro": false
+   },
+   "key": "tpi-ru_ulb-blv_exo-rom_244c467e8542"
+  },
+  {
+   "name": "random_189",
+   "request": {
+    "assembly_strategy_kind": "bvo",
+    "resource_requests": [
+     {
+      "lang_code": "ur",
+      "resource_type": "f10",
+      "book_code": "jud"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "tw",
+      "book_code": "isa"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "cuv",
+      "book_code": "act"
+     },
+     {
+      "lang_code": "arb",
+      "resource_type": "nav",
+      "book_code": "exo"
+     },
+     {
+      "lang_code": "fr",
+      "resource_type": "tn",
+      "book_code": "psa"
+     }
+    ],
+    "document_request_source": "test",
+    "limit_words": false,
+    "use_chapter_labels": true,
+    "show_bc_chapter_commentary": false,
+    "generate_pdf": true
+   },
+   "key": "ur-tpi-arb-fr_f10-tw-cuv-nav-tn_jud-isa-act-exo-psa_e8fe588d7782"
+  },
+  {
+   "name": "random_190",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "ulb",
+      "book_code": "phm"
+     },
+     {
+      "lang_code": "km",
+      "resource_type": "reg",
+      "book_code": "3jn"
+     }
+    ],
+    "document_request_source": "ui",
+    "generate_docx": true,
+    "limit_words": false,
+    "use_chapter_labels": true,
+    "use_prince": true
+   },
+   "key": "ach-ss-acholi-km_ulb-reg_phm-3jn_52897957131d"
+  },
+  {
+   "name": "random_191",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "ur",
+      "resource_type": "ulb",
+      "book_code": "jhn"
+     },
+     {
+      "lang_code": "pt-br",
+      "resource_type": "cuv",
+      "book_code": "jud"
+     },
+     {
+      "lang_code": "zh",
+      "resource_type": "reg",
+      "book_code": "phm"
+     },
+     {
+      "lang_code": "arb",
+      "resource_type": "blv",
+      "book_code": "isa"
+     },
+     {
+      "lang_code": "sw",
+      "resource_type": "tn",
+      "book_code": "exo"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "generate_docx": true,
+    "generate_epub": false
+   },
+   "key": "ur-pt-br-zh-arb-sw_ulb-cuv-reg-blv-tn_jhn-jud-phm-isa-exo_c65fb0be7da3"
+  },
+  {
+   "name": "random_192",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "arb",
+      "resource_type": "reg",
+      "book_code": "isa"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "udb",
+      "book_code": "1co"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "assembly_layout_kind": "2c_sl_sr",
+    "generate_docx": true,
+    "use_prince": true,
+    "show_bc_book_intro": false,
+    "show_tn_chapter_intro": false,
+    "show_bc_chapter_commentary": false,
+    "email_address": "a@b.co",
+    "generate_pdf": true,
+    "generate_epub": false
+   },
+   "key": "arb-tpi_reg-udb_isa-1co_2b9e1871150c"
+  },
+  {
+   "name": "random_193",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "ru",
+      "resource_type": "tw",
+      "book_code": "jud"
+     },
+     {
+      "lang_code": "arb",
+      "resource_type": "nav",
+      "book_code": "mat"
+     },
+     {
+      "lang_code": "zh",
+      "resource_type": "udb",
+      "book_code": "3jn"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "assembly_layout_kind": "stet",
+    "show_tn_book_intro": false,
+    "generate_epub": false
+   },
+   "key": "ru-arb-zh_tw-nav-udb_jud-mat-3jn_e487a4d87ddc"
+  },
+  {
+   "name": "random_194",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "ru",
+      "resource_type": "blv",
+      "book_code": "1co"
+     },
+     {
+      "lang_code": "km",
+      "resource_type": "blv",
+      "book_code": "exo"
+     },
+     {
+      "lang_code": "en",
+      "resource_type": "bc",
+      "book_code": "mat"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "udb",
+      "book_code": "rev"
+     }
+    ],
+    "document_request_source": "ui",
+    "assembly_layout_kind": "1c",
+    "generate_docx": true,
+    "use_chapter_labels": true,
+    "use_prince": true,
+    "show_tn_chapter_intro": false
+   },
+   "key": "ru-km-en-tpi_blv-bc-udb_1co-exo-mat-rev_6ffad77945bf"
+  },
+  {
+   "name": "random_195",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "tn-condensed",
+      "book_code": "rom"
+     },
+     {
+      "lang_code": "pt-br",
+      "resource_type": "tw",
+      "book_code": "act"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "show_bc_book_intro": false,
+    "generate_pdf": false
+   },
+   "key": "ach-ss-acholi-pt-br_tn-condensed-tw_rom-act_996d22e29746"
+  },
+  {
+   "name": "random_196",
+   "request": {
+    "assembly_strategy_kind": "bvo",
+    "resource_requests": [
+     {
+      "lang_code": "km",
+      "resource_type": "ulb",
+      "book_code": "jhn"
+     }
+    ],
+    "document_request_source": "test",
+    "assembly_layout_kind": "stet",
+    "email_address": "a@b.co",
+    "generate_epub": false
+   },
+   "key": "km_ulb_jhn_6a6d56d69cb4"
+  },
+  {
+   "name": "random_197",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "fr",
+      "resource_type": "cuv",
+      "book_code": "tit"
+     },
+     {
+      "lang_code": "en",
+      "resource_type": "tw",
+      "book_code": "tit"
+     }
+    ],
+    "document_request_source": "ui",
+    "assembly_layout_kind": "2c_sl_sr",
+    "generate_docx": true,
+    "limit_words": false,
+    "show_tn_chapter_intro": false
+   },
+   "key": "fr-en_cuv-tw_tit_e0d77fa8faf2"
+  },
+  {
+   "name": "random_198",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "zh",
+      "resource_type": "udb",
+      "book_code": "jhn"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "udb",
+      "book_code": "tit"
+     }
+    ],
+    "document_request_source": "ui",
+    "generate_docx": true,
+    "limit_words": false,
+    "use_chapter_labels": true
+   },
+   "key": "zh-ur_udb_jhn-tit_e37ac40039fe"
+  },
+  {
+   "name": "random_199",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "tq",
+      "book_code": "mrk"
+     },
+     {
+      "lang_code": "km",
+      "resource_type": "tw",
+      "book_code": "gen"
+     }
+    ],
+    "document_request_source": "test",
+    "assembly_layout_kind": null,
+    "generate_docx": true,
+    "email_address": "a@b.co"
+   },
+   "key": "ach-ss-acholi-km_tq-tw_mrk-gen_4f422cc2cab8"
+  },
+  {
+   "name": "random_200",
+   "request": {
+    "assembly_strategy_kind": "bvo",
+    "resource_requests": [
+     {
+      "lang_code": "pt-br",
+      "resource_type": "ulb",
+      "book_code": "jud"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "reg",
+      "book_code": "rom"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "cuv",
+      "book_code": "act"
+     },
+     {
+      "lang_code": "sw",
+      "resource_type": "udb",
+      "book_code": "exo"
+     },
+     {
+      "lang_code": "en",
+      "resource_type": "f10",
+      "book_code": "tit"
+     }
+    ],
+    "document_request_source": "test",
+    "use_chapter_labels": true,
+    "show_tn_book_intro": false,
+    "email_address": "a@b.co"
+   },
+   "key": "pt-br-ur-tpi-sw-en_ulb-reg-cuv-udb-f10_jud-rom-act-exo-tit_9822dfd4f49d"
+  },
+  {
+   "name": "random_201",
+   "request": {
+    "assembly_strategy_kind": "bvo",
+    "resource_requests": [
+     {
+      "lang_code": "arb",
+      "resource_type": "nav",
+      "book_code": "tit"
+     },
+     {
+      "lang_code": "km",
+      "resource_type": "bc",
+      "book_code": "luk"
+     },
+     {
+      "lang_code": "arb",
+      "resource_type": "f10",
+      "book_code": "exo"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "tn",
+      "book_code": "jud"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "assembly_layout_kind": "stet",
+    "limit_words": false,
+    "show_tn_book_intro": false,
+    "show_bc_book_intro": false
+   },
+   "key": "arb-km-tpi_nav-bc-f10-tn_tit-luk-exo-jud_18292714c04d"
+  },
+  {
+   "name": "random_202",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "km",
+      "resource_type": "tn",
+      "book_code": "mat"
+     },
+     {
+      "lang_code": "zh",
+      "resource_type": "ulb",
+      "book_code": "exo"
+     },
+     {
+      "lang_code": "fr",
+      "resource_type": "ulb",
+      "book_code": "mrk"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "use_prince": true,
+    "show_tn_chapter_intro": false,
+    "show_bc_chapter_commentary": false
+   },
+   "key": "km-zh-fr_tn-ulb_mat-exo-mrk_aa5de2d699f1"
+  },
+  {
+   "name": "random_203",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "km",
+      "resource_type": "nav",
+      "book_code": "mat"
+     },
+     {
+      "lang_code": "pt-br",
+      "resource_type": "tw",
+      "book_code": "phm"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "nav",
+      "book_code": "tit"
+     },
+     {
+      "lang_code": "km",
+      "resource_type": "tn-condensed",
+      "book_code": "exo"
+     }
+    ],
+    "document_request_source": "ui",
+    "limit_words": false,
+    "show_bc_book_intro": false,
+    "show_bc_chapter_commentary": false,
+    "email_address": "a@b.co"
+   },
+   "key": "km-pt-br-hi_nav-tw-tn-condensed_mat-phm-tit-exo_d7a9aad6753e"
+  },
+  {
+   "name": "random_204",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "pt-br",
+      "resource_type": "nav",
+      "book_code": "rom"
+     }
+    ],
+    "document_request_source": "ui",
+    "limit_words": false
+   },
+   "key": "pt-br_nav_rom_dd5334e72e69"
+  },
+  {
+   "name": "random_205",
+   "request": {
+    "assembly_strategy_kind": "bvo",
+    "resource_requests": [
+     {
+      "lang_code": "fr",
+      "resource_type": "tn",
+      "book_code": "mat"
+     },
+     {
+      "lang_code": "km",
+      "resource_type": "tn",
+      "book_code": "1co"
+     },
+     {
+      "lang_code": "pt-br",
+      "resource_type": "f10",
+      "book_code": "psa"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "tw",
+      "book_code": "3jn"
+     }
+    ],
+    "document_request_source": "test",
+    "assembly_layout_kind": "stet",
+    "use_prince": true,
+    "generate_pdf": true
+   },
+   "key": "fr-km-pt-br-hi_tn-f10-tw_mat-1co-psa-3jn_b64c90292dff"
+  },
+  {
+   "name": "random_206",
+   "request": {
+    "assembly_strategy_kind": "bvo",
+    "resource_requests": [
+     {
+      "lang_code": "fr",
+      "resource_type": "cuv",
+      "book_code": "isa"
+     },
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "blv",
+      "book_code": "mat"
+     },
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "f10",
+      "book_code": "tit"
+     }
+    ],
+    "document_request_source": "ui",
+    "use_prince": true,
+    "show_tn_book_intro": false,
+    "show_bc_book_intro": false,
+    "generate_epub": false
+   },
+   "key": "fr-ach-ss-acholi_cuv-blv-f10_isa-mat-tit_2eb61b3f6d97"
+  },
+  {
+   "name": "random_207",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "zh",
+      "resource_type": "blv",
+      "book_code": "tit"
+     },
+     {
+      "lang_code": "pt-br",
+      "resource_type": "reg",
+      "book_code": "gen"
+     },
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "bc",
+      "book_code": "act"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "email_address": "a@b.co",
+    "generate_pdf": false
+   },
+   "key": "3langs_blv-reg-bc_tit-gen-act_66733a4eef4a"
+  },
+  {
+   "name": "random_208",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "ru",
+      "resource_type": "cuv",
+      "book_code": "jud"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "ulb",
+      "book_code": "jhn"
+     },
+     {
+      "lang_code": "km",
+      "resource_type": "f10",
+      "book_code": "psa"
+     },
+     {
+      "lang_code": "en",
+      "resource_type": "tn-condensed",
+      "book_code": "tit"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "bc",
+      "book_code": "psa"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "limit_words": false,
+    "show_tn_book_intro": false,
+    "email_address": "a@b.co",
+    "generate_pdf": true
+   },
+   "key": "ru-ur-km-en-hi_5types_jud-jhn-psa-tit_bc92f95f5cc5"
+  },
+  {
+   "name": "random_209",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "pt-br",
+      "resource_type": "tn",
+      "book_code": "jud"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "use_prince": true,
+    "show_bc_book_intro": false
+   },
+   "key": "pt-br_tn_jud_99e44f1ca522"
+  },
+  {
+   "name": "random_210",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "pt-br",
+      "resource_type": "blv",
+      "book_code": "psa"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "nav",
+      "book_code": "isa"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "tq",
+      "book_code": "gen"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "cuv",
+      "book_code": "psa"
+     },
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "f10",
+      "book_code": "jud"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "show_tn_book_intro": false,
+    "email_address": "a@b.co"
+   },
+   "key": "4langs_blv-nav-tq-cuv-f10_psa-isa-gen-jud_35bc24da8475"
+  },
+  {
+   "name": "random_211",
+   "request": {
+    "assembly_strategy_kind": "bvo",
+    "resource_requests": [
+     {
+      "lang_code": "en",
+      "resource_type": "ulb",
+      "book_code": "luk"
+     }
+    ],
+    "document_request_source": "ui",
+    "show_tn_book_intro": false,
+    "generate_pdf": false
+   },
+   "key": "en_ulb_luk_5faa09986dce"
+  },
+  {
+   "name": "random_212",
+   "request": {
+    "assembly_strategy_kind": "bvo",
+    "resource_requests": [
+     {
+      "lang_code": "tpi",
+      "resource_type": "tn",
+      "book_code": "rev"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "reg",
+      "book_code": "psa"
+     },
+     {
+      "lang_code": "fr",
+      "resource_type": "blv",
+      "book_code": "mat"
+     },
+     {
+      "lang_code": "sw",
+      "resource_type": "nav",
+      "book_code": "mrk"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "show_tn_chapter_intro": false,
+    "show_bc_chapter_commentary": false
+   },
+   "key": "tpi-fr-sw_tn-reg-blv-nav_rev-psa-mat-mrk_87eb904f78e7"
+  },
+  {
+   "name": "random_213",
+   "request": {
+    "assembly_strategy_kind": "bvo",
+    "resource_requests": [
+     {
+      "lang_code": "zh",
+      "resource_type": "reg",
+      "book_code": "jhn"
+     },
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "udb",
+      "book_code": "act"
+     },
+     {
+      "lang_code": "pt-br",
+      "resource_type": "reg",
+      "book_code": "3jn"
+     },
+     {
+      "lang_code": "zh",
+      "resource_type": "tn-condensed",
+      "book_code": "jhn"
+     }
+    ],
+    "document_request_source": "ui",
+    "assembly_layout_kind": "2c_sl_sr",
+    "limit_words": false,
+    "show_bc_book_intro": false,
+    "show_tn_chapter_intro": false
+   },
+   "key": "3langs_reg-udb-tn-condensed_jhn-act-3jn_b61c0f75e436"
+  },
+  {
+   "name": "random_214",
+   "request": {
+    "assembly_strategy_kind": "bvo",
+    "resource_requests": [
+     {
+      "lang_code": "fr",
+      "resource_type": "tn",
+      "book_code": "phm"
+     },
+     {
+      "lang_code": "arb",
+      "resource_type": "f10",
+      "book_code": "tit"
+     },
+     {
+      "lang_code": "pt-br",
+      "resource_type": "cuv",
+      "book_code": "phm"
+     },
+     {
+      "lang_code": "sw",
+      "resource_type": "tq",
+      "book_code": "3jn"
+     },
+     {
+      "lang_code": "fr",
+      "resource_type": "cuv",
+      "book_code": "gen"
+     }
+    ],
+    "document_request_source": "test",
+    "show_tn_chapter_intro": false,
+    "email_address": "a@b.co",
+    "generate_pdf": true
+   },
+   "key": "fr-arb-pt-br-sw_tn-f10-cuv-tq_phm-tit-3jn-gen_ceb10819d16a"
+  },
+  {
+   "name": "random_215",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "hi",
+      "resource_type": "tw",
+      "book_code": "psa"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "tn-condensed",
+      "book_code": "rom"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "f10",
+      "book_code": "exo"
+     },
+     {
+      "lang_code": "arb",
+      "resource_type": "nav",
+      "book_code": "gen"
+     },
+     {
+      "lang_code": "km",
+      "resource_type": "bc",
+      "book_code": "rev"
+     }
+    ],
+    "document_request_source": "test",
+    "show_tn_book_intro": false,
+    "show_bc_book_intro": false,
+    "show_tn_chapter_intro": false,
+    "show_bc_chapter_commentary": false,
+    "generate_epub": false
+   },
+   "key": "hi-tpi-arb-km_5types_psa-rom-exo-gen-rev_93e9807e6c53"
+  },
+  {
+   "name": "random_216",
+   "request": {
+    "assembly_strategy_kind": "bvo",
+    "resource_requests": [
+     {
+      "lang_code": "fr",
+      "resource_type": "tw",
+      "book_code": "tit"
+     },
+     {
+      "lang_code": "en",
+      "resource_type": "tw",
+      "book_code": "act"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "assembly_layout_kind": "1c",
+    "show_tn_book_intro": false,
+    "show_bc_book_intro": false
+   },
+   "key": "fr-en_tw_tit-act_4556349fa639"
+  },
+  {
+   "name": "random_217",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "en",
+      "resource_type": "nav",
+      "book_code": "jud"
+     },
+     {
+      "lang_code": "sw",
+      "resource_type": "tn",
+      "book_code": "mrk"
+     },
+     {
+      "lang_code": "fr",
+      "resource_type": "tw",
+      "book_code": "mat"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "bc",
+      "book_code": "mrk"
+     }
+    ],
+    "document_request_source": "test",
+    "assembly_layout_kind": "1c",
+    "generate_docx": true,
+    "show_tn_chapter_intro": false
+   },
+   "key": "en-sw-fr-hi_nav-tn-tw-bc_jud-mrk-mat_b74203053cb8"
+  },
+  {
+   "name": "random_218",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "ru",
+      "resource_type": "tn",
+      "book_code": "mrk"
+     },
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "ulb",
+      "book_code": "psa"
+     }
+    ],
+    "document_request_source": "test",
+    "show_tn_book_intro": false,
+    "generate_pdf": true
+   },
+   "key": "ru-ach-ss-acholi_tn-ulb_mrk-psa_9867c3fa8282"
+  },
+  {
+   "name": "random_219",
+   "request": {
+    "assembly_strategy_kind": "bvo",
+    "resource_requests": [
+     {
+      "lang_code": "arb",
+      "resource_type": "ulb",
+      "book_code": "1co"
+     },
+     {
+      "lang_code": "es-419",
+      "resource_type": "ulb",
+      "book_code": "jud"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "assembly_layout_kind": "1c",
+    "generate_docx": true,
+    "limit_words": false,
+    "use_prince": true,
+    "generate_epub": false
+   },
+   "key": "arb-es-419_ulb_1co-jud_267fac35fb95"
+  },
+  {
+   "name": "random_220",
+   "request": {
+    "assembly_strategy_kind": "bvo",
+    "resource_requests": [
+     {
+      "lang_code": "sw",
+      "resource_type": "cuv",
+      "book_code": "rev"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "tw",
+      "book_code": "exo"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "bc",
+      "book_code": "3jn"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "tn",
+      "book_code": "3jn"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "tn",
+      "book_code": "mrk"
+     }
+    ],
+    "document_request_source": "ui",
+    "generate_docx": true,
+    "limit_words": false,
+    "use_prince": true,
+    "show_tn_book_intro": false,
+    "show_tn_chapter_intro": false
+   },
+   "key": "sw-tpi-ru_cuv-tw-bc-tn_rev-exo-3jn-mrk_3c2579a0cc92"
+  },
+  {
+   "name": "random_221",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "fr",
+      "resource_type": "tn-condensed",
+      "book_code": "tit"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "use_chapter_labels": true,
+    "show_bc_book_intro": false
+   },
+   "key": "fr_tn-condensed_tit_af7aa211eb48"
+  },
+  {
+   "name": "random_222",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "tpi",
+      "resource_type": "tw",
+      "book_code": "exo"
+     },
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "f10",
+      "book_code": "act"
+     }
+    ],
+    "document_request_source": "test",
+    "limit_words": false,
+    "show_tn_book_intro": false,
+    "show_tn_chapter_intro": false,
+    "show_bc_chapter_commentary": false,
+    "generate_pdf": true
+   },
+   "key": "tpi-ach-ss-acholi_tw-f10_exo-act_d65186e198e1"
+  },
+  {
+   "name": "random_223",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "tpi",
+      "resource_type": "tn",
+      "book_code": "3jn"
+     },
+     {
+      "lang_code": "pt-br",
+      "resource_type": "nav",
+      "book_code": "phm"
+     },
+     {
+      "lang_code": "sw",
+      "resource_type": "ulb",
+      "book_code": "mat"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "tn-condensed",
+      "book_code": "jud"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "show_tn_chapter_intro": false,
+    "generate_epub": false
+   },
+   "key": "tpi-pt-br-sw-ru_4types_3jn-phm-mat-jud_0004edefb9df"
+  },
+  {
+   "name": "random_224",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "zh",
+      "resource_type": "ulb",
+      "book_code": "gen"
+     },
+     {
+      "lang_code": "zh",
+      "resource_type": "cuv",
+      "book_code": "tit"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "bc",
+      "book_code": "psa"
+     },
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "f10",
+      "book_code": "gen"
+     }
+    ],
+    "document_request_source": "test",
+    "assembly_layout_kind": "stet",
+    "generate_docx": true,
+    "limit_words": false,
+    "use_chapter_labels": true,
+    "email_address": "a@b.co"
+   },
+   "key": "zh-tpi-ach-ss-acholi_ulb-cuv-bc-f10_gen-tit-psa_c5a58fdedfc8"
+  },
+  {
+   "name": "random_225",
+   "request": {
+    "assembly_strategy_kind": "bvo",
+    "resource_requests": [
+     {
+      "lang_code": "pt-br",
+      "resource_type": "tq",
+      "book_code": "gen"
+     },
+     {
+      "lang_code": "zh",
+      "resource_type": "bc",
+      "book_code": "exo"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "tn-condensed",
+      "book_code": "act"
+     }
+    ],
+    "document_request_source": "test",
+    "assembly_layout_kind": "1c",
+    "generate_docx": true,
+    "limit_words": false,
+    "use_prince": true,
+    "show_tn_chapter_intro": false,
+    "email_address": "a@b.co",
+    "generate_epub": false
+   },
+   "key": "pt-br-zh-ur_tq-bc-tn-condensed_gen-exo-act_abbfb26590d1"
+  },
+  {
+   "name": "random_226",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "sw",
+      "resource_type": "nav",
+      "book_code": "rev"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "tn-condensed",
+      "book_code": "mat"
+     },
+     {
+      "lang_code": "km",
+      "resource_type": "tn-condensed",
+      "book_code": "phm"
+     },
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "tn-condensed",
+      "book_code": "mat"
+     },
+     {
+      "lang_code": "en",
+      "resource_type": "tn-condensed",
+      "book_code": "jud"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "show_bc_chapter_commentary": false,
+    "generate_pdf": true,
+    "generate_epub": false
+   },
+   "key": "5langs_nav-tn-condensed_rev-mat-phm-jud_4acb1d07998b"
+  },
+  {
+   "name": "random_227",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "sw",
+      "resource_type": "nav",
+      "book_code": "3jn"
+     },
+     {
+      "lang_code": "km",
+      "resource_type": "cuv",
+      "book_code": "mrk"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "tw",
+      "book_code": "isa"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "blv",
+      "book_code": "jhn"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "blv",
+      "book_code": "rev"
+     }
+    ],
+    "document_request_source": "test",
+    "show_tn_book_intro": false,
+    "show_tn_chapter_intro": false,
+    "show_bc_chapter_commentary": false
+   },
+   "key": "sw-km-ru_nav-cuv-tw-blv_3jn-mrk-isa-jhn-rev_2260b0e0448b"
+  },
+  {
+   "name": "random_228",
+   "request": {
+    "assembly_strategy_kind": "bvo",
+    "resource_requests": [
+     {
+      "lang_code": "ur",
+      "resource_type": "udb",
+      "book_code": "isa"
+     },
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "udb",
+      "book_code": "mrk"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "bc",
+      "book_code": "jhn"
+     },
+     {
+      "lang_code": "fr",
+      "resource_type": "blv",
+      "book_code": "rev"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "tw",
+      "book_code": "exo"
+     }
+    ],
+    "document_request_source": "test",
+    "generate_docx": true,
+    "show_tn_chapter_intro": false,
+    "email_address": "a@b.co",
+    "generate_epub": false
+   },
+   "key": "5langs_udb-bc-blv-tw_isa-mrk-jhn-rev-exo_390263d9abc9"
+  },
+  {
+   "name": "random_229",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "ru",
+      "resource_type": "ulb",
+      "book_code": "luk"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "blv",
+      "book_code": "tit"
+     },
+     {
+      "lang_code": "pt-br",
+      "resource_type": "ulb",
+      "book_code": "jhn"
+     },
+     {
+      "lang_code": "en",
+      "resource_type": "udb",
+      "book_code": "luk"
+     },
+     {
+      "lang_code": "sw",
+      "resource_type": "blv",
+      "book_code": "luk"
+     }
+    ],
+    "document_request_source": "test",
+    "generate_docx": true,
+    "show_tn_book_intro": false
+   },
+   "key": "ru-pt-br-en-sw_ulb-blv-udb_luk-tit-jhn_3ba8c2e5fe47"
+  },
+  {
+   "name": "random_230",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "hi",
+      "resource_type": "nav",
+      "book_code": "isa"
+     },
+     {
+      "lang_code": "km",
+      "resource_type": "ulb",
+      "book_code": "act"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "nav",
+      "book_code": "gen"
+     }
+    ],
+    "document_request_source": "ui",
+    "generate_docx": true,
+    "limit_words": false,
+    "generate_epub": false
+   },
+   "key": "hi-km-tpi_nav-ulb_isa-act-gen_67fa39c346ce"
+  },
+  {
+   "name": "random_231",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "es-419",
+      "resource_type": "ulb",
+      "book_code": "mrk"
+     },
+     {
+      "lang_code": "es-419",
+      "resource_type": "udb",
+      "book_code": "3jn"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "tw",
+      "book_code": "rev"
+     },
+     {
+      "lang_code": "arb",
+      "resource_type": "blv",
+      "book_code": "jud"
+     }
+    ],
+    "document_request_source": "test",
+    "assembly_layout_kind": "stet",
+    "show_bc_chapter_commentary": false
+   },
+   "key": "es-419-ru-arb_ulb-udb-tw-blv_mrk-3jn-rev-jud_2f3712eb22c3"
+  },
+  {
+   "name": "random_232",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "es-419",
+      "resource_type": "tq",
+      "book_code": "psa"
+     }
+    ],
+    "document_request_source": "biel_ui"
+   },
+   "key": "es-419_tq_psa_84f3aa475020"
+  },
+  {
+   "name": "random_233",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "zh",
+      "resource_type": "tn",
+      "book_code": "mat"
+     },
+     {
+      "lang_code": "arb",
+      "resource_type": "tw",
+      "book_code": "psa"
+     },
+     {
+      "lang_code": "arb",
+      "resource_type": "reg",
+      "book_code": "gen"
+     },
+     {
+      "lang_code": "arb",
+      "resource_type": "cuv",
+      "book_code": "rom"
+     },
+     {
+      "lang_code": "pt-br",
+      "resource_type": "bc",
+      "book_code": "3jn"
+     }
+    ],
+    "document_request_source": "test",
+    "assembly_layout_kind": "stet",
+    "show_tn_book_intro": false,
+    "show_bc_chapter_commentary": false,
+    "email_address": "a@b.co",
+    "generate_pdf": false
+   },
+   "key": "zh-arb-pt-br_tn-tw-reg-cuv-bc_mat-psa-gen-rom-3jn_653fd0130898"
+  },
+  {
+   "name": "random_234",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "km",
+      "resource_type": "f10",
+      "book_code": "gen"
+     },
+     {
+      "lang_code": "pt-br",
+      "resource_type": "ulb",
+      "book_code": "exo"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "f10",
+      "book_code": "phm"
+     },
+     {
+      "lang_code": "km",
+      "resource_type": "nav",
+      "book_code": "1co"
+     }
+    ],
+    "document_request_source": "ui",
+    "assembly_layout_kind": "1c",
+    "show_bc_chapter_commentary": false
+   },
+   "key": "km-pt-br-ur_f10-ulb-nav_gen-exo-phm-1co_1141c275708d"
+  },
+  {
+   "name": "random_235",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "zh",
+      "resource_type": "tn",
+      "book_code": "mrk"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "bc",
+      "book_code": "mrk"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "nav",
+      "book_code": "jud"
+     }
+    ],
+    "document_request_source": "ui",
+    "use_chapter_labels": true
+   },
+   "key": "zh-ur-hi_tn-bc-nav_mrk-jud_13eb7d3f2972"
+  },
+  {
+   "name": "random_236",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "km",
+      "resource_type": "udb",
+      "book_code": "jhn"
+     },
+     {
+      "lang_code": "zh",
+      "resource_type": "tn-condensed",
+      "book_code": "3jn"
+     },
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "f10",
+      "book_code": "1co"
+     },
+     {
+      "lang_code": "en",
+      "resource_type": "cuv",
+      "book_code": "3jn"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "show_tn_chapter_intro": false
+   },
+   "key": "4langs_4types_jhn-3jn-1co_33e2ad6d1949"
+  },
+  {
+   "name": "random_237",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "ru",
+      "resource_type": "nav",
+      "book_code": "tit"
+     },
+     {
+      "lang_code": "zh",
+      "resource_type": "cuv",
+      "book_code": "gen"
+     },
+     {
+      "lang_code": "km",
+      "resource_type": "nav",
+      "book_code": "psa"
+     }
+    ],
+    "document_request_source": "test",
+    "show_tn_book_intro": false,
+    "generate_epub": false
+   },
+   "key": "ru-zh-km_nav-cuv_tit-gen-psa_8ffeab419ecf"
+  },
+  {
+   "name": "random_238",
+   "request": {
+    "assembly_strategy_kind": "bvo",
+    "resource_requests": [
+     {
+      "lang_code": "pt-br",
+      "resource_type": "tw",
+      "book_code": "jhn"
+     }
+    ],
+    "document_request_source": "test",
+    "assembly_layout_kind": null,
+    "use_prince": true,
+    "show_tn_chapter_intro": false
+   },
+   "key": "pt-br_tw_jhn_1b882197d7ea"
+  },
+  {
+   "name": "random_239",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "tpi",
+      "resource_type": "cuv",
+      "book_code": "phm"
+     },
+     {
+      "lang_code": "arb",
+      "resource_type": "tw",
+      "book_code": "jud"
+     },
+     {
+      "lang_code": "en",
+      "resource_type": "reg",
+      "book_code": "tit"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "tw",
+      "book_code": "jud"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "tn-condensed",
+      "book_code": "act"
+     }
+    ],
+    "document_request_source": "ui",
+    "generate_docx": true,
+    "use_prince": true,
+    "show_tn_book_intro": false,
+    "generate_pdf": true
+   },
+   "key": "tpi-arb-en-ur_4types_phm-jud-tit-act_e48c76af593c"
+  },
+  {
+   "name": "random_240",
+   "request": {
+    "assembly_strategy_kind": "bvo",
+    "resource_requests": [
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "tw",
+      "book_code": "luk"
+     },
+     {
+      "lang_code": "fr",
+      "resource_type": "tn-condensed",
+      "book_code": "mat"
+     },
+     {
+      "lang_code": "zh",
+      "resource_type": "nav",
+      "book_code": "tit"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "blv",
+      "book_code": "jud"
+     }
+    ],
+    "document_request_source": "ui",
+    "assembly_layout_kind": "2c_sl_sr",
+    "limit_words": false,
+    "use_chapter_labels": true,
+    "show_tn_book_intro": false,
+    "show_bc_book_intro": false
+   },
+   "key": "4langs_4types_luk-mat-tit-jud_7d6e371d29a9"
+  },
+  {
+   "name": "random_241",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "ur",
+      "resource_type": "f10",
+      "book_code": "3jn"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "nav",
+      "book_code": "exo"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "limit_words": false,
+    "use_chapter_labels": true,
+    "show_tn_book_intro": false,
+    "show_bc_chapter_commentary": false
+   },
+   "key": "ur-tpi_f10-nav_3jn-exo_5f3dba39cfbd"
+  },
+  {
+   "name": "random_242",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "pt-br",
+      "resource_type": "tn-condensed",
+      "book_code": "psa"
+     },
+     {
+      "lang_code": "sw",
+      "resource_type": "tw",
+      "book_code": "exo"
+     },
+     {
+      "lang_code": "sw",
+      "resource_type": "tq",
+      "book_code": "rom"
+     }
+    ],
+    "document_request_source": "test",
+    "assembly_layout_kind": "2c_sl_sr"
+   },
+   "key": "pt-br-sw_tn-condensed-tw-tq_psa-exo-rom_945a40c764d8"
+  },
+  {
+   "name": "random_243",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "hi",
+      "resource_type": "cuv",
+      "book_code": "psa"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "tq",
+      "book_code": "tit"
+     },
+     {
+      "lang_code": "en",
+      "resource_type": "tw",
+      "book_code": "phm"
+     }
+    ],
+    "document_request_source": "test",
+    "use_chapter_labels": true,
+    "show_bc_book_intro": false
+   },
+   "key": "hi-en_cuv-tq-tw_psa-tit-phm_319574c4716d"
+  },
+  {
+   "name": "random_244",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "es-419",
+      "resource_type": "tn",
+      "book_code": "tit"
+     },
+     {
+      "lang_code": "en",
+      "resource_type": "reg",
+      "book_code": "3jn"
+     }
+    ],
+    "document_request_source": "test",
+    "show_tn_book_intro": false
+   },
+   "key": "es-419-en_tn-reg_tit-3jn_37cc5d895069"
+  },
+  {
+   "name": "random_245",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "arb",
+      "resource_type": "nav",
+      "book_code": "rom"
+     }
+    ],
+    "document_request_source": "ui",
+    "assembly_layout_kind": "stet",
+    "limit_words": false,
+    "use_chapter_labels": true,
+    "show_tn_book_intro": false,
+    "show_bc_chapter_commentary": false,
+    "generate_pdf": true
+   },
+   "key": "arb_nav_rom_a9e5c6fb660d"
+  },
+  {
+   "name": "random_246",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "ur",
+      "resource_type": "tw",
+      "book_code": "rev"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "blv",
+      "book_code": "mrk"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "blv",
+      "book_code": "mat"
+     },
+     {
+      "lang_code": "km",
+      "resource_type": "tq",
+      "book_code": "exo"
+     }
+    ],
+    "document_request_source": "ui",
+    "use_chapter_labels": true,
+    "generate_epub": false
+   },
+   "key": "ur-ru-km_tw-blv-tq_rev-mrk-mat-exo_839c45c5fffb"
+  },
+  {
+   "name": "random_247",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "tpi",
+      "resource_type": "f10",
+      "book_code": "exo"
+     },
+     {
+      "lang_code": "km",
+      "resource_type": "bc",
+      "book_code": "luk"
+     },
+     {
+      "lang_code": "sw",
+      "resource_type": "ulb",
+      "book_code": "exo"
+     },
+     {
+      "lang_code": "sw",
+      "resource_type": "reg",
+      "book_code": "phm"
+     }
+    ],
+    "document_request_source": "test",
+    "assembly_layout_kind": "2c_sl_sr",
+    "limit_words": false,
+    "use_prince": true,
+    "show_tn_chapter_intro": false,
+    "email_address": "a@b.co",
+    "generate_pdf": false
+   },
+   "key": "tpi-km-sw_f10-bc-ulb-reg_exo-luk-phm_c6c7b21034a8"
+  },
+  {
+   "name": "random_248",
+   "request": {
+    "assembly_strategy_kind": "bvo",
+    "resource_requests": [
+     {
+      "lang_code": "arb",
+      "resource_type": "cuv",
+      "book_code": "1co"
+     },
+     {
+      "lang_code": "en",
+      "resource_type": "reg",
+      "book_code": "phm"
+     },
+     {
+      "lang_code": "es-419",
+      "resource_type": "tw",
+      "book_code": "jhn"
+     },
+     {
+      "lang_code": "sw",
+      "resource_type": "bc",
+      "book_code": "gen"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "limit_words": false,
+    "show_tn_book_intro": false,
+    "show_bc_chapter_commentary": false,
+    "generate_epub": false
+   },
+   "key": "arb-en-es-419-sw_cuv-reg-tw-bc_1co-phm-jhn-gen_083bf72122c8"
+  },
+  {
+   "name": "random_249",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "es-419",
+      "resource_type": "ulb",
+      "book_code": "jhn"
+     },
+     {
+      "lang_code": "fr",
+      "resource_type": "tw",
+      "book_code": "mrk"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "bc",
+      "book_code": "psa"
+     },
+     {
+      "lang_code": "fr",
+      "resource_type": "bc",
+      "book_code": "gen"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "reg",
+      "book_code": "1co"
+     }
+    ],
+    "document_request_source": "test",
+    "show_bc_book_intro": false,
+    "email_address": "a@b.co",
+    "generate_epub": false
+   },
+   "key": "es-419-fr-ur-hi_ulb-tw-bc-reg_jhn-mrk-psa-gen-1co_85795eeeca2c"
+  },
+  {
+   "name": "random_250",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "zh",
+      "resource_type": "blv",
+      "book_code": "isa"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "tq",
+      "book_code": "luk"
+     },
+     {
+      "lang_code": "sw",
+      "resource_type": "tw",
+      "book_code": "1co"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "tn",
+      "book_code": "rev"
+     }
+    ],
+    "document_request_source": "biel_ui"
+   },
+   "key": "zh-ur-sw-hi_blv-tq-tw-tn_isa-luk-1co-rev_5d2639cda874"
+  },
+  {
+   "name": "random_251",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "sw",
+      "resource_type": "tq",
+      "book_code": "phm"
+     },
+     {
+      "lang_code": "pt-br",
+      "resource_type": "bc",
+      "book_code": "rom"
+     }
+    ],
+    "document_request_source": "test",
+    "show_bc_book_intro": false,
+    "email_address": "a@b.co"
+   },
+   "key": "sw-pt-br_tq-bc_phm-rom_348effad2289"
+  },
+  {
+   "name": "random_252",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "zh",
+      "resource_type": "tq",
+      "book_code": "psa"
+     }
+    ],
+    "document_request_source": "test",
+    "use_prince": true
+   },
+   "key": "zh_tq_psa_ef6c41170e0c"
+  },
+  {
+   "name": "random_253",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "ru",
+      "resource_type": "f10",
+      "book_code": "mat"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "nav",
+      "book_code": "gen"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "cuv",
+      "book_code": "tit"
+     },
+     {
+      "lang_code": "es-419",
+      "resource_type": "nav",
+      "book_code": "3jn"
+     },
+     {
+      "lang_code": "pt-br",
+      "resource_type": "f10",
+      "book_code": "exo"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "assembly_layout_kind": "1c",
+    "show_tn_chapter_intro": false,
+    "show_bc_chapter_commentary": false,
+    "generate_pdf": false
+   },
+   "key": "ru-hi-es-419-pt-br_f10-nav-cuv_mat-gen-tit-3jn-exo_9c2a23172e89"
+  },
+  {
+   "name": "random_254",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "sw",
+      "resource_type": "tw",
+      "book_code": "psa"
+     },
+     {
+      "lang_code": "sw",
+      "resource_type": "udb",
+      "book_code": "rom"
+     },
+     {
+      "lang_code": "sw",
+      "resource_type": "tq",
+      "book_code": "3jn"
+     }
+    ],
+    "document_request_source": "test",
+    "generate_docx": true,
+    "use_chapter_labels": true,
+    "show_bc_book_intro": false,
+    "show_tn_chapter_intro": false,
+    "show_bc_chapter_commentary": false,
+    "generate_epub": false
+   },
+   "key": "sw_tw-udb-tq_psa-rom-3jn_572864592579"
+  },
+  {
+   "name": "random_255",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "pt-br",
+      "resource_type": "nav",
+      "book_code": "psa"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "cuv",
+      "book_code": "phm"
+     },
+     {
+      "lang_code": "fr",
+      "resource_type": "udb",
+      "book_code": "rom"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "generate_pdf": false
+   },
+   "key": "pt-br-hi-fr_nav-cuv-udb_psa-phm-rom_641c844b2c3a"
+  },
+  {
+   "name": "random_256",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "hi",
+      "resource_type": "tq",
+      "book_code": "mrk"
+     },
+     {
+      "lang_code": "km",
+      "resource_type": "bc",
+      "book_code": "mat"
+     },
+     {
+      "lang_code": "km",
+      "resource_type": "tn-condensed",
+      "book_code": "tit"
+     },
+     {
+      "lang_code": "en",
+      "resource_type": "udb",
+      "book_code": "phm"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "nav",
+      "book_code": "mat"
+     }
+    ],
+    "document_request_source": "test",
+    "generate_docx": true,
+    "use_prince": true,
+    "show_tn_chapter_intro": false,
+    "generate_epub": false
+   },
+   "key": "hi-km-en-ru_5types_mrk-mat-tit-phm_b2e14e963d8c"
+  },
+  {
+   "name": "random_257",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "fr",
+      "resource_type": "cuv",
+      "book_code": "rom"
+     }
+    ],
+    "document_request_source": "test",
+    "use_prince": true,
+    "email_address": "a@b.co",
+    "generate_pdf": true,
+    "generate_epub": false
+   },
+   "key": "fr_cuv_rom_5aef3fa76793"
+  },
+  {
+   "name": "random_258",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "sw",
+      "resource_type": "nav",
+      "book_code": "luk"
+     },
+     {
+      "lang_code": "es-419",
+      "resource_type": "tn",
+      "book_code": "mat"
+     },
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "nav",
+      "book_code": "rev"
+     }
+    ],
+    "document_request_source": "ui",
+    "assembly_layout_kind": "1c",
+    "limit_words": false,
+    "show_tn_book_intro": false,
+    "show_bc_book_intro": false,
+    "show_tn_chapter_intro": false
+   },
+   "key": "3langs_nav-tn_luk-mat-rev_b65c13ab4b8c"
+  },
+  {
+   "name": "random_259",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "cuv",
+      "book_code": "phm"
+     },
+     {
+      "lang_code": "arb",
+      "resource_type": "udb",
+      "book_code": "tit"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "bc",
+      "book_code": "psa"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "cuv",
+      "book_code": "act"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "tn-condensed",
+      "book_code": "phm"
+     }
+    ],
+    "document_request_source": "ui",
+    "assembly_layout_kind": null,
+    "use_chapter_labels": true,
+    "show_tn_book_intro": false
+   },
+   "key": "4langs_4types_phm-tit-psa-act_e83627070fdb"
+  },
+  {
+   "name": "random_260",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "pt-br",
+      "resource_type": "cuv",
+      "book_code": "3jn"
+     },
+     {
+      "lang_code": "sw",
+      "resource_type": "nav",
+      "book_code": "act"
+     },
+     {
+      "lang_code": "es-419",
+      "resource_type": "reg",
+      "book_code": "mrk"
+     },
+     {
+      "lang_code": "km",
+      "resource_type": "reg",
+      "book_code": "isa"
+     }
+    ],
+    "document_request_source": "ui",
+    "use_chapter_labels": true,
+    "use_prince": true,
+    "show_bc_chapter_commentary": false
+   },
+   "key": "pt-br-sw-es-419-km_cuv-nav-reg_3jn-act-mrk-isa_f5d494618b03"
+  },
+  {
+   "name": "random_261",
+   "request": {
+    "assembly_strategy_kind": "bvo",
+    "resource_requests": [
+     {
+      "lang_code": "km",
+      "resource_type": "ulb",
+      "book_code": "jhn"
+     },
+     {
+      "lang_code": "arb",
+      "resource_type": "tw",
+      "book_code": "exo"
+     },
+     {
+      "lang_code": "fr",
+      "resource_type": "blv",
+      "book_code": "rev"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "generate_docx": true,
+    "limit_words": false,
+    "email_address": "a@b.co"
+   },
+   "key": "km-arb-fr_ulb-tw-blv_jhn-exo-rev_fe856af4ee03"
+  },
+  {
+   "name": "random_262",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "ru",
+      "resource_type": "bc",
+      "book_code": "rom"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "tn-condensed",
+      "book_code": "1co"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "bc",
+      "book_code": "3jn"
+     },
+     {
+      "lang_code": "zh",
+      "resource_type": "tw",
+      "book_code": "rev"
+     },
+     {
+      "lang_code": "zh",
+      "resource_type": "reg",
+      "book_code": "jhn"
+     }
+    ],
+    "document_request_source": "biel_ui"
+   },
+   "key": "ru-ur-zh_4types_rom-1co-3jn-rev-jhn_cf87abe50c76"
+  },
+  {
+   "name": "random_263",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "zh",
+      "resource_type": "tq",
+      "book_code": "exo"
+     },
+     {
+      "lang_code": "arb",
+      "resource_type": "f10",
+      "book_code": "psa"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "nav",
+      "book_code": "gen"
+     },
+     {
+      "lang_code": "fr",
+      "resource_type": "ulb",
+      "book_code": "3jn"
+     },
+     {
+      "lang_code": "km",
+      "resource_type": "blv",
+      "book_code": "tit"
+     }
+    ],
+    "document_request_source": "ui",
+    "assembly_layout_kind": "2c_sl_sr",
+    "show_bc_book_intro": false,
+    "show_bc_chapter_commentary": false
+   },
+   "key": "zh-arb-tpi-fr-km_tq-f10-nav-ulb-blv_exo-psa-gen-3jn-tit_76c41376b23d"
+  },
+  {
+   "name": "random_264",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "pt-br",
+      "resource_type": "tw",
+      "book_code": "rom"
+     }
+    ],
+    "document_request_source": "ui",
+    "assembly_layout_kind": null,
+    "generate_docx": true,
+    "limit_words": false,
+    "use_chapter_labels": true,
+    "show_bc_chapter_commentary": false
+   },
+   "key": "pt-br_tw_rom_1b8656a773ff"
+  },
+  {
+   "name": "random_265",
+   "request": {
+    "assembly_strategy_kind": "bvo",
+    "resource_requests": [
+     {
+      "lang_code": "sw",
+      "resource_type": "tn-condensed",
+      "book_code": "3jn"
+     },
+     {
+      "lang_code": "fr",
+      "resource_type": "tq",
+      "book_code": "rev"
+     }
+    ],
+    "document_request_source": "test",
+    "limit_words": false,
+    "use_prince": true
+   },
+   "key": "sw-fr_tn-condensed-tq_3jn-rev_00166da283cd"
+  },
+  {
+   "name": "random_266",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "bc",
+      "book_code": "rom"
+     },
+     {
+      "lang_code": "en",
+      "resource_type": "ulb",
+      "book_code": "3jn"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "assembly_layout_kind": "1c",
+    "generate_docx": true,
+    "use_chapter_labels": true,
+    "show_bc_book_intro": false
+   },
+   "key": "ach-ss-acholi-en_bc-ulb_rom-3jn_da265b0d9875"
+  },
+  {
+   "name": "random_267",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "ur",
+      "resource_type": "cuv",
+      "book_code": "psa"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "tq",
+      "book_code": "phm"
+     }
+    ],
+    "document_request_source": "test"
+   },
+   "key": "ur-tpi_cuv-tq_psa-phm_d9e37014e047"
+  },
+  {
+   "name": "random_268",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "fr",
+      "resource_type": "f10",
+      "book_code": "luk"
+     }
+    ],
+    "document_request_source": "ui",
+    "limit_words": false,
+    "show_bc_chapter_commentary": false
+   },
+   "key": "fr_f10_luk_47ebde1a25f7"
+  },
+  {
+   "name": "random_269",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "hi",
+      "resource_type": "f10",
+      "book_code": "3jn"
+     },
+     {
+      "lang_code": "es-419",
+      "resource_type": "blv",
+      "book_code": "mrk"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "tn",
+      "book_code": "jhn"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "tn-condensed",
+      "book_code": "rev"
+     },
+     {
+      "lang_code": "sw",
+      "resource_type": "blv",
+      "book_code": "jud"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "assembly_layout_kind": "2c_sl_sr",
+    "generate_docx": true,
+    "use_chapter_labels": true,
+    "show_tn_chapter_intro": false,
+    "generate_epub": false
+   },
+   "key": "hi-es-419-ur-tpi-sw_4types_3jn-mrk-jhn-rev-jud_88866e5ba45e"
+  },
+  {
+   "name": "random_270",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "hi",
+      "resource_type": "bc",
+      "book_code": "rev"
+     }
+    ],
+    "document_request_source": "test",
+    "generate_docx": true
+   },
+   "key": "hi_bc_rev_5bd0f010ce92"
+  },
+  {
+   "name": "random_271",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "ur",
+      "resource_type": "reg",
+      "book_code": "psa"
+     },
+     {
+      "lang_code": "zh",
+      "resource_type": "tn",
+      "book_code": "psa"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "tw",
+      "book_code": "3jn"
+     },
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "tw",
+      "book_code": "3jn"
+     },
+     {
+      "lang_code": "pt-br",
+      "resource_type": "tn",
+      "book_code": "act"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "use_prince": true,
+    "show_tn_book_intro": false,
+    "show_bc_book_intro": false,
+    "show_bc_chapter_commentary": false
+   },
+   "key": "5langs_reg-tn-tw_psa-3jn-act_2c22a532e0fd"
+  },
+  {
+   "name": "random_272",
+   "request": {
+    "assembly_strategy_kind": "bvo",
+    "resource_requests": [
+     {
+      "lang_code": "en",
+      "resource_type": "tq",
+      "book_code": "mrk"
+     },
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "f10",
+      "book_code": "rev"
+     },
+     {
+      "lang_code": "arb",
+      "resource_type": "nav",
+      "book_code": "mat"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "generate_docx": true,
+    "use_chapter_labels": true,
+    "generate_pdf": false
+   },
+   "key": "en-ach-ss-acholi-arb_tq-f10-nav_mrk-rev-mat_2d530dd56f41"
+  },
+  {
+   "name": "random_273",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "ru",
+      "resource_type": "tn",
+      "book_code": "jud"
+     },
+     {
+      "lang_code": "en",
+      "resource_type": "ulb",
+      "book_code": "jud"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "udb",
+      "book_code": "isa"
+     },
+     {
+      "lang_code": "en",
+      "resource_type": "ulb",
+      "book_code": "isa"
+     }
+    ],
+    "document_request_source": "ui",
+    "limit_words": false,
+    "use_chapter_labels": true,
+    "use_prince": true,
+    "show_bc_book_intro": false,
+    "show_bc_chapter_commentary": false,
+    "generate_pdf": true,
+    "generate_epub": false
+   },
+   "key": "ru-en_tn-ulb-udb_jud-isa_b8a389588fec"
+  },
+  {
+   "name": "random_274",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "km",
+      "resource_type": "reg",
+      "book_code": "psa"
+     },
+     {
+      "lang_code": "sw",
+      "resource_type": "tn-condensed",
+      "book_code": "exo"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "f10",
+      "book_code": "rom"
+     }
+    ],
+    "document_request_source": "test",
+    "use_prince": true,
+    "show_tn_book_intro": false,
+    "show_tn_chapter_intro": false,
+    "show_bc_chapter_commentary": false
+   },
+   "key": "km-sw-hi_reg-tn-condensed-f10_psa-exo-rom_3a1ec93463da"
+  },
+  {
+   "name": "random_275",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "zh",
+      "resource_type": "tn",
+      "book_code": "jhn"
+     },
+     {
+      "lang_code": "pt-br",
+      "resource_type": "tn-condensed",
+      "book_code": "1co"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "assembly_layout_kind": "1c",
+    "use_prince": true,
+    "show_bc_book_intro": false
+   },
+   "key": "zh-pt-br_tn-tn-condensed_jhn-1co_48cf765b948f"
+  },
+  {
+   "name": "random_276",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "ur",
+      "resource_type": "ulb",
+      "book_code": "gen"
+     }
+    ],
+    "document_request_source": "test",
+    "generate_docx": true,
+    "use_chapter_labels": true,
+    "use_prince": true,
+    "show_bc_chapter_commentary": false
+   },
+   "key": "ur_ulb_gen_9537ff8b2be4"
+  },
+  {
+   "name": "random_277",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "km",
+      "resource_type": "udb",
+      "book_code": "isa"
+     },
+     {
+      "lang_code": "pt-br",
+      "resource_type": "tn-condensed",
+      "book_code": "jhn"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "generate_docx": true,
+    "show_bc_chapter_commentary": false
+   },
+   "key": "km-pt-br_udb-tn-condensed_isa-jhn_812f5613cc24"
+  },
+  {
+   "name": "random_278",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "ulb",
+      "book_code": "exo"
+     },
+     {
+      "lang_code": "zh",
+      "resource_type": "tn-condensed",
+      "book_code": "rev"
+     }
+    ],
+    "document_request_source": "test",
+    "show_tn_book_intro": false,
+    "show_tn_chapter_intro": false,
+    "generate_epub": false
+   },
+   "key": "ach-ss-acholi-zh_ulb-tn-condensed_exo-rev_5a58d8649e9e"
+  },
+  {
+   "name": "random_279",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "zh",
+      "resource_type": "tw",
+      "book_code": "psa"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "reg",
+      "book_code": "tit"
+     },
+     {
+      "lang_code": "sw",
+      "resource_type": "tn",
+      "book_code": "phm"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "blv",
+      "book_code": "jud"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "generate_docx": true,
+    "limit_words": false
+   },
+   "key": "zh-ru-sw-hi_tw-reg-tn-blv_psa-tit-phm-jud_8338387111ca"
+  },
+  {
+   "name": "random_280",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "ur",
+      "resource_type": "udb",
+      "book_code": "psa"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "tw",
+      "book_code": "phm"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "f10",
+      "book_code": "rom"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "limit_words": false,
+    "show_bc_book_intro": false,
+    "show_bc_chapter_commentary": false,
+    "email_address": "a@b.co"
+   },
+   "key": "ur-ru_udb-tw-f10_psa-phm-rom_3e44cac43d7a"
+  },
+  {
+   "name": "random_281",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "en",
+      "resource_type": "nav",
+      "book_code": "jud"
+     },
+     {
+      "lang_code": "sw",
+      "resource_type": "ulb",
+      "book_code": "jhn"
+     },
+     {
+      "lang_code": "es-419",
+      "resource_type": "bc",
+      "book_code": "mrk"
+     },
+     {
+      "lang_code": "km",
+      "resource_type": "tn",
+      "book_code": "isa"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "bc",
+      "book_code": "3jn"
+     }
+    ],
+    "document_request_source": "ui",
+    "use_prince": true,
+    "show_bc_book_intro": false,
+    "email_address": "a@b.co"
+   },
+   "key": "en-sw-es-419-km-ru_nav-ulb-bc-tn_jud-jhn-mrk-isa-3jn_7eb7cc1dcd53"
+  },
+  {
+   "name": "random_282",
+   "request": {
+    "assembly_strategy_kind": "bvo",
+    "resource_requests": [
+     {
+      "lang_code": "ru",
+      "resource_type": "bc",
+      "book_code": "exo"
+     },
+     {
+      "lang_code": "sw",
+      "resource_type": "blv",
+      "book_code": "luk"
+     },
+     {
+      "lang_code": "arb",
+      "resource_type": "reg",
+      "book_code": "act"
+     },
+     {
+      "lang_code": "zh",
+      "resource_type": "blv",
+      "book_code": "tit"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "show_bc_chapter_commentary": false
+   },
+   "key": "ru-sw-arb-zh_bc-blv-reg_exo-luk-act-tit_d19ef1ae46a6"
+  },
+  {
+   "name": "random_283",
+   "request": {
+    "assembly_strategy_kind": "bvo",
+    "resource_requests": [
+     {
+      "lang_code": "zh",
+      "resource_type": "nav",
+      "book_code": "tit"
+     },
+     {
+      "lang_code": "pt-br",
+      "resource_type": "nav",
+      "book_code": "exo"
+     },
+     {
+      "lang_code": "km",
+      "resource_type": "udb",
+      "book_code": "exo"
+     }
+    ],
+    "document_request_source": "ui",
+    "show_tn_book_intro": false,
+    "show_bc_book_intro": false,
+    "email_address": "a@b.co",
+    "generate_epub": false
+   },
+   "key": "zh-pt-br-km_nav-udb_tit-exo_f1b4bd5aeac6"
+  },
+  {
+   "name": "random_284",
+   "request": {
+    "assembly_strategy_kind": "bvo",
+    "resource_requests": [
+     {
+      "lang_code": "en",
+      "resource_type": "tw",
+      "book_code": "1co"
+     }
+    ],
+    "document_request_source": "test",
+    "assembly_layout_kind": null,
+    "show_tn_book_intro": false,
+    "generate_pdf": false
+   },
+   "key": "en_tw_1co_d9914b74c181"
+  },
+  {
+   "name": "random_285",
+   "request": {
+    "assembly_strategy_kind": "bvo",
+    "resource_requests": [
+     {
+      "lang_code": "arb",
+      "resource_type": "tn-condensed",
+      "book_code": "rev"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "blv",
+      "book_code": "jud"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "nav",
+      "book_code": "jhn"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "show_tn_book_intro": false,
+    "show_tn_chapter_intro": false,
+    "show_bc_chapter_commentary": false,
+    "generate_pdf": true,
+    "generate_epub": false
+   },
+   "key": "arb-ur-ru_tn-condensed-blv-nav_rev-jud-jhn_4454c4c427f7"
+  },
+  {
+   "name": "random_286",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "pt-br",
+      "resource_type": "f10",
+      "book_code": "tit"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "tn",
+      "book_code": "phm"
+     },
+     {
+      "lang_code": "en",
+      "resource_type": "reg",
+      "book_code": "mat"
+     },
+     {
+      "lang_code": "es-419",
+      "resource_type": "tn",
+      "book_code": "phm"
+     },
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "blv",
+      "book_code": "gen"
+     }
+    ],
+    "document_request_source": "test",
+    "use_prince": true,
+    "generate_pdf": false
+   },
+   "key": "5langs_f10-tn-reg-blv_tit-phm-mat-gen_c41f0b23a5a6"
+  },
+  {
+   "name": "random_287",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "km",
+      "resource_type": "cuv",
+      "book_code": "mat"
+     },
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "tq",
+      "book_code": "mrk"
+     },
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "nav",
+      "book_code": "psa"
+     }
+    ],
+    "document_request_source": "ui",
+    "assembly_layout_kind": "1c",
+    "limit_words": false,
+    "use_chapter_labels": true,
+    "use_prince": true,
+    "show_tn_book_intro": false,
+    "show_tn_chapter_intro": false,
+    "show_bc_chapter_commentary": false
+   },
+   "key": "km-ach-ss-acholi_cuv-tq-nav_mat-mrk-psa_6eba0cc596fd"
+  },
+  {
+   "name": "random_288",
+   "request": {
+    "assembly_strategy_kind": "lbo",
+    "resource_requests": [
+     {
+      "lang_code": "tpi",
+      "resource_type": "tq",
+      "book_code": "psa"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "udb",
+      "book_code": "gen"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "udb",
+      "book_code": "tit"
+     },
+     {
+      "lang_code": "fr",
+      "resource_type": "f10",
+      "book_code": "jhn"
+     }
+    ],
+    "document_request_source": "test",
+    "generate_docx": true
+   },
+   "key": "tpi-ur-fr_tq-udb-f10_psa-gen-tit-jhn_8b4a59071f09"
+  },
+  {
+   "name": "random_289",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "fr",
+      "resource_type": "blv",
+      "book_code": "act"
+     },
+     {
+      "lang_code": "zh",
+      "resource_type": "f10",
+      "book_code": "3jn"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "tn",
+      "book_code": "isa"
+     },
+     {
+      "lang_code": "sw",
+      "resource_type": "bc",
+      "book_code": "3jn"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "tq",
+      "book_code": "rev"
+     }
+    ],
+    "document_request_source": "ui",
+    "use_prince": true
+   },
+   "key": "fr-zh-ru-sw-tpi_blv-f10-tn-bc-tq_act-3jn-isa-rev_0b1f07533996"
+  },
+  {
+   "name": "random_290",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "ru",
+      "resource_type": "tw",
+      "book_code": "phm"
+     }
+    ],
+    "document_request_source": "test",
+    "generate_docx": true,
+    "generate_pdf": false,
+    "generate_epub": false
+   },
+   "key": "ru_tw_phm_703a20fe9deb"
+  },
+  {
+   "name": "random_291",
+   "request": {
+    "assembly_strategy_kind": "bvo",
+    "resource_requests": [
+     {
+      "lang_code": "arb",
+      "resource_type": "nav",
+      "book_code": "act"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "ulb",
+      "book_code": "3jn"
+     },
+     {
+      "lang_code": "pt-br",
+      "resource_type": "blv",
+      "book_code": "jud"
+     },
+     {
+      "lang_code": "es-419",
+      "resource_type": "blv",
+      "book_code": "rev"
+     },
+     {
+      "lang_code": "es-419",
+      "resource_type": "tq",
+      "book_code": "gen"
+     }
+    ],
+    "document_request_source": "test",
+    "generate_docx": true,
+    "limit_words": false,
+    "use_chapter_labels": true,
+    "use_prince": true,
+    "show_tn_chapter_intro": false,
+    "generate_epub": false
+   },
+   "key": "arb-tpi-pt-br-es-419_nav-ulb-blv-tq_act-3jn-jud-rev-gen_17a1c6c5043d"
+  },
+  {
+   "name": "random_292",
+   "request": {
+    "assembly_strategy_kind": "bvo",
+    "resource_requests": [
+     {
+      "lang_code": "zh",
+      "resource_type": "udb",
+      "book_code": "exo"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "bc",
+      "book_code": "rev"
+     }
+    ],
+    "document_request_source": "ui",
+    "limit_words": false,
+    "use_prince": true,
+    "email_address": "a@b.co",
+    "generate_pdf": false
+   },
+   "key": "zh-ru_udb-bc_exo-rev_aa7caa3a63d1"
+  },
+  {
+   "name": "random_293",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "pt-br",
+      "resource_type": "nav",
+      "book_code": "luk"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "blv",
+      "book_code": "mat"
+     },
+     {
+      "lang_code": "es-419",
+      "resource_type": "tn",
+      "book_code": "tit"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "tq",
+      "book_code": "jud"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "limit_words": false,
+    "use_chapter_labels": true,
+    "use_prince": true,
+    "show_tn_book_intro": false,
+    "email_address": "a@b.co"
+   },
+   "key": "pt-br-ru-es-419_nav-blv-tn-tq_luk-mat-tit-jud_9bd9678dc9d3"
+  },
+  {
+   "name": "random_294",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "ur",
+      "resource_type": "cuv",
+      "book_code": "exo"
+     },
+     {
+      "lang_code": "km",
+      "resource_type": "tw",
+      "book_code": "3jn"
+     },
+     {
+      "lang_code": "arb",
+      "resource_type": "bc",
+      "book_code": "luk"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "reg",
+      "book_code": "phm"
+     },
+     {
+      "lang_code": "ru",
+      "resource_type": "bc",
+      "book_code": "tit"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "show_tn_chapter_intro": false,
+    "show_bc_chapter_commentary": false,
+    "email_address": "a@b.co"
+   },
+   "key": "ur-km-arb-hi-ru_cuv-tw-bc-reg_exo-3jn-luk-phm-tit_fea2f3a1067a"
+  },
+  {
+   "name": "random_295",
+   "request": {
+    "assembly_strategy_kind": "blo",
+    "resource_requests": [
+     {
+      "lang_code": "pt-br",
+      "resource_type": "ulb",
+      "book_code": "tit"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "tq",
+      "book_code": "gen"
+     }
+    ],
+    "document_request_source": "test",
+    "limit_words": false,
+    "use_chapter_labels": true,
+    "use_prince": true,
+    "show_bc_book_intro": false,
+    "generate_pdf": true
+   },
+   "key": "pt-br-hi_ulb-tq_tit-gen_8c90cd5f5d43"
+  },
+  {
+   "name": "random_296",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "zh",
+      "resource_type": "cuv",
+      "book_code": "phm"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "limit_words": false,
+    "show_tn_book_intro": false,
+    "show_bc_chapter_commentary": false,
+    "email_address": "a@b.co"
+   },
+   "key": "zh_cuv_phm_3573a38c1c98"
+  },
+  {
+   "name": "random_297",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "es-419",
+      "resource_type": "nav",
+      "book_code": "psa"
+     },
+     {
+      "lang_code": "fr",
+      "resource_type": "nav",
+      "book_code": "rev"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "cuv",
+      "book_code": "1co"
+     },
+     {
+      "lang_code": "es-419",
+      "resource_type": "f10",
+      "book_code": "tit"
+     },
+     {
+      "lang_code": "ach-SS-acholi",
+      "resource_type": "cuv",
+      "book_code": "1co"
+     }
+    ],
+    "document_request_source": "ui",
+    "assembly_layout_kind": "1c",
+    "use_prince": true,
+    "show_bc_book_intro": false,
+    "generate_pdf": false,
+    "generate_epub": false
+   },
+   "key": "4langs_nav-cuv-f10_psa-rev-1co-tit_ef73e90b5ae9"
+  },
+  {
+   "name": "random_298",
+   "request": {
+    "assembly_strategy_kind": "stet",
+    "resource_requests": [
+     {
+      "lang_code": "hi",
+      "resource_type": "tn-condensed",
+      "book_code": "luk"
+     },
+     {
+      "lang_code": "tpi",
+      "resource_type": "cuv",
+      "book_code": "luk"
+     },
+     {
+      "lang_code": "hi",
+      "resource_type": "ulb",
+      "book_code": "phm"
+     }
+    ],
+    "document_request_source": "biel_ui",
+    "limit_words": false,
+    "use_chapter_labels": true,
+    "use_prince": true,
+    "generate_pdf": true
+   },
+   "key": "hi-tpi_tn-condensed-cuv-ulb_luk-phm_fc5666ac3b93"
+  },
+  {
+   "name": "random_299",
+   "request": {
+    "assembly_strategy_kind": "lvo",
+    "resource_requests": [
+     {
+      "lang_code": "en",
+      "resource_type": "blv",
+      "book_code": "act"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "tw",
+      "book_code": "jhn"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "bc",
+      "book_code": "tit"
+     },
+     {
+      "lang_code": "ur",
+      "resource_type": "cuv",
+      "book_code": "jhn"
+     }
+    ],
+    "document_request_source": "test",
+    "assembly_layout_kind": "1c",
+    "generate_docx": true,
+    "use_prince": true,
+    "show_bc_book_intro": false
+   },
+   "key": "en-ur_blv-tw-bc-cuv_act-jhn-tit_34d907c759d4"
+  }
+ ]
+}

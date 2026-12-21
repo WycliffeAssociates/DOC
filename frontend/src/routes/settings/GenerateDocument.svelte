@@ -1,16 +1,21 @@
 <script lang="ts">
+  import { onDestroy, onMount } from 'svelte'
+  import { t } from '$lib/l10n'
   import { env } from '$env/dynamic/public'
   import DownloadButton from './DownloadButton.svelte'
+  import DocumentFindings from './DocumentFindings.svelte'
+  import { requestFindings, type DocFinding } from '$kit/findings'
+  import { requestFindingsStore } from '$kit/findingsLoad'
   import { documentReadyStore, errorStore } from '$lib/stores/NotificationStore'
   import { langCodesStore, langCountStore } from '$lib/stores/LanguagesStore'
   import { otBookStore, ntBookStore, bookCountStore } from '$lib/stores/BooksStore'
   import {
-    limitTwStore,
+    twModeStore,
+    twResourceRequestedStore,
     resourceTypesStore,
     resourceTypesCountStore
   } from '$lib/stores/ResourceTypesStore'
   import {
-    layoutForPrintStore,
     assemblyStrategyKindStore,
     docTypeStore,
     generatePdfStore,
@@ -23,13 +28,10 @@
     showBcBookIntroStore,
     showBcChapterCommentaryStore,
     showRgChapterCommentaryStore,
-    useChapterLabelsStore,
-    useSectionVisualSeparatorStore,
-    usePrinceStore,
-    useTwoColumnLayoutForTnNotesStore,
-    useTwoColumnLayoutForTqNotesStore
+    usePrinceStore
   } from '$lib/stores/SettingsStore'
   import { taskStateStore } from '$lib/stores/TaskStore'
+  import { twModeForRequest } from '$lib/twMode'
   import { getCode, getResourceTypeLangCode, getResourceTypeCode } from '$lib/utils'
   import LogRocket from 'logrocket'
   import TaskStatus from './TaskStatus.svelte'
@@ -39,18 +41,110 @@
   let apiRootUrl = env.PUBLIC_BACKEND_API_URL
   let fileServerUrl: string = env.PUBLIC_FILE_SERVER_URL
 
+  // How long one request may take, how often the job is asked about, and how long the page waits for a document before it says so
+  // (a job's own ceiling is 30 minutes). Not an endless wait: after the limit, or after a minute of no answer, the page says
+  // something went wrong and lets the person try again.
+  const REQUEST_TIMEOUT_MS = 30_000
+  const POLL_EVERY_MS = 5_000
+  const POLL_MAX_WAIT_MS = 45 * 60_000
+  const POLL_MAX_FAILED = 12
+
+  // The run of the loop that is asking now: leaving the page, or starting another document, ends the older one.
+  let pollRun = 0
+  let pollTimer: ReturnType<typeof setTimeout> | undefined
+  function stopPolling() {
+    pollRun += 1
+    if (pollTimer !== undefined) clearTimeout(pollTimer)
+    pollTimer = undefined
+  }
+  onDestroy(stopPolling)
+
+  // What the task status said about this request alone (its email): read with each answer, shown once the job has ended (`requestFindingsStore`, with the document's findings).
+  let polledRequestFindings: DocFinding[] = []
+
   async function poll(taskId: string): Promise<string | [string, string]> {
     console.log(`taskId in poll: ${taskId}`)
     let res = await fetch(`${apiRootUrl}/task_status/${taskId}`, {
-      method: 'GET'
+      method: 'GET',
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
     })
+    if (!res.ok) throw new Error(`task status answered ${res.status}`)
     let json = await res.json()
     let state = json?.state
     if (state === 'SUCCESS') {
+      polledRequestFindings = requestFindings(json)
       let result = json?.result
       return [state, result]
     }
     return state
+  }
+
+  // The page says so (the error panel) and stops waiting.
+  function giveUp(why: string) {
+    console.error(`giving up on the document: ${why}`)
+    $errorStore = $t('common_error_generic')
+    $taskStateStore = ''
+    generatingDocument = false
+    stopPolling()
+  }
+
+  function startPolling(taskId: string) {
+    stopPolling()
+    const run = pollRun
+    const giveUpAt = Date.now() + POLL_MAX_WAIT_MS
+    let failedPolls = 0
+    const tick = async () => {
+      pollTimer = undefined
+      let results: string | [string, string]
+      try {
+        results = await poll(taskId)
+        failedPolls = 0
+      } catch (err) {
+        if (run !== pollRun) return
+        console.error(err)
+        failedPolls += 1
+        if (failedPolls >= POLL_MAX_FAILED) {
+          giveUp('the task status did not answer')
+          return
+        }
+        schedule()
+        return
+      }
+      if (run !== pollRun) return // the person left, or started another document, while this answer was on its way
+      console.log(`results: ${results}`)
+      $taskStateStore = Array.isArray(results) ? results[0] : results
+      console.log(`$taskStateStore: ${$taskStateStore}`)
+      if ($taskStateStore === 'SUCCESS' && Array.isArray(results) && results[1]) {
+        let finishedDocumentRequestKey = results[1]
+        console.log(`finishedDocumentReuestKey: ${finishedDocumentRequestKey}`)
+        // Update some UI-related state
+        $documentReadyStore = true
+        $documentRequestKeyStore = finishedDocumentRequestKey
+        $requestFindingsStore = polledRequestFindings
+        $errorStore = null
+        $taskStateStore = ''
+        generatingDocument = false
+        stopPolling()
+      } else if ($taskStateStore === 'SUCCESS') {
+        giveUp('the job succeeded but sent no document')
+      } else if ($taskStateStore === 'FAILURE') {
+        console.log("We're sorry, an internal error occurred which we'll investigate.")
+        // Update some UI-related state
+        $errorStore = $t('common_error_failed')
+        $taskStateStore = ''
+        generatingDocument = false
+        stopPolling()
+      } else if (Date.now() >= giveUpAt) {
+        giveUp('the document was not ready within the time limit')
+      } else {
+        schedule()
+      }
+    }
+    // each question is asked after the last one was answered: a slow answer cannot be overtaken by the next
+    const schedule = () => {
+      pollTimer = setTimeout(tick, POLL_EVERY_MS)
+    }
+    schedule()
   }
 
   $: generatingDocument = false
@@ -78,17 +172,12 @@
     let documentRequest = {
       email_address: $emailStore,
       assembly_strategy_kind: $assemblyStrategyKindStore,
-      layout_for_print: $layoutForPrintStore,
       generate_pdf: $generatePdfStore,
       generate_docx: $generateDocxStore,
       resource_requests: resourceRequests,
       document_request_source: 'ui',
-      limit_words: $limitTwStore,
-      use_chapter_labels: $useChapterLabelsStore,
-      use_section_visual_separator: $useSectionVisualSeparatorStore,
+      tw_mode: twModeForRequest($twResourceRequestedStore, $twModeStore),
       use_prince: $usePrinceStore,
-      use_two_column_layout_for_tn_notes: $useTwoColumnLayoutForTnNotesStore,
-      use_two_column_layout_for_tq_notes: $useTwoColumnLayoutForTqNotesStore,
       show_tn_book_intro: $showTnBookIntroStore,
       show_tn_chapter_intro: $showTnChapterIntroStore,
       show_bc_book_intro: $showBcBookIntroStore,
@@ -99,47 +188,37 @@
     $errorStore = null
     $documentReadyStore = false
     $documentRequestKeyStore = ''
+    $requestFindingsStore = []
     let endpointUrl = `${apiRootUrl}/documents`
     if ($generateDocxStore) {
       endpointUrl = `${apiRootUrl}/documents_docx`
     }
-    const response = await fetch(endpointUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(documentRequest)
-    })
-    const data = await response.json()
+    stopPolling()
+    let response: Response
+    let data: { detail?: string; task_id?: string }
+    try {
+      response = await fetch(endpointUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(documentRequest),
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+      })
+      data = await response.json()
+    } catch (err) {
+      // no answer, or an answer that is not JSON (a proxy's page): say so, and let the person try again
+      console.error(err)
+      giveUp('the request was not answered')
+      return
+    }
     if (!response.ok) {
-      console.error(`data.detail: ${data.detail}`)
-      $errorStore = data.detail
+      console.error(`data.detail: ${data?.detail}`)
+      $errorStore = data?.detail || $t('common_error_generic')
+      generatingDocument = false
+    } else if (!data?.task_id) {
+      giveUp('the answer names no task')
     } else {
       console.log(`data: ${JSON.stringify(data)}`)
-      const timerIntervalId = setInterval(async function () {
-        // Poll the server for the task state and result
-        let results = await poll(data.task_id)
-        console.log(`results: ${results}`)
-        $taskStateStore = Array.isArray(results) ? results[0] : results
-        console.log(`$taskStateStore: ${$taskStateStore}`)
-        if ($taskStateStore === 'SUCCESS' && Array.isArray(results) && results[1]) {
-          let finishedDocumentRequestKey = results[1]
-          console.log(`finishedDocumentReuestKey: ${finishedDocumentRequestKey}`)
-          // Update some UI-related state
-          $documentReadyStore = true
-          $documentRequestKeyStore = finishedDocumentRequestKey
-          $errorStore = null
-          $taskStateStore = ''
-          generatingDocument = false
-          clearInterval(timerIntervalId)
-        } else if ($taskStateStore === 'FAILURE') {
-          console.log("We're sorry, an internal error occurred which we'll investigate.")
-          // Update some UI-related state
-          $errorStore =
-            "We're sorry. An error occurred. The document you requested may not yet be supported or we may have experienced an internal problem which we'll investigate. Please try another document request."
-          $taskStateStore = ''
-          generatingDocument = false
-          clearInterval(timerIntervalId)
-        }
-      }, 5000)
+      startPolling(data.task_id)
     }
   }
 
@@ -183,17 +262,27 @@
   $: docxDownloadUrl = `${fileServerUrl}/${$documentRequestKeyStore}.docx`
   let htmlDownloadUrl: string
   $: htmlDownloadUrl = `${fileServerUrl}/${$documentRequestKeyStore}.html`
+  // What was left out, repaired or substituted, as the platform's backend writes it next to the document (DOC's own stack writes none: no note then)
+  let findingsUrl: string
+  $: findingsUrl = $documentRequestKeyStore
+    ? `${fileServerUrl}/${$documentRequestKeyStore}.findings.json`
+    : ''
 
   function viewFromUrl(url: string) {
     console.log(`url: ${url}`)
     window.open(url, '_blank')
   }
 
-  // Warn user when they attempt to reload page or close tab
-  window.addEventListener('beforeunload', (event) => {
+  // Warn user when they attempt to reload page or close tab. The listener belongs to the page that is shown: it is added when
+  // the page is there (not while the server builds it: there is no window then) and removed when the page goes.
+  function warnBeforeLeaving(event: BeforeUnloadEvent) {
     if (generatingDocument) {
-      event.returnValue = `Are you sure you want to leave while your document is being generated?`
+      event.returnValue = $t('doc_leave_warning')
     }
+  }
+  onMount(() => {
+    window.addEventListener('beforeunload', warnBeforeLeaving)
+    return () => window.removeEventListener('beforeunload', warnBeforeLeaving)
   })
 </script>
 
@@ -201,11 +290,10 @@
   {#if $errorStore}
     <div class="bg-white">
       <ErrorAlertIcon />
-      <div class="m-auto"><h3 class="text-center text-[#B85659]">Uh Oh...</h3></div>
+      <div class="m-auto"><h3 class="text-center text-[#B85659]">{$t('common_error_title')}</h3></div>
       <div class="m-auto">
         <p class="text-xl text-[#B3B9C2]">
-          Something went wrong. Please review your selections or contact tech support for
-          assistance.
+          {$t('common_error_generic')}
         </p>
       </div>
     </div>
@@ -216,13 +304,13 @@
           class="blue-gradient w-1/2 rounded-md p-4 text-center"
           on:click={() => generateDocument()}
         >
-          <span class="text-xl text-white">Generate File</span>
+          <span class="text-xl text-white">{$t('common_generate_file')}</span>
         </button>
       </div>
     {:else}
       <div class="pb-4">
         <button class="gray-gradiant btn-disabled w-1/2 rounded-md p-4 text-center">
-          <span class="text-xl text-[#b3b9c2]" style="color: #140e0866">Generate File</span>
+          <span class="text-xl text-[#b3b9c2]" style="color: #140e0866">{$t('common_generate_file')}</span>
         </button>
       </div>
     {/if}
@@ -235,37 +323,40 @@
         <div class="h-1 w-1/2 bg-[#F2F3F5]">
           <div class="blue-gradient-bar h-1" style="width: 100%" />
         </div>
-        <div class="m-auto"><h3 class="text-xl text-[#82A93F]">Complete!</h3></div>
+        <div class="m-auto"><h3 class="text-xl text-[#82A93F]">{$t('common_complete')}</h3></div>
         {#if $generatePdfStore}
           <div class="m-auto mt-4">
-            <DownloadButton buttonText="View PDF" linkText="Download PDF" url={pdfDownloadUrl} />
+            <DownloadButton
+              buttonText={$t('doc_view_pdf')}
+              linkText={$t('doc_download_pdf')}
+              url={pdfDownloadUrl}
+            />
+            <DocumentFindings url={findingsUrl} />
           </div>
         {/if}
         {#if $generateDocxStore}
           <div class="m-auto mt-4">
             <DownloadButton
-              buttonText="Download Docx"
-              linkText="Download Docx"
+              buttonText={$t('common_download_docx')}
+              linkText={$t('common_download_docx')}
               url={docxDownloadUrl}
             />
+            <DocumentFindings url={findingsUrl} />
           </div>
           <div class="mt-4 text-[#33445C]">
             <p>
-              Any missing fonts on your computer may be downloaded here:
+              {$t('common_missing_fonts_intro')}
               <span style="text-decoration-line: underline;">
                 <a
                   href="https://github.com/Bible-Translation-Tools/ScriptureAppBuilder-pipeline/tree/base/ContainerImage/home/fonts"
-                  target="_blank">fonts</a
+                  target="_blank">{$t('common_fonts_link')}</a
                 >
               </span>
             </p>
           </div>
           <div class="mt-4 text-xl text-[#33445C]">
             <p>
-              Once you have downloaded and installed any missing fonts, select the document text
-              which looks like little empty boxes (indicating a missing font), and change the font
-              for that highlighted text to the appropriate installed font in Word, then save the
-              Word document.
+              {$t('common_missing_fonts_help')}
             </p>
           </div>
         {/if}
@@ -276,7 +367,7 @@
               on:click={() => viewFromUrl(htmlDownloadUrl)}
             >
               <EyeIcon />
-              <span class="p-4 text-xl">View HTML Online</span>
+              <span class="p-4 text-xl">{$t('doc_view_html')}</span>
             </button>
           </div>
         {/if}
@@ -288,7 +379,7 @@
                     text-center text-xl text-[#B3B9C2] hover:bg-[#efefef]"
         disabled
       >
-        View
+        {$t('doc_view')}
       </button>
       <a
         role="link"
@@ -298,11 +389,11 @@
            text-sm text-[#B3B9C2] underline
            pointer-events-none"
       >
-        Download
-        <span class="text-[#B3B9C2]"> (right-click → Save link as…) </span>
+        {$t('common_download')}
+        <span class="text-[#B3B9C2]"> {$t('doc_save_link_hint')} </span>
       </a>
       <p class="mt-4 text-xl italic text-[#B3B9C2]">
-        We appreciate your patience as this can take several minutes for larger documents.
+        {$t('doc_patience_larger')}
       </p>
     {/if}
   {/if}

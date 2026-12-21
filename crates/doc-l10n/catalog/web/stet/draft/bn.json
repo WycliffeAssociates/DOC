@@ -1,0 +1,12 @@
+{
+  "stet_failure_source_file": "{language} ভাষার STET উৎস ফাইলটি ব্যবহার করা যায়নি, তাই এটি থেকে নথি তৈরি করা যাবে না। অনুগ্রহ করে অন্য একটি উৎস ভাষা বেছে নিন, অথবা আমাদের সঙ্গে যোগাযোগ করুন।",
+  "stet_increase_line_spacing": "লাইনের মাঝে লেখার জায়গা রাখতে লাইনের ব্যবধান দ্বিগুণ করুন",
+  "stet_no_bible": "এই ভাষার জন্য কোনো বাইবেলের লেখা পাওয়া যায়নি; এর ঘরগুলো খালি থাকবে।",
+  "stet_optional_settings": "ঐচ্ছিক সেটিংস",
+  "stet_select_source_language": "উৎস ভাষা বাছাই করুন",
+  "stet_select_target_language": "লক্ষ্য ভাষা বাছাই করুন",
+  "stet_selections_empty_source": "একটি উৎস ভাষা বাছাই করলে আপনার নির্বাচন এখানে দেখা যাবে",
+  "stet_selections_empty_target": "একটি লক্ষ্য ভাষা বাছাই করলে আপনার নির্বাচন এখানে দেখা যাবে",
+  "stet_source_language": "উৎস ভাষা",
+  "stet_target_language": "লক্ষ্য ভাষা"
+}

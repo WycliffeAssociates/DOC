@@ -1,0 +1,12 @@
+{
+  "stet_failure_source_file": "⁨{language}⁩ کی STET ماخذ فائل استعمال نہیں ہو سکی، اس لیے اس سے دستاویز نہیں بن سکتا۔ براہ کرم ماخذ کی کوئی اور زبان منتخب کریں، یا ہم سے رابطہ کریں۔",
+  "stet_increase_line_spacing": "لائنوں کا فاصلہ دگنا کریں تاکہ لائنوں کے درمیان لکھنے کی جگہ ہو",
+  "stet_no_bible": "اس زبان کے لیے بائبل کا کوئی متن نہیں ملا؛ اس کے خانے خالی رہیں گے۔",
+  "stet_optional_settings": "اختیاری ترتیبات",
+  "stet_select_source_language": "ماخذ زبان منتخب کریں",
+  "stet_select_target_language": "ہدف زبان منتخب کریں",
+  "stet_selections_empty_source": "ماخذ زبان منتخب کرنے کے بعد انتخابات یہاں ظاہر ہوں گے",
+  "stet_selections_empty_target": "ہدف زبان منتخب کرنے کے بعد انتخابات یہاں ظاہر ہوں گے",
+  "stet_source_language": "ماخذ زبان",
+  "stet_target_language": "ہدف زبان"
+}

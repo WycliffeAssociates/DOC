@@ -1,0 +1,19 @@
+[package]
+name = "doc-wordtable"
+description = "A pure writer for table documents (Passages and STET): package, minimal styles, one table, header and footer with fields, character styles, keep-together properties. Takes the container and escaping of doc-docx and the look (styles table, page) of doc-look (docs/WORDTABLE-HELPERS.md)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+# `ci/check_deps.py`: doc-docx (container, escaping) and doc-look only; nothing of DOC's interleaver, shells or the apps.
+[dependencies]
+doc-docx = { path = "../doc-docx" }
+doc-look = { path = "../doc-look" }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+roxmltree = "0.20"

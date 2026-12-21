@@ -1,0 +1,30 @@
+[package]
+name = "doc-usfm"
+description = "The USFM model through kitchen's onion (extracted from doc-canon so that code which needs verses but not the interleaver does not depend on it)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+[lints.rust]
+unsafe_code = "forbid"
+
+# Same read-only kitchen clone as doc-canon (tag v0.1.29); see doc-canon/Cargo.toml.
+[dependencies]
+doc-model = { path = "../doc-model" }
+serde_json = "1"
+fancy-regex = "0.14"
+unicode-general-category = "1"
+usfm_onion = { path = "../../_exp/kitchen/onion" }
+bttwriter = { path = "../../_exp/kitchen/bttwriter" }
+mise = { path = "../../_exp/kitchen/mise" }
+
+[features]
+# TEST-ONLY: DOC's Python USFM repair rules (`usfm_fixes`), kept as an oracle for the Python-parity comparisons. DOC does not repair USFM: no product crate may
+# enable this feature (tests/no_usfm_repair.rs in doc-jobs checks the manifests), so a production build has no repair code at all and nothing at run time can switch it on.
+# The same feature holds Python's spacing of the verse text in DOC's own HTML (`usfm::VerseSpacing::AsBuilt`), for the comparison with Python's files in this crate's tests:
+# a product build has only the text as written.
+python-parity-oracle = []
+
+[dev-dependencies]
+# the crate's own unit tests of the oracle (`cargo test -p doc-usfm` runs them)
+doc-usfm = { path = ".", features = ["python-parity-oracle"] }

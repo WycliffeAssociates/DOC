@@ -8,8 +8,6 @@
 /frontend/playwright-report/
 /frontend/playwright/.cache/
 /.vscode/
-/backend/build/
-/backend/document.egg-info
 /docker_document_output/
 /experiments/
 /GPUCache/
@@ -21,3 +19,11 @@ tests_output.log
 /assets_download/
 /dotnet/USFMParserApi/bin/
 /dotnet/USFMParserApi/obj/
+/scratch/
+# the Rust platform (was .gitignore): the kitchen checkout, build output and caches, scratch space
+_exp/
+target/
+.cache/
+scratch/
+# DOC's Python platform at a pinned commit, for the comparisons (bash ci/fetch-python-platform.sh)
+/python-platform/

@@ -1,0 +1,138 @@
+{
+  "common_bridge_note": {
+    "en": "6f881182",
+    "state": "draft"
+  },
+  "common_list_separator": {
+    "en": "0a07f659",
+    "state": "draft"
+  },
+  "common_no_passage_text": {
+    "en": "1ca1aa84",
+    "state": "draft"
+  },
+  "common_source_note_general": {
+    "en": "252dad5d",
+    "state": "draft"
+  },
+  "common_source_note_no_verse_numbers": {
+    "en": "769c219d",
+    "state": "draft"
+  },
+  "common_source_note_run_together": {
+    "en": "1d10e21b",
+    "state": "draft"
+  },
+  "common_source_note_unclosed_note": {
+    "en": "3cb484b1",
+    "state": "draft"
+  },
+  "common_source_note_verses_irregular": {
+    "en": "4cae4bdb",
+    "state": "draft"
+  },
+  "common_stet_no_verse_text": {
+    "en": "16e6b6bb",
+    "state": "draft"
+  },
+  "common_tw_link_out": {
+    "en": "7c57ddee",
+    "state": "draft"
+  },
+  "common_verse_missing_note": {
+    "en": "1ec7095b",
+    "state": "draft"
+  },
+  "doc_chapter_label": {
+    "en": "a4738fb0",
+    "state": "draft"
+  },
+  "doc_generated_on": {
+    "en": "720ceff8",
+    "state": "draft"
+  },
+  "doc_page_footer": {
+    "en": "240ab6d8",
+    "state": "draft"
+  },
+  "doc_resource_name_bc": {
+    "en": "1ac03739",
+    "state": "draft"
+  },
+  "doc_resource_name_reg": {
+    "en": "b455784a",
+    "state": "draft"
+  },
+  "doc_resource_name_rg": {
+    "en": "b07a6b58",
+    "state": "draft"
+  },
+  "doc_resource_name_tn": {
+    "en": "c688d824",
+    "state": "draft"
+  },
+  "doc_resource_name_tn_condensed": {
+    "en": "7e4b6b35",
+    "state": "draft"
+  },
+  "doc_resource_name_tq": {
+    "en": "6b4dd073",
+    "state": "draft"
+  },
+  "doc_resource_name_tw": {
+    "en": "d625f013",
+    "state": "draft"
+  },
+  "doc_resource_name_ugnt": {
+    "en": "504519af",
+    "state": "draft"
+  },
+  "doc_resource_name_uhb": {
+    "en": "23ce6989",
+    "state": "draft"
+  },
+  "doc_resource_name_ulb": {
+    "en": "be4ea545",
+    "state": "draft"
+  },
+  "doc_testament_both": {
+    "en": "77c9282f",
+    "state": "draft"
+  },
+  "doc_testament_new": {
+    "en": "437120bb",
+    "state": "draft"
+  },
+  "doc_testament_old": {
+    "en": "a9c5c78f",
+    "state": "draft"
+  },
+  "doc_title_page_line": {
+    "en": "7f253baf",
+    "state": "draft"
+  },
+  "doc_tw_used_in": {
+    "en": "a02dadd1",
+    "state": "draft"
+  },
+  "doc_tw_used_in_more": {
+    "en": "1a261270",
+    "state": "draft"
+  },
+  "passages_generated_on": {
+    "en": "720ceff8",
+    "state": "draft"
+  },
+  "passages_header_pair": {
+    "en": "2324c99c",
+    "state": "draft"
+  },
+  "passages_header_single": {
+    "en": "46707516",
+    "state": "draft"
+  },
+  "passages_title": {
+    "en": "4413ab06",
+    "state": "draft"
+  }
+}

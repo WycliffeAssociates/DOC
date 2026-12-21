@@ -15,9 +15,9 @@ test('merge of data API data and DOC only data', async ({ page }) => {
 test.skip('space between end of chunk and beginning of another', async ({ page }) => {
   await page.goto('http://localhost:8001/')
   await page.getByRole('button', { name: 'Heart' }).click()
-  await page.getByPlaceholder('Search Heart Languages').click()
-  await page.getByPlaceholder('Search Heart Languages').fill('Aushi')
-  await page.getByLabel('Aushi auh').check()
+  await page.getByLabel('Search Heart Languages').click()
+  await page.getByLabel('Search Heart Languages').fill('Aushi')
+  await page.getByLabel('Aushi (auh)').check()
   await page.getByRole('button', { name: 'Next' }).click()
   const checkbox = page.getByLabel('Mateo')
   await checkbox.check()
@@ -48,7 +48,7 @@ test.skip('space between end of chunk and beginning of another', async ({ page }
 // to be turned off
 test.skip('lang then book by verse', async ({ page }) => {
   await page.goto('http://localhost:8001/')
-  await page.getByLabel('English en').check()
+  await page.getByLabel('English (en)').check()
   await page.getByRole('button', { name: 'Next' }).click()
   await page.getByLabel('Matthew mat').check()
   await page.getByRole('button', { name: 'Next' }).click()
@@ -164,12 +164,8 @@ test.skip('two languages, interleave by verse one chapter at a time', async ({ p
   )
   await page.getByText('Interleave content by verse one chapter at a time').click()
   await page.getByRole('button', { name: '▶ Show Optional Settings' }).click()
-  await expect(page.getByRole('main')).toContainText(
-    "Use chapter labels, e.g., 'Chapter 1' instead of '1'"
-  )
-  await expect(page.getByRole('main')).toContainText(
-    'Show visual separator (horizontal line) between sections'
-  )
+  // the "use chapter labels" option was removed from the settings page (it is not a requirement)
+  await expect(page.getByRole('main')).not.toContainText('Use chapter labels')
   await expect(page.getByRole('main')).toContainText('Include TN book intro')
   await expect(page.getByRole('main')).toContainText('Include BC book intro')
   await expect(page.getByRole('main')).toContainText('Include TN chapter intro')

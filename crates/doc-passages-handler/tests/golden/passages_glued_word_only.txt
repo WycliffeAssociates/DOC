@@ -1,0 +1,44 @@
+=== product: G1, English and Spanish
+  | [G1] John 10:6-8
+      [6]Verse six of chapter ten.[7]The[8]Verse eight of chapter ten.
+  || Juan 10:6-8
+      [6]El versículo seis del capítulo diez.[7]La única palabra del versículo siete.[8]El versículo ocho del capítulo diez.
+  | [G1b] John 10:7
+      [7]The
+  || Juan 10:7
+      [7]La única palabra del versículo siete.
+  finding verse_glued_word_kept Info Some("[G1] John 10:6-8"): In the en text the only text of the verse written 7The is the word joined to its number. The number 7 is printed raised and the word is kept as the verse text, so nothing is lost.
+  finding verse_glued_word_kept Info Some("[G1b] John 10:7"): In the en text the only text of the verse written 7The is the word joined to its number. The number 7 is printed raised and the word is kept as the verse text, so nothing is lost.
+
+=== product: G2, Arabic and English (right to left)
+  | [G2] John 8:6-8
+      [6]الآية السادسة من الأصحاح الثامن.[7]كانت[8]الآية الثامنة من الأصحاح الثامن.
+  || John 8:6-8
+      [6]Verse six of chapter eight.[7]Verse seven of chapter eight.[8]Verse eight of chapter eight.
+  | [G2b] John 8:7
+      [7]كانت
+  || John 8:7
+      [7]Verse seven of chapter eight.
+  finding verse_glued_word_kept Info Some("[G2] John 8:6-8"): In the ar text the only text of the verse written 7كانت is the word joined to its number. The number 7 is printed raised and the word is kept as the verse text, so nothing is lost.
+  finding verse_glued_word_kept Info Some("[G2b] John 8:7"): In the ar text the only text of the verse written 7كانت is the word joined to its number. The number 7 is printed raised and the word is kept as the verse text, so nothing is lost.
+
+=== before: G1, English and Spanish
+  | [G1] John 10:6-8
+      [6]Verse six of chapter ten.[7]The[8]Verse eight of chapter ten.
+  || Juan 10:6-8
+      [6]El versículo seis del capítulo diez.[7]La única palabra del versículo siete.[8]El versículo ocho del capítulo diez.
+  | [G1b] John 10:7
+      [7]The
+  || Juan 10:7
+      [7]La única palabra del versículo siete.
+
+=== before: G2, Arabic and English (right to left)
+  | [G2] John 8:6-8
+      [6]الآية السادسة من الأصحاح الثامن.[7]كانت[8]الآية الثامنة من الأصحاح الثامن.
+  || John 8:6-8
+      [6]Verse six of chapter eight.[7]Verse seven of chapter eight.[8]Verse eight of chapter eight.
+  | [G2b] John 8:7
+      [7]كانت
+  || John 8:7
+      [7]Verse seven of chapter eight.
+

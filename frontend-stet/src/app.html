@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="%sveltekit.assets%/favicon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    %sveltekit.head%
+    <!-- Google Analytics: not in a review session, a tab whose address asks for review (?review=<language>) or that is already in one (the same test as askForReview in frontend-kit/src/review/ask.ts) -->
+    <script>
+      ;(function () {
+        var asked = null
+        var remembered = null
+        try {
+          asked = new URLSearchParams(location.search).get('review')
+        } catch (e) {}
+        try {
+          remembered = sessionStorage.getItem('doc.review.session')
+        } catch (e) {}
+        var lang = asked !== null ? asked : remembered
+        if (lang !== null && /^[A-Za-z0-9-]{1,35}$/.test(lang)) return
+        var tag = document.createElement('script')
+        tag.async = true
+        tag.src = 'https://www.googletagmanager.com/gtag/js?id=G-ZJECQPPTKR'
+        document.head.appendChild(tag)
+        window.dataLayer = window.dataLayer || []
+        window.gtag = function () {
+          window.dataLayer.push(arguments)
+        }
+        window.gtag('js', new Date())
+        window.gtag('config', 'G-ZJECQPPTKR')
+      })()
+    </script>
+    <!-- End of Google Analytics -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DOC</title>
+  </head>
+
+  <body data-sveltekit-preload-data="hover">
+    <div style="display: contents">%sveltekit.body%</div>
+  </body>
+</html>

@@ -3,8 +3,8 @@ import { expect, test } from '@playwright/test'
 test('rmp galatians', async ({ page }) => {
   await page.goto('http://localhost:8001/')
   await page.getByRole('button', { name: 'Heart' }).click()
-  await page.getByPlaceholder('Search Heart Languages').click()
-  await page.getByPlaceholder('Search Heart Languages').fill('rmp')
+  await page.getByLabel('Search Heart Languages').click()
+  await page.getByLabel('Search Heart Languages').fill('rmp')
   await page.getByText('Rempi').click()
   await page.getByRole('button', { name: 'Next' }).click()
   await expect(page.getByRole('main')).toContainText('Galasians', { timeout: 10000 })
@@ -19,7 +19,7 @@ test('rmp galatians', async ({ page }) => {
 
 test('include tn book and chapter intros is checked by default for this case', async ({ page }) => {
   await page.goto('http://localhost:8001/')
-  await page.getByLabel('Français (French) fr').check()
+  await page.getByLabel('Français (French) (fr)').check()
   await page.getByRole('button', { name: 'Next' }).click()
   await page.getByText('Galates').click()
   await page.getByRole('button', { name: 'Next' }).click()
@@ -29,7 +29,6 @@ test('include tn book and chapter intros is checked by default for this case', a
   await page.getByText('Translation Words').click()
   await page.getByRole('button', { name: 'Next' }).click()
   await page.getByRole('button', { name: '▶ Show Optional Settings' }).click()
-  // await expect(page.locator('#use-two-column-layout-for-tn')).not.toBeChecked()
   await expect(page.locator('#show-tn-book-intro')).toBeChecked()
   await expect(page.locator('#show-tn-chapter-intro')).toBeChecked()
 })

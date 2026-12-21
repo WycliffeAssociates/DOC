@@ -1,0 +1,906 @@
+{
+  "common_back": {
+    "en": "76900f1b",
+    "state": "draft"
+  },
+  "common_close": {
+    "en": "7d9eb7ac",
+    "state": "draft"
+  },
+  "common_complete": {
+    "en": "d0957425",
+    "state": "draft"
+  },
+  "common_download": {
+    "en": "d6eafe82",
+    "state": "draft"
+  },
+  "common_download_docx": {
+    "en": "b33cb38f",
+    "state": "draft"
+  },
+  "common_edit": {
+    "en": "464c4ffd",
+    "state": "draft"
+  },
+  "common_email_address": {
+    "en": "f2488fd4",
+    "state": "draft"
+  },
+  "common_email_me_copy": {
+    "en": "269efba0",
+    "state": "draft"
+  },
+  "common_email_placeholder": {
+    "en": "4ed50908",
+    "state": "draft"
+  },
+  "common_email_will_be_sent": {
+    "en": "8ce205d2",
+    "state": "draft"
+  },
+  "common_error_failed": {
+    "en": "16f1f025",
+    "state": "draft"
+  },
+  "common_error_generic": {
+    "en": "d501d682",
+    "state": "draft"
+  },
+  "common_error_reference": {
+    "en": "f39107c9",
+    "state": "draft"
+  },
+  "common_error_title": {
+    "en": "c54d2feb",
+    "state": "draft"
+  },
+  "common_failure_busy": {
+    "en": "2ebf99e5",
+    "state": "draft"
+  },
+  "common_failure_email": {
+    "en": "0a8b8172",
+    "state": "draft"
+  },
+  "common_failure_invalid_request": {
+    "en": "0a6c476b",
+    "state": "draft"
+  },
+  "common_failure_network": {
+    "en": "1e700f83",
+    "state": "draft"
+  },
+  "common_failure_no_content": {
+    "en": "95e8db02",
+    "state": "draft"
+  },
+  "common_failure_resource_unreadable": {
+    "en": "1aed71e3",
+    "state": "draft"
+  },
+  "common_failure_server": {
+    "en": "617aa96d",
+    "state": "draft"
+  },
+  "common_failure_timeout": {
+    "en": "fd8fbd3a",
+    "state": "draft"
+  },
+  "common_failure_too_large": {
+    "en": "1f047aba",
+    "state": "draft"
+  },
+  "common_failure_unavailable": {
+    "en": "3afd6b9e",
+    "state": "draft"
+  },
+  "common_filter": {
+    "en": "638e249f",
+    "state": "draft"
+  },
+  "common_finding_book_list_explain": {
+    "en": "a142256f",
+    "state": "draft"
+  },
+  "common_finding_book_list_title": {
+    "en": "abda81d0",
+    "state": "draft"
+  },
+  "common_finding_book_missing_explain": {
+    "en": "3d0fec3d",
+    "state": "draft"
+  },
+  "common_finding_book_missing_title": {
+    "en": "29a3db0c",
+    "state": "draft"
+  },
+  "common_finding_book_name_toc_explain": {
+    "en": "3aeb96f5",
+    "state": "draft"
+  },
+  "common_finding_book_name_toc_title": {
+    "en": "014c34c1",
+    "state": "draft"
+  },
+  "common_finding_book_name_unresolved_explain": {
+    "en": "5599b7c7",
+    "state": "draft"
+  },
+  "common_finding_book_name_unresolved_title": {
+    "en": "7b8de76d",
+    "state": "draft"
+  },
+  "common_finding_catalog_row_explain": {
+    "en": "1711d901",
+    "state": "draft"
+  },
+  "common_finding_catalog_row_title": {
+    "en": "cf75db75",
+    "state": "draft"
+  },
+  "common_finding_catalog_stale_explain": {
+    "en": "d589ad48",
+    "state": "draft"
+  },
+  "common_finding_catalog_stale_title": {
+    "en": "fa079eb6",
+    "state": "draft"
+  },
+  "common_finding_chapter_beyond_explain": {
+    "en": "94ef2426",
+    "state": "draft"
+  },
+  "common_finding_chapter_beyond_title": {
+    "en": "a5860580",
+    "state": "draft"
+  },
+  "common_finding_chapter_not_found_explain": {
+    "en": "c594e977",
+    "state": "draft"
+  },
+  "common_finding_chapter_not_found_title": {
+    "en": "fb4b2743",
+    "state": "draft"
+  },
+  "common_finding_chapter_text_explain": {
+    "en": "ff575ded",
+    "state": "draft"
+  },
+  "common_finding_chapter_text_title": {
+    "en": "c0c967b5",
+    "state": "draft"
+  },
+  "common_finding_email_doubt_explain": {
+    "en": "45da7a5f",
+    "state": "draft"
+  },
+  "common_finding_email_doubt_title": {
+    "en": "22b9c6d6",
+    "state": "draft"
+  },
+  "common_finding_email_not_sent_explain": {
+    "en": "1357598a",
+    "state": "draft"
+  },
+  "common_finding_email_not_sent_title": {
+    "en": "49e70083",
+    "state": "draft"
+  },
+  "common_finding_english_book_name_explain": {
+    "en": "d1013c30",
+    "state": "draft"
+  },
+  "common_finding_english_book_name_title": {
+    "en": "c1b2ea86",
+    "state": "draft"
+  },
+  "common_finding_file_format_explain": {
+    "en": "adf8857a",
+    "state": "draft"
+  },
+  "common_finding_file_format_title": {
+    "en": "5669c1c6",
+    "state": "draft"
+  },
+  "common_finding_file_lost_explain": {
+    "en": "c8f98804",
+    "state": "draft"
+  },
+  "common_finding_file_lost_title": {
+    "en": "a3509f80",
+    "state": "draft"
+  },
+  "common_finding_file_table_explain": {
+    "en": "17efdab4",
+    "state": "draft"
+  },
+  "common_finding_file_table_title": {
+    "en": "4a3f38fc",
+    "state": "draft"
+  },
+  "common_finding_file_unreadable_explain": {
+    "en": "acbc6094",
+    "state": "draft"
+  },
+  "common_finding_file_unreadable_title": {
+    "en": "0aea47f3",
+    "state": "draft"
+  },
+  "common_finding_header_row_explain": {
+    "en": "cbac47cb",
+    "state": "draft"
+  },
+  "common_finding_header_row_title": {
+    "en": "e30f9271",
+    "state": "draft"
+  },
+  "common_finding_html_no_verses_explain": {
+    "en": "b1610608",
+    "state": "draft"
+  },
+  "common_finding_html_no_verses_title": {
+    "en": "45621ac7",
+    "state": "draft"
+  },
+  "common_finding_labels_draft_explain": {
+    "en": "15a9426f",
+    "state": "draft"
+  },
+  "common_finding_labels_draft_title": {
+    "en": "7a8d7345",
+    "state": "draft"
+  },
+  "common_finding_labels_fell_back_explain": {
+    "en": "1fb2616c",
+    "state": "draft"
+  },
+  "common_finding_labels_fell_back_title": {
+    "en": "87ffcc53",
+    "state": "draft"
+  },
+  "common_finding_language_dropped_explain": {
+    "en": "080581a8",
+    "state": "draft"
+  },
+  "common_finding_language_dropped_title": {
+    "en": "b2c98e7b",
+    "state": "draft"
+  },
+  "common_finding_link_plain_explain": {
+    "en": "a766ea0d",
+    "state": "draft"
+  },
+  "common_finding_link_plain_title": {
+    "en": "0a626d28",
+    "state": "draft"
+  },
+  "common_finding_manifest_explain": {
+    "en": "e9675557",
+    "state": "draft"
+  },
+  "common_finding_manifest_title": {
+    "en": "32c1f3e2",
+    "state": "draft"
+  },
+  "common_finding_markdown_explain": {
+    "en": "83e0cf43",
+    "state": "draft"
+  },
+  "common_finding_markdown_title": {
+    "en": "29c82483",
+    "state": "draft"
+  },
+  "common_finding_name_english_explain": {
+    "en": "6330a673",
+    "state": "draft"
+  },
+  "common_finding_name_english_title": {
+    "en": "8625696b",
+    "state": "draft"
+  },
+  "common_finding_name_looks_english_explain": {
+    "en": "b00e2ee3",
+    "state": "draft"
+  },
+  "common_finding_name_looks_english_title": {
+    "en": "5d750502",
+    "state": "draft"
+  },
+  "common_finding_no_verse_text_explain": {
+    "en": "c7c29fbc",
+    "state": "draft"
+  },
+  "common_finding_no_verse_text_title": {
+    "en": "f8c5decc",
+    "state": "draft"
+  },
+  "common_finding_note_image_explain": {
+    "en": "945d53dd",
+    "state": "draft"
+  },
+  "common_finding_note_image_title": {
+    "en": "daeede80",
+    "state": "draft"
+  },
+  "common_finding_notes_unmatched_explain": {
+    "en": "241cd506",
+    "state": "draft"
+  },
+  "common_finding_notes_unmatched_title": {
+    "en": "ae87a5e9",
+    "state": "draft"
+  },
+  "common_finding_other_explain": {
+    "en": "71b52a08",
+    "state": "draft"
+  },
+  "common_finding_other_title": {
+    "en": "73d4f6bb",
+    "state": "draft"
+  },
+  "common_finding_part_dropped_explain": {
+    "en": "d6d65714",
+    "state": "draft"
+  },
+  "common_finding_part_dropped_title": {
+    "en": "082b1592",
+    "state": "draft"
+  },
+  "common_finding_pdf_engine_explain": {
+    "en": "844f2b06",
+    "state": "draft"
+  },
+  "common_finding_pdf_engine_title": {
+    "en": "ec7c7518",
+    "state": "draft"
+  },
+  "common_finding_range_verses_explain": {
+    "en": "32a688fb",
+    "state": "draft"
+  },
+  "common_finding_range_verses_title": {
+    "en": "da1ba399",
+    "state": "draft"
+  },
+  "common_finding_ref_unparsed_explain": {
+    "en": "026a56f9",
+    "state": "draft"
+  },
+  "common_finding_ref_unparsed_title": {
+    "en": "670bee1a",
+    "state": "draft"
+  },
+  "common_finding_repo_stale_explain": {
+    "en": "d2bcb1ba",
+    "state": "draft"
+  },
+  "common_finding_repo_stale_title": {
+    "en": "749508bc",
+    "state": "draft"
+  },
+  "common_finding_repo_unavailable_explain": {
+    "en": "bff9ae03",
+    "state": "draft"
+  },
+  "common_finding_repo_unavailable_title": {
+    "en": "fd4c1268",
+    "state": "draft"
+  },
+  "common_finding_resource_missing_explain": {
+    "en": "9cf5f75b",
+    "state": "draft"
+  },
+  "common_finding_resource_missing_title": {
+    "en": "968d10f0",
+    "state": "draft"
+  },
+  "common_finding_row_empty_explain": {
+    "en": "5c9e24b7",
+    "state": "draft"
+  },
+  "common_finding_row_empty_title": {
+    "en": "18b90669",
+    "state": "draft"
+  },
+  "common_finding_scheme_dissent_explain": {
+    "en": "9ddcf216",
+    "state": "draft"
+  },
+  "common_finding_scheme_dissent_title": {
+    "en": "dc731216",
+    "state": "draft"
+  },
+  "common_finding_scheme_unsure_explain": {
+    "en": "6e72b2dc",
+    "state": "draft"
+  },
+  "common_finding_scheme_unsure_title": {
+    "en": "443b1b75",
+    "state": "draft"
+  },
+  "common_finding_schemes_differ_explain": {
+    "en": "1eaa45be",
+    "state": "draft"
+  },
+  "common_finding_schemes_differ_title": {
+    "en": "ddb4b214",
+    "state": "draft"
+  },
+  "common_finding_scripture_left_out_explain": {
+    "en": "ec8c9da7",
+    "state": "draft"
+  },
+  "common_finding_scripture_left_out_title": {
+    "en": "15d6943f",
+    "state": "draft"
+  },
+  "common_finding_second_unused_explain": {
+    "en": "bb6ccc03",
+    "state": "draft"
+  },
+  "common_finding_second_unused_title": {
+    "en": "8a158092",
+    "state": "draft"
+  },
+  "common_finding_source_defects_explain": {
+    "en": "f70a130e",
+    "state": "draft"
+  },
+  "common_finding_source_defects_title": {
+    "en": "676e5c76",
+    "state": "draft"
+  },
+  "common_finding_source_file_too_large_explain": {
+    "en": "6eb9fbae",
+    "state": "draft"
+  },
+  "common_finding_source_file_too_large_title": {
+    "en": "0b009d6e",
+    "state": "draft"
+  },
+  "common_finding_source_repaired_explain": {
+    "en": "a1c57f9f",
+    "state": "draft"
+  },
+  "common_finding_source_repaired_title": {
+    "en": "1e9c32db",
+    "state": "draft"
+  },
+  "common_finding_src_bare_explain": {
+    "en": "d9ea4009",
+    "state": "draft"
+  },
+  "common_finding_src_bare_title": {
+    "en": "9d0fba71",
+    "state": "draft"
+  },
+  "common_finding_src_before_verse_explain": {
+    "en": "32188f95",
+    "state": "draft"
+  },
+  "common_finding_src_before_verse_title": {
+    "en": "0180706f",
+    "state": "draft"
+  },
+  "common_finding_src_chapters_explain": {
+    "en": "a7aebc54",
+    "state": "draft"
+  },
+  "common_finding_src_chapters_title": {
+    "en": "55f7609a",
+    "state": "draft"
+  },
+  "common_finding_src_glued_explain": {
+    "en": "24173a65",
+    "state": "draft"
+  },
+  "common_finding_src_glued_title": {
+    "en": "2d455247",
+    "state": "draft"
+  },
+  "common_finding_src_html_explain": {
+    "en": "460bba61",
+    "state": "draft"
+  },
+  "common_finding_src_html_title": {
+    "en": "77eb6636",
+    "state": "draft"
+  },
+  "common_finding_src_marker_explain": {
+    "en": "2ab25fc0",
+    "state": "draft"
+  },
+  "common_finding_src_marker_title": {
+    "en": "45cb0214",
+    "state": "draft"
+  },
+  "common_finding_src_merge_explain": {
+    "en": "0449ff96",
+    "state": "draft"
+  },
+  "common_finding_src_merge_title": {
+    "en": "c5b2630c",
+    "state": "draft"
+  },
+  "common_finding_src_no_chapter_explain": {
+    "en": "e0fcc65b",
+    "state": "draft"
+  },
+  "common_finding_src_no_chapter_title": {
+    "en": "db198ba4",
+    "state": "draft"
+  },
+  "common_finding_src_no_verses_explain": {
+    "en": "b0c9048e",
+    "state": "draft"
+  },
+  "common_finding_src_no_verses_title": {
+    "en": "f6cb5e0a",
+    "state": "draft"
+  },
+  "common_finding_src_note_explain": {
+    "en": "c56aa49a",
+    "state": "draft"
+  },
+  "common_finding_src_note_title": {
+    "en": "c10a1872",
+    "state": "draft"
+  },
+  "common_finding_src_number_explain": {
+    "en": "b8ee8a98",
+    "state": "draft"
+  },
+  "common_finding_src_number_title": {
+    "en": "7178bcc6",
+    "state": "draft"
+  },
+  "common_finding_src_plus_marker_explain": {
+    "en": "c3358767",
+    "state": "draft"
+  },
+  "common_finding_src_plus_marker_title": {
+    "en": "5730715d",
+    "state": "draft"
+  },
+  "common_finding_src_sidebar_explain": {
+    "en": "94d73ac3",
+    "state": "draft"
+  },
+  "common_finding_src_sidebar_title": {
+    "en": "b8cde5d8",
+    "state": "draft"
+  },
+  "common_finding_src_verses_explain": {
+    "en": "163afa5f",
+    "state": "draft"
+  },
+  "common_finding_src_verses_title": {
+    "en": "a4229dba",
+    "state": "draft"
+  },
+  "common_finding_tail_kept_explain": {
+    "en": "765908f0",
+    "state": "draft"
+  },
+  "common_finding_tail_kept_title": {
+    "en": "2bd332ec",
+    "state": "draft"
+  },
+  "common_finding_target_name_explain": {
+    "en": "f42bb129",
+    "state": "draft"
+  },
+  "common_finding_target_name_title": {
+    "en": "ba8397bd",
+    "state": "draft"
+  },
+  "common_finding_tw_all_words_explain": {
+    "en": "d7945f17",
+    "state": "draft"
+  },
+  "common_finding_tw_all_words_title": {
+    "en": "023b1470",
+    "state": "draft"
+  },
+  "common_finding_tw_no_space_explain": {
+    "en": "9edcab37",
+    "state": "draft"
+  },
+  "common_finding_tw_no_space_title": {
+    "en": "b83c0c43",
+    "state": "draft"
+  },
+  "common_finding_unknown_book_explain": {
+    "en": "db76d678",
+    "state": "draft"
+  },
+  "common_finding_unknown_book_title": {
+    "en": "2962a7f2",
+    "state": "draft"
+  },
+  "common_finding_unpaired_explain": {
+    "en": "86a3dfdf",
+    "state": "draft"
+  },
+  "common_finding_unpaired_title": {
+    "en": "a12d1f98",
+    "state": "draft"
+  },
+  "common_finding_verse_bridge_explain": {
+    "en": "b8860711",
+    "state": "draft"
+  },
+  "common_finding_verse_bridge_title": {
+    "en": "d2343461",
+    "state": "draft"
+  },
+  "common_finding_verse_glued_explain": {
+    "en": "f2bc94b5",
+    "state": "draft"
+  },
+  "common_finding_verse_glued_title": {
+    "en": "ac4c6e8b",
+    "state": "draft"
+  },
+  "common_finding_verse_label_explain": {
+    "en": "d4a5628f",
+    "state": "draft"
+  },
+  "common_finding_verse_label_title": {
+    "en": "3460346a",
+    "state": "draft"
+  },
+  "common_finding_verse_number_glued_explain": {
+    "en": "923793fd",
+    "state": "draft"
+  },
+  "common_finding_verse_number_glued_title": {
+    "en": "113d82de",
+    "state": "draft"
+  },
+  "common_finding_verse_ref_explain": {
+    "en": "43d14efb",
+    "state": "draft"
+  },
+  "common_finding_verse_ref_title": {
+    "en": "5a4981ef",
+    "state": "draft"
+  },
+  "common_finding_verses_missing_explain": {
+    "en": "54c45a4f",
+    "state": "draft"
+  },
+  "common_finding_verses_missing_title": {
+    "en": "cce42d52",
+    "state": "draft"
+  },
+  "common_finding_verses_not_found_explain": {
+    "en": "7235afef",
+    "state": "draft"
+  },
+  "common_finding_verses_not_found_title": {
+    "en": "e4351084",
+    "state": "draft"
+  },
+  "common_finding_version_chosen_explain": {
+    "en": "02d6ab67",
+    "state": "draft"
+  },
+  "common_finding_version_chosen_title": {
+    "en": "2e006051",
+    "state": "draft"
+  },
+  "common_findings_details_link": {
+    "en": "d6469b58",
+    "state": "draft"
+  },
+  "common_findings_group_document": {
+    "en": "d8f83953",
+    "state": "draft"
+  },
+  "common_findings_group_input": {
+    "en": "9269d55a",
+    "state": "draft"
+  },
+  "common_findings_group_source": {
+    "en": "d45dd85f",
+    "state": "draft"
+  },
+  "common_findings_group_text": {
+    "en": "747800c9",
+    "state": "draft"
+  },
+  "common_findings_in_book": {
+    "en": "f9c2b33f",
+    "state": "draft"
+  },
+  "common_findings_in_document": {
+    "en": "92201302",
+    "state": "draft"
+  },
+  "common_findings_note": {
+    "en": "d406d8fe",
+    "state": "draft"
+  },
+  "common_findings_severity_error": {
+    "en": "a1c5ae7b",
+    "state": "draft"
+  },
+  "common_findings_severity_info": {
+    "en": "d8da2c49",
+    "state": "draft"
+  },
+  "common_findings_severity_warning": {
+    "en": "e981ddae",
+    "state": "draft"
+  },
+  "common_findings_source_fix_hint": {
+    "en": "ded3e45a",
+    "state": "draft"
+  },
+  "common_findings_source_origin": {
+    "en": "252dad5d",
+    "state": "draft"
+  },
+  "common_findings_technical": {
+    "en": "d635f31f",
+    "state": "draft"
+  },
+  "common_fonts_link": {
+    "en": "8d50c2fe",
+    "state": "draft"
+  },
+  "common_gateway": {
+    "en": "41ed5292",
+    "state": "draft"
+  },
+  "common_gateway_languages": {
+    "en": "98f80e7b",
+    "state": "draft"
+  },
+  "common_generate_document": {
+    "en": "900695c1",
+    "state": "draft"
+  },
+  "common_generate_file": {
+    "en": "9271b3e2",
+    "state": "draft"
+  },
+  "common_heart": {
+    "en": "770af9d1",
+    "state": "draft"
+  },
+  "common_heart_languages": {
+    "en": "ea8d34de",
+    "state": "draft"
+  },
+  "common_interface_language": {
+    "en": "8027f432",
+    "state": "draft"
+  },
+  "common_language_english_name": {
+    "en": "ba118bf7",
+    "state": "draft"
+  },
+  "common_language_name": {
+    "en": "ba118bf7",
+    "state": "draft"
+  },
+  "common_loading": {
+    "en": "dc380888",
+    "state": "draft"
+  },
+  "common_missing_fonts_help": {
+    "en": "01739a82",
+    "state": "draft"
+  },
+  "common_missing_fonts_intro": {
+    "en": "51b05867",
+    "state": "draft"
+  },
+  "common_next": {
+    "en": "1ff57a29",
+    "state": "draft"
+  },
+  "common_notification": {
+    "en": "7d31b833",
+    "state": "draft"
+  },
+  "common_patience": {
+    "en": "5ef64a53",
+    "state": "draft"
+  },
+  "common_released_on": {
+    "en": "94310879",
+    "state": "draft"
+  },
+  "common_review": {
+    "en": "aff0766a",
+    "state": "draft"
+  },
+  "common_search_by_name_or_code": {
+    "en": "5a67496e",
+    "state": "draft"
+  },
+  "common_search_gateway_languages": {
+    "en": "f34f36a9",
+    "state": "draft"
+  },
+  "common_search_heart_languages": {
+    "en": "d8a9ef99",
+    "state": "draft"
+  },
+  "common_sending_request": {
+    "en": "f42bc9a0",
+    "state": "draft"
+  },
+  "common_step_of": {
+    "en": "dc1249de",
+    "state": "draft"
+  },
+  "common_submit": {
+    "en": "155f816c",
+    "state": "draft"
+  },
+  "common_system_version": {
+    "en": "68bd7977",
+    "state": "draft"
+  },
+  "common_task_assembling_content": {
+    "en": "dd46f624",
+    "state": "draft"
+  },
+  "common_task_converting_docx": {
+    "en": "073771d2",
+    "state": "draft"
+  },
+  "common_task_converting_epub": {
+    "en": "d597029d",
+    "state": "draft"
+  },
+  "common_task_converting_pdf": {
+    "en": "458a6dde",
+    "state": "draft"
+  },
+  "common_task_limiting_tw_words": {
+    "en": "3eeb085f",
+    "state": "draft"
+  },
+  "common_task_locating_assets": {
+    "en": "4ce09280",
+    "state": "draft"
+  },
+  "common_task_parsing_asset_files": {
+    "en": "63a6fc3f",
+    "state": "draft"
+  },
+  "common_task_parsing_usfm_tw": {
+    "en": "c9fc565c",
+    "state": "draft"
+  },
+  "common_task_provisioning_asset_files": {
+    "en": "d76b5aef",
+    "state": "draft"
+  },
+  "common_task_provisioning_usfm_tw": {
+    "en": "1f004496",
+    "state": "draft"
+  },
+  "common_task_receiving_request": {
+    "en": "65a8fd93",
+    "state": "draft"
+  },
+  "common_task_sending_email": {
+    "en": "c2bfbc97",
+    "state": "draft"
+  },
+  "common_your_selections": {
+    "en": "93324ac4",
+    "state": "draft"
+  },
+  "common_your_selections_heading": {
+    "en": "6ebf8c22",
+    "state": "draft"
+  }
+}

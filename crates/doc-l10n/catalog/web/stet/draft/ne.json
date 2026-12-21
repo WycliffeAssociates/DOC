@@ -1,0 +1,12 @@
+{
+  "stet_failure_source_file": "{language} को STET स्रोत फाइल प्रयोग गर्न सकिएन, त्यसैले यसबाट कागजात बनाउन सकिँदैन। कृपया अर्को स्रोत भाषा छान्नुहोस्, वा हामीलाई सम्पर्क गर्नुहोस्।",
+  "stet_increase_line_spacing": "हरफहरूबीच लेख्ने ठाउँ हुनका लागि हरफ दूरी दोब्बर गर्नुहोस्",
+  "stet_no_bible": "यो भाषाको लागि बाइबल पाठ फेला परेन; यसका कोठाहरू खाली हुनेछन्।",
+  "stet_optional_settings": "ऐच्छिक सेटिङहरू",
+  "stet_select_source_language": "स्रोत भाषा छान्नुहोस्",
+  "stet_select_target_language": "लक्षित भाषा छान्नुहोस्",
+  "stet_selections_empty_source": "स्रोत भाषा छानेपछि तपाईंका छनोटहरू यहाँ देखिनेछन्",
+  "stet_selections_empty_target": "लक्षित भाषा छानेपछि तपाईंका छनोटहरू यहाँ देखिनेछन्",
+  "stet_source_language": "स्रोत भाषा",
+  "stet_target_language": "लक्षित भाषा"
+}

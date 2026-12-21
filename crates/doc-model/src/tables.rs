@@ -1,0 +1,32 @@
+//! The static tables of the core. The books (code, English name, chapter count, book number, canonical order) are scripture-kitchen's
+//! `canon`, read by the `doc-books` crate and re-exported here under the names the readers have always used; the table that was
+//! generated from DOC's Python (`BOOK_NAMES`, `BOOK_CHAPTERS`, `BOOK_NUMBERS`) is gone. What is left is a copy of the tables of DOC's
+//! backend/doc/domain/constants.py (the script that generated it is not in this repository): keep it equal to those constants.
+
+/// `(code, English name, chapter count)` of Genesis to Revelation in canonical order, from kitchen's canon (see `doc_books`).
+pub use doc_books::BOOKS;
+/// `(code, English name)` in canonical order.
+pub use doc_books::BOOK_NAMES;
+/// `(code, two digit book number)`: the place among the 66, `01` to `66`.
+pub use doc_books::BOOK_NUMBERS;
+/// Whether a name is a book's English name (canon's, or a spelling canon lists as an alias that DOC still reads as English).
+pub use doc_books::{is_english_name, is_english_name_ignore_case, english_names_read, ALSO_ENGLISH};
+
+/// `USFM_RESOURCE_TYPES` (constants.py).
+pub const USFM_TYPES: &[&str] = &[
+    "avd",
+    "ayt",
+    "bpb",
+    "blv",
+    "cuv",
+    "f10",
+    "nav",
+    "reg",
+    "tbi",
+    "ugnt",
+    "uhb",
+    "ulb",
+    "usfm",
+];
+
+// The display names of the resource types (`RESOURCE_TYPE_CODES_AND_NAMES` in constants.py) are messages of the catalog now: `doc_l10n::resource_type_name(code)`.

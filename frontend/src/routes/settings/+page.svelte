@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/l10n'
   import type { SelectElement } from './types'
   import { PUBLIC_TURN_OFF_PDF } from '$env/static/public'
   import Switch from '$lib/Switch.svelte'
@@ -6,7 +7,6 @@
   import WizardBasket from '$lib/WizardBasket.svelte'
   import WizardBasketModal from '$lib/WizardBasketModal.svelte'
   import {
-    layoutForPrintStore,
     assemblyStrategyKindStore,
     assemblyStrategyChunkSizeStore,
     docTypeStore,
@@ -18,27 +18,22 @@
     showBcBookIntroStore,
     showBcChapterCommentaryStore,
     showRgChapterCommentaryStore,
-    useChapterLabelsStore,
-    useSectionVisualSeparatorStore,
-    usePrinceStore,
-    useTwoColumnLayoutForTnNotesStore,
-    useTwoColumnLayoutForTqNotesStore
+    usePrinceStore
   } from '$lib/stores/SettingsStore'
   import { documentReadyStore, errorStore } from '$lib/stores/NotificationStore'
   import {
     resourceTypesStore,
     resourceTypesCountStore,
-    limitTwStore,
+    twModeStore,
     twResourceRequestedStore,
     usfmAvailableStore
   } from '$lib/stores/ResourceTypesStore'
   import { langCodesStore, langCountStore } from '$lib/stores/LanguagesStore'
   import { bookCountStore } from '$lib/stores/BooksStore'
+  import { TW_MODE_CHOICES } from '$lib/twMode'
   import GenerateDocument from './GenerateDocument.svelte'
   import LogRocket from 'logrocket'
   import CheckIcon from '$lib/CheckIcon.svelte'
-  import OneColumnLayoutIcon from '$lib/OneColumnLayoutIcon.svelte'
-  import TwoColumnLayoutIcon from '$lib/TwoColumnLayoutIcon.svelte'
 
   let showAdvanced = false // Show optional/advanced settings flag
 
@@ -67,17 +62,10 @@
     'usfm'
   ])
   const validTns = new Set(['tn', 'tn-condensed'])
-  const validTqs = new Set(['tq'])
   const validBcs = new Set(['bc'])
   const validTws = new Set(['tw'])
   let showUsfmSettingsAsOption: boolean = false
   let verseByVerseFeatureFlag: boolean = false // For now, 2026-05-18, verse by verse interleaving features have been held by TS
-  let printOptimizationFeatureFlag: boolean = false // For now, 2026-05-18, print optimization feature has been held by TS
-  let twoColumnTnNotesFeatureFlag: boolean = false // For now, 2026-05-18, two column TN notes feature has been held by TS
-  let twoColumnTqNotesFeatureFlag: boolean = false // For now, 2026-05-18, two column TQ notes feature has been held by TS
-  let limitTWFeatureFlag: boolean = false // TS requested to link to TW words online rather than include them
-  let showTnTwoColAsOption: boolean = false
-  let showTqTwoColAsOption: boolean = false
   let showTnBookIntroAsOption: boolean = false
   let showBcBookIntroAsOption: boolean = false
   let showTnChapterIntroAsOption: boolean = false
@@ -88,21 +76,27 @@
       resourceTypes.some((item) => item.split(',').some((code) => validTypes.has(code.trim())))
     const hasUsfm = hasResource(validUsfms)
     const hasTn = hasResource(validTns)
-    const hasTq = hasResource(validTqs)
     const hasBc = hasResource(validBcs)
     const hasTw = hasResource(validTws)
     $usfmAvailableStore = hasUsfm
     showUsfmSettingsAsOption = hasUsfm
-    showTnTwoColAsOption = hasTn
     showTnBookIntroAsOption = hasTn
     showTnChapterIntroAsOption = hasTn
-    showTqTwoColAsOption = hasTq
     showBcBookIntroAsOption = hasBc
     showBcChapterCommentaryAsOption = hasBc
     $twResourceRequestedStore = hasTw
-    $limitTwStore = $twResourceRequestedStore && $usfmAvailableStore
   }
   $: console.log(`resourceTypesStore: ${$resourceTypesStore}`)
+
+  // The Optional Settings control, and the options it reveals, are rendered
+  // only when at least one of the options below would be rendered for the
+  // chosen resources (same conditions as the options themselves).
+  $: isVersification = $assemblyStrategyKindStore === 'lvo' || $assemblyStrategyKindStore === 'bvo'
+  $: hasOptionalSettings =
+    showTnBookIntroAsOption ||
+    showBcBookIntroAsOption ||
+    showTnChapterIntroAsOption ||
+    (showBcChapterCommentaryAsOption && isVersification)
 
   // This variable is used to track user interacting with optional
   // settings that would impact versification output.
@@ -169,18 +163,18 @@
   <!-- center -->
   <div class="mx-4 mb-6 flex flex-1 flex-col bg-white sm:w-2/3">
     <h3 class="mb-4 bg-white text-4xl font-normal leading-[48px] text-[#33445C]">
-      Generate document
+      {$t('common_generate_document')}
     </h3>
 
     <!-- mobile basket modal launcher -->
-    <div class="mr-4 text-right sm:hidden">
+    <div class="me-4 text-end sm:hidden">
       <button on:click={() => (showWizardBasketModal = true)}>
         <div class="relative">
           <CheckIcon />
           {#if $langCountStore > 0 || $bookCountStore > 0 || $resourceTypesCountStore > 0}
             <!-- badge -->
             <div
-              class="bg-neutral-focus absolute -right-0.5 -top-0.5
+              class="bg-neutral-focus absolute -end-0.5 -top-0.5
                         h-7 w-7
                         rounded-full text-center text-[#33445C]"
               style="background: linear-gradient(180deg, #1876FD 0%, #015AD9 100%);"
@@ -194,8 +188,8 @@
       </button>
     </div>
     <main class="flex-1 overflow-y-auto p-4">
-      <h3 class="mb-2 mt-2 text-2xl text-[#33445C]">File type</h3>
-      <div class="ml-4">
+      <h3 class="mb-2 mt-2 text-2xl text-[#33445C]">{$t('doc_file_type')}</h3>
+      <div class="ms-4">
         <div class="mb-2">
           <label>
             <input
@@ -233,19 +227,18 @@
         {#if PUBLIC_TURN_OFF_PDF === 'false' && $docTypeStore === 'pdf'}
           <div class="mb-2 mt-6 flex">
             <Switch bind:checked={$usePrinceStore} id="use-prince" />
-            <span class="ml-2 text-xl text-[#33445C]"
-              >Use <a
+            <span class="ms-2 text-xl text-[#33445C]"
+              >{$t('doc_prince_before')} <a
                 class="text-blue-600 visited:text-purple-600"
                 href="https://www.princexml.com"
                 target="_blank">PrinceXml</a
-              > to produce the PDF (much faster and better quality, but with Prince's 'P' logo at top
-              right of first page of PDF)</span
+              > {$t('doc_prince_after')}</span
             >
           </div>
         {/if}
       </div>
-      <h3 class="mb-2 mt-4 text-2xl text-[#33445C]">Layout</h3>
-      <div class="ml-4">
+      <h3 class="mb-2 mt-4 text-2xl text-[#33445C]">{$t('doc_layout')}</h3>
+      <div class="ms-4">
         <div class="mb-2">
           <label>
             <input
@@ -259,7 +252,7 @@
               }}
               class="h-4 w-4 border-gray-300 bg-gray-100 text-blue-600 focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:ring-offset-gray-800 dark:focus:ring-blue-600"
             />
-            <span class="text-xl text-[#33445C]">Interleave content by book</span>
+            <span class="text-xl text-[#33445C]">{$t('doc_layout_by_book')}</span>
           </label>
         </div>
         {#if showUsfmSettingsAsOption && verseByVerseFeatureFlag}
@@ -277,7 +270,7 @@
                 class="h-4 w-4 border-gray-300 bg-gray-100 text-blue-600 focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:ring-offset-gray-800 dark:focus:ring-blue-600"
               />
               <span class="text-xl text-[#33445C]"
-                >Interleave content by verse one book at a time</span
+                >{$t('doc_layout_by_verse_book')}</span
               >
             </label>
           </div>
@@ -296,7 +289,7 @@
                 }}
                 class="h-4 w-4 border-gray-300 bg-gray-100 text-blue-600 focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:ring-offset-gray-800 dark:focus:ring-blue-600"
               />
-              <span class="text-xl text-[#33445C]">Interleave content by chapter</span>
+              <span class="text-xl text-[#33445C]">{$t('doc_layout_by_chapter')}</span>
             </label>
           </div>
           {#if showUsfmSettingsAsOption && verseByVerseFeatureFlag}
@@ -314,154 +307,54 @@
                   class="h-4 w-4 border-gray-300 bg-gray-100 text-blue-600 focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:ring-offset-gray-800 dark:focus:ring-blue-600"
                 />
                 <span class="text-xl text-[#33445C]"
-                  >Interleave content by verse one chapter at a time</span
+                  >{$t('doc_layout_by_verse_chapter')}</span
                 >
               </label>
             </div>
           {/if}
         {/if}
-        {#if printOptimizationFeatureFlag && $docTypeStore === 'pdf'}
-          <div class="flex">
-            <Switch bind:checked={$layoutForPrintStore} id="layout-for-print-store" />
-            <span class="ml-2 text-xl text-[#33445C]">Print optimization</span>
-          </div>
-          <div class="mt-2">
-            <span class="text-lg text-[#33445C]"
-              >Enabling this option will remove extra whitespace</span
-            >
-          </div>
-        {/if}
-        {#if limitTWFeatureFlag && $twResourceRequestedStore && $usfmAvailableStore}
-          <div class="mb-2 mt-6 flex">
-            <Switch bind:checked={$limitTwStore} id="limit-tw-store" />
-            <span class="ml-2 text-xl text-[#33445C]">Limit TW words</span>
-          </div>
-          <div>
-            <span class="text-lg text-[#33445C]"
-              >Enabling this option will filter TW words down to only those that occur in the
-              scripture for the books chosen</span
-            >
-          </div>
-        {/if}
       </div>
+      {#if $twResourceRequestedStore}
+        <fieldset class="mb-2 mt-6" data-testid="tw-mode">
+          <legend class="mb-2 text-2xl text-[#33445C]">{$t('doc_tw_mode_title')}</legend>
+          <div class="ms-4">
+            {#each TW_MODE_CHOICES as choice (choice.value)}
+              <div class="mb-3">
+                <label>
+                  <input
+                    name="twMode"
+                    value={choice.value}
+                    bind:group={$twModeStore}
+                    type="radio"
+                    aria-describedby={`tw-mode-${choice.value}-help`}
+                    on:change={() => {
+                      $settingsUpdatedStore = true
+                      $errorStore = ''
+                    }}
+                    class="h-4 w-4 border-gray-300 bg-gray-100 text-blue-600 focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:ring-offset-gray-800 dark:focus:ring-blue-600"
+                  />
+                  <span class="ms-2 text-xl text-[#33445C]">{$t(choice.label)}</span>
+                </label>
+                <div id={`tw-mode-${choice.value}-help`} class="ms-6 text-lg text-[#33445C]">
+                  {$t(choice.help)}
+                </div>
+              </div>
+            {/each}
+          </div>
+        </fieldset>
+      {/if}
+      {#if hasOptionalSettings}
       <button
         class="mb-4 mt-2 w-1/2 rounded-md
                     border border-[#E5E8EB] bg-[#F2F3F5] p-4
                     text-center text-xl text-[#B3B9C2] transition hover:bg-[#efefef]"
         on:click={() => (showAdvanced = !showAdvanced)}
       >
-        {showAdvanced ? '▼ Hide Optional Settings' : '▶ Show Optional Settings'}
+        {showAdvanced ? $t('doc_hide_optional') : $t('doc_show_optional')}
       </button>
       {#if showAdvanced}
-        <h3 class="mb-2 mt-2 text-2xl text-[#33445C]">Optional Settings</h3>
-        <div class="ml-4">
-          {#if showUsfmSettingsAsOption && !$layoutForPrintStore}
-            <div class="mb-2 mt-6 flex">
-              <Switch bind:checked={$useChapterLabelsStore} id="use-chapter-labels" />
-              <span class="ml-2 text-xl text-[#33445C]"
-                >Use chapter labels, e.g., 'Chapter 1' instead of '1'</span
-              >
-            </div>
-          {/if}
-          {#if !$layoutForPrintStore}
-            <div class="mb-2 mt-6 flex">
-              <Switch
-                bind:checked={$useSectionVisualSeparatorStore}
-                id="use-section-visual-separator"
-              />
-              <span class="ml-2 text-xl text-[#33445C]"
-                >Show visual separator (horizontal line) between sections</span
-              >
-            </div>
-          {/if}
-          {#if twoColumnTnNotesFeatureFlag && $assemblyStrategyKindStore !== 'lvo' && $assemblyStrategyKindStore !== 'bvo' && showTnTwoColAsOption}
-            <div class="mb-2 mt-6 flex items-center">
-              <Switch
-                bind:checked={$useTwoColumnLayoutForTnNotesStore}
-                id="use-two-column-layout-for-tn"
-              />
-              {#if $useTwoColumnLayoutForTnNotesStore}
-                <span class="ml-2 text-xl text-[#33445C]">Translation notes layout:</span>
-                <TwoColumnLayoutIcon />
-                <div
-                  class="tooltip tooltip-info"
-                  data-tip="This setting controls non-intro TN content
-                  layout. A few
-                                                            languages,
-                                                            e.g.,
-                                                            Khmer,
-                                                            don't
-                                                            render
-                                                            well in
-                                                            two
-                                                            columns."
-                >
-                  ℹ️
-                </div>
-              {:else}
-                <span class="ml-2 text-xl text-[#33445C]">Translation notes layout:</span>
-                <OneColumnLayoutIcon />
-                <div
-                  class="tooltip tooltip-info"
-                  data-tip="This setting controls non-intro TN content
-                  layout. A few
-                                                            languages,
-                                                            e.g.,
-                                                            Khmer,
-                                                            don't
-                                                            render
-                                                            well in
-                                                            two
-                                                            columns."
-                >
-                  ℹ️
-                </div>
-              {/if}
-            </div>
-          {/if}
-          {#if twoColumnTqNotesFeatureFlag && $assemblyStrategyKindStore !== 'lvo' && $assemblyStrategyKindStore !== 'bvo' && showTqTwoColAsOption}
-            <div class="mb-2 mt-6 flex items-center">
-              <Switch
-                bind:checked={$useTwoColumnLayoutForTqNotesStore}
-                id="use-two-column-layout-for-tq"
-              />
-              {#if $useTwoColumnLayoutForTqNotesStore}
-                <span class="ml-2 text-xl text-[#33445C]">Translation questions layout:</span>
-                <TwoColumnLayoutIcon />
-                <div
-                  class="tooltip tooltip-info"
-                  data-tip="A few
-                                                            languages,
-                                                            e.g.,
-                                                            Khmer,
-                                                            don't
-                                                            render
-                                                            well in
-                                                            two
-                                                            columns."
-                >
-                  ℹ️
-                </div>
-              {:else}
-                <span class="ml-2 text-xl text-[#33445C]">Translation questions layout:</span>
-                <OneColumnLayoutIcon />
-                <div
-                  class="tooltip tooltip-info"
-                  data-tip="This setting controls non-intro TN content layout. A few
-                                                            languages,
-                                                            e.g.,
-                                                            Khmer,
-                                                            don't
-                                                            render
-                                                            well in
-                                                            two
-                                                            columns."
-                >
-                  ℹ️
-                </div>
-              {/if}
-            </div>
-          {/if}
+        <h3 class="mb-2 mt-2 text-2xl text-[#33445C]">{$t('doc_optional_settings')}</h3>
+        <div class="ms-4">
           {#if showTnBookIntroAsOption}
             <div class="mb-2 mt-6 flex items-center">
               <Switch
@@ -471,19 +364,19 @@
                   userInteracted = true
                 }}
               />
-              <span class="ml-2 text-xl text-[#33445C]">Include TN book intro</span>
+              <span class="ms-2 text-xl text-[#33445C]">{$t('doc_include_tn_book_intro')}</span>
             </div>
           {/if}
           {#if showBcBookIntroAsOption}
             <div class="mb-2 mt-6 flex items-center">
               <Switch bind:checked={$showBcBookIntroStore} id="show-bc-book-intro" />
-              <span class="ml-2 text-xl text-[#33445C]">Include BC book intro</span>
+              <span class="ms-2 text-xl text-[#33445C]">{$t('doc_include_bc_book_intro')}</span>
             </div>
           {/if}
           {#if showTnChapterIntroAsOption}
             <div class="mb-2 mt-6 flex items-center">
               <Switch bind:checked={$showTnChapterIntroStore} id="show-tn-chapter-intro" />
-              <span class="ml-2 text-xl text-[#33445C]">Include TN chapter intro</span>
+              <span class="ms-2 text-xl text-[#33445C]">{$t('doc_include_tn_chapter_intro')}</span>
             </div>
           {/if}
           {#if showBcBookIntroAsOption}
@@ -493,7 +386,7 @@
                   bind:checked={$showBcChapterCommentaryStore}
                   id="show-bc-chapter-commentary"
                 />
-                <span class="ml-2 text-xl text-[#33445C]">Include BC chapter commentary</span>
+                <span class="ms-2 text-xl text-[#33445C]">{$t('doc_include_bc_chapter_commentary')}</span>
               </div>
             {/if}
           {/if}
@@ -503,14 +396,15 @@
                 bind:checked={$showBcChapterCommentaryStore}
                 id="show-rg-chapter-commentary"
               />
-              <span class="ml-2 text-xl text-[#33445C]">Include BC chapter commentary</span>
+              <span class="ms-2 text-xl text-[#33445C]">{$t('doc_include_bc_chapter_commentary')}</span>
             </div>
           {/if}
         </div>
       {/if}
+      {/if}
       {#if $settingsUpdatedStore || !$documentReadyStore}
-        <h3 class="mb-2 mt-4 text-2xl text-[#33445C]">Notification</h3>
-        <div class="ml-4">
+        <h3 class="mb-2 mt-4 text-2xl text-[#33445C]">{$t('common_notification')}</h3>
+        <div class="ms-4">
           <div>
             <input
               id="emailCheckbox"
@@ -519,33 +413,33 @@
               value={showEmail}
               class="checkbox-target checkbox-style"
             />
-            <label for="emailCheckbox" class="pl-1 text-xl text-[#33445C]"
-              >Email me a copy of my document.</label
+            <label for="emailCheckbox" class="ps-1 text-xl text-[#33445C]"
+              >{$t('common_email_me_copy')}</label
             >
           </div>
           {#if showEmail && !showEmailCaptured}
             <div>
-              <label for="email" class="pl-1 text-xl text-[#33445C]">Email address</label>
+              <label for="email" class="ps-1 text-xl text-[#33445C]">{$t('common_email_address')}</label>
             </div>
             <input
               type="text"
               name="email"
               id="email"
               bind:value={$emailStore}
-              placeholder="Type email address here (optional)"
+              placeholder={$t('common_email_placeholder')}
               class="input input-bordered w-full max-w-xs bg-white"
             />
             <div>
               <button
                 class="mt-4 rounded-md bg-[#E6EEFB] px-8 py-4
                            text-xl text-[#015AD9]"
-                on:click={() => (showEmailCaptured = true)}>Submit</button
+                on:click={() => (showEmailCaptured = true)}>{$t('common_submit')}</button
               >
             </div>
           {/if}
           {#if showEmailCaptured}
             <div class="text-xl text-[#33445C]">
-              A copy of your file will be sent to {$emailStore} when it is ready.
+              {$t('common_email_will_be_sent', { email: String($emailStore) })}
             </div>
           {/if}
         </div>
@@ -556,7 +450,7 @@
 
   <!-- isMobile -->
   {#if showWizardBasketModal}
-    <WizardBasketModal title="Your selections" bind:showWizardBasketModal>
+    <WizardBasketModal title={$t('common_your_selections')} bind:showWizardBasketModal>
       <svelte:fragment slot="body">
         <WizardBasket />
       </svelte:fragment>

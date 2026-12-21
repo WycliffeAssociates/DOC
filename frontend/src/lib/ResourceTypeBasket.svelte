@@ -1,7 +1,9 @@
 <script lang="ts">
+  import { t } from '$lib/l10n'
   import { goto } from '$app/navigation'
   import { page } from '$app/stores'
-  import { resourceTypeRegExp, getResourceTypeName, getResourceTypeLangCode } from '$lib/utils'
+  import { resourceTypeRegExp, getResourceTypeLangCode } from '$lib/utils'
+  import { resourceTypeDisplayName } from '$lib/resourceTypes'
   import { bookCountStore } from '$lib/stores/BooksStore'
   import { resourceTypesStore, resourceTypesCountStore } from '$lib/stores/ResourceTypesStore'
   import FileIcon from './FileIcon.svelte'
@@ -21,23 +23,23 @@
 </script>
 
 {#if !resourceTypeRegExp.test($page.url.pathname) && $resourceTypesCountStore > 0}
-  <div class="my-2 flex items-center justify-between">
+  <div class="my-2 flex flex-wrap items-center justify-between">
     <div class="flex items-center justify-between">
       <FileIcon />
-      <h2 class="ml-2 text-xl font-semibold text-[#33445C]">Resource</h2>
+      <h2 class="ms-2 text-xl font-semibold text-[#33445C]">{$t('doc_basket_resource')}</h2>
     </div>
     <button
       class="flex rounded bg-white px-4 py-2 text-xl text-[#33445c] hover:bg-[#efefef]"
       on:click={() => goto('/resource_types')}
     >
       <EditIcon />
-      <span class="ml-2"> Edit </span>
+      <span class="ms-2"> {$t('common_edit')} </span>
     </button>
   </div>
 {:else}
   <div class="my-2 flex items-center">
     <FileIcon />
-    <h2 class="ml-2 text-xl font-semibold text-[#33445C]">Resource</h2>
+    <h2 class="ms-2 text-xl font-semibold text-[#33445C]">{$t('doc_basket_resource')}</h2>
   </div>
 {/if}
 {#if $resourceTypesCountStore > 0}
@@ -48,7 +50,7 @@
                         justify-between rounded-lg bg-white p-4 text-xl
                         text-[#66768B]"
       >
-        {getResourceTypeName(resourceTypeCodeAndName)} ({getResourceTypeLangCode(
+        {resourceTypeDisplayName(resourceTypeCodeAndName, $t)} ({getResourceTypeLangCode(
           resourceTypeCodeAndName
         )})
         <button on:click={() => uncheckResourceType(resourceTypeCodeAndName)}>
@@ -61,7 +63,7 @@
                         justify-between rounded-lg bg-white p-4 text-xl
                         text-[#66768B]"
       >
-        {getResourceTypeName(resourceTypeCodeAndName)} ({getResourceTypeLangCode(
+        {resourceTypeDisplayName(resourceTypeCodeAndName, $t)} ({getResourceTypeLangCode(
           resourceTypeCodeAndName
         )})
       </div>
@@ -69,6 +71,6 @@
   {/each}
 {:else}
   <div class="rounded-lg bg-[#e5e8eb] p-6 text-[#66768b]">
-    Selections will appear here once a resource is selected
+    {$t('doc_basket_empty_resource')}
   </div>
 {/if}

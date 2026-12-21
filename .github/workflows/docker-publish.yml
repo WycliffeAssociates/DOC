@@ -1,246 +1,281 @@
 name: Docker
 
-on: [push, pull_request]
+# Publishes the six images of the Rust stack (docker-compose.yml) to Docker Hub and, for the doc-dev.walink.org branch, calls the deploy hook of the develop host.
+# It builds each image, tags it with the commit and the branch, pushes it with the Docker Hub secrets below, then calls the hook. It does not re-run the
+# tests: ci.yml does, and the image builds themselves are proven there. The behaviour is that of the earlier Python platform's one workflow: a push of ANY branch, once its
+# tests passed, publishes images tagged with the commit, the branch and `latest`; a merge into doc.bibleineverylanguage.org (the promotion to production) is such a push.
+#
+# WHEN IT RUNS: only after the CI workflow (ci.yml) has completed with success on the commit it publishes. CI (ci.yml) runs on a push to any branch (not a tag) and on every pull request;
+# a push to a branch does not start THIS workflow, the completion of the CI run of that push does (`workflow_run`, types completed, any branch), and the `gate` job lets it through only when that run
+#   * concluded `success` (a failed, cancelled or skipped run does not),
+#   * was started by a `push` (not a pull request, a schedule or a manual run that picked a few jobs),
+#   * ran in this repository (a pull request from a fork has another head repository; so does a fork's own push, which never reaches this repository's workflow_run), and
+#   * the repository is the upstream one (linearcombination/DOC).
+# Every job then checks out and tags `workflow_run.head_sha`, the commit CI tested, not the tip of the branch (a later push may have moved it).
+# A push of a version tag (v*) and a manual run of the default branch or of a version tag also pass through `gate`, which asks the API for a successful push run of ci.yml
+# on the very same commit (any branch); a commit without one (CI failed, was cancelled, is still running, was skipped by `[skip ci]`, or is older than the run
+# retention) does not publish: re-run CI for it, then start the publish again. A manual run of any other branch starts nothing that pushes. A pull request does not start it
+# (its CI run is not a push), and the workflow_run path does not run in a fork; a tag or manual run in a fork has no registry secrets.
+# Ordering is that of the Python workflow, on purpose (a decision of the captain): any commit that passed CI moves the branch tag and `latest`, and the doc-dev.walink.org one calls the deploy
+# hook, even when a newer commit exists on the branch. There is no tip-of-branch check: re-running an older CI run (or an older publish) is how an older build is restored (rollback), and that must keep working.
+# The price is that a slower CI run of an older commit (one with end-to-end markers is not cancelled by a later push) can move the tags back; the later publish wins.
+# A newer publish of a branch cancels the older one of the SAME branch that is still running, as the Python workflow did (a decision of the captain; see the concurrency block below): the six
+# images are pushed by six jobs, and without this two publishes of one branch that overlap could leave the branch tag naming images of two commits. The publish that started last finishes the
+# whole set. A publish of one branch does not cancel that of another, and a run that the gate stops (a failed CI run, a pull request, a schedule) cancels nothing.
+# The deploy job runs only for the doc-dev.walink.org branch of the upstream repository (for any commit of it that passed CI, see above).
+#
+# WHAT IT PUSHES: six repositories (names in the env block below), each tagged
+#   <full commit sha>   |   <short sha (8)>   the footer's version, so a page leads to its image
+#   <branch or tag slug>   (doc-dev.walink.org -> doc-dev-walink-org, feature/X.y -> feature-x-y, v1.2.3 -> v1-2-3)
+#   latest              every publish: a branch push (any branch), a push of a version tag (v*) and a manual run of the default branch or of a version tag (as in the Python workflow); not for a pull request, which does not publish
+# The slug rule is the Python workflow's (FranzDiebold/github-env-vars-action, CI_REF_NAME_SLUG): lower case, every run of characters outside a-z and 0-9 becomes one `-`, no leading or
+# trailing `-`, at most 63 characters (so a name starting with `.` or `-`, or longer than 128 characters, is still a valid Docker tag: [A-Za-z0-9_.-]{1,128}, not starting with `.` or `-`);
+# a name with nothing left becomes `ref`. Two branch names can share a slug (feature/a and feature-a); the later publish wins, as it did in the Python workflow. ci/check_workflow_pins.py runs this rule.
+# The `worker-apps` service of the compose file runs the `worker` image (a second container of the same image), so there is no seventh repository.
+#
+# SECRETS: DOCKER_HUB_USER, DOCKER_HUB_TOKEN (login), OP_SERVICE_ACCOUNT_TOKEN and the 1Password item
+# op://DevOps/DEPLOY-doc-dev-walink-org-token/url (the deploy hook of the develop host).
+on:
+  # no `branches:` here: a push to a branch must not start this workflow, its CI run's completion does (below)
+  push:
+    tags:
+      - "v*"
+  # no `branches:` here either: the CI run of a push to any branch starts the gate (the conditions are in the `gate` job)
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+  workflow_dispatch:
 
-# Cancel superseded runs on the same ref so they don't compete for runners/cache
+# ONE PUBLISH PER BRANCH AT A TIME, THE NEWER ONE WINS (a decision of the captain, as in the Python workflow, whose group was `github.workflow`-`github.ref` with cancel-in-progress true).
+# A run that starts cancels the run of the same group that is still in progress, with all its jobs (gate, the six image jobs, the deploy hook), so a cancelled publish does not go on to deploy.
+# The group is the branch that was PUSHED: for a workflow_run the event's own ref is always the default branch, so a group on `github.ref` would put every branch in one group and one
+# branch's publish would cancel another's; the name is read from the CI run (`workflow_run.head_branch`). A push of a version tag and a manual run are grouped by their own ref name
+# (a manual run of the default branch is in that branch's group: it moves the same tags).
+# A run that will not publish is in a group of its own (`none-<run id>`) and cancels nothing: this workflow starts for EVERY completed CI run (a failed one, a pull request's, the weekly
+# schedule's), and the group is worked out before any job's `if:`, so without this the CI run of a pull request would cancel the publish of the branch it comes from. The conditions are
+# those of the `gate` job's `if:` (workflow_run) and of the push job's `if:` (a manual run of a branch other than the default one pushes nothing). ci/check_workflow_pins.py evaluates this expression.
+# What "newer" means: the run that STARTED later, not the later commit. Re-running the CI run (or the publish) of an older commit, the way to roll back, is the newer run: it cancels a publish
+# of that branch still in progress and is itself cancelled if another publish of that branch starts before it ends. A finished publish is not touched.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'workflow_run' && (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository && github.repository == 'linearcombination/DOC' && format('ref-{0}', github.event.workflow_run.head_branch) || format('none-{0}', github.run_id)) || (github.event_name == 'push' || github.ref_name == github.event.repository.default_branch || startsWith(github.ref, 'refs/tags/')) && format('ref-{0}', github.ref_name) || format('none-{0}', github.run_id) }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
+env:
+  # THE image repositories: the only place this file names one. They are not the names of the earlier Python images (wycliffeassociates/doc, doc-ui,
+  # doc-usfmparser) and must be confirmed with devops. docker-compose.yml names its images exactly these (`wycliffeassociates/doc-rs-core:<tag>` ...), so a host
+  # that pulls from Docker Hub needs no retagging and a local `docker compose build` tags the same names; ci/check_image_names.py (the static job) fails when
+  # the two lists differ.
+  REPO_CORE: wycliffeassociates/doc-rs-core
+  REPO_WORKER: wycliffeassociates/doc-rs-worker
+  REPO_GATEWAY: wycliffeassociates/doc-rs-gateway
+  REPO_FRONTEND: wycliffeassociates/doc-rs-frontend
+  REPO_FRONTEND_PASSAGES: wycliffeassociates/doc-rs-frontend-passages
+  REPO_FRONTEND_STET: wycliffeassociates/doc-rs-frontend-stet
+
 jobs:
-  # ---------------------------------------------------------------------------
-  # Build each image ONCE, save it as a tarball artifact, and reuse it everywhere.
-  # Each image gets its own GHA cache scope so they stop overwriting each other.
-  # ---------------------------------------------------------------------------
-  Build-Images:
-    name: Build ${{ matrix.name }} image
+  # The hard gate: CI succeeded on the commit that is published. Holds no secret; reads only the run list of this repository.
+  # It also names what the tags need (the kind of ref, the branch, its slug); there is no tip check (see WHEN IT RUNS). A workflow_run has the default branch as its own ref, so
+  # the branch pushed is read from the CI run (`workflow_run.head_branch`), never from `github.ref`.
+  gate:
+    name: CI succeeded on this commit
+    # for workflow_run: see WHEN IT RUNS (the same four conditions, for a CI run of any branch); any other event is checked by the step below
+    if: ${{ github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository && github.repository == 'linearcombination/DOC') }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      sha: ${{ steps.ci.outputs.sha }}
+      kind: ${{ steps.ci.outputs.kind }}
+      branch: ${{ steps.ci.outputs.branch }}
+      slug: ${{ steps.ci.outputs.slug }}
+    steps:
+      - name: A successful CI run of this commit
+        id: ci
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -eu
+          # sha: the commit CI tested. kind: `branch` (a push of a branch, or a manual run of one) or `tag` (a version tag, pushed or run by hand). name: that branch or tag
+          if [ "$EVENT" = workflow_run ]; then sha="$RUN_SHA"; kind=branch; name="$RUN_BRANCH"
+          else
+            sha="$GITHUB_SHA"; name="$REF_NAME"
+            if [ "$REF_TYPE" = tag ]; then kind=tag; else kind=branch; fi
+          fi
+          printf '%s' "$sha" | grep -Eq '^[0-9a-f]{40}$' || { echo "::error::not a commit sha: $sha"; exit 1; }
+          [ -n "$name" ] || { echo "::error::no branch or tag name for this run"; exit 1; }
+          if [ "$EVENT" != workflow_run ]; then
+            # a tag or a manual run: the same condition the workflow_run event states, read from the API (a push run of ci.yml on this very sha, success; CI runs on every branch)
+            found=$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$sha&event=push&status=success&per_page=1" --jq '.total_count')
+            [ "$found" -ge 1 ] || { echo "::error::CI has not succeeded on $sha (a push run of ci.yml): nothing is published; re-run CI for this commit first"; exit 1; }
+          fi
+          # the slug of the branch or tag name, for the tag of the images: see WHAT IT PUSHES (the rule is run by ci/check_workflow_pins.py)
+          # slug:begin
+          slug=$(printf '%s' "$name" | LC_ALL=C tr '[:upper:]' '[:lower:]' | LC_ALL=C sed -E 's/[^a-z0-9]+/-/g; s/^-+//; s/-+$//' | cut -c1-63 | LC_ALL=C sed -E 's/-+$//')
+          [ -n "$slug" ] || slug=ref
+          # slug:end
+          if [ "$kind" = branch ]; then branch="$name"; else branch=""; fi
+          { echo "sha=$sha"; echo "kind=$kind"; echo "branch=$branch"; echo "slug=$slug"; } >> "$GITHUB_OUTPUT"
+
+  Push-Images:
+    name: Build and push ${{ matrix.name }}
+    needs: [gate]
+    # upstream repository, or a tag or a manual run (see WHEN IT RUNS)
+    # a manual run pushes only from the default branch or a version tag: a run started on any other branch (one that is not reviewed or merged) must not push images to the repositories
+    if: ${{ (github.repository == 'linearcombination/DOC' || startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch') && (github.event_name != 'workflow_dispatch' || github.ref_name == github.event.repository.default_branch || startsWith(github.ref, 'refs/tags/')) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
     strategy:
       fail-fast: true
       matrix:
         include:
-          - name: api
+          - name: core
+            repo_var: REPO_CORE
             context: .
-            file: ./Dockerfile
-            tag: wycliffeassociates/doc:local
+            file: containers/core.Dockerfile
+            frontend: false
+          # the core image plus the PDF engines the worker runs itself: the `worker` stage of core.Dockerfile
+          - name: worker
+            repo_var: REPO_WORKER
+            context: .
+            file: containers/core.Dockerfile
+            target: worker
+            frontend: false
+          - name: gateway
+            repo_var: REPO_GATEWAY
+            context: containers/gateway
+            file: containers/gateway/Dockerfile
+            frontend: false
+          # DOC's own UI, from DOC's own frontend/Dockerfile
           - name: frontend
-            context: ./frontend
-            file: ./frontend/Dockerfile
-            tag: wycliffeassociates/doc-ui:local
-          - name: usfmparser
-            context: ./dotnet/USFMParserApi
-            file: ./dotnet/USFMParserApi/Dockerfile
-            tag: wycliffeassociates/doc-usfmparser:local
-          - name: frontend-tests
-            context: ./frontend
-            file: ./frontend/testsDockerfile
-            tag: wycliffeassociates/doc-ui-tests:local
-          # fileserver has only `build: ./web` in docker-compose.yml, so compose
-          # expects the image name <project>-<service>; project = checkout dir "doc"
-          - name: fileserver
-            context: ./web
-            file: ./web/Dockerfile
-            tag: doc-fileserver:latest
+            repo_var: REPO_FRONTEND
+            context: frontend
+            file: frontend/Dockerfile
+            frontend: true
+          - name: frontend-passages
+            repo_var: REPO_FRONTEND_PASSAGES
+            context: .
+            file: frontend-passages/Dockerfile
+            frontend: true
+          - name: frontend-stet
+            repo_var: REPO_FRONTEND_STET
+            context: .
+            file: frontend-stet/Dockerfile
+            frontend: true
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
-
-      - name: Build ${{ matrix.name }} image
-        uses: docker/build-push-action@v6
+      # the commit CI tested (for a workflow_run the branch tip may have moved on), not whatever the event's own ref is now
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          context: ${{ matrix.context }}
-          file: ${{ matrix.file }}
-          tags: ${{ matrix.tag }}
-          outputs: type=docker,dest=${{ runner.temp }}/${{ matrix.name }}.tar
-          cache-from: type=gha,scope=${{ matrix.name }}
-          cache-to: type=gha,scope=${{ matrix.name }},mode=max
-
-      - name: Upload ${{ matrix.name }} image
-        uses: actions/upload-artifact@v4
-        with:
-          name: image-${{ matrix.name }}
-          path: ${{ runner.temp }}/${{ matrix.name }}.tar
-          retention-days: 1
-
-  Test-API-Image:
-    name: Test API image (group ${{ matrix.group }}/${{ strategy.job-total }})
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    needs: [Build-Images]
-    strategy:
-      fail-fast: false
-      matrix:
-        group: [1, 2, 3]
-    env:
-      # Interpolated into docker-compose.api-test.yml → pytest --splits/--group
-      PYTEST_SPLITS: ${{ strategy.job-total }}
-      PYTEST_GROUP: ${{ matrix.group }}
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Download images
-        uses: actions/download-artifact@v4
-        with:
-          pattern: image-*
-          path: ${{ runner.temp }}/images
-          merge-multiple: true
-
-      - name: Load images
-        run: |
-          docker load -i ${{ runner.temp }}/images/api.tar
-          docker load -i ${{ runner.temp }}/images/usfmparser.tar
-          docker load -i ${{ runner.temp }}/images/fileserver.tar
-
-      # Pulls/builds only what isn't already loaded (e.g. redis, flower).
-      - name: Prepare compose stack
-        run: |
-          docker compose -f docker-compose.yml -f docker-compose.api-test.yml \
-            up --no-start
-
-      # `run` starts test-runner's dependencies (waiting for health checks), runs
-      # pytest, and returns pytest's exit code without tearing the stack down.
-      - name: Test API image with docker-compose
-        timeout-minutes: 20
-        run: |
-          docker compose -f docker-compose.yml -f docker-compose.api-test.yml \
-            run --rm -T test-runner
-
-      - name: Dump compose logs on failure
-        if: failure()
-        timeout-minutes: 3
-        run: docker compose -f docker-compose.yml -f docker-compose.api-test.yml logs --no-color --timestamps --tail=500
-
-  Test-Frontend-Image:
-    name: Test Frontend image (shard ${{ matrix.shard }}/${{ strategy.job-total }})
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    needs: [Build-Images]
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3, 4]
-    env:
-      # Consumed by docker-compose.frontend-test.yml → testsDockerfile --shard
-      PLAYWRIGHT_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Download images
-        uses: actions/download-artifact@v4
-        with:
-          pattern: image-*
-          path: ${{ runner.temp }}/images
-          merge-multiple: true
-
-      - name: Load images
-        run: for f in ${{ runner.temp }}/images/*.tar; do docker load -i "$f"; done
-
-      # Pulls/builds only what isn't already loaded (e.g. redis, flower).
-      - name: Prepare compose stack
-        run: |
-          docker compose -f docker-compose.yml -f docker-compose.frontend-test.yml \
-            up --no-start
-
-      # `run` starts frontend-test-runner's dependencies (waiting for health checks),
-      # runs Playwright, and returns its exit code without tearing the stack down.
-      - name: Test frontend image with docker-compose
-        timeout-minutes: 20
-        run: |
-          docker compose -f docker-compose.yml -f docker-compose.frontend-test.yml \
-            run --rm -T frontend-test-runner
-
-      - name: Dump compose logs on failure
-        if: failure()
-        timeout-minutes: 3
-        run: docker compose -f docker-compose.yml -f docker-compose.frontend-test.yml logs --no-color --timestamps --tail=500
-
-  Push-Images:
-    name: Push images if this is a branch
-    runs-on: ubuntu-24.04
-    needs: [Test-API-Image, Test-Frontend-Image]
-    if: ${{ github.event_name == 'push' }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: FranzDiebold/github-env-vars-action@v2
-      - uses: docker/setup-buildx-action@v3
+          ref: ${{ needs.gate.outputs.sha }}
+      # the repository of this matrix entry, named by its variable of the env block above (the `env` context is not available in a job's own `env:`)
+      - name: Repository
+        env:
+          NAMED: ${{ env[matrix.repo_var] }}
+        run: echo "REPO=$NAMED" >> "$GITHUB_ENV"
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
       - name: Login to Docker Hub
-        uses: docker/login-action@v3
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
         with:
           username: ${{ secrets.DOCKER_HUB_USER }}
           password: ${{ secrets.DOCKER_HUB_TOKEN }}
-      - name: Set DOC docker tags
-        run: |
-          echo "DOC_TAG_SHA=wycliffeassociates/doc:$GITHUB_SHA" >> $GITHUB_ENV
-          echo "DOC_TAG_BRANCH=wycliffeassociates/doc:$CI_REF_NAME_SLUG" >> $GITHUB_ENV
-          echo "DOC_TAG_LATEST=wycliffeassociates/doc:latest" >> $GITHUB_ENV
-      - name: Set DOC-UI docker tags
-        run: |
-          echo "DOC_UI_TAG_SHA=wycliffeassociates/doc-ui:$GITHUB_SHA" >> $GITHUB_ENV
-          echo "DOC_UI_TAG_BRANCH=wycliffeassociates/doc-ui:$CI_REF_NAME_SLUG" >> $GITHUB_ENV
-          echo "DOC_UI_TAG_LATEST=wycliffeassociates/doc-ui:latest" >> $GITHUB_ENV
-      - name: Set DOC USFM parser tags
-        run: |
-          echo "DOC_PARSER_TAG_SHA=wycliffeassociates/doc-usfmparser:$GITHUB_SHA" >> $GITHUB_ENV
-          echo "DOC_PARSER_TAG_BRANCH=wycliffeassociates/doc-usfmparser:$CI_REF_NAME_SLUG" >> $GITHUB_ENV
-          echo "DOC_PARSER_TAG_LATEST=wycliffeassociates/doc-usfmparser:latest" >> $GITHUB_ENV
 
-      - name: Set version inside UI
+      # The tags, and for the three frontends the version of the footer: the short commit and today's date in New York (MM-DD-YYYY), as the Python product's
+      # "Set version inside UI" step made them. The Dockerfiles turn the two build args into the runtime variables PUBLIC_DOC_VERSION / PUBLIC_DOC_BUILD_TIMESTAMP that the
+      # footer reads; docker-compose.yml passes no variable of that name to a container (it could only replace or delete the baked value), so these are what a page shows.
+      - name: Tags and build arguments
+        id: meta
+        env:
+          KIND: ${{ needs.gate.outputs.kind }}
+          SLUG: ${{ needs.gate.outputs.slug }}
+          IS_FRONTEND: ${{ matrix.frontend }}
+          BUILD_SHA: ${{ needs.gate.outputs.sha }}
         run: |
-          PUBLIC_DOC_BUILD_TIMESTAMP=$(TZ='America/New_York' date +"%m-%d-%Y")
-          echo "PUBLIC_DOC_BUILD_TIMESTAMP=$PUBLIC_DOC_BUILD_TIMESTAMP" >> $GITHUB_ENV
-          echo "PUBLIC_DOC_VERSION=$CI_SHA_SHORT" >> $GITHUB_ENV
+          set -eu
+          short=${BUILD_SHA:0:8}
+          date_ny=$(TZ='America/New_York' date +"%m-%d-%Y")
+          {
+            echo "short=$short"
+            echo "date=$date_ny"
+            echo "tags<<EOF"
+            echo "$REPO:$BUILD_SHA"
+            echo "$REPO:$short"
+            # no tip check, on purpose: re-running an older commit restores it (rollback). latest on every publish (a branch or a version tag), as in the Python workflow
+            echo "$REPO:$SLUG"
+            echo "$REPO:latest"
+            echo "EOF"
+            echo "build_args<<EOF"
+            if [ "$IS_FRONTEND" = true ]; then
+              echo "PUBLIC_DOC_VERSION_ARG=$short"
+              echo "PUBLIC_DOC_BUILD_TIMESTAMP_ARG=$date_ny"
+            fi
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
 
-      - name: Build and push API image
-        uses: docker/build-push-action@v6
+      # The frontends are built into the local daemon first and their runtime variables read back, so an image that would show the wrong version (a build arg that no
+      # longer reaches the footer's variable) is never pushed. The push below builds from the same cache.
+      - name: Build ${{ matrix.name }} for the check
+        if: ${{ matrix.frontend }}
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
-          context: .
-          push: true
-          tags: |
-            ${{ env.DOC_TAG_SHA }}
-            ${{ env.DOC_TAG_BRANCH }}
-            ${{ env.DOC_TAG_LATEST }}
-          cache-from: type=gha,scope=api
-          cache-to: type=gha,scope=api,mode=max
-      - name: Build and push UI image
-        uses: docker/build-push-action@v6
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          load: true
+          tags: check/${{ matrix.name }}:local
+          build-args: ${{ steps.meta.outputs.build_args }}
+          cache-from: type=gha,scope=rs-${{ matrix.name }}
+          cache-to: type=gha,scope=rs-${{ matrix.name }},mode=max
+      - name: The image carries the commit and the date the footer reads
+        if: ${{ matrix.frontend }}
+        env:
+          WANT_VERSION: ${{ steps.meta.outputs.short }}
+          WANT_DATE: ${{ steps.meta.outputs.date }}
+        run: |
+          set -eu
+          env_of_image=$(docker image inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "check/${{ matrix.name }}:local")
+          echo "$env_of_image" | grep -E '^PUBLIC_DOC_' || true
+          printf '%s\n' "$env_of_image" | grep -qx "PUBLIC_DOC_VERSION=$WANT_VERSION" || { echo "::error::PUBLIC_DOC_VERSION in the image is not $WANT_VERSION"; exit 1; }
+          printf '%s\n' "$env_of_image" | grep -qx "PUBLIC_DOC_BUILD_TIMESTAMP=$WANT_DATE" || { echo "::error::PUBLIC_DOC_BUILD_TIMESTAMP in the image is not $WANT_DATE"; exit 1; }
+
+      - name: Build and push ${{ matrix.name }}
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
-          context: ./frontend
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          target: ${{ matrix.target }}
           push: true
-          tags: |
-            ${{ env.DOC_UI_TAG_SHA }}
-            ${{ env.DOC_UI_TAG_BRANCH }}
-            ${{ env.DOC_UI_TAG_LATEST }}
-          build-args: |
-            PUBLIC_DOC_VERSION_ARG=${{ env.PUBLIC_DOC_VERSION }}
-            PUBLIC_DOC_BUILD_TIMESTAMP_ARG=${{ env.PUBLIC_DOC_BUILD_TIMESTAMP }}
-          cache-from: type=gha,scope=frontend
-          cache-to: type=gha,scope=frontend,mode=max
-      - name: Build and push Parser image
-        uses: docker/build-push-action@v6
-        with:
-          context: ./dotnet/USFMParserApi
-          push: true
-          tags: |
-            ${{ env.DOC_PARSER_TAG_SHA }}
-            ${{ env.DOC_PARSER_TAG_BRANCH }}
-            ${{ env.DOC_PARSER_TAG_LATEST }}
-          cache-from: type=gha,scope=usfmparser
-          cache-to: type=gha,scope=usfmparser,mode=max
+          tags: ${{ steps.meta.outputs.tags }}
+          build-args: ${{ steps.meta.outputs.build_args }}
+          cache-from: type=gha,scope=rs-${{ matrix.name }}
+          cache-to: type=gha,scope=rs-${{ matrix.name }},mode=max
 
   Deploy-develop:
     name: Develop deploy on successful develop build
-    needs: [Push-Images]
-    if: ${{ github.ref_name == 'doc-dev.walink.org' }}
+    needs: [gate, Push-Images]
+    # the branch is the one the gate read from the CI run (for a workflow_run, github.ref_name is the default branch whatever was pushed)
+    if: ${{ github.repository == 'linearcombination/DOC' && needs.gate.outputs.branch == 'doc-dev.walink.org' }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     environment: doc-dev.walink.org
     steps:
       - name: Configure 1Password Service Account
-        uses: 1password/load-secrets-action@v1
+        uses: 1password/load-secrets-action@971116bbffed9bfe57bd55447317d56fbc7a6a81 # v1.3.2
         with:
           export-env: true
         env:
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
           DEV_DEPLOY_HOOK: op://DevOps/DEPLOY-doc-dev-walink-org-token/url
 
+      # the hook is the secret URL the step above exported: the shell reads it from the environment (`${{ }}` in a `run:` is text pasted into the script before the shell runs, so a
+      # `&` or a space in the URL would split the command), and a hook that does not answer does not hold the runner for the six-hour default
       - name: Call Deploy Webhook
-        run: curl --fail ${{ env.DEV_DEPLOY_HOOK }}
+        run: curl --fail --silent --show-error --max-time 60 --retry 3 -- "$DEV_DEPLOY_HOOK"

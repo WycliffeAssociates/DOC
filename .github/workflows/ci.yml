@@ -1,0 +1,2536 @@
+# DOC Rust platform: build, test and comparison jobs. Builds the images on the runner only (no registry push, no secrets),
+# runs the Rust and Python checks, brings the compose stack up and proves it, then runs DOC's own end-to-end tests against it and against DOC's
+# FastAPI + Celery stack in the same run (see docs/planning/P7-PLAN.md, section 4).
+#
+# When it runs: on a push to any branch (not a tag), on a pull request into any branch, on the weekly schedule and by hand. Which jobs run: a push or a pull request runs `static`, `rust` and `stack` (build + smoke). Markers in the head commit message add more: [e2e] the API end-to-end
+# jobs on both stacks, [e2e-ui] the frontend tests on both stacks (and the New Testament tab screenshots), [ops] the operations scenarios, [e2e-native] the
+# native Rust suite compared with DOC's pytest, [all66] the all-66-books test, [docx] the docx checks on real ceb+en content, [pdf] the PDF look against the docx (ceb+en Luke, both engines; files and page images attached), [tw-survey] the survey of every language's Translation Words repository (file names and titles, no document built) and the link-class check on the odd languages and a few big ones (a weekly schedule runs only this, once the workflow file is on the default branch), [verse] the verse model of STET and Passages against DOC's Python on the real corpus (needs the network: clones 34 pinned repositories), [all] everything. workflow_dispatch takes the
+# `jobs` input instead (it only works for a workflow file on the default branch, so on this experiment branch the markers are the way).
+#
+# The CI scripts under ci (wait-healthy, smoke, ops, loadgen, e2e_table, stats) and the shape of the end-to-end jobs came from an earlier
+# experiment, which found the volume-ownership and Calibre problems first.
+name: CI
+
+on:
+  # A push to ANY branch (not a tag) runs CI, as the Python platform's one workflow did: the images of a branch are published by docker-publish.yml after this run succeeded
+  # (a push to doc.bibleineverylanguage.org, the promotion to production, is such a push). `**` matches a branch name with slashes.
+  push:
+    branches:
+      - "**"
+  # A pull request into any branch runs the same jobs (the merge result of the pull request). This is `pull_request`, not `pull_request_target`: the code of a
+  # pull request from a fork runs with a read-only token and no secrets, and no job of this file uses a secret (the registry login and the deploy hook are in
+  # docker-publish.yml, which no pull request starts: it follows only the CI run of a push). A pull request has no head commit message, so it runs the plain set (`static`, `rust`, `stack`); the end-to-end
+  # markers are read from a push.
+  pull_request:
+  # weekly, Monday 04:17 UTC: only the Translation Words survey (a schedule runs the workflow file of the default branch)
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+    inputs:
+      jobs:
+        description: "Which jobs: all, static, rust, stack (build + smoke), e2e-api, e2e-ui, ops, e2e-native, all66, docx, pdf-look, tw-survey, verse-scan (a comma list also works)"
+        required: false
+        default: all
+
+# A newer push cancels an older plain run on the same ref; a run that carries an end-to-end marker in its commit message is not cancelled by a
+# later push (its own group), because those runs take tens of minutes.
+# A weekly (schedule) or manual (workflow_dispatch) run has a group of its own, one per run, and cancels nothing: it has no head commit, so it would otherwise fall into the
+# `plain` group of its branch, where it would cancel the push run in progress (whose success is what starts the publish and the deploy of that commit: docker-publish.yml does not
+# count a schedule or a manual run) and be cancelled by the next push. ci/check_workflow_pins.py evaluates both expressions for each kind of run.
+concurrency:
+  group: ci-${{ github.ref }}-${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && format('{0}-{1}', github.event_name, github.run_id) || (contains(github.event.head_commit.message, '[e2e') || contains(github.event.head_commit.message, '[bench]') || contains(github.event.head_commit.message, '[verse]')) && github.sha || 'plain' }}
+  cancel-in-progress: ${{ github.event_name != 'schedule' && github.event_name != 'workflow_dispatch' && !(contains(github.event.head_commit.message, '[e2e') || contains(github.event.head_commit.message, '[bench]') || contains(github.event.head_commit.message, '[verse]')) }}
+
+permissions:
+  contents: read
+
+env:
+  RUST_VERSION: "1.100.0"
+  # There is no Python service and no engine switch: the worker makes the docx with the Rust writer and the PDF with Prince (or the `weasyprint` command).
+  # The Python generator (python/docx) is a CI-only oracle: the jobs that dump the writer's inputs (DOC_JOBD_DUMP_PARTS) compare each docx with it
+  # part by part afterwards (ci/docx_compare.py).
+  # The compose file's default for the translation drafts is `required` (the demo overlay docker-compose.demo.yml opts in to `draft`); every CI job compares documents with DOC's (English, byte for byte), so CI runs `required`.
+  DOC_L10N_APPROVAL: required
+  # the queue store's password of every stack this workflow starts, so these jobs run the override path (DOC_REDIS_PASSWORD replaces the generated one); a value for throwaway CI containers, not a secret.
+  # The `smoke` job also runs the default path, with no password set at all (ci/generated-password.sh), and `static` runs the init script on a plain directory.
+  DOC_REDIS_PASSWORD: ci-only-queue-store-password
+  KITCHEN_REF: v0.1.29
+  KITCHEN_REPO: https://github.com/WycliffeAssociates/scripture-kitchen
+
+jobs:
+  # The one answer the publish gate relies on (docker-publish.yml starts only when this whole workflow run concluded `success`, and checks that the run was a push).
+  # A job that fails makes the run fail even when the jobs that need it are skipped, and a cancelled job makes it `cancelled`; what the run's conclusion cannot show is a
+  # job that was skipped by a wrong plan, so this job fails a push or a pull request unless the plan and the three jobs every such run selects (`static`, `rust`, and `build` +
+  # `smoke` of the stack) all ended in success. A run of `workflow_dispatch` or `schedule` picks its own jobs and is not checked here (the publish does not accept it).
+  result:
+    name: CI result
+    needs: [plan, static, rust, build, smoke]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: The plan and the jobs of every push and pull request ended in success
+        env:
+          EVENT: ${{ github.event_name }}
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          set -eu
+          echo "event=$EVENT results: $RESULTS"
+          case "$EVENT" in push|pull_request) ;; *) exit 0;; esac
+          for r in $RESULTS; do [ "$r" = success ] || { echo "::error::a required job did not succeed (results: $RESULTS)"; exit 1; }; done
+          [ "$(echo "$RESULTS" | wc -w)" -eq 5 ]
+
+  plan:
+    name: Plan
+    runs-on: ubuntu-24.04
+    outputs:
+      static: ${{ steps.sel.outputs.static }}
+      rust: ${{ steps.sel.outputs.rust }}
+      stack: ${{ steps.sel.outputs.stack }}
+      e2e_api: ${{ steps.sel.outputs.e2e_api }}
+      e2e_ui: ${{ steps.sel.outputs.e2e_ui }}
+      ops: ${{ steps.sel.outputs.ops }}
+      e2e_native: ${{ steps.sel.outputs.e2e_native }}
+      all66: ${{ steps.sel.outputs.all66 }}
+      docx: ${{ steps.sel.outputs.docx }}
+      pdf_look: ${{ steps.sel.outputs.pdf_look }}
+      e2e_fresh: ${{ steps.sel.outputs.e2e_fresh }}
+      bench: ${{ steps.sel.outputs.bench }}
+      verse: ${{ steps.sel.outputs.verse }}
+      tw_survey: ${{ steps.sel.outputs.tw_survey }}
+      verse_scan: ${{ steps.sel.outputs.verse_scan }}
+    steps:
+      - id: sel
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT: ${{ inputs.jobs }}
+          MSG: ${{ github.event.head_commit.message }}
+        run: |
+          if [ "$EVENT" = schedule ]; then want="tw-survey"
+          elif [ "$EVENT" = workflow_dispatch ]; then want="${INPUT:-all}"; else
+            want="static,rust,stack"
+            case "$MSG" in *"[all]"*) want="all";; esac
+            case "$MSG" in *"[e2e]"*) want="$want,e2e-api";; esac
+            case "$MSG" in *"[e2e-ui]"*) want="$want,e2e-ui";; esac
+            case "$MSG" in *"[ops]"*) want="$want,ops";; esac
+            # the native suite is compared with DOC's pytest run of the same tests in the same run: it brings the API end-to-end jobs along
+            case "$MSG" in *"[e2e-native]"*) want="$want,e2e-api,e2e-native";; esac
+            case "$MSG" in *"[all66]"*) want="$want,all66";; esac
+            case "$MSG" in *"[docx]"*) want="$want,docx";; esac
+            case "$MSG" in *"[pdf]"*) want="$want,pdf-look";; esac
+            # a fresh-clone proof: needs no images and no stack, so it does not pull the stack job in
+            case "$MSG" in *"[e2e-fresh]"*) want="$want,e2e-fresh";; esac
+            case "$MSG" in *"[bench]"*) want="$want,bench";; esac
+            # the verse model against DOC's Python (clones 34 pinned repositories; needs no images and no stack)
+            case "$MSG" in *"[verse]"*) want="$want,verse";; esac
+            # the Translation Words survey of every language (clones each language's repository; the link-class check on the odd ones needs the images and the stack)
+            case "$MSG" in *"[tw-survey]"*) want="$want,tw-survey";; esac
+            # the verse designator scan (what stands straight after the verse number of every \v of every Bible USFM; clones each repository; needs no images and no stack)
+            case "$MSG" in *"[verse-scan]"*) want="$want,verse-scan";; esac
+          fi
+          has() { case ",$want," in *,all,*|*,"$1",*) echo true;; *) echo false;; esac; }
+          # the stack job (build + smoke) is also needed by every end-to-end job
+          stack=$(has stack); for j in e2e-api e2e-ui ops e2e-native all66 docx pdf-look tw-survey; do [ "$(has $j)" = true ] && stack=true; done; case ",$want," in *,bench,*) stack=true;; esac
+          {
+            echo "static=$(has static)"; echo "rust=$(has rust)"; echo "stack=$stack"
+            echo "e2e_api=$(has e2e-api)"; echo "e2e_ui=$(has e2e-ui)"; echo "ops=$(has ops)"
+            echo "e2e_native=$(has e2e-native)"; case ",$want," in *,all66,*) echo "all66=true";; *) echo "all66=false";; esac; echo "docx=$(has docx)"; echo "pdf_look=$(has pdf-look)"; echo "e2e_fresh=$(has e2e-fresh)"; case ",$want," in *,bench,*) echo "bench=true";; *) echo "bench=false";; esac; echo "verse=$(has verse)"; echo "tw_survey=$(has tw-survey)"; case ",$want," in *,verse-scan,*) echo "verse_scan=true";; *) echo "verse_scan=false";; esac  # verse-scan is slow and reads every language: only when named, not by [all]. all66 is slow: only when named, not by [all]
+          } >> "$GITHUB_OUTPUT"
+          echo "selected: $want" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # ---------------------------------------------------------------------------------------------------------------------------------------------
+  # Static checks: Dockerfile lint, compose files against the compose-spec schema and `docker compose config`, the workflow itself, mypy --strict.
+  # ---------------------------------------------------------------------------------------------------------------------------------------------
+  static:
+    name: Static checks
+    needs: [plan]
+    if: ${{ needs.plan.outputs.static == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: DOC's Python platform (the pinned commit, ci/fetch-python-platform.sh)
+        run: bash ci/fetch-python-platform.sh
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.13"
+      - name: Install linters
+        run: |
+          curl -fsSL -o /usr/local/bin/hadolint https://github.com/hadolint/hadolint/releases/download/v2.15.1/hadolint-linux-x86_64
+          chmod +x /usr/local/bin/hadolint
+          curl -fsSL https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz | tar -xz -C /usr/local/bin actionlint
+          pip install --quiet mypy==2.4.1 python-docx==1.2.0 jsonschema pyyaml types-jsonschema types-PyYAML fastapi httpx weasyprint pytest pdfplumber pymupdf
+          # the PDF look test reads glyph fonts and positions: it needs the family the look names (Noto Sans) and Pango for WeasyPrint
+          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-core libpango-1.0-0 libpangoft2-1.0-0
+      - name: hadolint
+        run: |
+          for f in containers/core.Dockerfile containers/gateway/Dockerfile frontend-passages/Dockerfile frontend-stet/Dockerfile; do echo "== $f"; hadolint --config .hadolint.yaml "$f"; done
+      - name: actionlint (this workflow and the one that publishes the images, which is never run here, so this is its only check)
+        run: actionlint .github/workflows/ci.yml .github/workflows/docker-publish.yml
+      - name: every action is pinned by commit SHA, and a manual run of the publish workflow is limited to the default branch or a tag
+        run: |
+          python ci/check_workflow_pins.py --self-test
+          python ci/check_workflow_pins.py
+      - name: the check that the checked-in OpenAPI documents are current compares what it should (the check itself runs in the Rust job, which has the build)
+        run: bash ci/check_contract_openapi.sh --self-test
+      - name: compose files (schema and docker compose config)
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/compose-spec/compose-spec/main/schema/compose-spec.json -o "$RUNNER_TEMP/compose-spec.json"
+          python ci/check_compose.py "$RUNNER_TEMP/compose-spec.json" docker-compose.yml docker-compose.demo.yml docker-compose.e2e.yml docker-compose.ui-tests.yml docker-compose.python-parity.yml ci/baseline-e2e.yml ci/docker-compose.doc-baseline.yml ci/docker-compose.doc-ui-baseline.yml
+          python ci/check_build_paths.py docker-compose.yml
+          docker compose -f docker-compose.yml config --quiet
+          docker compose -f docker-compose.yml -f docker-compose.demo.yml config --quiet
+          # every name of the RUNBOOK's devops table reaches the containers (compose passes nothing that is not listed), and the rules the old flow depends on: IMAGE_TAG, CELERY_BROKER_URL, the footer's version
+          python ci/check_compose_env.py --self-test
+          python ci/check_compose_env.py
+          # the image names of the compose file are the repositories docker-publish.yml pushes (the host pulls them from Docker Hub, it does not build)
+          python ci/check_image_names.py --self-test
+          python ci/check_image_names.py
+          # the same, resolved by docker compose with the old product's names set on the host (no container is started)
+          python ci/check_compose_resolved.py --self-test
+          python ci/check_compose_resolved.py docker-compose.yml
+          docker compose -f docker-compose.yml -f docker-compose.e2e.yml config --quiet
+          docker compose -f docker-compose.yml -f docker-compose.python-parity.yml config --quiet
+          docker compose -f docker-compose.yml -f docker-compose.ui-tests.yml --profile ui config --quiet
+      - name: shell scripts
+        run: |
+          for f in ci/*.sh scripts/*.sh containers/*.sh; do bash -n "$f"; done
+          shellcheck --severity=warning ci/*.sh scripts/local-compose.sh containers/redis-secret-init.sh
+          # the local build wrapper that bakes the commit into the footer, against a stand-in docker, in throwaway git repositories (no Docker needed)
+          bash ci/check_local_compose.sh
+      # The one-shot step that makes the queue store's password (containers/redis-secret-init.sh), run by two shells on a plain directory: 48 hex characters the first time,
+      # the same file on every later run, the three overrides (DOC_REDIS_PASSWORD, then the host's password file, then neither), the include file's escaping, no password in the output.
+      - name: queue store password init script (plain directory, no container)
+        run: |
+          set -eu
+          unset DOC_REDIS_PASSWORD DOC_REDIS_PASSWORD_FILE   # this workflow sets one for every job: the generated path is the one tested first
+          for sh in dash bash; do
+            d=$(mktemp -d); mkdir "$d/secrets"
+            run() { SECRETS_DIR="$d/secrets" OVERRIDE_FILE="$d/host-password" "$sh" containers/redis-secret-init.sh; }
+            out=$(run)
+            g=$(cat "$d/secrets/redis_password")
+            printf '%s' "$g" | grep -Eq '^[0-9a-f]{48}$' || { echo "$sh: not 48 hex characters"; exit 1; }
+            [ "$(cat "$d/secrets/redis_password_in_use")" = "$g" ] || { echo "$sh: in use is not the generated one"; exit 1; }
+            [ "$(stat -c %a "$d/secrets/redis_password")" = 444 ] || { echo "$sh: unexpected mode"; exit 1; }
+            printf '%s\n' "$out" | grep -qF "$g" && { echo "$sh: the password is in the output"; exit 1; }
+            out=$(run); [ "$(cat "$d/secrets/redis_password")" = "$g" ] || { echo "$sh: the generated password changed on a second run"; exit 1; }
+            [ "$(find "$d/secrets" -name '.tmp.*' | wc -l)" = 0 ] || { echo "$sh: a temporary file was left"; exit 1; }
+            printf 'from-file\n' > "$d/host-password"; run >/dev/null
+            [ "$(cat "$d/secrets/redis_password_in_use")" = from-file ] || { echo "$sh: the host password file is not used"; exit 1; }
+            DOC_REDIS_PASSWORD='from "env" \ x' run >/dev/null
+            [ "$(cat "$d/secrets/redis_password_in_use")" = 'from "env" \ x' ] || { echo "$sh: DOC_REDIS_PASSWORD does not win"; exit 1; }
+            [ "$(cat "$d/secrets/valkey-auth.conf")" = 'requirepass "from \"env\" \\ x"' ] || { echo "$sh: the include file is wrong: $(cat "$d/secrets/valkey-auth.conf")"; exit 1; }
+            rm "$d/host-password"; run >/dev/null
+            [ "$(cat "$d/secrets/redis_password_in_use")" = "$g" ] || { echo "$sh: back to the generated password failed"; exit 1; }
+            [ "$(cat "$d/secrets/redis_password")" = "$g" ] || { echo "$sh: the generated password was overwritten by an override"; exit 1; }
+            echo "$sh: ok"
+          done
+      - name: mypy --strict, no typing.Any
+        run: |
+          MYPYPATH=python/docx mypy --strict e2e/e2e_remote.py e2e/usfm_repair_off.py ci/check_compose.py ci/check_compose_env.py ci/check_workflow_pins.py ci/check_compose_resolved.py ci/check_image_names.py ci/check_build_paths.py ci/e2e_table.py ci/loadgen.py ci/stats_summary.py \
+            ci/docx_check.py ci/docx_xml_chars.py ci/tw_survey.py ci/verse_designator_scan.py python/tests/test_verse_designator_scan.py ci/tw_link_check.py ci/pdf_parts_check.py python/tests/test_tw_survey.py python/tests/test_tw_same_stem.py python/tests/test_pdf_parts_check.py ci/docx_looks.py ci/docx_pages.py ci/docx_real.py ci/docx_single.py ci/docx_verse.py ci/docx_compare.py ci/native_parity.py ci/pdf_look_check.py ci/pdf_use_links.py ci/look_golden.py ci/docx_golden.py ci/gen_entities.py ci/check_deps.py ci/passages_docx_compare.py ci/stet_docx_compare.py ci/text_allowances.py ci/passages_lc.py ci/stet_lc.py ci/abu_diag.py ci/wordread_oracle.py ci/gen_verse_oracle.py ci/gen_stet_tables.py ci/gen_stet_oracle.py ci/check_frontend_fence.py ci/check_logical_css.py ci/refresh_gateway_relations.py ci/refresh_gateway_flags.py ci/draft_gateway_curation.py ci/gen_gateways.py ci/gen_web_states.py ci/gen_label_states.py ci/approve_labels.py ci/draft_labels.py ci/refresh_augmented_repos.py ci/languages_oracle.py python/pdf_look.py python/pdf_header.py python/pdfcheck.py python/tests/docx_fixture.py python/tests/test_docx_items.py python/tests/test_docx_xml_chars.py python/tests/test_docx_looks.py python/tests/test_docx_pages.py python/tests/test_docx_compare.py python/tests/test_passages_docx_compare.py python/tests/test_passages_lc_poll.py python/tests/test_stet_docx_compare.py python/tests/test_native_parity.py python/tests/test_pdf_look.py python/tests/test_pdf_header.py python/tests/test_gateway_relations.py python/tests/test_gateway_flags.py python/tests/test_label_drafts.py python/tests/test_approve_labels.py python/tests/test_gateway_curation.py python/tests/test_augmented_repos.py
+          python ci/check_no_any.py python ci e2e scripts
+      - name: Python tests of the docx writer (items 2, 8, 9, 10, 11), of the PDF look (item 12) and of the CI comparison scripts
+        run: |
+          pip install --quiet pytest
+          python -m pytest python/tests -q -o log_cli=false
+      - name: doc-look goldens are what the Python makes (the Rust crate's tests compare against them)
+        run: python ci/look_golden.py --check
+      - name: crate seams of the STET and Passages conversion (doc-passages and doc-stet may not depend on each other or on a shell crate; DOC's own path may not depend on the new crates)
+        run: |
+          python ci/check_deps.py --self-test
+          python ci/check_deps.py
+      - name: the documents say what the repository holds (the services of the compose file, the kitchen pin, no word of the Python-compatible switch, the files named exist, no crate claims to be the only one that names kitchen or to build for wasm)
+        run: |
+          python ci/check_docs.py --self-test
+          python ci/check_docs.py
+          mypy --strict ci/check_docs.py
+      - name: the web catalogs' draft states files are what the English text gives (the hash of the English text each draft was made from; docs/L10N.md)
+        run: python ci/gen_web_states.py
+      - name: the label drafts' states files are what the English text gives (docs/L10N.md, "Adding a language")
+        run: python ci/gen_label_states.py
+      - name: the approval script (ci/approve_labels.py) refuses what it must and changes nothing then, applies a reviewed sheet, a corrected text and a language with no approved catalog yet on a fixture catalog, and a second apply changes nothing; on the real tree the status runs and both states generators exit 0 (docs/L10N.md, "Approving a reviewed sheet")
+        run: |
+          pip install --quiet pytest
+          python -m pytest python/tests/test_approve_labels.py -q -o log_cli=false
+          python ci/approve_labels.py --status > /dev/null
+          python ci/gen_label_states.py
+          python ci/gen_web_states.py
+      - name: the gateway table of doc-l10n is DOC's GATEWAY_LANGUAGES plus the two API-only gateways, and every language the API flags is in it, API-only or flag-only (the resolver's set is the flag snapshot)
+        run: python ci/gen_gateways.py --check
+      - name: the API flag snapshot and the list of languages with content are what the saved responses give (offline; CI never calls the live API)
+        run: |
+          python ci/refresh_gateway_flags.py --flags-response crates/doc-l10n/tests/fixtures/gateway_flags/flags_response.json \
+            --content-response crates/doc-l10n/tests/fixtures/gateway_flags/content_response.json --date 2026-12-05 --check
+      - name: the augmented repositories (crates/doc-lookup/catalog/augmented_repos.json) are consistent with the wanted list and with DOC's Python list (offline; CI never calls the live API)
+        run: python ci/refresh_augmented_repos.py --check
+      - name: frontend fence (STET and Passages frontend code may not import DOC's stores or each other; today's exceptions are a baseline that only shrinks)
+        run: |
+          python ci/check_frontend_fence.py --self-test
+          python ci/check_frontend_fence.py
+      - name: logical CSS (the frontends the Rust stack serves use no ml-/mr-/pl-/pr-/text-left/right-/left-/rounded-l/r/border-l/r class or margin-left-style property, so a right-to-left language mirrors the page)
+        run: |
+          python ci/check_logical_css.py --self-test
+          python ci/check_logical_css.py
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+      - name: "frontend-passages: dependencies, the generated API client is what the contract says, the fence rule fires and holds, svelte-check"
+        working-directory: frontend-passages
+        run: |
+          npm ci --no-audit --no-fund
+          npm run check:api
+          npm run lint:fence
+          # the rule fires: a synthetic file that reaches into DOC's frontend and a DOC store is refused
+          printf "import a from '../../../frontend/src/lib/utils'\nimport b from '\$lib/stores/LanguagesStore'\n" > src/lib/zz-fence-probe.ts
+          if npm run lint:fence >/dev/null 2>&1; then echo "the fence rule did not fire"; exit 1; fi
+          rm src/lib/zz-fence-probe.ts
+          npm run check
+      - name: "frontend-passages: the early warning for a language with no Bible text (its stores, its message, the note above Generate, the button not gated on it)"
+        working-directory: frontend-passages
+        run: npx vitest run
+      - name: "frontend-stet: dependencies, the generated API client is what the contract says, the fence rule fires and holds, svelte-check"
+        working-directory: frontend-stet
+        run: |
+          npm ci --no-audit --no-fund
+          npm run check:api
+          npm run lint:fence
+          # the rule fires: a synthetic file that reaches into DOC's frontend is refused
+          printf "import a from '../../../frontend/src/lib/utils'\n" > src/lib/zz-fence-probe.ts
+          if npm run lint:fence >/dev/null 2>&1; then echo "the fence rule did not fire"; exit 1; fi
+          rm src/lib/zz-fence-probe.ts
+          npm run check
+      - name: "frontend-stet: the message catalog of the Rust crate doc-l10n is read by the frontend toolchain without a change, and the kit's message loader (per-string fallback, ICU plural, placeholders, the stored choice, lang and dir) holds (docs/L10N.md)"
+        working-directory: frontend-stet
+        run: npx vitest run
+      - name: "DOC's own frontend (frontend/, shared with DOC's own stack): dependencies, svelte-check, and the language setup (English bundled, no request without PUBLIC_L10N_WEB, a failed request is English)"
+        working-directory: frontend
+        run: |
+          npm ci --no-audit --no-fund
+          npm run check
+          npx vitest run
+      - name: BOOK_CHAPTER_VERSES and PREFERRED_RESOURCES are what DOC's Python source says (generated, never typed)
+        run: python ci/gen_stet_tables.py --check
+      - name: doc-docx goldens are what the Python generator makes, and its entity table is Python's html.entities.html5
+        run: |
+          python ci/docx_golden.py --check
+          python ci/gen_entities.py --check
+
+  # ---------------------------------------------------------------------------------------------------------------------------------------------
+  # The Rust workspace: clippy, the whole test suite against a real Valkey (the binary the stack runs) (no Python service: the docx is made in-process; WeasyPrint is installed for the PDF fallback test).
+  # ---------------------------------------------------------------------------------------------------------------------------------------------
+  rust:
+    name: Rust tests (clippy, unit and integration against Valkey)
+    needs: [plan]
+    if: ${{ needs.plan.outputs.rust == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      RUSTUP_TOOLCHAIN: "1.100.0"  # = RUST_VERSION (the env context is not available here); beats rust-toolchain.toml (the minimum, 1.88.0, proved by e2e-fresh)
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: DOC's Python platform (the pinned commit, ci/fetch-python-platform.sh)
+        run: bash ci/fetch-python-platform.sh
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.13"
+      - name: Toolchain
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal -c clippy
+          rustup default "$RUST_VERSION"
+          rustc --version; cargo --version
+      # the script clones $KITCHEN_REF from $KITCHEN_REPO into _exp/kitchen and stops when the tag is not at the pinned commit, as the image build does (containers/core.Dockerfile, KITCHEN_SHA):
+      # a tag that was moved must not be what the tests of this job run against
+      - name: Kitchen (the read-only dependency of the core, at the pinned commit)
+        run: bash scripts/fetch-kitchen.sh
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-${{ runner.os }}-${{ env.RUST_VERSION }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: cargo-${{ runner.os }}-${{ env.RUST_VERSION }}-
+      - name: Valkey from the official image (the binary the stack runs) and WeasyPrint for the PDF test
+        run: |
+          mkdir -p "$HOME/bin"
+          cid=$(docker create valkey/valkey:9.2.0)
+          docker cp "$cid:/usr/local/bin/valkey-server" "$HOME/bin/valkey-server"
+          docker rm "$cid"
+          "$HOME/bin/valkey-server" --version
+          echo "DOC_SERVER_BIN=$HOME/bin/valkey-server" >> "$GITHUB_ENV"
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libpango-1.0-0 libpangoft2-1.0-0 fonts-noto-core poppler-utils fontconfig libfontconfig1 > /dev/null
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q weasyprint
+          echo "DOC_TEST_PYTHON=$RUNNER_TEMP/venv/bin/python" >> "$GITHUB_ENV"
+          # both real PDF engines for `doc-jobs --test pdf_local_files` (a page that names a local file must not have it in its PDF); poppler reads the PDF
+          curl -fsSL "https://www.princexml.com/download/prince-16.1-linux-generic-x86_64.tar.gz" | tar -xz -C "$RUNNER_TEMP"
+          (cd "$RUNNER_TEMP/prince-16.1-linux-generic-x86_64" && ./install.sh "$RUNNER_TEMP/prince-16.1" > /dev/null)
+          "$RUNNER_TEMP/prince-16.1/bin/prince" --version
+          echo "DOC_TEST_PRINCE_BIN=$RUNNER_TEMP/prince-16.1/bin/prince" >> "$GITHUB_ENV"
+          echo "DOC_PDF_ENGINES_REQUIRED=1" >> "$GITHUB_ENV"
+      - name: "The Word reader's oracle: python-docx 1.2.0 (the version DOC pins) reads the 18 bundled STET and Reviewer's Guide files (Python only here, CI only)"
+        shell: bash
+        run: |
+          python3 -m venv "$RUNNER_TEMP/oracle-venv"
+          "$RUNNER_TEMP/oracle-venv/bin/pip" install -q python-docx==1.2.0
+          "$RUNNER_TEMP/oracle-venv/bin/python" ci/wordread_oracle.py "$RUNNER_TEMP/wordread-oracle"
+          echo "DOC_WORDREAD_ORACLE=$RUNNER_TEMP/wordread-oracle" >> "$GITHUB_ENV"
+          echo "DOC_WORDREAD_ORACLE_REQUIRED=1" >> "$GITHUB_ENV"
+      - name: Clippy
+        shell: bash
+        run: cargo clippy --workspace --all-targets --locked 2>&1 | tee clippy.log | tail -30
+      # The PRODUCT configuration: no dev-dependency, so no Cargo feature of the Python-parity code (a binary and a library of the workspace, as the product images build them).
+      # `cargo test --workspace` above turns the feature on for every crate (the crates' own tests compare with DOC's Python), so this is what proves the product code compiles,
+      # and is clean, without it; the guard test (doc-jobs no_python_parity) proves no manifest of a product enables it.
+      - name: Clippy, the product configuration (no Python-parity code)
+        shell: bash
+        run: cargo clippy --workspace --lib --bins --locked 2>&1 | tee -a clippy.log | tail -30
+      - name: Tests
+        shell: bash
+        run: |
+          mkdir -p ci-out
+          /usr/bin/time -v cargo test --workspace --locked --no-fail-fast -- --test-threads=2 2>&1 | tee ci-out/cargo-test.log | tail -80
+      # The checked-in OpenAPI documents (contract/openapi.json, passages-openapi.json, stet-openapi.json) are what the product build of doc-jobd prints. Only the
+      # last two had a test of their own; DOC's own document had none, so a route or a schema changed without regenerating it passed CI.
+      - name: The checked-in OpenAPI documents are current (regenerate with doc-jobd and compare)
+        shell: bash
+        run: bash ci/check_contract_openapi.sh
+      - name: "doc-e2e (a standalone crate, not a workspace member): clippy and its mock-stack tests"
+        shell: bash
+        run: |
+          cargo clippy --manifest-path crates/doc-e2e/Cargo.toml --all-targets --locked 2>&1 | tee -a clippy.log | tail -30
+          cargo test --manifest-path crates/doc-e2e/Cargo.toml --locked 2>&1 | tee ci-out/cargo-test-e2e.log | tail -30
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: rust-logs
+          path: |
+            clippy.log
+            ci-out
+          retention-days: 14
+
+  # ---------------------------------------------------------------------------------------------------------------------------------------------
+  # The verse model of STET and Passages against DOC's own Python, on the real corpus of the core experiment (marker [verse]): the USFM of 34 pinned
+  # repositories (194 books, 2,221 chapters, 7 languages) through the Rust model, compared with the verse maps DOC's Python left on the same books
+  # (fixtures/stet-passages/verse_oracle.json.gz). The test is a measurement with a ratchet; its report is an artifact.
+  # ---------------------------------------------------------------------------------------------------------------------------------------------
+  verse-corpus:
+    name: Verse model against DOC's Python (real corpus)
+    needs: [plan]
+    if: ${{ needs.plan.outputs.verse == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      RUSTUP_TOOLCHAIN: "1.100.0"  # = RUST_VERSION
+      # every real-corpus test of this job must run: without it a test whose pins are missing says so and passes (the early return of a developer's machine)
+      DOC_VERSE_PINS_REQUIRED: "1"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: DOC's Python platform (the pinned commit, ci/fetch-python-platform.sh)
+        run: bash ci/fetch-python-platform.sh
+      - name: Toolchain
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal
+          rustup default "$RUST_VERSION"
+          rustc --version
+      # the script clones $KITCHEN_REF from $KITCHEN_REPO into _exp/kitchen and stops when the tag is not at the pinned commit, as the image build does (containers/core.Dockerfile, KITCHEN_SHA):
+      # a tag that was moved must not be what the tests of this job run against
+      - name: Kitchen (the read-only dependency of the core, at the pinned commit)
+        run: bash scripts/fetch-kitchen.sh
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-verse-${{ runner.os }}-${{ env.RUST_VERSION }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: cargo-verse-${{ runner.os }}-${{ env.RUST_VERSION }}-
+      - name: The pinned repositories (34, each at the commit the oracle was made from)
+        run: bash ci/fetch_pins.sh fixtures/stet-passages/pins.json "$RUNNER_TEMP/pins"
+      - name: The Chinese Union Version (WA-Catalog/zh_cuv, the Rust-only augmented repository; one more pinned checkout, read by its own test)
+        run: bash ci/fetch_pins.sh fixtures/zh_cuv_pin.json "$RUNNER_TEMP/pins"
+      - name: "The French ULB (WA-Catalog/fr_ulb, one more pinned checkout: the second French Bible of the pairing walk of doc-scheme)"
+        run: bash ci/fetch_pins.sh fixtures/fr_ulb_pin.json "$RUNNER_TEMP/pins"
+      - name: The corpus test (doc-verse)
+        run: |
+          mkdir -p ci-out
+          set -o pipefail   # a step's default shell has no pipefail: without it the exit code of cargo test was swallowed by tee and tail
+          DOC_VERSE_PINS="$RUNNER_TEMP/pins" DOC_VERSE_REPORT="$PWD/ci-out/verse-report.txt" DOC_VERSE_DUMP="$PWD/ci-out/verse-differences.jsonl" \
+            cargo test -p doc-verse --locked --test corpus -- --nocapture 2>&1 | tee ci-out/verse-test.log | tail -40
+      - name: "zh_cuv (real repository, 66 books): chapters and verse numbers against the verse tables, every verse with text, the known differences listed"
+        run: |
+          mkdir -p ci-out
+          set -o pipefail
+          DOC_VERSE_PINS="$RUNNER_TEMP/pins" DOC_ZH_CUV_REPORT="$PWD/ci-out/zh-cuv-report.txt" cargo test -p doc-verse --locked --test zh_cuv -- --nocapture 2>&1 | tee ci-out/zh-cuv-test.log | tail -40
+      - name: "fr f10 (real repository, 27 New Testament books): the text of DOC's docx chapter against the verse maps DOC's Python left"
+        run: |
+          mkdir -p ci-out
+          set -o pipefail
+          DOC_VERSE_PINS="$RUNNER_TEMP/pins" DOC_F10_REPORT="$PWD/ci-out/f10-report.txt" cargo test -p doc-verse --locked --test f10_docx -- --nocapture 2>&1 | tee ci-out/f10-test.log | tail -60
+      - name: "Heading lines of real Bibles (en_ulb and pt-br_ulb Psalms): every title of a psalm is in the chapter of the Word look and of DOC's own HTML, the five book headings open their chapters, no verse row has one"
+        run: |
+          mkdir -p ci-out
+          set -o pipefail
+          DOC_VERSE_PINS="$RUNNER_TEMP/pins" cargo test -p doc-verse --locked --test headings_real -- --nocapture 2>&1 | tee ci-out/headings-real-test.log | tail -20
+      - name: "Verse numbering (versification, kitchen's canon through doc-scheme): the sniff of the real Bibles (the scout's table, votes and dissent), the goldens at kitchen v0.1.29, the French pair walk, and the findings of the 7 real STET pairs and the Passages input"
+        run: |
+          mkdir -p ci-out
+          set -o pipefail
+          DOC_VERSE_PINS="$RUNNER_TEMP/pins" cargo test -p doc-scheme --locked -- --nocapture 2>&1 | tee ci-out/scheme-test.log | grep -E '^(test |test result|error|failures)'
+          DOC_VERSE_PINS="$RUNNER_TEMP/pins" cargo test -p doc-jobs --locked --test scheme_real -- --nocapture 2>&1 | tee ci-out/scheme-findings-test.log | grep -E '^(test |test result|f3_|f7_|abu_|error|failures)'
+          DOC_VERSE_PINS="$RUNNER_TEMP/pins" cargo test -p doc-jobs --locked --test chapter_text_real -- --nocapture 2>&1 | tee ci-out/chapter-text-test.log | grep -E '^(test |test result|HIT |chapter text guard|error|failures)'
+      - name: Passages against DOC's Python (18 requests from the oracle and from the pinned USFM, 290 parser cases, 93 planner rows, keys, pairing)
+        run: |
+          mkdir -p ci-out
+          set -o pipefail
+          DOC_VERSE_PINS="$RUNNER_TEMP/pins" cargo test -p doc-passages --locked -- --nocapture 2>&1 | tee ci-out/passages-test.log | grep -E '^(test |test result|18 requests|cells|rows of|keep-together|from USFM|error|failures)' 
+      - name: STET against DOC's Python (1,324 entries of the 13 bundled files, 204 reference cases, 7 pairs of WordEntry[] = 9,728 passages, 11 keys, both fourth-column shapes of tpi, each bullet-style flag value)
+        run: |
+          mkdir -p ci-out
+          set -o pipefail
+          DOC_STET_SAMPLE_OUT="$PWD/ci-out/stet-sample" cargo test -p doc-stet --locked -- --nocapture 2>&1 | tee ci-out/stet-test.log | grep -E '^(test |test result|F1|F2|F3|tpi|gu|id|error|failures)'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.13"
+      - name: "Passages Word documents, the Python side: DOC's own generate_docx (python-docx 1.2.0, html4docx; requirements-doc-pins.txt) on the passages of the 15 oracle requests (CI-only oracle)"
+        shell: bash
+        working-directory: ${{ github.workspace }}
+        run: |
+          python -m venv "$RUNNER_TEMP/doc-venv"
+          "$RUNNER_TEMP/doc-venv/bin/pip" install -q -r requirements-doc-pins.txt
+          "$RUNNER_TEMP/doc-venv/bin/python" ci/passages_docx_oracle.py "$RUNNER_TEMP/py-docx"
+      - name: "Passages Word documents, the Rust writer: the 16 keep-together XML assertions, the look and footer tests, the 15 documents from Python's passages and decisions, and their structure against Python's (the look differences as an explicit allow-list)"
+        shell: bash
+        run: |
+          mkdir -p ci-out/docx/rust ci-out/docx/python ci-out/passages-rtl-samples
+          DOC_PASSAGES_RTL_SAMPLES_OUT="$PWD/ci-out/passages-rtl-samples" DOC_PASSAGES_DOCX_OUT="$RUNNER_TEMP/rs-docx" DOC_PASSAGES_DOCX_RTL_OUT="$RUNNER_TEMP/rs-docx-rtl" cargo test -p doc-passages-handler --locked --test keep_together --test docx_structure --test look --test rtl_docx -- --nocapture 2>&1 | tee ci-out/passages-docx-test.log | grep -E '^(test |test result|[0-9]+ documents|error|failures)'
+          python ci/passages_docx_compare.py "$RUNNER_TEMP/rs-docx" "$RUNNER_TEMP/py-docx" --expect-identical 15 | tee ci-out/passages-docx-compare.txt
+          # the same 15 documents as right-to-left variants (bidiVisual and bidi): they differ from Python's by that markup only; the left-to-right run above has no such allowance
+          python ci/passages_docx_compare.py "$RUNNER_TEMP/rs-docx-rtl" "$RUNNER_TEMP/py-docx" --expect-identical 15 --rtl-markup | tee ci-out/passages-docx-compare-rtl.txt
+          cp "$RUNNER_TEMP"/rs-docx/*.docx ci-out/docx/rust/
+          cp "$RUNNER_TEMP"/py-docx/*.docx ci-out/docx/python/
+      - name: "Passages sample documents for Word check (the real USFM of the pins through the core, the job and the Rust writer: as_built, fixed, and as built with Python's bridge)"
+        shell: bash
+        run: |
+          mkdir -p ci-out/sample
+          DOC_VERSE_PINS="$RUNNER_TEMP/pins" DOC_PASSAGES_SAMPLE_OUT="$PWD/ci-out/sample" cargo test -p doc-passages-handler --locked --test sample -- --nocapture 2>&1 | tee ci-out/passages-sample.log | grep -E '^(test |test result|as_built|fixed|error|failures)'
+      - name: "STET Word documents, the Python side: DOC's own generate_docx (python-docx 1.2.0, html4docx) on the word entries of the 11 oracle documents, a fixed clock (CI-only oracle)"
+        shell: bash
+        working-directory: ${{ github.workspace }}
+        run: |
+          "$RUNNER_TEMP/doc-venv/bin/python" ci/stet_docx_oracle.py "$RUNNER_TEMP/py-stet-docx"
+      - name: "STET Word documents, the Rust writer: the STET writer's unit tests (table, header row repeat, cantSplit, checkbox, runs, closing section, footer), the handler tests (documents, cache, email on a fresh run and on a cache hit), the 11 documents from Python's entries (default set, and as Python with the bridge flag off) and their structure against Python's (A4 and white space in source cells as the explicit allow-list)"
+        shell: bash
+        run: |
+          mkdir -p ci-out/stet-docx/rust ci-out/stet-docx/python ci-out/stet-docx/rust-as-python ci-out/stet-rtl-samples
+          cargo test -p doc-wordtable --locked --test stet -- --nocapture 2>&1 | tee ci-out/stet-writer-test.log | grep -E '^(test |test result|error|failures)'
+          cargo test -p doc-stet-handler --locked --lib --test handler -- --nocapture 2>&1 | tee ci-out/stet-handler-test.log | grep -E '^(test |test result|error|failures)'
+          DOC_STET_RTL_SAMPLES_OUT="$PWD/ci-out/stet-rtl-samples" DOC_STET_DOCX_OUT="$RUNNER_TEMP/rs-stet-docx" DOC_STET_DOCX_RTL_OUT="$RUNNER_TEMP/rs-stet-docx-rtl" cargo test -p doc-stet-handler --locked --test docx_structure --test rtl_docx -- --nocapture 2>&1 | tee ci-out/stet-docx-test.log | grep -E '^(test |test result|[0-9]+ documents|error|failures)'
+          DOC_STET_AS_PYTHON=1 DOC_STET_DOCX_OUT="$RUNNER_TEMP/rs-stet-docx-as-python" cargo test -p doc-stet-handler --locked --test docx_structure -- --nocapture 2>&1 | grep -E '^(test result|error|failures)'
+          python ci/stet_docx_compare.py "$RUNNER_TEMP/rs-stet-docx" "$RUNNER_TEMP/py-stet-docx" --expect-identical 11 | tee ci-out/stet-docx-compare.txt
+          # the same 11 documents as right-to-left variants (bidiVisual and bidi): they differ from Python's by that markup only; the left-to-right runs have no such allowance
+          python ci/stet_docx_compare.py "$RUNNER_TEMP/rs-stet-docx-rtl" "$RUNNER_TEMP/py-stet-docx" --expect-identical 11 --rtl-markup | tee ci-out/stet-docx-compare-rtl.txt
+          python ci/stet_docx_compare.py "$RUNNER_TEMP/rs-stet-docx-as-python" "$RUNNER_TEMP/py-stet-docx" --expect-identical 11 | tee ci-out/stet-docx-compare-as-python.txt
+          cp "$RUNNER_TEMP"/rs-stet-docx/*.docx ci-out/stet-docx/rust/
+          cp "$RUNNER_TEMP"/rs-stet-docx-as-python/*.docx ci-out/stet-docx/rust-as-python/
+          cp "$RUNNER_TEMP"/py-stet-docx/*.docx ci-out/stet-docx/python/
+      - name: "STET sample documents for Word check (en-es-419, tpi with both fourth-column shapes, gu and id with the bullet flag off and on, a bridge with and without the default)"
+        shell: bash
+        run: |
+          mkdir -p ci-out/stet-samples
+          DOC_STET_SAMPLES_OUT="$PWD/ci-out/stet-samples" cargo test -p doc-stet-handler --locked --test sample -- --nocapture 2>&1 | tee ci-out/stet-sample.log | grep -E '^(test |test result|error|failures)'
+      - name: Report
+        if: always()
+        run: |
+          { echo '### Verse model against DOC Python'; echo '```'; grep -E '^(typed books|verses in the oracle|join )' ci-out/verse-report.txt || echo "no report"; echo '```'; echo '### Passages Word documents: structure of the Rust writer against DOC Python'; echo '```'; tail -24 ci-out/passages-docx-compare.txt 2>/dev/null || echo "no comparison"; echo '```'; echo '### STET Word documents: structure of the Rust writer against DOC Python'; echo '```'; tail -24 ci-out/stet-docx-compare.txt 2>/dev/null || echo "no comparison"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: verse-report
+          path: ci-out
+          retention-days: 30
+
+  # ---------------------------------------------------------------------------------------------------------------------------------------------
+  # Images: each built once into the runner, saved as a tarball (no registry), size and wall time recorded.
+  # ---------------------------------------------------------------------------------------------------------------------------------------------
+  build:
+    name: Build ${{ matrix.name }} image
+    needs: [plan]
+    if: ${{ needs.plan.outputs.stack == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: core
+            context: .
+            file: containers/core.Dockerfile
+            tag: wycliffeassociates/doc-rs-core:local
+          # the worker: the core image plus the PDF engines it runs itself (Prince, WeasyPrint's command line, fonts): the `worker` stage of core.Dockerfile
+          - name: worker
+            context: .
+            file: containers/core.Dockerfile
+            tag: wycliffeassociates/doc-rs-worker:local
+            target: worker
+          - name: gateway
+            context: containers/gateway
+            file: containers/gateway/Dockerfile
+            tag: wycliffeassociates/doc-rs-gateway:local
+          - name: frontend
+            context: frontend
+            file: frontend/Dockerfile
+            tag: wycliffeassociates/doc-rs-frontend:local
+          # the Passages UI: its own package and the shared kit (context: the repository root), the contract it is generated from
+          - name: frontend-passages
+            context: .
+            file: frontend-passages/Dockerfile
+            tag: wycliffeassociates/doc-rs-frontend-passages:local
+          # the STET UI: same pattern (context: the repository root; the contract it is generated from)
+          - name: frontend-stet
+            context: .
+            file: frontend-stet/Dockerfile
+            tag: wycliffeassociates/doc-rs-frontend-stet:local
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+      - name: Start timer
+        run: echo "BUILD_START=$(date +%s)" >> "$GITHUB_ENV"
+      - name: Build ${{ matrix.name }}
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          tags: ${{ matrix.tag }}
+          target: ${{ matrix.target }}
+          build-args: ${{ (matrix.name == 'frontend' || matrix.name == 'frontend-passages' || matrix.name == 'frontend-stet') && 'PUBLIC_DOC_VERSION_ARG=rs-build' || '' }}
+          outputs: type=docker,dest=${{ runner.temp }}/${{ matrix.name }}.tar
+          cache-from: type=gha,scope=rs-${{ matrix.name }}
+          cache-to: type=gha,scope=rs-${{ matrix.name }},mode=max
+      - name: Record build time and image size
+        run: |
+          end=$(date +%s)
+          docker load -i "${{ runner.temp }}/${{ matrix.name }}.tar" >/dev/null
+          size=$(docker image inspect --format '{{.Size}}' "${{ matrix.tag }}")
+          layers=$(docker image inspect --format '{{len .RootFS.Layers}}' "${{ matrix.tag }}")
+          mkdir -p build-info
+          printf '{"image":"%s","build_seconds":%s,"size_bytes":%s,"layers":%s,"tar_bytes":%s}\n' \
+            "${{ matrix.name }}" "$((end - BUILD_START))" "$size" "$layers" "$(stat -c %s "${{ runner.temp }}/${{ matrix.name }}.tar")" | tee "build-info/${{ matrix.name }}.json"
+          echo "| ${{ matrix.name }} | $((end - BUILD_START)) s | $((size / 1048576)) MB | $layers |" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: image-${{ matrix.name }}
+          path: ${{ runner.temp }}/${{ matrix.name }}.tar
+          retention-days: 1
+          compression-level: 1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: build-info-${{ matrix.name }}
+          path: build-info
+          retention-days: 14
+
+  # ---------------------------------------------------------------------------------------------------------------------------------------------
+  # The PARITY images: the same core.Dockerfile, built with the Cargo feature that compiles DOC's Python behaviour (`as_built`, DOC's book-name rule, the X-Doc-Mode header), tagged
+  # `:parity`. Only the comparison with DOC's Python uses them (passages-lc, stet-lc, and the step of e2e-ui-passages that pins DOC's book-name rule, through
+  # docker-compose.python-parity.yml). Every other job, and every product image, uses the images of the `build` job, which have no such code (decision of 2026-12-08; the guard
+  # test crates/doc-jobs/tests/no_python_parity.rs names the jobs that may use these). The artifacts are `parityimage-*` with tar files named `parity-*.tar` (a download that merges both kinds must not overwrite `core.tar`), so the product jobs' `image-*` download never loads them.
+  # ---------------------------------------------------------------------------------------------------------------------------------------------
+  build-parity:
+    name: Build ${{ matrix.name }} parity image (the comparison with DOC's Python only)
+    needs: [plan]
+    if: ${{ needs.plan.outputs.e2e_native == 'true' || needs.plan.outputs.e2e_ui == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: core
+            tag: wycliffeassociates/doc-rs-core:parity
+          - name: worker
+            tag: wycliffeassociates/doc-rs-worker:parity
+            target: worker
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+      - name: Build ${{ matrix.name }} with the Python-parity feature
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        with:
+          context: .
+          file: containers/core.Dockerfile
+          tags: ${{ matrix.tag }}
+          target: ${{ matrix.target }}
+          build-args: CARGO_FEATURES=python-parity
+          outputs: type=docker,dest=${{ runner.temp }}/parity-${{ matrix.name }}.tar
+          cache-from: type=gha,scope=rs-parity-${{ matrix.name }}
+          cache-to: type=gha,scope=rs-parity-${{ matrix.name }},mode=max
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: parityimage-${{ matrix.name }}
+          path: ${{ runner.temp }}/parity-${{ matrix.name }}.tar
+          retention-days: 1
+          compression-level: 1
+
+  # ---------------------------------------------------------------------------------------------------------------------------------------------
+  # Smoke: the stack comes up, every health check passes, documents are made (docx, html, pdf through Prince), the UI loads, memory is sampled.
+  # ---------------------------------------------------------------------------------------------------------------------------------------------
+  smoke:
+    name: Stack up, health checks, smoke test
+    needs: [plan, build]
+    if: ${{ always() && needs.build.result == 'success' && needs.plan.outputs.stack == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: image-*
+          path: ${{ runner.temp }}/images
+          merge-multiple: true
+      - name: Load images
+        run: for f in "${{ runner.temp }}"/images/*.tar; do docker load -i "$f"; done
+      - name: Gateway configuration (nginx -t inside the gateway image)
+        run: docker run --rm --add-host api:127.0.0.1 wycliffeassociates/doc-rs-gateway:local nginx -t
+      - name: Start the stack (waits for every health check)
+        run: |
+          start=$(date +%s)
+          docker compose up -d --no-build
+          bash ci/wait-healthy.sh 300 valkey api worker gateway frontend frontend-passages frontend-stet
+          echo "up_seconds=$(( $(date +%s) - start ))" | tee -a "$GITHUB_STEP_SUMMARY"
+      # The footer reads PUBLIC_DOC_VERSION at run time. The images were built with the build argument rs-build; compose must not replace it (a `${PUBLIC_DOC_VERSION:-...}` default in
+      # a service's environment would, and a bare `PUBLIC_DOC_VERSION:` would make Docker delete it: the first design of this check failed here for that reason). The publish workflow bakes
+      # the short commit the same way and checks it on the image before it pushes.
+      - name: The footer's version is the one baked into each frontend image (compose does not mask it)
+        run: |
+          set -eu
+          for s in frontend frontend-passages frontend-stet; do
+            v=$(docker compose exec -T "$s" printenv PUBLIC_DOC_VERSION)
+            echo "$s: PUBLIC_DOC_VERSION=$v"
+            [ "$v" = rs-build ] || { echo "::error::$s shows '$v' in its footer, its image was built with rs-build"; exit 1; }
+          done
+      - name: Versions (docker, compose, runtimes inside the containers)
+        run: |
+          mkdir -p ci-out
+          {
+            docker version --format 'docker server {{.Server.Version}} client {{.Client.Version}}'
+            docker compose version
+            docker compose exec -T worker sh -c 'echo "worker image: PDF engines run by the worker itself"; prince --version | head -1; weasyprint --version'
+            docker compose exec -T valkey valkey-server --version
+            docker compose exec -T api cat /app/kitchen.rev
+          } 2>&1 | tee ci-out/versions.txt
+      - name: Smoke test
+        run: |
+          set -o pipefail   # a step's default shell has no pipefail: without it the exit code of smoke.sh was swallowed by tee and a failed smoke check never failed the job
+          mkdir -p ci-out
+          SMOKE_PRINCE=1 OUT=ci-out/smoke bash ci/smoke.sh 2>&1 | tee ci-out/smoke.txt
+      - name: Default engine proof (the stack above was started with no overrides)
+        run: |
+          set -o pipefail
+          OUT=ci-out bash ci/default-engine-proof.sh 2>&1 | tee ci-out/default-engine-proof.txt
+          { echo '### Default engine proof'; echo '```'; cat ci-out/default-engine-proof.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      # The product image has no Python behaviour in it (decision of 2026-12-08): the request header that used to choose it is ignored, and the settings that ask for it are refused at start.
+      - name: The product image runs no Python behaviour (X-Doc-Mode ignored, as_built and DOC's book-name rule refused)
+        run: |
+          set -u
+          mode=$(curl -sS -D - -o /dev/null -H 'X-Doc-Mode: as_built' http://localhost:5005/language_codes_and_names | tr -d '\r' | awk 'tolower($1)=="x-doc-mode:" {print $2}')
+          echo "answered in mode: $mode (the request asked for as_built)"
+          [ "$mode" = fixed ] || { echo "a product image must answer in fixed mode whatever the header says"; exit 1; }
+          for setting in DOC_SHELL_MODE=as_built DOC_PASSAGES_MODE=as_built DOC_STET_MODE=as_built DOC_BOOK_NAME_RULE=doc; do
+            code=0; out=$(docker run --rm -e DATA_API_URL=http://localhost:1/none -e "$setting" wycliffeassociates/doc-rs-core:local check-config 2>&1) || code=$?
+            echo "$setting -> exit $code"; echo "$out" | head -5
+            [ "$code" -ne 0 ] || { echo "the product image accepted $setting"; exit 1; }
+            echo "$out" | grep -q "${setting%%=*}" || { echo "the refusal does not name ${setting%%=*}"; exit 1; }
+          done
+      # The queue store's password with nothing set (a clean checkout: no .env, no DOC_REDIS_PASSWORD; this job's environment sets one, so the script unsets it and starts its own stack,
+      # which replaces the one above). NOAUTH from a second container, the generated password works, unchanged after a Valkey restart and after down and up, the override replaces it.
+      - name: The queue store's generated password (no setting, NOAUTH, restart, down and up, overrides)
+        run: |
+          set -o pipefail
+          mkdir -p ci-out
+          OUT=ci-out/generated-password bash ci/generated-password.sh 2>&1 | tee ci-out/generated-password.txt
+          { echo '### The queue store password'; echo '```'; cat ci-out/generated-password.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Memory and CPU at rest and after the smoke test
+        if: always()
+        run: |
+          mkdir -p ci-out
+          docker stats --no-stream --format 'table {{.Name}}\t{{.MemUsage}}\t{{.MemPerc}}\t{{.CPUPerc}}\t{{.PIDs}}' | tee ci-out/stats-after-smoke.txt
+          docker images --format '{{.Repository}}:{{.Tag}} {{.Size}}' | grep doc-rs | tee ci-out/image-sizes.txt
+      - name: Logs
+        if: always()
+        run: |
+          mkdir -p ci-out
+          docker compose ps -a > ci-out/compose-ps.txt
+          docker compose logs --no-color --timestamps > ci-out/compose-logs.txt 2>&1
+      - name: Tear down
+        if: always()
+        run: docker compose down -v
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: smoke-results
+          path: ci-out
+          retention-days: 14
+
+  # ---------------------------------------------------------------------------------------------------------------------------------------------
+  # DOC's own end-to-end tests (tests/e2e/doc), on this build's stack and on DOC's FastAPI + Celery baseline, in the same run.
+  # ---------------------------------------------------------------------------------------------------------------------------------------------
+  build-baseline:
+    name: Build DOC ${{ matrix.name }} image (baseline and test runner)
+    needs: [plan]
+    if: ${{ needs.plan.outputs.e2e_api == 'true' || needs.plan.outputs.e2e_ui == 'true' || needs.plan.outputs.bench == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: api
+            context: python-platform
+            file: generated
+            tag: wycliffeassociates/doc:local
+          - name: usfmparser
+            context: python-platform/dotnet/USFMParserApi
+            file: python-platform/dotnet/USFMParserApi/Dockerfile
+            tag: wycliffeassociates/doc-usfmparser:local
+          - name: fileserver
+            context: python-platform/web
+            file: python-platform/web/Dockerfile
+            tag: doc-fileserver:latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: DOC's Python platform (the pinned commit, ci/fetch-python-platform.sh)
+        run: bash ci/fetch-python-platform.sh
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+      - name: DOC's Dockerfile without the mypy lines
+        if: ${{ matrix.name == 'api' }}
+        run: bash ci/make-baseline-dockerfile.sh > "${{ runner.temp }}/Dockerfile.baseline"
+      - name: Start timer
+        run: echo "BUILD_START=$(date +%s)" >> "$GITHUB_ENV"
+      - name: Build ${{ matrix.name }}
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file == 'generated' && format('{0}/Dockerfile.baseline', runner.temp) || matrix.file }}
+          tags: ${{ matrix.tag }}
+          outputs: type=docker,dest=${{ runner.temp }}/doc-${{ matrix.name }}.tar
+          cache-from: type=gha,scope=doc-${{ matrix.name }}
+          cache-to: type=gha,scope=doc-${{ matrix.name }},mode=max
+      - name: Record build time and image size
+        run: |
+          end=$(date +%s)
+          docker load -i "${{ runner.temp }}/doc-${{ matrix.name }}.tar" >/dev/null
+          size=$(docker image inspect --format '{{.Size}}' "${{ matrix.tag }}")
+          mkdir -p build-info
+          printf '{"image":"doc-%s","build_seconds":%s,"size_bytes":%s}\n' "${{ matrix.name }}" "$((end - BUILD_START))" "$size" | tee "build-info/doc-${{ matrix.name }}.json"
+          echo "| doc-${{ matrix.name }} | $((end - BUILD_START)) s | $((size / 1048576)) MB |" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: docimage-${{ matrix.name }}
+          path: ${{ runner.temp }}/doc-${{ matrix.name }}.tar
+          retention-days: 1
+          compression-level: 1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: build-info-doc-${{ matrix.name }}
+          path: build-info
+          retention-days: 14
+
+  e2e-api-rs:
+    name: DOC e2e on the Rust stack (group ${{ matrix.group }}/3)
+    needs: [plan, build, build-baseline]
+    if: ${{ always() && needs.build.result == 'success' && needs.build-baseline.result == 'success' && needs.plan.outputs.e2e_api == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [1, 2, 3]
+    env:
+      DOC_JOBD_DUMP_PARTS: "1"  # the worker dumps each docx job's inputs beside the docx; the last step compares it with the Python generator part by part
+      PYTEST_SPLITS: "3"
+      PYTEST_GROUP: ${{ matrix.group }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: "{image-*,docimage-api}"
+          path: ${{ runner.temp }}/images
+          merge-multiple: true
+      - name: Load images
+        run: for f in "${{ runner.temp }}"/images/*.tar; do docker load -i "$f"; done
+      - name: Start the stack
+        run: |
+          mkdir -p -m 0777 e2e-results ci-out
+          docker compose up -d --no-build valkey api worker worker-apps gateway
+          bash ci/wait-healthy.sh 300 valkey api worker worker-apps gateway
+          bash ci/stats-sampler.sh ci-out/stats.csv 5 &
+      - name: DOC's tests/e2e/doc against the Rust stack
+        run: |
+          start=$(date +%s)
+          set +e
+          docker compose -f docker-compose.yml -f docker-compose.e2e.yml --profile e2e run --rm -T test-runner 2>&1 | tee ci-out/pytest.txt
+          code=${PIPESTATUS[0]}
+          echo "pytest_seconds=$(( $(date +%s) - start )) exit=$code" | tee ci-out/timing.txt "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+      - name: "docx against the Python generator, part by part (CI-only oracle, this group's docx jobs, if it ran any)"
+        if: always()
+        run: |
+          set +e
+          mkdir -p "$RUNNER_TEMP/docx-jobs" ci-out
+          # the dumped jobs and the served docx, copied out of the output volume (it is not published to the host); the copy is not uploaded (it can be large)
+          docker run --rm -v doc-rs_output:/o:ro -v "$RUNNER_TEMP/docx-jobs:/out" alpine sh -c 'cp /o/*.docx-job.json /o/*.docx /out/ && chmod -R a+rwX /out' || echo "no docx job file in the output volume"
+          python3 ci/docx_compare.py "$RUNNER_TEMP/docx-jobs" --min 0 2>&1 | tee ci-out/docx-compare.txt
+          code=${PIPESTATUS[0]}
+          { echo '### docx: Rust writer against the Python generator, part by part'; echo '```'; tail -n 40 ci-out/docx-compare.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+      - name: Logs and state
+        if: always()
+        run: |
+          mkdir -p ci-out
+          cp e2e-results/*.xml ci-out/ 2>/dev/null || true
+          docker compose ps -a > ci-out/compose-ps.txt
+          docker compose logs --no-color --timestamps > ci-out/compose-logs.txt 2>&1
+          docker run --rm -v doc-rs_output:/o:ro alpine sh -c 'ls /o | wc -l' > ci-out/documents-produced.txt 2>&1 || true
+      - name: Tear down
+        if: always()
+        run: docker compose down -v
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: e2e-rs-${{ matrix.group }}
+          path: ci-out
+          retention-days: 14
+
+  e2e-api-doc:
+    name: DOC e2e on DOC's own FastAPI stack (group ${{ matrix.group }}/3)
+    needs: [plan, build-baseline]
+    if: ${{ always() && needs.build-baseline.result == 'success' && needs.plan.outputs.e2e_api == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [1, 2, 3]
+    env:
+      IMAGE_TAG: local
+      PYTEST_SPLITS: "3"
+      PYTEST_GROUP: ${{ matrix.group }}
+      COMPOSE: bash ci/py-compose.sh -f python-platform/docker-compose.api-test.yml -f ci/docker-compose.doc-baseline.yml
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: DOC's Python platform (the pinned commit, ci/fetch-python-platform.sh)
+        run: bash ci/fetch-python-platform.sh
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: docimage-*
+          path: ${{ runner.temp }}/images
+          merge-multiple: true
+      - name: Load images
+        run: for f in "${{ runner.temp }}"/images/*.tar; do docker load -i "$f"; done
+      - name: Prepare DOC's compose stack
+        run: |
+          mkdir -p -m 0777 e2e-results ci-out
+          $COMPOSE up --no-start
+      - name: DOC's tests/e2e/doc against DOC's own stack
+        run: |
+          start=$(date +%s)
+          set +e
+          # `run` starts the test runner's dependencies (waiting for their health checks), runs pytest, leaves the stack up
+          ( bash ci/stats-sampler.sh ci-out/stats.csv 5 & echo $! > ci-out/sampler.pid )
+          $COMPOSE run --rm -T test-runner 2>&1 | tee ci-out/pytest.txt
+          code=${PIPESTATUS[0]}
+          echo "pytest_seconds=$(( $(date +%s) - start )) exit=$code" | tee ci-out/timing.txt "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+      - name: Logs and state
+        if: always()
+        run: |
+          cp e2e-results/*.xml ci-out/ 2>/dev/null || true
+          $COMPOSE ps -a > ci-out/compose-ps.txt
+          $COMPOSE logs --no-color --timestamps --tail=2000 > ci-out/compose-logs.txt 2>&1
+      - name: Tear down
+        if: always()
+        run: $COMPOSE down -v
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: e2e-doc-${{ matrix.group }}
+          path: ci-out
+          retention-days: 14
+
+  e2e-report:
+    name: DOC e2e pass table
+    needs: [e2e-api-rs, e2e-api-doc]
+    if: ${{ always() && (needs.e2e-api-rs.result != 'skipped' || needs.e2e-api-doc.result != 'skipped') }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: e2e-*-*
+          path: results
+      - name: Pass table (Rust stack against DOC's FastAPI baseline)
+        run: |
+          mkdir -p ci-out rs-xml doc-xml
+          for d in results/e2e-rs-*; do for x in "$d"/junit*.xml; do [ -f "$x" ] && cp "$x" "rs-xml/$(basename "$d")-$(basename "$x")"; done; done
+          for d in results/e2e-doc-*; do for x in "$d"/junit*.xml; do [ -f "$x" ] && cp "$x" "doc-xml/$(basename "$d")-$(basename "$x")"; done; done
+          python3 ci/e2e_table.py --rs rs-xml --doc doc-xml --out ci-out/e2e-table.md > /dev/null
+          tee -a "$GITHUB_STEP_SUMMARY" < ci-out/e2e-table.md
+          python3 ci/stats_summary.py results/e2e-rs-*/stats.csv > ci-out/memory-rs.md || true
+          python3 ci/stats_summary.py results/e2e-doc-*/stats.csv > ci-out/memory-doc.md || true
+          { echo '### Memory under the e2e load, Rust stack'; cat ci-out/memory-rs.md; echo '### Memory under the e2e load, DOC FastAPI stack'; cat ci-out/memory-doc.md; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: e2e-table
+          path: ci-out
+          retention-days: 30
+
+  # ---------------------------------------------------------------------------------------------------------------------------------------------
+  # DOC's own frontend tests (Playwright, frontend/tests/e2e/doc_test_*.ts; the STET and Passages files are excluded) against this stack and against
+  # DOC's own stack, four shards each, as DOC's CI does.
+  # ---------------------------------------------------------------------------------------------------------------------------------------------
+  build-ui-tests:
+    name: Build DOC UI tests image
+    needs: [plan]
+    if: ${{ needs.plan.outputs.e2e_ui == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        with:
+          context: frontend
+          file: frontend/testsDockerfile
+          tags: wycliffeassociates/doc-ui-tests:local
+          outputs: type=docker,dest=${{ runner.temp }}/ui-tests.tar
+          cache-from: type=gha,scope=doc-ui-tests
+          cache-to: type=gha,scope=doc-ui-tests,mode=max
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: uiimage-tests
+          path: ${{ runner.temp }}/ui-tests.tar
+          retention-days: 1
+          compression-level: 1
+
+  # DOC's own frontend tests against the Rust stack. The Amharic book-name test (doc_test_1.ts) reads the name as the translators wrote it ('2ኛ ቆሮንቶስ'),
+  # the standing rule; no shard is tolerated red.
+  e2e-ui-rs:
+    name: DOC frontend tests on the Rust stack (shard ${{ matrix.shard }}/4)
+    needs: [plan, build, build-ui-tests]
+    if: ${{ always() && needs.build.result == 'success' && needs.build-ui-tests.result == 'success' && needs.plan.outputs.e2e_ui == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: "{image-*,uiimage-tests}"
+          path: ${{ runner.temp }}/images
+          merge-multiple: true
+      - name: Load images
+        run: for f in "${{ runner.temp }}"/images/*.tar; do docker load -i "$f"; done
+      - name: Start the stack
+        run: |
+          mkdir -p -m 0777 ci-out e2e-results
+          docker compose up -d --no-build
+          bash ci/wait-healthy.sh 300 valkey api worker gateway frontend frontend-passages frontend-stet
+          bash ci/stats-sampler.sh ci-out/stats.csv 5 &
+      - name: DOC's Playwright tests against the Rust stack
+        run: |
+          start=$(date +%s)
+          set +e
+          docker run --rm --network host --ipc host -e CI=true -e PLAYWRIGHT_SHARD="${{ matrix.shard }}/4" \
+            -e PLAYWRIGHT_JUNIT_OUTPUT_NAME=/results/junit.xml -v "$PWD/e2e-results:/results" wycliffeassociates/doc-ui-tests:local \
+            sh -c 'exec npx playwright test --shard="$PLAYWRIGHT_SHARD" --reporter=list,junit doc_test' 2>&1 | tee ci-out/playwright.txt
+          code=${PIPESTATUS[0]}
+          echo "playwright_seconds=$(( $(date +%s) - start )) exit=$code" | tee ci-out/timing.txt "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+      - name: Logs and state
+        if: always()
+        run: |
+          cp e2e-results/*.xml ci-out/ 2>/dev/null || true
+          docker compose ps -a > ci-out/compose-ps.txt
+          docker compose logs --no-color --timestamps > ci-out/compose-logs.txt 2>&1
+      - name: Tear down
+        if: always()
+        run: docker compose down -v
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: ui-rs-${{ matrix.shard }}
+          path: ci-out
+          retention-days: 14
+
+  # The Passages UI (its own package, behind the gateway's UI edge) and DOC's Playwright Passages tests (frontend/tests/e2e/passages_test*.ts, unchanged) on the Rust stack.
+  # Two tests read book names that DOC normalises ("Song of songs", "Matius"); the platform keeps names as written (the standing rule), so they run in a second
+  # pass on a stack with DOC_BOOK_NAME_RULE=doc, which proves the rule is their only cause. The skipped tests of DOC's files stay skipped (see docs/PASSAGES-SVC-AND-UI.md).
+  e2e-ui-passages:
+    name: DOC's Passages Playwright tests on the Rust stack (its own UI and service)
+    needs: [plan, build, build-parity, build-ui-tests]
+    if: ${{ always() && needs.build.result == 'success' && needs.build-parity.result == 'success' && needs.build-ui-tests.result == 'success' && needs.plan.outputs.e2e_ui == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: "{image-*,parityimage-*,uiimage-tests}"
+          path: ${{ runner.temp }}/images
+          merge-multiple: true
+      - name: Load images
+        run: for f in "${{ runner.temp }}"/images/*.tar; do docker load -i "$f"; done
+      - name: Start the stack (book names as written, the platform's default)
+        run: |
+          mkdir -p -m 0777 ci-out e2e-results
+          docker compose up -d --no-build
+          bash ci/wait-healthy.sh 300 valkey api worker worker-apps gateway frontend frontend-passages frontend-stet
+      - name: Passages tests, all but the two that read DOC's normalised names
+        run: |
+          set +e
+          docker run --rm --network host --ipc host -e CI=true -e PLAYWRIGHT_JUNIT_OUTPUT_NAME=/results/junit-written.xml -v "$PWD/e2e-results:/results" wycliffeassociates/doc-ui-tests:local \
+            sh -c 'exec npx playwright test --reporter=list,junit --grep-invert "OT rg1, rg3, and rg4|checkboxes are only shown" passages_test' 2>&1 | tee ci-out/playwright-written.txt
+          code=${PIPESTATUS[0]}
+          echo "passages tests (names as written) exit=$code" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+      # DOC's book-name rule exists only in the parity image (a product image refuses DOC_BOOK_NAME_RULE=doc): this step runs the parity api and workers
+      - name: The same stack on the parity image with DOC's book-name rule (DOC_BOOK_NAME_RULE=doc), the two tests that read DOC's normalised names
+        run: |
+          set +e
+          ( docker compose down && DOC_BOOK_NAME_RULE=doc docker compose -f docker-compose.yml -f docker-compose.python-parity.yml up -d --no-build && bash ci/wait-healthy.sh 300 valkey api worker worker-apps gateway frontend frontend-passages frontend-stet )
+          docker run --rm --network host --ipc host -e CI=true -e PLAYWRIGHT_JUNIT_OUTPUT_NAME=/results/junit-doc-names.xml -v "$PWD/e2e-results:/results" wycliffeassociates/doc-ui-tests:local \
+            sh -c 'exec npx playwright test --reporter=list,junit --grep "OT rg1, rg3, and rg4|checkboxes are only shown" passages_test' 2>&1 | tee ci-out/playwright-doc-names.txt
+          code=${PIPESTATUS[0]}
+          echo "passages tests (DOC's book-name rule) exit=$code" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+      - name: Logs and state
+        if: always()
+        run: |
+          cp e2e-results/*.xml ci-out/ 2>/dev/null || true
+          docker compose ps -a > ci-out/compose-ps.txt
+          docker compose logs --no-color --timestamps > ci-out/compose-logs.txt 2>&1
+      - name: Tear down
+        if: always()
+        run: docker compose down -v
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: ui-passages-rs
+          path: ci-out
+          retention-days: 14
+
+  # The STET UI (its own package, behind the gateway's UI edge) and DOC's Playwright STET tests (frontend/tests/e2e/stet_test.ts and stet_test_2.ts, unchanged: 10 tests, among them
+  # the production filter) on the Rust stack.
+  e2e-ui-stet:
+    name: DOC's STET Playwright tests on the Rust stack (its own UI and service)
+    needs: [plan, build, build-ui-tests]
+    if: ${{ always() && needs.build.result == 'success' && needs.build-ui-tests.result == 'success' && needs.plan.outputs.e2e_ui == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: "{image-*,uiimage-tests}"
+          path: ${{ runner.temp }}/images
+          merge-multiple: true
+      - name: Load images
+        run: for f in "${{ runner.temp }}"/images/*.tar; do docker load -i "$f"; done
+      - name: Start the stack
+        run: |
+          mkdir -p -m 0777 ci-out e2e-results
+          docker compose up -d --no-build
+          bash ci/wait-healthy.sh 300 valkey api worker worker-apps gateway frontend frontend-passages frontend-stet
+      - name: STET tests (stet_test, stet_test_2)
+        run: |
+          set +e
+          docker run --rm --network host --ipc host -e CI=true -e PLAYWRIGHT_JUNIT_OUTPUT_NAME=/results/junit-stet.xml -v "$PWD/e2e-results:/results" wycliffeassociates/doc-ui-tests:local \
+            sh -c 'exec npx playwright test --reporter=list,junit stet_test' 2>&1 | tee ci-out/playwright-stet.txt
+          code=${PIPESTATUS[0]}
+          echo "stet tests exit=$code" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+      - name: Logs and state
+        if: always()
+        run: |
+          cp e2e-results/*.xml ci-out/ 2>/dev/null || true
+          docker compose ps -a > ci-out/compose-ps.txt
+          docker compose logs --no-color --timestamps > ci-out/compose-logs.txt 2>&1
+      - name: Tear down
+        if: always()
+        run: docker compose down -v
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: ui-stet-rs
+          path: ci-out
+          retention-days: 14
+
+  # The words of the web pages in another language (docs/L10N.md, stage 4): e2e-ui/l10n_web_test.ts (not one of DOC's own test files: it needs the
+  # platform's catalog route) mounted into the same tests image, once with the approval switch `required` (English everywhere, no picker, no draft served) and once with `draft`
+  # (every drafted language: the picker, a language change on a Passages and a STET page, lang and dir, the stored choice, the per-string fallback, the browser's language).
+  e2e-ui-l10n:
+    name: Web pages in another language on the Rust stack (the approval switch, both ways)
+    needs: [plan, build, build-ui-tests]
+    if: ${{ always() && needs.build.result == 'success' && needs.build-ui-tests.result == 'success' && needs.plan.outputs.e2e_ui == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: "{image-*,uiimage-tests}"
+          path: ${{ runner.temp }}/images
+          merge-multiple: true
+      - name: Load images
+        run: for f in "${{ runner.temp }}"/images/*.tar; do docker load -i "$f"; done
+      - name: Start the stack with the switch `required` (the workflow's setting)
+        run: |
+          mkdir -p -m 0777 ci-out e2e-results
+          DOC_L10N_APPROVAL=required docker compose up -d --no-build
+          bash ci/wait-healthy.sh 300 valkey api worker worker-apps gateway frontend frontend-passages frontend-stet
+      - name: required, the web pages are English and no draft is served
+        run: |
+          set +e
+          # the languages the build has drafts for: the directory is the list (no language is named here); the test checks that none of them is served under `required`
+          DRAFT_LANGUAGES=""
+          for f in crates/doc-l10n/catalog/web/common/draft/*.json; do
+            case "$f" in *.states.json) continue ;; esac
+            name=$(basename "$f" .json)
+            DRAFT_LANGUAGES="${DRAFT_LANGUAGES:+$DRAFT_LANGUAGES,}$name"
+          done
+          echo "draft languages in the catalog: $DRAFT_LANGUAGES"
+          docker run --rm --network host --ipc host -e CI=true -e EXPECT_APPROVAL=required -e "DRAFT_LANGUAGES=$DRAFT_LANGUAGES" -e PLAYWRIGHT_JUNIT_OUTPUT_NAME=/results/junit-l10n-required.xml -v "$PWD/e2e-results:/results" -v "$PWD/e2e-ui:/app/tests/rs:ro" wycliffeassociates/doc-ui-tests:local \
+            sh -c 'exec npx playwright test --reporter=list,junit l10n_web_test' 2>&1 | tee ci-out/playwright-l10n-required.txt
+          code=${PIPESTATUS[0]}
+          echo "l10n web tests, switch required, exit=$code" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+      - name: Restart the stack with the switch `draft`
+        run: |
+          docker compose down
+          DOC_L10N_APPROVAL=draft docker compose up -d --no-build
+          bash ci/wait-healthy.sh 300 valkey api worker worker-apps gateway frontend frontend-passages frontend-stet
+      - name: draft, the drafted languages on a Passages and a STET page
+        run: |
+          set +e
+          # the tab-fit test runs once per drafted language: the directory is the list
+          DRAFT_LANGUAGES=""
+          for f in crates/doc-l10n/catalog/web/common/draft/*.json; do
+            case "$f" in *.states.json) continue ;; esac
+            name=$(basename "$f" .json)
+            DRAFT_LANGUAGES="${DRAFT_LANGUAGES:+$DRAFT_LANGUAGES,}$name"
+          done
+          echo "draft languages in the catalog: $DRAFT_LANGUAGES"
+          docker run --rm --network host --ipc host -e CI=true -e EXPECT_APPROVAL=draft -e "DRAFT_LANGUAGES=$DRAFT_LANGUAGES" -e PLAYWRIGHT_JUNIT_OUTPUT_NAME=/results/junit-l10n-draft.xml -v "$PWD/e2e-results:/results" -v "$PWD/e2e-ui:/app/tests/rs:ro" wycliffeassociates/doc-ui-tests:local \
+            sh -c 'exec npx playwright test --reporter=list,junit l10n_web_test' 2>&1 | tee ci-out/playwright-l10n-draft.txt
+          code=${PIPESTATUS[0]}
+          echo "l10n web tests, switch draft, exit=$code" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+      - name: draft, right to left on the three apps (a stubbed Arabic language, no Arabic file is served) at 360, 640 and 1200 px, with screenshots
+        run: |
+          set +e
+          mkdir -p e2e-results/rtl-screenshots
+          chmod 0777 e2e-results/rtl-screenshots
+          docker run --rm --network host --ipc host -e CI=true -e EXPECT_APPROVAL=draft -e RTL_SHOTS_DIR=/results/rtl-screenshots -e PLAYWRIGHT_JUNIT_OUTPUT_NAME=/results/junit-rtl.xml -v "$PWD/e2e-results:/results" -v "$PWD/e2e-ui:/app/tests/rs:ro" wycliffeassociates/doc-ui-tests:local \
+            sh -c 'exec npx playwright test --reporter=list,junit rtl_web_test' 2>&1 | tee ci-out/playwright-rtl.txt
+          code=${PIPESTATUS[0]}
+          echo "right-to-left web tests, exit=$code" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+      - name: The early warning for a language with no Bible text, on a Passages page (a note, Generate enabled) and a STET page (the alert, Generate disabled), and the two routes (e2e-ui/no_bible_web_test.ts)
+        run: |
+          set +e
+          docker run --rm --network host --ipc host -e CI=true -e PLAYWRIGHT_JUNIT_OUTPUT_NAME=/results/junit-no-bible.xml -v "$PWD/e2e-results:/results" -v "$PWD/e2e-ui:/app/tests/rs:ro" wycliffeassociates/doc-ui-tests:local \
+            sh -c 'exec npx playwright test --reporter=list,junit no_bible_web_test' 2>&1 | tee ci-out/playwright-no-bible.txt
+          code=${PIPESTATUS[0]}
+          echo "no-bible warning web tests, exit=$code" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+      - name: The findings note under the download link on a STET page and a Passages page (the kit's component, one summary route each), and the two routes (e2e-ui/findings_common_web_test.ts)
+        run: |
+          set +e
+          docker run --rm --network host --ipc host -e CI=true -e PLAYWRIGHT_JUNIT_OUTPUT_NAME=/results/junit-findings-common.xml -v "$PWD/e2e-results:/results" -v "$PWD/e2e-ui:/app/tests/rs:ro" wycliffeassociates/doc-ui-tests:local \
+            sh -c 'exec npx playwright test --reporter=list,junit findings_common_web_test' 2>&1 | tee ci-out/playwright-findings-common.txt
+          code=${PIPESTATUS[0]}
+          echo "findings note web tests (STET, Passages), exit=$code" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+      - name: Translation Words definitions, the choice on the settings page, a right-to-left page and a real include request (e2e-ui/tw_definitions_web_test.ts)
+        run: |
+          set +e
+          docker run --rm --network host --ipc host -e CI=true -e PLAYWRIGHT_JUNIT_OUTPUT_NAME=/results/junit-tw-definitions.xml -v "$PWD/e2e-results:/results" -v "$PWD/e2e-ui:/app/tests/rs:ro" wycliffeassociates/doc-ui-tests:local \
+            sh -c 'exec npx playwright test --reporter=list,junit tw_definitions_web_test' 2>&1 | tee ci-out/playwright-tw-definitions.txt
+          code=${PIPESTATUS[0]}
+          echo "Translation Words definitions web tests, exit=$code" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+      - name: The resource types step offers what has text for the chosen books (e2e-ui/offer_list_web_test.ts)
+        run: |
+          set +e
+          docker run --rm --network host --ipc host -e CI=true -e PLAYWRIGHT_JUNIT_OUTPUT_NAME=/results/junit-offer-list.xml -v "$PWD/e2e-results:/results" -v "$PWD/e2e-ui:/app/tests/rs:ro" wycliffeassociates/doc-ui-tests:local \
+            sh -c 'exec npx playwright test --reporter=list,junit offer_list_web_test' 2>&1 | tee ci-out/playwright-offer-list.txt
+          code=${PIPESTATUS[0]}
+          echo "Offer list web tests, exit=$code" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+      - name: The book step does not list a book with no text (e2e-ui/step2_books_web_test.ts)
+        run: |
+          set +e
+          docker run --rm --network host --ipc host -e CI=true -e PLAYWRIGHT_JUNIT_OUTPUT_NAME=/results/junit-step2-books.xml -v "$PWD/e2e-results:/results" -v "$PWD/e2e-ui:/app/tests/rs:ro" wycliffeassociates/doc-ui-tests:local \
+            sh -c 'exec npx playwright test --reporter=list,junit step2_books_web_test' 2>&1 | tee ci-out/playwright-step2-books.txt
+          code=${PIPESTATUS[0]}
+          echo "Step 2 book list web tests, exit=$code" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+      - name: The OT survey checkboxes name the books in the language chosen in step 1, not the interface language (e2e-ui/ot_labels_web_test.ts)
+        run: |
+          set +e
+          docker run --rm --network host --ipc host -e CI=true -e PLAYWRIGHT_JUNIT_OUTPUT_NAME=/results/junit-ot-labels.xml -v "$PWD/e2e-results:/results" -v "$PWD/e2e-ui:/app/tests/rs:ro" wycliffeassociates/doc-ui-tests:local \
+            sh -c 'exec npx playwright test --reporter=list,junit ot_labels_web_test' 2>&1 | tee ci-out/playwright-ot-labels.txt
+          code=${PIPESTATUS[0]}
+          echo "OT survey label web tests, exit=$code" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+      - name: DOC's wizard with Gujarati on the real data, no stubs (e2e-ui/gu_step2_web_test.ts)
+        run: |
+          set +e
+          docker run --rm --network host --ipc host -e CI=true -e PLAYWRIGHT_JUNIT_OUTPUT_NAME=/results/junit-gu-step2.xml -v "$PWD/e2e-results:/results" -v "$PWD/e2e-ui:/app/tests/rs:ro" wycliffeassociates/doc-ui-tests:local \
+            sh -c 'exec npx playwright test --reporter=list,junit gu_step2_web_test' 2>&1 | tee ci-out/playwright-gu-step2.txt
+          code=${PIPESTATUS[0]}
+          echo "Gujarati wizard web tests, exit=$code" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+      - name: A Gujarati document that reads another Bible text, and the STET early warning, on the real data (e2e-ui/real_fallback_stet_web_test.ts)
+        run: |
+          set +e
+          docker run --rm --network host --ipc host -e CI=true -e PLAYWRIGHT_JUNIT_OUTPUT_NAME=/results/junit-real-fallback-stet.xml -v "$PWD/e2e-results:/results" -v "$PWD/e2e-ui:/app/tests/rs:ro" wycliffeassociates/doc-ui-tests:local \
+            sh -c 'exec npx playwright test --reporter=list,junit real_fallback_stet_web_test' 2>&1 | tee ci-out/playwright-real-fallback-stet.txt
+          code=${PIPESTATUS[0]}
+          echo "Real fallback and STET warning web tests, exit=$code" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+      - name: DOC's own UI on the real data (the basket shows every book chosen; a failing or never-ending document request is not waited for; e2e-ui/ui_doc_correctness_web_test.ts)
+        run: |
+          set +e
+          docker run --rm --network host --ipc host -e CI=true -e PLAYWRIGHT_JUNIT_OUTPUT_NAME=/results/junit-ui-doc-correctness.xml -v "$PWD/e2e-results:/results" -v "$PWD/e2e-ui:/app/tests/rs:ro" wycliffeassociates/doc-ui-tests:local \
+            sh -c 'exec npx playwright test --reporter=list,junit ui_doc_correctness_web_test' 2>&1 | tee ci-out/playwright-ui-doc-correctness.txt
+          code=${PIPESTATUS[0]}
+          echo "DOC UI correctness web tests, exit=$code" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+      - name: The Passages and STET UIs on the real data (steps gated on what they need, settings pages opened directly, no endless polling; e2e-ui/ui_apps_correctness_web_test.ts)
+        run: |
+          set +e
+          docker run --rm --network host --ipc host -e CI=true -e PLAYWRIGHT_JUNIT_OUTPUT_NAME=/results/junit-ui-apps-correctness.xml -v "$PWD/e2e-results:/results" -v "$PWD/e2e-ui:/app/tests/rs:ro" wycliffeassociates/doc-ui-tests:local \
+            sh -c 'exec npx playwright test --reporter=list,junit ui_apps_correctness_web_test' 2>&1 | tee ci-out/playwright-ui-apps-correctness.txt
+          code=${PIPESTATUS[0]}
+          echo "Passages and STET UI correctness web tests, exit=$code" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+      - name: Logs and state
+        if: always()
+        run: |
+          cp e2e-results/*.xml ci-out/ 2>/dev/null || true
+          cp -r e2e-results/rtl-screenshots ci-out/ 2>/dev/null || true
+          docker compose ps -a > ci-out/compose-ps.txt
+          docker compose logs --no-color --timestamps > ci-out/compose-logs.txt 2>&1
+      - name: Tear down
+        if: always()
+        run: docker compose down -v
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: ui-l10n-rs
+          path: ci-out
+          retention-days: 14
+
+  # Review mode (docs/REVIEW-MODE.md): e2e-ui/review_mode_web_test.ts on the real stack, first with the default settings (nothing set: review mode is on for localhost and 127.0.0.1, refused for the
+  # production host name and not for a look-alike of it; a review session on the three apps, the answers, the download, and the right-to-left screens of Arabic and Urdu with their screenshots),
+  # then with DOC_REVIEW_MODE=off (no route and no review code on any host, production name or not). The file the test downloads is then read by the project's own ci/approve_labels.py (a dry run).
+  e2e-ui-review:
+    name: Review mode on the Rust stack (on by default, refused on the production host, off with DOC_REVIEW_MODE=off)
+    needs: [plan, build, build-ui-tests]
+    if: ${{ always() && needs.build.result == 'success' && needs.build-ui-tests.result == 'success' && needs.plan.outputs.e2e_ui == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: "{image-*,uiimage-tests}"
+          path: ${{ runner.temp }}/images
+          merge-multiple: true
+      - name: Load images
+        run: for f in "${{ runner.temp }}"/images/*.tar; do docker load -i "$f"; done
+      - name: Start the stack as it is by default (plain docker compose up, no review setting)
+        run: |
+          mkdir -p -m 0777 ci-out e2e-results
+          if env | grep -q '^DOC_REVIEW'; then echo "a review setting is set in the runner's environment"; exit 1; fi
+          docker compose up -d --no-build
+          bash ci/wait-healthy.sh 300 valkey api worker worker-apps gateway frontend frontend-passages frontend-stet
+          docker compose config | grep 'DOC_REVIEW' | tee ci-out/api-review-env-default.txt
+          grep -Eq 'DOC_REVIEW_MODE: "?on"?$' ci-out/api-review-env-default.txt
+          grep -Eq 'DOC_REVIEW_DENY_HOSTS: "?doc\.bibleineverylanguage\.org"?$' ci-out/api-review-env-default.txt
+      - name: review mode on by default, the gate, a review session on the three apps, the answers, the download, the right-to-left screens
+        run: |
+          set +e
+          chmod 0777 e2e-results
+          docker run --rm --network host --ipc host -e CI=true -e REVIEW_EXPECT=on -e REVIEW_RESULTS_DIR=/results/review -e PLAYWRIGHT_JUNIT_OUTPUT_NAME=/results/junit-review-on.xml -v "$PWD/e2e-results:/results" -v "$PWD/e2e-ui:/app/tests/rs:ro" wycliffeassociates/doc-ui-tests:local \
+            sh -c 'exec npx playwright test --reporter=list,junit review_mode_web_test' 2>&1 | tee ci-out/playwright-review-on.txt
+          code=${PIPESTATUS[0]}
+          echo "review mode on by default, exit=$code" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+      - name: the downloaded answers file is accepted by the project's own approve script (dry run, nothing written)
+        run: |
+          set -e
+          f=e2e-results/review/answers/fr.csv
+          test -s "$f"
+          . e2e-results/review/answers/expected.txt
+          python3 ci/approve_labels.py "$f" --lang fr | tee ci-out/approve-dry-run.txt
+          grep -q "rows read: $rows; approved (yes): $approved; left as draft: $((rows - approved))" ci-out/approve-dry-run.txt
+          grep -q "nothing is written" ci-out/approve-dry-run.txt
+          echo "approve_labels dry run on the file the browser wrote: $rows rows read, $approved approved" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: the right-to-left screenshots exist (Arabic and Urdu, the list, the open Change it to box, the plural dialog, the hint and the Clear my answers confirmation)
+        run: |
+          set -e
+          for l in arb ur; do
+            for k in items change plural clear hint; do
+              f="e2e-results/review/shots/list-rtl-$l-$k.png"
+              test -s "$f"
+              ls -l "$f"
+            done
+          done
+      - name: Restart the stack with DOC_REVIEW_MODE=off
+        run: |
+          docker compose down
+          DOC_REVIEW_MODE=off docker compose up -d --no-build
+          bash ci/wait-healthy.sh 300 valkey api worker worker-apps gateway frontend frontend-passages frontend-stet
+          DOC_REVIEW_MODE=off docker compose config | grep 'DOC_REVIEW_MODE' | tee ci-out/api-review-env-off.txt
+          grep -Eq 'DOC_REVIEW_MODE: "?off"?$' ci-out/api-review-env-off.txt
+      - name: review mode off on every host, no route, a review address changes nothing, no review code is sent
+        run: |
+          set +e
+          docker run --rm --network host --ipc host -e CI=true -e REVIEW_EXPECT=off -e REVIEW_RESULTS_DIR=/results/review-off -e PLAYWRIGHT_JUNIT_OUTPUT_NAME=/results/junit-review-off.xml -v "$PWD/e2e-results:/results" -v "$PWD/e2e-ui:/app/tests/rs:ro" wycliffeassociates/doc-ui-tests:local \
+            sh -c 'exec npx playwright test --reporter=list,junit review_mode_web_test' 2>&1 | tee ci-out/playwright-review-off.txt
+          code=${PIPESTATUS[0]}
+          echo "review mode off, exit=$code" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+      - name: the gateway refuses review addresses and routes for the production host (containers/gateway/default.conf as the gateway image carries it, production host refused and other hosts not)
+        # shell: bash sets pipefail: a step's default shell has none, and the status of this step was that of tee, so the script could print FAIL and the step stayed green
+        shell: bash
+        run: bash ci/check_gateway_review_refuse.sh 2>&1 | tee ci-out/gateway-review-refuse.txt
+      - name: Logs and state
+        if: always()
+        run: |
+          cp e2e-results/*.xml ci-out/ 2>/dev/null || true
+          cp -r e2e-results/review ci-out/ 2>/dev/null || true
+          docker compose ps -a > ci-out/compose-ps.txt
+          docker compose logs --no-color --timestamps > ci-out/compose-logs.txt 2>&1
+      - name: Tear down
+        if: always()
+        run: docker compose down -v
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: ui-review-rs
+          path: ci-out
+          retention-days: 14
+
+  e2e-ui-doc:
+    name: DOC frontend tests on DOC's own stack (shard ${{ matrix.shard }}/4)
+    needs: [plan, build, build-baseline, build-ui-tests]
+    if: ${{ always() && needs.build.result == 'success' && needs.build-baseline.result == 'success' && needs.build-ui-tests.result == 'success' && needs.plan.outputs.e2e_ui == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    # DOC's own stack normalises the Amharic name ('2 ኛ ቆሮንቶስ'); doc_test_1.ts on this branch expects it as written, so this stack runs DOC's own copy of that
+    # file (ci/doc_test_1.doc-baseline.ts, mounted by docker-compose.doc-ui-baseline.yml). No shard is tolerated red.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    env:
+      IMAGE_TAG: local
+      PLAYWRIGHT_SHARD: ${{ matrix.shard }}/4
+      COMPOSE: bash ci/py-compose.sh -f python-platform/docker-compose.frontend-test.yml -f ci/docker-compose.doc-ui-baseline.yml
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: DOC's Python platform (the pinned commit, ci/fetch-python-platform.sh)
+        run: bash ci/fetch-python-platform.sh
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: "{docimage-*,image-frontend,uiimage-tests}"
+          path: ${{ runner.temp }}/images
+          merge-multiple: true
+      - name: Load images
+        run: for f in "${{ runner.temp }}"/images/*.tar; do docker load -i "$f"; done
+      - name: DOC's frontend image is the one this stack uses too (built unchanged from frontend/Dockerfile)
+        run: docker tag wycliffeassociates/doc-rs-frontend:local wycliffeassociates/doc-ui:local
+      - name: Prepare DOC's compose stack
+        run: |
+          mkdir -p -m 0777 e2e-results ci-out
+          $COMPOSE up --no-start
+      - name: DOC's Playwright tests against DOC's own stack
+        run: |
+          start=$(date +%s)
+          set +e
+          $COMPOSE run --rm -T frontend-test-runner 2>&1 | tee ci-out/playwright.txt
+          code=${PIPESTATUS[0]}
+          echo "playwright_seconds=$(( $(date +%s) - start )) exit=$code" | tee ci-out/timing.txt "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+      - name: Logs and state
+        if: always()
+        run: |
+          cp e2e-results/*.xml ci-out/ 2>/dev/null || true
+          $COMPOSE ps -a > ci-out/compose-ps.txt
+          $COMPOSE logs --no-color --timestamps --tail=2000 > ci-out/compose-logs.txt 2>&1
+      - name: Tear down
+        if: always()
+        run: $COMPOSE down -v
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: ui-doc-${{ matrix.shard }}
+          path: ci-out
+          retention-days: 14
+
+  e2e-ui-report:
+    name: DOC frontend pass table
+    needs: [e2e-ui-rs, e2e-ui-doc]
+    if: ${{ always() && (needs.e2e-ui-rs.result != 'skipped' || needs.e2e-ui-doc.result != 'skipped') }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: ui-*-*
+          path: results
+      - name: Pass table (Rust stack against DOC's own stack)
+        run: |
+          mkdir -p ci-out rs-xml doc-xml
+          for d in results/ui-rs-*; do for x in "$d"/junit*.xml; do [ -f "$x" ] && cp "$x" "rs-xml/$(basename "$d")-$(basename "$x")"; done; done
+          for d in results/ui-doc-*; do for x in "$d"/junit*.xml; do [ -f "$x" ] && cp "$x" "doc-xml/$(basename "$d")-$(basename "$x")"; done; done
+          python3 ci/e2e_table.py --rs rs-xml --doc doc-xml --out ci-out/ui-table.md > /dev/null
+          tee -a "$GITHUB_STEP_SUMMARY" < ci-out/ui-table.md
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ui-table
+          path: ci-out
+          retention-days: 30
+
+  # ---------------------------------------------------------------------------------------------------------------------------------------------
+  # Operations in containers (the P6 fault, burst and soak work carried over): limits, SIGTERM drain, SIGKILL mid-job, crash of the PDF engine,
+  # Valkey restart, API crash, 24 documents at once, rollback to another image tag on the same volumes, and a soak with memory sampled per container.
+  # ---------------------------------------------------------------------------------------------------------------------------------------------
+  ops:
+    name: Operations scenarios on the compose stack
+    needs: [plan, build]
+    if: ${{ always() && needs.build.result == 'success' && needs.plan.outputs.ops == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      SOAK_MINUTES: "10"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: image-*
+          path: ${{ runner.temp }}/images
+          merge-multiple: true
+      - name: Load images
+        run: for f in "${{ runner.temp }}"/images/*.tar; do docker load -i "$f"; done
+      - name: Start the stack
+        run: |
+          mkdir -p ci-out
+          docker compose up -d --no-build
+          bash ci/wait-healthy.sh 300 valkey api worker worker-apps gateway frontend frontend-passages frontend-stet
+          docker stats --no-stream --format 'table {{.Name}}\t{{.MemUsage}}\t{{.MemPerc}}\t{{.CPUPerc}}\t{{.PIDs}}' | tee ci-out/ops-stats-at-rest.txt
+      - name: Scenarios
+        shell: bash
+        run: OUT=ci-out bash ci/ops.sh 2>&1 | tee ci-out/ops.txt
+      - name: Summary
+        if: always()
+        run: |
+          { echo '### Operations scenarios'; echo '```'; cat ci-out/ops.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Logs
+        if: always()
+        run: |
+          docker compose ps -a > ci-out/compose-ps.txt
+          docker compose logs --no-color --timestamps --tail=3000 > ci-out/compose-logs.txt 2>&1
+      - name: Tear down
+        if: always()
+        run: docker compose down -v
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: ops-results
+          path: ci-out
+          retention-days: 14
+
+  # ---------------------------------------------------------------------------------------------------------------------------------------------
+  # The native end-to-end suite (doc-e2e, Rust): DOC's tests/e2e/doc as data, run in parallel against the Rust stack, and the comparison with DOC's own
+  # pytest run of the same tests (the e2e-api-rs job of this run): same pass/skip table, every test mapped.
+  # ---------------------------------------------------------------------------------------------------------------------------------------------
+  e2e-native:
+    name: Native Rust e2e suite on the Rust stack
+    needs: [plan, build]
+    if: ${{ always() && needs.build.result == 'success' && needs.plan.outputs.e2e_native == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    # the native suite can keep every worker busy; the defaults (2 jobs at once) were what limited run 1 (388 s)
+    env:
+      DOC_JOBD_DUMP_PARTS: "1"  # the worker dumps each docx job's inputs beside the docx; the last step compares it with the Python generator part by part
+      RUSTUP_TOOLCHAIN: "1.100.0"  # = RUST_VERSION (the env context is not available here); beats rust-toolchain.toml (the minimum), as in the rust job
+      WORKER_CONCURRENCY: "6"
+      WORKER_CPUS: "4"
+      WORKER_MEM: 3g
+      NATIVE_CONCURRENCY: "24"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: "Toolchain (doc-e2e is a standalone crate: no kitchen checkout)"
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal
+          rustup default "$RUST_VERSION"
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            crates/doc-e2e/target
+          key: cargo-native-${{ runner.os }}-${{ env.RUST_VERSION }}-${{ hashFiles('crates/doc-e2e/Cargo.lock') }}
+          restore-keys: cargo-native-${{ runner.os }}-${{ env.RUST_VERSION }}-
+      - name: Build doc-e2e
+        run: cargo build --release --manifest-path crates/doc-e2e/Cargo.toml --locked
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: "image-*"
+          path: ${{ runner.temp }}/images
+          merge-multiple: true
+      - name: Load images
+        run: for f in "${{ runner.temp }}"/images/*.tar; do docker load -i "$f"; done
+      - name: Start the stack
+        run: |
+          mkdir -p ci-out
+          docker compose up -d --no-build valkey api worker worker-apps gateway
+          bash ci/wait-healthy.sh 300 valkey api worker worker-apps gateway
+      - name: The native suite
+        run: |
+          start=$(date +%s)
+          set +e
+          ./crates/doc-e2e/target/release/doc-e2e run --catalogue e2e-native/catalogue.json --api http://localhost:5005 --files http://localhost:8089 \
+            --concurrency "${NATIVE_CONCURRENCY:-8}" --junit ci-out/junit.xml --markdown ci-out/native.md 2>&1 | tee ci-out/native.txt
+          code=${PIPESTATUS[0]}
+          echo "native_seconds=$(( $(date +%s) - start )) exit=$code" | tee ci-out/timing.txt "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+      - name: "docx against the Python generator, part by part (CI-only oracle, the catalogue holds 23 distinct docx requests)"
+        if: always()
+        run: |
+          set +e
+          mkdir -p "$RUNNER_TEMP/docx-jobs" ci-out
+          # the dumped jobs and the served docx, copied out of the output volume (it is not published to the host); the copy is not uploaded (it can be large)
+          docker run --rm -v doc-rs_output:/o:ro -v "$RUNNER_TEMP/docx-jobs:/out" alpine sh -c 'cp /o/*.docx-job.json /o/*.docx /out/ && chmod -R a+rwX /out' || echo "no docx job file in the output volume"
+          python3 ci/docx_compare.py "$RUNNER_TEMP/docx-jobs" --min 20 2>&1 | tee ci-out/docx-compare.txt
+          code=${PIPESTATUS[0]}
+          { echo '### docx: Rust writer against the Python generator, part by part'; echo '```'; tail -n 40 ci-out/docx-compare.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+      - name: Logs
+        if: always()
+        run: |
+          mkdir -p ci-out
+          docker compose ps -a > ci-out/compose-ps.txt
+          docker compose logs --no-color --timestamps > ci-out/compose-logs.txt 2>&1
+      - name: Tear down
+        if: always()
+        run: docker compose down -v
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: native-rs
+          path: ci-out
+          retention-days: 14
+
+  # ---------------------------------------------------------------------------------------------------------------------------------------------
+  # L-C for Passages: the 18 requests of the core experiment answered by the Rust stack (api + worker-apps) and, in the same job, by DOC's own FastAPI + Celery
+  # stack on other host ports; the documents are compared part by part (the look differences are the explicit allow-list), the read routes JSON for JSON.
+  # ---------------------------------------------------------------------------------------------------------------------------------------------
+  passages-lc:
+    name: Passages routes and documents, Rust stack against DOC's FastAPI stack (18 requests)
+    needs: [plan, build, build-parity, build-baseline]
+    if: ${{ always() && needs.build.result == 'success' && needs.build-parity.result == 'success' && needs.build-baseline.result == 'success' && needs.plan.outputs.e2e_native == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      IMAGE_TAG: local
+      API_HOST_PORT: "15005"
+      FILESERVER_HOST_PORT: "18089"
+      DOTNET_API_PORT: "18081"
+      CELERY_DASHBOARD_HOST_PORT: "15555"
+      FRONTEND_HOST_PORT: "18001"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: DOC's Python platform (the pinned commit, ci/fetch-python-platform.sh)
+        run: bash ci/fetch-python-platform.sh
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: "{image-*,parityimage-*,docimage-*}"
+          path: ${{ runner.temp }}/images
+          merge-multiple: true
+      - name: Load images
+        run: for f in "${{ runner.temp }}"/images/*.tar; do docker load -i "$f"; done
+      - name: Start the Rust stack (ports 5005 and 8089)
+        run: |
+          mkdir -p ci-out
+          # The product's default is the corrected set (the product call: no source text dropped, glued or inserted); this comparison needs Python's text, so it pins the
+          # as_built set explicitly (DOC_PASSAGES_MODE=as_built). Python has no bridge feature (a verse inside a bridge is an empty cell) and the bridge text is on in both
+          # modes (P4), so that one flag is switched off as well: what then differs is only what the registers say (P1, the pairing)
+          # as_built exists only in the parity image (build-parity, docker-compose.python-parity.yml); a product image refuses it.
+          DOC_PASSAGES_MODE=as_built DOC_PASSAGES_COMPAT=-bridge_text_under_each_member API_HOST_PORT=5005 FILESERVER_HOST_PORT=8089 FRONTEND_HOST_PORT=8001 docker compose -f docker-compose.yml -f docker-compose.python-parity.yml up -d --no-build valkey api worker worker-apps gateway
+          API_HOST_PORT=5005 FILESERVER_HOST_PORT=8089 bash ci/wait-healthy.sh 300 valkey api worker worker-apps gateway
+      - name: Start DOC's own stack (ports 15005 and 18089)
+        run: |
+          bash ci/py-compose.sh -f python-platform/docker-compose.api-test.yml up -d api worker fileserver
+          for _ in $(seq 1 90); do curl -fsS http://localhost:15005/health/status >/dev/null 2>&1 && break; sleep 2; done
+          curl -fsS http://localhost:15005/health/status
+      - name: "The 18 requests on both stacks, documents and read routes compared (the Rust stack with its default, book names kept as written)"
+        run: |
+          set +e
+          python3 ci/passages_lc.py --rs-api http://localhost:5005 --rs-files http://localhost:8089 --py-api http://localhost:15005 --py-files http://localhost:18089 --out ci-out/lc 2>&1 | tee ci-out/lc.txt
+          code=${PIPESTATUS[0]}
+          { echo '### Passages: Rust stack against DOC FastAPI stack'; echo '```'; tail -n 60 ci-out/lc.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+      - name: "The read routes again with DOC's book-name rule on the Rust stack (DOC_BOOK_NAME_RULE=doc): identical to Python's, so the rule is the only cause of the name differences above"
+        run: |
+          set +e
+          docker compose down
+          DOC_PASSAGES_MODE=as_built DOC_PASSAGES_COMPAT=-bridge_text_under_each_member DOC_BOOK_NAME_RULE=doc API_HOST_PORT=5005 FILESERVER_HOST_PORT=8089 FRONTEND_HOST_PORT=8001 docker compose -f docker-compose.yml -f docker-compose.python-parity.yml up -d --no-build valkey api worker worker-apps gateway
+          API_HOST_PORT=5005 FILESERVER_HOST_PORT=8089 bash ci/wait-healthy.sh 300 valkey api worker worker-apps gateway
+          python3 ci/passages_lc.py --reads-only --names doc --rs-api http://localhost:5005 --rs-files http://localhost:8089 --py-api http://localhost:15005 --py-files http://localhost:18089 --out ci-out/lc-doc-names 2>&1 | tee ci-out/lc-doc-names.txt
+          code=${PIPESTATUS[0]}
+          { echo '### Passages read routes with DOC_BOOK_NAME_RULE=doc'; echo '```'; tail -n 40 ci-out/lc-doc-names.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+      - name: "The 18 requests again with the Rust stack on the product's default (nothing pinned: the corrected text flags): every difference from Python's text is a named allowance (ci/text_allowances.py, verse-list-numeric-order), counted"
+        if: always()
+        run: |
+          set +e
+          docker compose down -v
+          API_HOST_PORT=5005 FILESERVER_HOST_PORT=8089 FRONTEND_HOST_PORT=8001 docker compose up -d --no-build valkey api worker worker-apps gateway
+          API_HOST_PORT=5005 FILESERVER_HOST_PORT=8089 bash ci/wait-healthy.sh 300 valkey api worker worker-apps gateway
+          python3 ci/passages_lc.py --product-default --rs-api http://localhost:5005 --rs-files http://localhost:8089 --py-api http://localhost:15005 --py-files http://localhost:18089 --out ci-out/lc-product 2>&1 | tee ci-out/lc-product.txt
+          code=${PIPESTATUS[0]}
+          { echo '### Passages: Rust stack on the product default against DOC FastAPI stack (named text allowances)'; echo '```'; tail -n 70 ci-out/lc-product.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+      - name: Logs
+        if: always()
+        run: |
+          mkdir -p ci-out
+          ( docker compose logs --no-color --timestamps > ci-out/rs-logs.txt 2>&1 )
+          bash ci/py-compose.sh -f python-platform/docker-compose.api-test.yml logs --no-color --timestamps > ci-out/py-logs.txt 2>&1
+      - name: Tear down
+        if: always()
+        run: |
+          ( docker compose down -v )
+          bash ci/py-compose.sh -f python-platform/docker-compose.api-test.yml down -v
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: passages-lc
+          path: ci-out
+          retention-days: 14
+
+  # ---------------------------------------------------------------------------------------------------------------------------------------------
+  # L-C for STET: the 7 real pairs and the 4 crafted sources of the core experiment answered by the Rust stack (api + worker-apps) and, in the same job, by DOC's own
+  # FastAPI + Celery stack on other host ports; the documents compared in content (the look differences are the explicit allow-list), the read routes JSON for JSON.
+  # ---------------------------------------------------------------------------------------------------------------------------------------------
+  stet-lc:
+    name: STET routes and documents, Rust stack against DOC's FastAPI stack (7 real pairs, 4 crafted sources)
+    needs: [plan, build, build-parity, build-baseline]
+    if: ${{ always() && needs.build.result == 'success' && needs.build-parity.result == 'success' && needs.build-baseline.result == 'success' && needs.plan.outputs.e2e_native == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      IMAGE_TAG: local
+      API_HOST_PORT: "15005"
+      FILESERVER_HOST_PORT: "18089"
+      DOTNET_API_PORT: "18081"
+      CELERY_DASHBOARD_HOST_PORT: "15555"
+      FRONTEND_HOST_PORT: "18001"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: DOC's Python platform (the pinned commit, ci/fetch-python-platform.sh)
+        run: bash ci/fetch-python-platform.sh
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: "{image-*,parityimage-*,docimage-*}"
+          path: ${{ runner.temp }}/images
+          merge-multiple: true
+      - name: Load images
+        run: for f in "${{ runner.temp }}"/images/*.tar; do docker load -i "$f"; done
+      # The Rust stack runs as Python (DOC_STET_MODE=as_built): its default set differs from Python on purpose in two things, a verse inside a
+      # bridge (the default shows the bridge's text, Python leaves the cell empty) and a source paragraph styled List Bullet (a list item, Python a plain paragraph);
+      # with those two off what remains must be identical.
+      # as_built exists only in the parity image (build-parity, docker-compose.python-parity.yml); the product-default run below uses the product image.
+      - name: Start the Rust stack (ports 5005 and 8089), the bundled source files
+        run: |
+          mkdir -p ci-out
+          DOC_STET_MODE=as_built API_HOST_PORT=5005 FILESERVER_HOST_PORT=8089 FRONTEND_HOST_PORT=8001 docker compose -f docker-compose.yml -f docker-compose.python-parity.yml up -d --no-build valkey api worker worker-apps gateway
+          API_HOST_PORT=5005 FILESERVER_HOST_PORT=8089 bash ci/wait-healthy.sh 300 valkey api worker worker-apps gateway
+      - name: Start DOC's own stack (ports 15005 and 18089)
+        run: |
+          bash ci/py-compose.sh -f python-platform/docker-compose.api-test.yml up -d api worker fileserver
+          for _ in $(seq 1 90); do curl -fsS http://localhost:15005/health/status >/dev/null 2>&1 && break; sleep 2; done
+          curl -fsS http://localhost:15005/health/status
+      - name: "The 7 real pairs on both stacks, documents and read routes compared"
+        run: |
+          set +e
+          python3 ci/stet_lc.py --phase real --rs-api http://localhost:5005 --rs-files http://localhost:8089 --py-api http://localhost:15005 --py-files http://localhost:18089 --out ci-out/lc-real 2>&1 | tee ci-out/lc-real.txt
+          code=${PIPESTATUS[0]}
+          { echo '### STET real pairs: Rust stack against DOC FastAPI stack'; echo '```'; tail -n 60 ci-out/lc-real.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+      - name: "abu, 1 Thessalonians 1:10: DOC's working files for the chapter (the USFM as split, and the sidecar's HTML) and the Rust worker's clone, for the diagnosis (CI-only)"
+        if: always()
+        run: |
+          set +e
+          mkdir -p ci-out/abu
+          PY="bash ci/py-compose.sh -f python-platform/docker-compose.api-test.yml"
+          for f in $($PY exec -T worker find / -name 'abu_*_1th_1.*' -not -path '/proc/*' 2>/dev/null | tr -d '\r'); do
+            echo "python worker file: $f"; $PY exec -T worker cat "$f" > "ci-out/abu/py-$(basename "$f")"
+          done
+          # the sidecar's HTML for the chapter, made again from the same USFM (DOC keeps no HTML file): the same request DOC's worker makes
+          U=$($PY exec -T worker find / -name 'abu_*_1th_1.usfm' -not -path '/proc/*' 2>/dev/null | tr -d '\r' | head -n 1)
+          if [ -n "$U" ]; then
+            $PY exec -T worker python3 -c "import requests,sys; r=requests.post('http://usfmparserapi:80/api/converter/convert', json={'InputFile': sys.argv[1], 'OutputFile': sys.argv[1]+'.diag.html'}); print('sidecar', r.status_code, r.text[:80])" "$U"
+            $PY exec -T worker cat "$U.diag.html" > ci-out/abu/py-abu_reg_1th_1.html
+            # controls: a trivial chapter (can the sidecar write there?) and the chapter in two variants; the script runs inside the worker
+            $PY exec -T worker python3 - "$U" < ci/abu_sidecar.py
+          fi
+          (
+            for f in $(docker compose exec -T worker-apps find / \( -ipath '*abu*' -a -iname '*1th*.usfm' \) -not -path '/proc/*' 2>/dev/null | tr -d '\r'); do
+              echo "rust worker file: $f"; docker compose exec -T worker-apps cat "$f" > "ci-out/abu/rs-$(echo "$f" | tr / _)"
+            done )
+          ls -la ci-out/abu
+          python3 ci/abu_diag.py ci-out/abu 2>&1 | tee ci-out/abu-diagnosis.txt
+          { echo '### abu 1 Thessalonians 1:10'; echo '```'; head -n 80 ci-out/abu-diagnosis.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: "The 7 real pairs again with the Rust stack on the product's default (nothing pinned: the corrected text flags): every difference from Python's text is a named allowance (ci/text_allowances.py), counted"
+        if: always()
+        run: |
+          set +e
+          docker compose down -v
+          API_HOST_PORT=5005 FILESERVER_HOST_PORT=8089 FRONTEND_HOST_PORT=8001 docker compose up -d --no-build valkey api worker worker-apps gateway
+          API_HOST_PORT=5005 FILESERVER_HOST_PORT=8089 bash ci/wait-healthy.sh 300 valkey api worker worker-apps gateway
+          python3 ci/stet_lc.py --phase real --product-default --rs-api http://localhost:5005 --rs-files http://localhost:8089 --py-api http://localhost:15005 --py-files http://localhost:18089 --out ci-out/lc-real-product 2>&1 | tee ci-out/lc-real-product.txt
+          code=${PIPESTATUS[0]}
+          { echo '### STET real pairs: Rust stack on the product default against DOC FastAPI stack (named text allowances)'; echo '```'; tail -n 70 ci-out/lc-real-product.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+      - name: Both stacks again with the 4 crafted sources' two files as their STET directory
+        if: always()
+        run: |
+          # (down -v: both stacks cache a finished document by its key, and a crafted request has the key of the real one; the output volume is emptied)
+          docker compose down -v
+          DOC_STET_MODE=as_built API_HOST_PORT=5005 FILESERVER_HOST_PORT=8089 FRONTEND_HOST_PORT=8001 docker compose -f docker-compose.yml -f docker-compose.python-parity.yml -f ci/docker-compose.stet-crafted-rs.yml up -d --no-build valkey api worker worker-apps gateway
+          API_HOST_PORT=5005 FILESERVER_HOST_PORT=8089 bash ci/wait-healthy.sh 300 valkey api worker worker-apps gateway
+          bash ci/py-compose.sh -f python-platform/docker-compose.api-test.yml down -v
+          bash ci/py-compose.sh -f python-platform/docker-compose.api-test.yml -f ci/docker-compose.stet-crafted-py.yml up -d api worker fileserver
+          for _ in $(seq 1 90); do curl -fsS http://localhost:15005/health/status >/dev/null 2>&1 && break; sleep 2; done
+      - name: "The 4 crafted sources on both stacks, documents compared"
+        if: always()
+        run: |
+          set +e
+          python3 ci/stet_lc.py --phase crafted --rs-api http://localhost:5005 --rs-files http://localhost:8089 --py-api http://localhost:15005 --py-files http://localhost:18089 --out ci-out/lc-crafted 2>&1 | tee ci-out/lc-crafted.txt
+          code=${PIPESTATUS[0]}
+          { echo '### STET crafted sources: Rust stack against DOC FastAPI stack'; echo '```'; tail -n 60 ci-out/lc-crafted.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+      - name: Logs
+        if: always()
+        run: |
+          mkdir -p ci-out
+          ( docker compose logs --no-color --timestamps > ci-out/rs-logs.txt 2>&1 )
+          bash ci/py-compose.sh -f python-platform/docker-compose.api-test.yml logs --no-color --timestamps > ci-out/py-logs.txt 2>&1
+      - name: Tear down
+        if: always()
+        run: |
+          ( docker compose down -v )
+          bash ci/py-compose.sh -f python-platform/docker-compose.api-test.yml down -v
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: stet-lc
+          path: ci-out
+          retention-days: 14
+
+  # ---------------------------------------------------------------------------------------------------------------------------------------------
+  # The two app kinds timed against DOC's Python (marker [bench], stage 8): the Rust stack (api + worker + worker-apps) and DOC's FastAPI + Celery stack, one after the other,
+  # the same STET and Passages requests (bench/bench_apps.py): the first request of a pair (repository clones), warm documents, repeats (cached), three or four at once.
+  # `[bench-only:<group>]` without `apps` skips it.
+  # ---------------------------------------------------------------------------------------------------------------------------------------------
+  bench-apps:
+    name: Bench apps (STET and Passages, Rust against Python)
+    needs: [plan, build, build-baseline]
+    if: ${{ always() && needs.build.result == 'success' && needs.build-baseline.result == 'success' && needs.plan.outputs.bench == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      IMAGE_TAG: local
+      API_HOST_PORT: "15005"
+      FILESERVER_HOST_PORT: "18089"
+      DOTNET_API_PORT: "18081"
+      CELERY_DASHBOARD_HOST_PORT: "15555"
+      FRONTEND_HOST_PORT: "18001"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: DOC's Python platform (the pinned commit, ci/fetch-python-platform.sh)
+        run: bash ci/fetch-python-platform.sh
+      - id: pick
+        env:
+          MSG: ${{ github.event.head_commit.message }}
+        run: |
+          run=true
+          case "$MSG" in *"[bench-only:"*) case "$MSG" in *"[bench-only:apps]"*) run=true;; *) run=false;; esac;; esac
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        if: ${{ steps.pick.outputs.run == 'true' }}
+        with:
+          pattern: "{image-*,docimage-*}"
+          path: ${{ runner.temp }}/images
+          merge-multiple: true
+      - name: Load images
+        if: ${{ steps.pick.outputs.run == 'true' }}
+        run: for f in "${{ runner.temp }}"/images/*.tar; do docker load -i "$f"; done
+      - name: Start the Rust stack (ports 5005 and 8089), the default flag set
+        if: ${{ steps.pick.outputs.run == 'true' }}
+        run: |
+          mkdir -p ci-out
+          API_HOST_PORT=5005 FILESERVER_HOST_PORT=8089 FRONTEND_HOST_PORT=8001 docker compose up -d --no-build valkey api worker worker-apps gateway
+          API_HOST_PORT=5005 FILESERVER_HOST_PORT=8089 bash ci/wait-healthy.sh 300 valkey api worker worker-apps gateway
+      - name: Start DOC's own stack (ports 15005 and 18089)
+        if: ${{ steps.pick.outputs.run == 'true' }}
+        run: |
+          bash ci/py-compose.sh -f python-platform/docker-compose.api-test.yml up -d api worker fileserver
+          for _ in $(seq 1 90); do curl -fsS http://localhost:15005/health/status >/dev/null 2>&1 && break; sleep 2; done
+          curl -fsS http://localhost:15005/health/status
+      - name: The two apps, both stacks, the same requests
+        if: ${{ steps.pick.outputs.run == 'true' }}
+        run: |
+          set +e
+          RS_WORKER=$(docker compose ps -q worker-apps | head -1)
+          PY_WORKER=$(bash ci/py-compose.sh -f python-platform/docker-compose.api-test.yml ps -q worker | head -1)
+          python3 bench/bench_apps.py --rs-api http://localhost:5005 --py-api http://localhost:15005 --rs-worker "$RS_WORKER" --py-worker "$PY_WORKER" --out ci-out/bench-apps 2>&1 | tee ci-out/bench-apps.txt
+          code=${PIPESTATUS[0]}
+          { echo '### STET and Passages: Rust stack against DOC FastAPI stack (seconds)'; echo; cat ci-out/bench-apps.txt; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+      - name: Logs
+        if: ${{ always() && steps.pick.outputs.run == 'true' }}
+        run: |
+          mkdir -p ci-out
+          ( docker compose logs --no-color --timestamps > ci-out/rs-logs.txt 2>&1 )
+          bash ci/py-compose.sh -f python-platform/docker-compose.api-test.yml logs --no-color --timestamps > ci-out/py-logs.txt 2>&1
+      - name: Tear down
+        if: ${{ always() && steps.pick.outputs.run == 'true' }}
+        run: |
+          ( docker compose down -v )
+          bash ci/py-compose.sh -f python-platform/docker-compose.api-test.yml down -v
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: ${{ always() && steps.pick.outputs.run == 'true' }}
+        with:
+          name: bench-apps
+          path: ci-out
+          retention-days: 30
+
+  e2e-native-report:
+    name: Native suite against DOC's pytest, same tests
+    needs: [plan, e2e-native, e2e-api-rs]
+    if: ${{ always() && needs.e2e-native.result != 'skipped' && needs.e2e-api-rs.result != 'skipped' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: "{e2e-rs-*,native-rs}"
+          path: ${{ runner.temp }}/results
+      - name: Compare
+        run: |
+          mkdir -p ci-out ${{ runner.temp }}/pytest
+          for g in 1 2 3; do mkdir -p "${{ runner.temp }}/pytest/$g"; cp ${{ runner.temp }}/results/e2e-rs-$g/*.xml "${{ runner.temp }}/pytest/$g/" 2>/dev/null || true; done
+          set +e
+          python3 ci/native_parity.py --pytest "${{ runner.temp }}/pytest" --native ${{ runner.temp }}/results/native-rs --out ci-out/parity.md --mapping ci-out/mapping.tsv | tee -a "$GITHUB_STEP_SUMMARY"
+          code=${PIPESTATUS[0]}
+          {
+            echo; echo '### Time'
+            echo "native: $(cat ${{ runner.temp }}/results/native-rs/timing.txt)"
+            for g in 1 2 3; do echo "pytest group $g: $(cat ${{ runner.temp }}/results/e2e-rs-$g/timing.txt 2>/dev/null)"; done
+          } | tee -a ci-out/parity.md "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: native-parity
+          path: ci-out
+          retention-days: 14
+
+  # ---------------------------------------------------------------------------------------------------------------------------------------------
+  # The all-66-books test (item 1): ceb and en, every book, every resource type each offers, one request; slow, so its own job (marker [all66], never
+  # started by [all]). More memory for the worker than the default: the document is the largest the API takes.
+  # ---------------------------------------------------------------------------------------------------------------------------------------------
+  all66:
+    name: All 66 books, ceb and en, every resource type
+    needs: [plan, build]
+    if: ${{ always() && needs.build.result == 'success' && needs.plan.outputs.all66 == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      DOC_JOBD_DUMP_PARTS: "1"  # the worker dumps each docx job's inputs beside the docx; the last step compares it with the Python generator part by part
+      RUSTUP_TOOLCHAIN: "1.100.0"  # = RUST_VERSION (the env context is not available here); beats rust-toolchain.toml (the minimum), as in the rust job
+      WORKER_MEM: 4g
+      API_MEM: 1g
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: "Toolchain (doc-e2e is a standalone crate: no kitchen checkout)"
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal
+          rustup default "$RUST_VERSION"
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            crates/doc-e2e/target
+          key: cargo-native-${{ runner.os }}-${{ env.RUST_VERSION }}-${{ hashFiles('crates/doc-e2e/Cargo.lock') }}
+          restore-keys: cargo-native-${{ runner.os }}-${{ env.RUST_VERSION }}-
+      - name: Build doc-e2e
+        run: cargo build --release --manifest-path crates/doc-e2e/Cargo.toml --locked
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: "image-*"
+          path: ${{ runner.temp }}/images
+          merge-multiple: true
+      - name: Load images
+        run: for f in "${{ runner.temp }}"/images/*.tar; do docker load -i "$f"; done
+      - name: Start the stack
+        run: |
+          mkdir -p ci-out
+          docker compose up -d --no-build valkey api worker gateway
+          bash ci/wait-healthy.sh 300 valkey api worker gateway
+          bash ci/stats-sampler.sh ci-out/stats.csv 10 &
+      - name: The all-66-books test
+        run: |
+          start=$(date +%s)
+          set +e
+          ./crates/doc-e2e/target/release/doc-e2e all66 --langs ceb,en --docx --timeout 6000 --api http://localhost:5005 --files http://localhost:8089 2>&1 | tee ci-out/all66.txt
+          code=${PIPESTATUS[0]}
+          echo "all66_seconds=$(( $(date +%s) - start )) exit=$code" | tee ci-out/timing.txt
+          { echo '### All 66 books'; echo '```'; cat ci-out/all66.txt ci-out/timing.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+      - name: "docx against the Python generator, part by part (CI-only oracle, the one all-books docx)"
+        if: always()
+        run: |
+          set +e
+          mkdir -p "$RUNNER_TEMP/docx-jobs" ci-out
+          # the dumped jobs and the served docx, copied out of the output volume (it is not published to the host); the copy is not uploaded (it can be large)
+          docker run --rm -v doc-rs_output:/o:ro -v "$RUNNER_TEMP/docx-jobs:/out" alpine sh -c 'cp /o/*.docx-job.json /o/*.docx /out/ && chmod -R a+rwX /out' || echo "no docx job file in the output volume"
+          python3 ci/docx_compare.py "$RUNNER_TEMP/docx-jobs" --min 1 2>&1 | tee ci-out/docx-compare.txt
+          code=${PIPESTATUS[0]}
+          { echo '### docx: Rust writer against the Python generator, part by part'; echo '```'; tail -n 40 ci-out/docx-compare.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+      - name: Logs
+        if: always()
+        run: |
+          mkdir -p ci-out
+          docker compose ps -a > ci-out/compose-ps.txt
+          docker compose logs --no-color --timestamps --tail=5000 > ci-out/compose-logs.txt 2>&1
+          docker stats --no-stream --format 'table {{.Name}}\t{{.MemUsage}}\t{{.MemPerc}}' > ci-out/stats-end.txt 2>&1 || true
+      - name: Tear down
+        if: always()
+        run: docker compose down -v
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: all66
+          path: ci-out
+          retention-days: 14
+
+  # ---------------------------------------------------------------------------------------------------------------------------------------------
+  # The docx items on real content (2, 8, 9, 10): ceb + en, Luke, every resource type; the new generator and the generator of the commit before these
+  # changes run over the same parts, so the difference is the change.
+  # ---------------------------------------------------------------------------------------------------------------------------------------------
+  docx:
+    name: Docx on real ceb+en content (title page, blank page, header, links)
+    needs: [plan, build]
+    if: ${{ always() && needs.build.result == 'success' && needs.plan.outputs.docx == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      DOC_JOBD_DUMP_PARTS: "1"  # the worker dumps each docx job's inputs beside the docx; the last step compares it with the Python generator part by part
+      OLD_REF: b9d74bb1864351623949ae66e3e49cde4e1898a7
+      WORKER_MEM: 4g
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - name: The generator of the commit before the changes, and LibreOffice for the page report
+        run: |
+          mkdir -p "$RUNNER_TEMP/old"
+          git archive "$OLD_REF" platform-rs/python/docx | tar -x -C "$RUNNER_TEMP/old"
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libreoffice-writer poppler-utils fonts-noto-core > /dev/null
+          soffice --version
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: "image-*"
+          path: ${{ runner.temp }}/images
+          merge-multiple: true
+      - name: Load images
+        run: for f in "${{ runner.temp }}"/images/*.tar; do docker load -i "$f"; done
+      - name: Start the stack
+        run: |
+          mkdir -p ci-out
+          docker compose up -d --no-build valkey api worker gateway
+          bash ci/wait-healthy.sh 300 valkey api worker gateway
+      - name: ceb + en, Luke, every resource type
+        run: |
+          set -o pipefail
+          python3 ci/docx_real.py --api http://localhost:5005 --files http://localhost:8089 --out ci-out/docx --old-src "$RUNNER_TEMP/old/platform-rs/python/docx" 2>&1 | tee ci-out/docx-real.txt
+      - name: "A Word file opens: no character XML 1.0 does not allow in any XML part (hi + ru Luke with every resource and the words used, Matthew, each language alone, en, es-419)"
+        run: |
+          set -o pipefail
+          python3 ci/docx_xml_chars.py --api http://localhost:5005 --files http://localhost:8089 --out ci-out/docx-xml-chars 2>&1 | tee ci-out/docx-xml-chars.txt
+          { echo '### docx: no illegal XML character in any part'; cat ci-out/docx-xml-chars/summary.md; } >> "$GITHUB_STEP_SUMMARY"
+      - name: "Verse layouts (lvo, bvo), en and ceb Luke with the notes and questions: every verse of the writer's input is in the docx text"
+        run: |
+          set -o pipefail
+          python3 ci/docx_verse.py --api http://localhost:5005 --files http://localhost:8089 --out ci-out/docx-verse 2>&1 | tee ci-out/docx-verse.txt
+          { echo '### docx: verse layouts, every verse in the Word text'; cat ci-out/docx-verse/summary.md; } >> "$GITHUB_STEP_SUMMARY"
+      - name: "Running header, one resource type at a time (ceb, fr, pt-br and id, Luke)"
+        run: |
+          set -o pipefail
+          python3 ci/docx_single.py --api http://localhost:5005 --files http://localhost:8089 --out ci-out/docx-single 2>&1 | tee ci-out/docx-single.txt
+      - name: "Translation Notes look (verse reference Heading 2, note title Heading 4, note text indented; xref_links on, intro switches on and off) and Translation Words only (not empty: a Heading 1 and the link)"
+        run: |
+          set -o pipefail
+          python3 ci/docx_looks.py --api http://localhost:5005 --files http://localhost:8089 --out ci-out/docx-looks 2>&1 | tee ci-out/docx-looks.txt
+          { echo '### docx: the Translation Notes look and a Translation Words only document'; cat ci-out/docx-looks/summary.md; } >> "$GITHUB_STEP_SUMMARY"
+      - name: "docx against the Python generator, part by part (CI-only oracle, the one ceb+en docx)"
+        if: always()
+        run: |
+          set +e
+          mkdir -p "$RUNNER_TEMP/docx-jobs" ci-out
+          # the dumped jobs and the served docx, copied out of the output volume (it is not published to the host); the copy is not uploaded (it can be large)
+          docker run --rm -v doc-rs_output:/o:ro -v "$RUNNER_TEMP/docx-jobs:/out" alpine sh -c 'cp /o/*.docx-job.json /o/*.docx /out/ && chmod -R a+rwX /out' || echo "no docx job file in the output volume"
+          python3 ci/docx_compare.py "$RUNNER_TEMP/docx-jobs" --min 1 2>&1 | tee ci-out/docx-compare.txt
+          code=${PIPESTATUS[0]}
+          { echo '### docx: Rust writer against the Python generator, part by part'; echo '```'; tail -n 40 ci-out/docx-compare.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+      - name: "the Word writer read no tag with a quote that never closes (a warning there on this real content is a new bug: it swallows text up to the next quote)"
+        if: always()
+        run: |
+          docker compose logs --no-color > "$RUNNER_TEMP/all-logs.txt" 2>&1 || true
+          grep -q "document placed" "$RUNNER_TEMP/all-logs.txt" || { echo "no worker log of a document placed: this check read nothing"; exit 1; }
+          if grep -E "a quote was probably (never|not) closed|(never|not) closed before the end of the part|more tags like these were read" "$RUNNER_TEMP/all-logs.txt" | cut -c1-600 | head -n 10 | grep .; then
+            echo "the writer warned about a tag (above)"; exit 1
+          fi
+          echo "no such warning in $(grep -c 'document placed' "$RUNNER_TEMP/all-logs.txt") documents placed"
+      - name: Logs
+        if: always()
+        run: |
+          mkdir -p ci-out
+          docker compose logs --no-color --timestamps --tail=3000 > ci-out/compose-logs.txt 2>&1
+      - name: Tear down
+        if: always()
+        run: docker compose down -v
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: docx-real
+          path: ci-out
+          retention-days: 14
+
+  # ---------------------------------------------------------------------------------------------------------------------------------------------
+  # The Translation Words survey (a file name or a title that the entry id or the heading cannot carry lost 625 of es-419's entries in the Word file): every language
+  # the catalogue has a Translation Words repository for is cloned shallowly, one at a time in four, and its file names and titles are read; no document is built. Then
+  # the link-class check (every list link goes to its own word's entry, every entry of the HTML is in the Word file) runs on the languages the survey found odd and a few
+  # big ones. Not on every push: the marker [tw-survey], a dispatch, or the weekly schedule.
+  # ---------------------------------------------------------------------------------------------------------------------------------------------
+  tw-survey:
+    name: Translation Words survey (every language's file names and titles)
+    needs: [plan]
+    if: ${{ needs.plan.outputs.tw_survey == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    outputs:
+      selected: ${{ steps.selected.outputs.languages }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.13"
+      - name: Survey
+        run: |
+          set -o pipefail
+          mkdir -p ci-out
+          python3 ci/tw_survey.py --out ci-out/tw-survey 2>&1 | tee ci-out/tw-survey.txt
+      - name: The table
+        if: always()
+        run: |
+          if [ -f ci-out/tw-survey/tw-survey.md ]; then cat ci-out/tw-survey/tw-survey.md >> "$GITHUB_STEP_SUMMARY"; else echo "the survey wrote no table" >> "$GITHUB_STEP_SUMMARY"; fi
+      - id: selected
+        name: The languages for the link-class check
+        if: always()
+        run: |
+          if [ -f ci-out/tw-survey/selected-languages.txt ]; then echo "languages=$(cat ci-out/tw-survey/selected-languages.txt)" >> "$GITHUB_OUTPUT"; else echo "languages=" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: tw-survey
+          path: ci-out
+          retention-days: 30
+
+  # ---------------------------------------------------------------------------------------------------------------------------------------------
+  # The verse designator scan (read-only measurement, no document is built): every Bible USFM the catalogue has a Primary repository for is cloned shallowly, and what stands straight after
+  # the verse number of every \v marker is classified (nothing, a letter, a word, a glued range, punctuation, a direction mark ...) and compared with what the detector `verse-number-glued`
+  # and the display split do to it (ci/verse_designator_scan.py has the classes). On request only: the marker [verse-scan] or a dispatch with jobs=verse-scan.
+  # ---------------------------------------------------------------------------------------------------------------------------------------------
+  verse-scan:
+    name: Verse designator scan (every Bible USFM of the catalogue)
+    needs: [plan]
+    if: ${{ needs.plan.outputs.verse_scan == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.13"
+      - name: Scan
+        run: |
+          set -o pipefail
+          mkdir -p ci-out
+          python3 ci/verse_designator_scan.py --self-test
+          python3 ci/verse_designator_scan.py --out ci-out/verse-scan 2>&1 | tee ci-out/verse-scan.txt
+      - name: The tables
+        if: always()
+        run: |
+          if [ -f ci-out/verse-scan/verse-designator-scan.md ]; then head -c 900000 ci-out/verse-scan/verse-designator-scan.md >> "$GITHUB_STEP_SUMMARY"; else echo "the scan wrote no table" >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: verse-scan
+          path: ci-out
+          retention-days: 30
+
+  tw-link-class:
+    name: Translation Words link-class check (the odd languages and the big ones)
+    needs: [plan, build, tw-survey]
+    if: ${{ always() && needs.build.result == 'success' && needs.plan.outputs.tw_survey == 'true' && needs.tw-survey.outputs.selected != '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      DOC_JOBD_DUMP_PARTS: "1"  # the worker keeps each docx job's inputs beside the docx (ci/docx_looks.words_link_targets reads them)
+      WORKER_MEM: 4g
+      LANGUAGES: ${{ needs.tw-survey.outputs.selected }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: "image-*"
+          path: ${{ runner.temp }}/images
+          merge-multiple: true
+      - name: Load images
+        run: for f in "${{ runner.temp }}"/images/*.tar; do docker load -i "$f"; done
+      - name: Start the stack
+        run: |
+          mkdir -p ci-out
+          docker compose up -d --no-build valkey api worker gateway
+          bash ci/wait-healthy.sh 300 valkey api worker gateway
+      - name: "Every list link goes to its own word's entry, every entry of the HTML is in the Word file (Luke, ulb + tw, every definition)"
+        run: |
+          set -o pipefail
+          python3 ci/tw_link_check.py --api http://localhost:5005 --files http://localhost:8089 --out ci-out/tw-link-class --langs "$LANGUAGES" 2>&1 | tee ci-out/tw-link-class.txt
+          { echo "### Translation Words link-class check: $LANGUAGES"; cat ci-out/tw-link-class/summary.md; } >> "$GITHUB_STEP_SUMMARY"
+      - name: the Word writer read no tag with a quote that never closes
+        if: always()
+        run: |
+          docker compose logs --no-color > "$RUNNER_TEMP/all-logs.txt" 2>&1 || true
+          grep -q "document placed" "$RUNNER_TEMP/all-logs.txt" || { echo "no worker log of a document placed: this check read nothing"; exit 1; }
+          if grep -E "a quote was probably (never|not) closed|(never|not) closed before the end of the part|more tags like these were read" "$RUNNER_TEMP/all-logs.txt" | cut -c1-600 | head -n 10 | grep .; then
+            echo "the writer warned about a tag (above)"; exit 1
+          fi
+          echo "no such warning in $(grep -c 'document placed' "$RUNNER_TEMP/all-logs.txt") documents placed"
+      - name: Logs
+        if: always()
+        run: |
+          mkdir -p ci-out
+          docker compose logs --no-color --timestamps --tail=3000 > ci-out/compose-logs.txt 2>&1
+      - name: Tear down
+        if: always()
+        run: docker compose down -v
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: tw-link-class
+          path: ci-out
+          retention-days: 14
+
+  # ---------------------------------------------------------------------------------------------------------------------------------------------
+  # The PDF has the docx's look (item 12 of the second round): ceb and en Luke with every resource type offered (notes, Bible commentary, words, questions,
+  # scripture) as a docx and as a PDF through WeasyPrint and through Prince; python/pdfcheck.py compares the glyph positions, sizes and fonts of each PDF with
+  # what the docx's styles say; the files and page images are the artifact, for the side-by-side look.
+  # ---------------------------------------------------------------------------------------------------------------------------------------------
+  pdf-look:
+    name: PDF look against the docx (ceb and en Luke)
+    needs: [plan, build]
+    if: ${{ always() && needs.build.result == 'success' && needs.plan.outputs.pdf_look == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      DOC_JOBD_DUMP_PARTS: "1"  # the worker keeps the PDF's HTML and its parts (the Python pdf_look.py is run on the same parts and compared) and each docx job's inputs (ci/docx_compare.py)
+      WORKER_MEM: 4g
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.13"
+      - run: pip install --quiet pdfplumber pymupdf
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: "image-*"
+          path: ${{ runner.temp }}/images
+          merge-multiple: true
+      - name: Load images
+        run: for f in "${{ runner.temp }}"/images/*.tar; do docker load -i "$f"; done
+      - name: Start the stack
+        run: |
+          mkdir -p ci-out
+          docker compose up -d --no-build valkey api worker gateway
+          bash ci/wait-healthy.sh 300 valkey api worker gateway
+      - name: ceb + en, Luke, every resource type, docx and PDF (WeasyPrint, Prince)
+        run: |
+          set -o pipefail
+          API=http://localhost:5005 FILES=http://localhost:8089 OUT=ci-out/pdf-look python3 ci/pdf_look_check.py 2>&1 | tee ci-out/pdf-look.txt
+      - name: Prince 16.1 (the image's) and 16.2 on the same HTML, same fonts, same runner (the page counts)
+        if: always()
+        run: |
+          set -o pipefail
+          html=ci-out/pdf-look/luke-look.html
+          if [ ! -f "$html" ]; then echo "no kept HTML: skipped"; exit 0; fi
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends poppler-utils fonts-noto-core fontconfig libfontconfig1 > /dev/null
+          for v in 16.1 16.2; do
+            curl -fsSL "https://www.princexml.com/download/prince-${v}-linux-generic-x86_64.tar.gz" | tar -xz -C "$RUNNER_TEMP"
+            (cd "$RUNNER_TEMP/prince-${v}-linux-generic-x86_64" && ./install.sh "$RUNNER_TEMP/prince-$v" > /dev/null)
+            "$RUNNER_TEMP/prince-$v/bin/prince" "$html" -o "ci-out/pdf-look/luke-prince-$v.pdf" 2>/dev/null || true
+          done
+          {
+            echo '## Prince 16.1 against 16.2 on the same HTML (this runner'"'"'s fonts)'; echo
+            echo '| PDF | pages | bytes |'; echo '|---|---:|---:|'
+            echo "| the worker image's Prince 16.1 (the image's fonts) | $(pdfinfo ci-out/pdf-look/luke-prince.pdf | awk '/^Pages:/{print $2}') | $(stat -c %s ci-out/pdf-look/luke-prince.pdf) |"
+            for v in 16.1 16.2; do echo "| Prince $v on this runner | $(pdfinfo "ci-out/pdf-look/luke-prince-$v.pdf" | awk '/^Pages:/{print $2}') | $(stat -c %s "ci-out/pdf-look/luke-prince-$v.pdf") |"; done
+            echo "| the worker image's WeasyPrint | $(pdfinfo ci-out/pdf-look/luke-weasyprint.pdf | awk '/^Pages:/{print $2}') | $(stat -c %s ci-out/pdf-look/luke-weasyprint.pdf) |"
+          } | tee -a ci-out/pdf-look/pdf-look-summary.md | tee -a "$GITHUB_STEP_SUMMARY"
+          # the running header of pages 1 to 8 of each Prince on this runner: the first page with a header names the resource, as the docx does (python/pdf_header.py)
+          rc=0
+          for v in 16.1 16.2; do
+            python3 python/pdf_header.py ci-out/pdf-look/luke.docx "ci-out/pdf-look/luke-prince-$v.pdf" 1 8 > "ci-out/pdf-look/header-$v.txt" || rc=1
+            { echo; echo "## Prince $v: the running header of the first pages (book | resource | chapter), against the docx"; echo; cat "ci-out/pdf-look/header-$v.txt"; } | tee -a ci-out/pdf-look/pdf-look-summary.md | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+          exit "$rc"
+      - name: "docx against the Python generator, part by part (CI-only oracle, the one ceb+en docx)"
+        if: always()
+        run: |
+          set +e
+          mkdir -p "$RUNNER_TEMP/docx-jobs" ci-out
+          # the dumped jobs and the served docx, copied out of the output volume (it is not published to the host); the copy is not uploaded (it can be large)
+          docker run --rm -v doc-rs_output:/o:ro -v "$RUNNER_TEMP/docx-jobs:/out" alpine sh -c 'cp /o/*.docx-job.json /o/*.docx /out/ && chmod -R a+rwX /out' || echo "no docx job file in the output volume"
+          python3 ci/docx_compare.py "$RUNNER_TEMP/docx-jobs" --min 1 2>&1 | tee ci-out/docx-compare.txt
+          code=${PIPESTATUS[0]}
+          { echo '### docx: Rust writer against the Python generator, part by part'; echo '```'; tail -n 40 ci-out/docx-compare.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+      - name: Logs
+        if: always()
+        run: |
+          mkdir -p ci-out
+          docker compose logs --no-color --timestamps --tail=3000 > ci-out/compose-logs.txt 2>&1
+      - name: Tear down
+        if: always()
+        run: docker compose down -v
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: pdf-look
+          path: ci-out
+          retention-days: 14
+
+  # ---------------------------------------------------------------------------------------------------------------------------------------------
+  # The choose-books page at three widths: the New Testament tab's label fits (item 7); screenshots are the artifact.
+  # ---------------------------------------------------------------------------------------------------------------------------------------------
+  ui-layout:
+    name: Choose-books page at 375, 640 and 1280 px (screenshots)
+    needs: [plan, build, build-ui-tests]
+    if: ${{ always() && needs.build.result == 'success' && needs.build-ui-tests.result == 'success' && needs.plan.outputs.e2e_ui == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: "{image-*,uiimage-tests}"
+          path: ${{ runner.temp }}/images
+          merge-multiple: true
+      - name: Load images
+        run: for f in "${{ runner.temp }}"/images/*.tar; do docker load -i "$f"; done
+      - name: Start the stack
+        run: |
+          mkdir -p -m 0777 ci-out shots
+          docker compose up -d --no-build
+          bash ci/wait-healthy.sh 300 valkey api worker gateway frontend frontend-passages frontend-stet
+      - name: Playwright, the tab test with screenshots (through the one-command compose file of the README, item 6)
+        run: |
+          set +e
+          UI_RESULTS_DIR="$PWD/shots" docker compose -f docker-compose.yml -f docker-compose.ui-tests.yml --profile ui run --rm --no-deps ui-tests \
+            npx playwright test --reporter=list nt_tab 2>&1 | tee ci-out/playwright.txt
+          code=${PIPESTATUS[0]}
+          find shots -name '*.png' | sort | tee ci-out/screenshots.txt
+          cp -r shots ci-out/shots
+          exit "$code"
+      - name: Tear down
+        if: always()
+        run: docker compose down -v
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: ui-layout
+          path: ci-out
+          retention-days: 14
+
+  # ---------------------------------------------------------------------------------------------------------------------------------------------
+  # Fresh clone proofs (marker [e2e-fresh]); no images, no stack, no Docker.
+  # e2e-fresh: a clean checkout and only the toolchain that rust-toolchain.toml pins (the minimum, 1.88.0) build and run doc-e2e. Nothing
+  #   here creates _exp/kitchen and the step "No kitchen" fails the job if it exists. This is the product owner's `docker compose up` +
+  #   `cargo e2e run ...` on a machine that has only rustup.
+  # workspace-minimum: the same pinned toolchain checks the WHOLE workspace after scripts/fetch-kitchen.sh (so it also proves that script and
+  #   that rust-version is not understated).
+  # ---------------------------------------------------------------------------------------------------------------------------------------------
+  e2e-fresh:
+    name: "Fresh clone, no kitchen, ${{ matrix.which }} toolchain only: doc-e2e builds and runs"
+    needs: [plan]
+    if: ${{ needs.plan.outputs.e2e_fresh == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        which: [pinned, crate-minimum]   # pinned: rust-toolchain.toml (what rustup installs for the product owner); crate-minimum: rust-version of crates/doc-e2e
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Install only that toolchain
+        run: |
+          if [ "${{ matrix.which }}" = pinned ]; then
+            pin=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          else
+            pin=$(sed -n 's/^rust-version *= *"\(.*\)"/\1/p' crates/doc-e2e/Cargo.toml).0
+            echo "RUSTUP_TOOLCHAIN=$pin" >> "$GITHUB_ENV"   # the crate's own minimum beats the pinned file
+          fi
+          echo "toolchain under test: $pin"
+          rustup toolchain install "$pin" --profile minimal
+          RUSTUP_TOOLCHAIN=$pin rustup default "$pin"
+          [ "$(RUSTUP_TOOLCHAIN=$pin rustc --version | cut -d' ' -f2)" = "$pin" ] || { echo "active toolchain is not $pin"; exit 1; }
+          rustup toolchain list
+      - name: No kitchen
+        run: |
+          test ! -e _exp || { echo "_exp exists in a clean checkout"; ls -la _exp; exit 1; }
+          echo "no _exp (the gitignored kitchen checkout): good"
+      - name: cargo e2e --help (the alias of README.md; same as cargo run --release --manifest-path crates/doc-e2e/Cargo.toml -- --help)
+        run: |
+          cargo e2e --help
+          # to a file, then its first lines: piped into head, the exit status of cargo was lost (a step's default shell has no pipefail)
+          cargo run --release --locked --manifest-path crates/doc-e2e/Cargo.toml -- --help > "$RUNNER_TEMP/e2e-help.txt"
+          head -3 "$RUNNER_TEMP/e2e-help.txt"
+      - name: cargo run --release -p doc-e2e from the crate directory (the command of the first run)
+        working-directory: crates/doc-e2e
+        run: cargo run --release --locked -p doc-e2e -- --help > "$RUNNER_TEMP/e2e-help-crate.txt" && head -3 "$RUNNER_TEMP/e2e-help-crate.txt"
+      - name: The tests, which run the whole catalogue path (submit, poll, fetch, compare) against an in-process mock of the stack
+        run: cargo test --release --locked --manifest-path crates/doc-e2e/Cargo.toml
+      - name: A catalogue subset against a port with no stack (clean failure, exit 1, not a crash) and the catalogue parses
+        run: |
+          set +e
+          cargo e2e run --catalogue e2e-native/catalogue.json -k test_bjz_reg_eph_lbo_1c_chapter --api http://127.0.0.1:9 --files http://127.0.0.1:9 --timeout 5 --concurrency 2 | tee "$RUNNER_TEMP/subset.txt"
+          code=${PIPESTATUS[0]}
+          echo "exit=$code"
+          [ "$code" = 1 ] && grep -q test_bjz_reg_eph_lbo_1c_chapter "$RUNNER_TEMP/subset.txt"
+      - name: No kitchen, again (nothing above created it)
+        run: test ! -e _exp && echo "still no _exp"
+
+  workspace-minimum:
+    name: Fresh clone, pinned toolchain, fetch-kitchen.sh, whole workspace checks
+    needs: [plan]
+    if: ${{ needs.plan.outputs.e2e_fresh == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Install only the pinned toolchain
+        run: |
+          pin=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$pin" --profile minimal
+          rustup default "$pin"
+          [ "$(rustc --version | cut -d' ' -f2)" = "$pin" ] || { echo "active toolchain is not the pinned $pin"; exit 1; }
+      - name: "Without the kitchen the workspace does not resolve (the failure of the first run), with scripts/fetch-kitchen.sh it does"
+        run: |
+          if cargo metadata --format-version 1 --locked > /dev/null 2> "$RUNNER_TEMP/no-kitchen.err"; then echo "expected the workspace to need _exp/kitchen"; exit 1; fi
+          head -5 "$RUNNER_TEMP/no-kitchen.err"
+          bash scripts/fetch-kitchen.sh
+          git -C _exp/kitchen rev-parse HEAD | grep -q c1e0125053cd4aadbffc6ae023901dc8a6b1b5a2
+      - name: cargo check --workspace --all-targets --locked on the pinned (minimum) toolchain
+        run: cargo check --workspace --all-targets --locked
+      - name: The same check one release older fails (so 1.95 is a minimum, not a guess)
+        run: |
+          rustup toolchain install 1.94.0 --profile minimal
+          if RUSTUP_TOOLCHAIN=1.94.0 cargo check --workspace --locked --ignore-rust-version > "$RUNNER_TEMP/older.log" 2>&1; then echo "1.94.0 unexpectedly builds"; exit 1; fi
+          grep -m3 -E "^error|-->" "$RUNNER_TEMP/older.log"
+
+  # ---------------------------------------------------------------------------------------------------------------------------------------------
+  # The shell benchmark (marker [bench], never started by [all]): the harness file bench/bench.py drives
+  # this branch's compose stack over its public HTTP API on the same runner type, one matrix entry per group of cases (each under 30 minutes). It measures only;
+  # no shell code is touched. Results: the artifact bench-<group> (results.jsonl, env.json, series/, logs/, plans/).
+  # ---------------------------------------------------------------------------------------------------------------------------------------------
+  bench:
+    name: Bench ${{ matrix.group }}
+    needs: [plan, build]
+    if: ${{ always() && needs.build.result == 'success' && needs.plan.outputs.bench == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [latency, concurrency, bible-docx, bible-conc, bible-types, bible-pdf, nearcap, limits, limits-heavy, content, tw-ladder, ui-max, ui-max-pdf8, ui-max-pdf10]
+    env:
+      ASSET_CACHING_PERIOD: "1440"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      # a commit message with [bench-only:<group>] runs only the named groups (the others skip their steps and finish at once)
+      - id: pick
+        env:
+          MSG: ${{ github.event.head_commit.message }}
+          GROUP: ${{ matrix.group }}
+        run: |
+          run=true
+          case "$MSG" in *"[bench-only:"*) case "$MSG" in *"[bench-only:$GROUP]"*) run=true;; *) run=false;; esac;; esac
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        if: ${{ steps.pick.outputs.run == 'true' }}
+        with:
+          pattern: image-*
+          path: ${{ runner.temp }}/images
+          merge-multiple: true
+      - name: Load images
+        if: ${{ steps.pick.outputs.run == 'true' }}
+        run: for f in "${{ runner.temp }}"/images/*.tar; do docker load -i "$f"; done
+      - name: Runner facts, and the third-party image pulled beforehand (so the pull is not in a timed start)
+        if: ${{ steps.pick.outputs.run == 'true' }}
+        run: |
+          mkdir -p ci-out
+          { echo "== lscpu"; lscpu | head -20; echo "== memory"; free -m; echo "== disk"; df -h /; echo "== docker"; docker info 2>/dev/null | grep -E 'Server Version|Cgroup|Storage Driver|CPUs|Total Memory'; } | tee ci-out/runner.txt
+          docker compose pull valkey
+      - name: Benchmark group ${{ matrix.group }}
+        if: ${{ steps.pick.outputs.run == 'true' }}
+        timeout-minutes: 28
+        run: python3 bench/bench.py ${{ matrix.group }} --compose-dir . --worker-mem-var WORKER_MEM --api-port 8081 --worker-port 8082 --raised-mem 10g --out ci-out --budget-min 25
+      - name: Summary
+        if: ${{ always() && steps.pick.outputs.run == 'true' }}
+        shell: bash
+        run: python3 bench/summarize.py ci-out | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Tear down
+        if: ${{ always() && steps.pick.outputs.run == 'true' }}
+        run: docker compose down -v -t 2
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: ${{ always() && steps.pick.outputs.run == 'true' }}
+        with:
+          name: bench-${{ matrix.group }}
+          path: ci-out
+          retention-days: 30

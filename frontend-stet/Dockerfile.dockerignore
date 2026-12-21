@@ -1,0 +1,11 @@
+# The build context is the repository root: send only what the image needs (the package, the kit, the contract the client is checked against)
+*
+!frontend-stet
+!frontend-kit
+!crates/doc-l10n/catalog/web
+!contract/stet-openapi.json
+!crates/doc-l10n/catalog/en.json
+!crates/doc-l10n/tests/fixtures/sefer_style
+frontend-stet/node_modules
+frontend-stet/.svelte-kit
+frontend-stet/build

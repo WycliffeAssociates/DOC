@@ -1,0 +1,12 @@
+{
+  "stet_failure_source_file": "Le fichier source STET pour {language} n'a pas pu être utilisé, donc un document ne peut pas être créé à partir de celui-ci. Veuillez choisir une autre langue source, ou contactez-nous.",
+  "stet_increase_line_spacing": "Doubler l'interligne pour laisser de la place pour écrire entre les lignes",
+  "stet_no_bible": "Aucun texte de la Bible n'a été trouvé pour cette langue ; ses cellules seront vides.",
+  "stet_optional_settings": "Paramètres facultatifs",
+  "stet_select_source_language": "Sélectionnez la langue source",
+  "stet_select_target_language": "Sélectionnez la langue cible",
+  "stet_selections_empty_source": "Vos sélections apparaîtront ici dès qu'une langue source sera choisie",
+  "stet_selections_empty_target": "Vos sélections apparaîtront ici dès qu'une langue cible sera choisie",
+  "stet_source_language": "Langue source",
+  "stet_target_language": "Langue cible"
+}

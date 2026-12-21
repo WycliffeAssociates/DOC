@@ -1,0 +1,9 @@
+# The workflows pin every action by commit SHA (ci/check_workflow_pins.py keeps it so): Dependabot proposes the update of a pin, with the new version in the comment, as a pull request
+# to review. Nothing is updated without one.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5

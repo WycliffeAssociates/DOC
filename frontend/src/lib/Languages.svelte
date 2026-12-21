@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/l10n'
   import type { Writable } from 'svelte/store'
   import { onMount } from 'svelte'
   import type { ComponentType } from 'svelte'
@@ -88,8 +89,8 @@
 <!-- container for "center" div -->
 <div class="flex flex-grow flex-row overflow-y-auto overflow-x-hidden">
   <!-- center -->
-  <div class="flex flex-1 flex-col bg-white sm:w-2/3">
-    <h3 class="ml-4 text-4xl font-normal leading-[48px] text-[#33445C]">
+  <div class="flex min-w-0 flex-1 flex-col bg-white sm:w-2/3">
+    <h3 class="ms-4 text-4xl font-normal leading-[48px] text-[#33445C]">
       {message}
     </h3>
     <LanguageSearch
@@ -125,7 +126,7 @@
 
   <!-- if isMobile -->
   {#if showWizardBasketModal}
-    <WizardBasketModal title="Your selections" bind:showWizardBasketModal>
+    <WizardBasketModal title={$t('common_your_selections')} bind:showWizardBasketModal>
       <svelte:fragment slot="body">
         <svelte:component this={WizardBasket} />
       </svelte:fragment>

@@ -1,0 +1,12 @@
+{
+  "stet_failure_source_file": "ບໍ່ສາມາດໃຊ້ໄຟລ໌ຕົ້ນທາງ STET ຂອງ {language} ໄດ້ ຈຶ່ງບໍ່ສາມາດສ້າງເອກະສານຈາກມັນໄດ້. ກະລຸນາເລືອກພາສາຕົ້ນທາງອື່ນ ຫຼື ຕິດຕໍ່ພວກເຮົາ.",
+  "stet_increase_line_spacing": "ເພີ່ມໄລຍະຫ່າງລະຫວ່າງແຖວເປັນສອງເທົ່າ ເພື່ອໃຫ້ມີບ່ອນຂຽນລະຫວ່າງແຖວ",
+  "stet_no_bible": "ບໍ່ພົບຂໍ້ຄວາມຄຳພີໄບເບິນສຳລັບພາສານີ້; ຊ່ອງຂອງມັນຈະຫວ່າງເປົ່າ.",
+  "stet_optional_settings": "ການຕັ້ງຄ່າທາງເລືອກ",
+  "stet_select_source_language": "ເລືອກພາສາຕົ້ນທາງ",
+  "stet_select_target_language": "ເລືອກພາສາປາຍທາງ",
+  "stet_selections_empty_source": "ຕົວເລືອກຈະສະແດງຢູ່ທີ່ນີ້ເມື່ອເລືອກພາສາຕົ້ນທາງ",
+  "stet_selections_empty_target": "ຕົວເລືອກຈະສະແດງຢູ່ທີ່ນີ້ເມື່ອເລືອກພາສາປາຍທາງ",
+  "stet_source_language": "ພາສາຕົ້ນທາງ",
+  "stet_target_language": "ພາສາປາຍທາງ"
+}

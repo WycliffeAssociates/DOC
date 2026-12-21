@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/l10n'
   import { goto } from '$app/navigation'
   import { page } from '$app/stores'
   import { bookRegExp, getCode, getName } from '$lib/utils'
@@ -27,27 +28,27 @@
   let size = 5
   $: allBooks = [...$otBookStore, ...$ntBookStore]
   $: shownBooks = allBooks.slice(0, size)
-  $: hiddenBooks = allBooks.slice(size, -1)
+  $: hiddenBooks = allBooks.slice(size)
 </script>
 
 {#if !bookRegExp.test($page.url.pathname) && $bookCountStore > 0}
-  <div class="my-2 flex items-center justify-between">
+  <div class="my-2 flex flex-wrap items-center justify-between">
     <div class="flex items-center justify-between">
       <BookIcon />
-      <h2 class="ml-2 text-xl text-xl font-semibold text-[#33445C]">Book</h2>
+      <h2 class="ms-2 text-xl text-xl font-semibold text-[#33445C]">{$t('doc_basket_book')}</h2>
     </div>
     <button
       class="flex rounded bg-white px-4 py-2 text-xl text-[#33445c] hover:bg-[#efefef]"
       on:click={() => goto('/books')}
     >
       <EditIcon />
-      <span class="ml-2"> Edit </span>
+      <span class="ms-2"> {$t('common_edit')} </span>
     </button>
   </div>
 {:else}
   <div class="my-2 flex items-center">
     <BookIcon />
-    <h2 class="ml-2 text-xl text-xl font-semibold text-[#33445C]">Book</h2>
+    <h2 class="ms-2 text-xl text-xl font-semibold text-[#33445C]">{$t('doc_basket_book')}</h2>
   </div>
 {/if}
 {#if $bookCountStore > 0}
@@ -58,7 +59,7 @@
                  rounded-lg bg-white p-4 text-xl text-[#66768B]"
       >
         <div>
-          <span>{getName(bookCodeAndName)}</span><span class="ml-2"
+          <span dir="auto">{getName(bookCodeAndName)}</span><span class="ms-2"
             >({getCode(bookCodeAndName)})</span
           >
         </div>
@@ -72,7 +73,7 @@
                  rounded-lg bg-white p-4 text-xl text-[#66768B]"
       >
         <div>
-          <span>{getName(bookCodeAndName)}</span><span class="ml-2"
+          <span dir="auto">{getName(bookCodeAndName)}</span><span class="ms-2"
             >({getCode(bookCodeAndName)})</span
           >
         </div>
@@ -87,7 +88,7 @@
     >
       <input type="checkbox" />
       <div class="collapse-title">
-        ({hiddenBooks.length}) items hidden
+        {$t('doc_items_hidden', { count: hiddenBooks.length })}
       </div>
       <div class="collapse-content">
         {#each hiddenBooks as bookCodeAndName}
@@ -97,7 +98,7 @@
                        justify-between rounded-lg bg-white p-2 text-xl text-[#66768B]"
             >
               <div>
-                <span>{getName(bookCodeAndName)}</span><span class="ml-2"
+                <span dir="auto">{getName(bookCodeAndName)}</span><span class="ms-2"
                   >({getCode(bookCodeAndName)})</span
                 >
               </div>
@@ -111,7 +112,7 @@
                        justify-between rounded-lg bg-white p-2 text-xl text-[#66768B]"
             >
               <div>
-                <span>{getName(bookCodeAndName)}</span><span class="ml-2"
+                <span dir="auto">{getName(bookCodeAndName)}</span><span class="ms-2"
                   >({getCode(bookCodeAndName)})</span
                 >
               </div>
@@ -123,6 +124,6 @@
   {/if}
 {:else}
   <div class="rounded-lg bg-[#e5e8eb] p-6 text-xl text-[#66768B]">
-    Selections will appear here once a book is selected
+    {$t('doc_basket_empty_book')}
   </div>
 {/if}

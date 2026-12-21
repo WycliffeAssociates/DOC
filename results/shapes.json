@@ -1,0 +1,274 @@
+[
+  {
+    "shape": "ulb only, lbo, 1 column",
+    "output": "docx",
+    "outcome": "SUCCESS",
+    "detail": "",
+    "output_valid": true,
+    "seconds": 0.509413798
+  },
+  {
+    "shape": "ulb + tn, lbo",
+    "output": "docx",
+    "outcome": "SUCCESS",
+    "detail": "",
+    "output_valid": true,
+    "seconds": 0.649873168
+  },
+  {
+    "shape": "ulb + tn, blo (by chapter)",
+    "output": "docx",
+    "outcome": "SUCCESS",
+    "detail": "",
+    "output_valid": true,
+    "seconds": 0.730447691
+  },
+  {
+    "shape": "ulb + tn + bc",
+    "output": "docx",
+    "outcome": "SUCCESS",
+    "detail": "",
+    "output_valid": true,
+    "seconds": 1.138569666
+  },
+  {
+    "shape": "tn only",
+    "output": "docx",
+    "outcome": "SUCCESS",
+    "detail": "",
+    "output_valid": true,
+    "seconds": 1.214634951
+  },
+  {
+    "shape": "tn-condensed only",
+    "output": "docx",
+    "outcome": "SUCCESS",
+    "detail": "",
+    "output_valid": true,
+    "seconds": 1.299780524
+  },
+  {
+    "shape": "bc only",
+    "output": "docx",
+    "outcome": "SUCCESS",
+    "detail": "",
+    "output_valid": true,
+    "seconds": 1.3853248360000001
+  },
+  {
+    "shape": "ulb + tw, links (default)",
+    "output": "docx",
+    "outcome": "SUCCESS",
+    "detail": "",
+    "output_valid": true,
+    "seconds": 2.092377758
+  },
+  {
+    "shape": "ulb + tw, definitions included",
+    "output": "docx",
+    "outcome": "SUCCESS",
+    "detail": "",
+    "output_valid": true,
+    "seconds": 2.2779582
+  },
+  {
+    "shape": "ulb + tw, only the words used",
+    "output": "docx",
+    "outcome": "SUCCESS",
+    "detail": "",
+    "output_valid": true,
+    "seconds": 2.362444674
+  },
+  {
+    "shape": "es-419 ulb + tq",
+    "output": "docx",
+    "outcome": "SUCCESS",
+    "detail": "",
+    "output_valid": true,
+    "seconds": 2.434776082
+  },
+  {
+    "shape": "two languages, lbo",
+    "output": "docx",
+    "outcome": "SUCCESS",
+    "detail": "",
+    "output_valid": true,
+    "seconds": 2.510820175
+  },
+  {
+    "shape": "two languages, blo, 2 columns scripture left/right",
+    "output": "docx",
+    "outcome": "SUCCESS",
+    "detail": "",
+    "output_valid": true,
+    "seconds": 2.571400839
+  },
+  {
+    "shape": "the UI's body as sent (all fields, epub flag, an extra field)",
+    "output": "docx",
+    "outcome": "SUCCESS",
+    "detail": "",
+    "output_valid": true,
+    "seconds": 2.6266837
+  },
+  {
+    "shape": "by verse (lvo), backend capability the UI hides",
+    "output": "docx",
+    "outcome": "SUCCESS",
+    "detail": "",
+    "output_valid": true,
+    "seconds": 2.684390901
+  },
+  {
+    "shape": "by verse (bvo), backend capability the UI hides",
+    "output": "docx",
+    "outcome": "SUCCESS",
+    "detail": "",
+    "output_valid": true,
+    "seconds": 2.747155815
+  },
+  {
+    "shape": "a resource the catalog does not have (es-419 bc)",
+    "output": "docx",
+    "outcome": "SUCCESS",
+    "detail": "",
+    "output_valid": true,
+    "seconds": 2.808959362
+  },
+  {
+    "shape": "ulb only, lbo, 1 column",
+    "output": "html",
+    "outcome": "SUCCESS",
+    "detail": "",
+    "output_valid": true,
+    "seconds": 0.230082498
+  },
+  {
+    "shape": "ulb + tn, lbo",
+    "output": "html",
+    "outcome": "SUCCESS",
+    "detail": "",
+    "output_valid": true,
+    "seconds": 0.611622299
+  },
+  {
+    "shape": "ulb + tn, blo (by chapter)",
+    "output": "html",
+    "outcome": "SUCCESS",
+    "detail": "",
+    "output_valid": true,
+    "seconds": 0.611821378
+  },
+  {
+    "shape": "ulb + tn + bc",
+    "output": "html",
+    "outcome": "SUCCESS",
+    "detail": "",
+    "output_valid": true,
+    "seconds": 0.661508159
+  },
+  {
+    "shape": "tn only",
+    "output": "html",
+    "outcome": "SUCCESS",
+    "detail": "",
+    "output_valid": true,
+    "seconds": 0.730800377
+  },
+  {
+    "shape": "tn-condensed only",
+    "output": "html",
+    "outcome": "SUCCESS",
+    "detail": "",
+    "output_valid": true,
+    "seconds": 0.873109575
+  },
+  {
+    "shape": "bc only",
+    "output": "html",
+    "outcome": "SUCCESS",
+    "detail": "",
+    "output_valid": true,
+    "seconds": 0.890816383
+  },
+  {
+    "shape": "ulb + tw, links (default)",
+    "output": "html",
+    "outcome": "SUCCESS",
+    "detail": "",
+    "output_valid": true,
+    "seconds": 1.556099254
+  },
+  {
+    "shape": "ulb + tw, definitions included",
+    "output": "html",
+    "outcome": "SUCCESS",
+    "detail": "",
+    "output_valid": true,
+    "seconds": 1.6259157370000001
+  },
+  {
+    "shape": "ulb + tw, only the words used",
+    "output": "html",
+    "outcome": "SUCCESS",
+    "detail": "",
+    "output_valid": true,
+    "seconds": 1.678530797
+  },
+  {
+    "shape": "es-419 ulb + tq",
+    "output": "html",
+    "outcome": "SUCCESS",
+    "detail": "",
+    "output_valid": true,
+    "seconds": 1.677292295
+  },
+  {
+    "shape": "two languages, lbo",
+    "output": "html",
+    "outcome": "SUCCESS",
+    "detail": "",
+    "output_valid": true,
+    "seconds": 1.676477942
+  },
+  {
+    "shape": "two languages, blo, 2 columns scripture left/right",
+    "output": "html",
+    "outcome": "SUCCESS",
+    "detail": "",
+    "output_valid": true,
+    "seconds": 1.804839013
+  },
+  {
+    "shape": "the UI's body as sent (all fields, epub flag, an extra field)",
+    "output": "html",
+    "outcome": "SUCCESS",
+    "detail": "",
+    "output_valid": true,
+    "seconds": 1.90345016
+  },
+  {
+    "shape": "by verse (lvo), backend capability the UI hides",
+    "output": "html",
+    "outcome": "SUCCESS",
+    "detail": "",
+    "output_valid": true,
+    "seconds": 2.032845555
+  },
+  {
+    "shape": "by verse (bvo), backend capability the UI hides",
+    "output": "html",
+    "outcome": "SUCCESS",
+    "detail": "",
+    "output_valid": true,
+    "seconds": 2.125683096
+  },
+  {
+    "shape": "a resource the catalog does not have (es-419 bc)",
+    "output": "html",
+    "outcome": "SUCCESS",
+    "detail": "",
+    "output_valid": true,
+    "seconds": 2.161730265
+  }
+]

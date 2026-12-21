@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/l10n'
   import { onMount } from 'svelte'
   import {
     PUBLIC_SHARED_RESOURCE_TYPES_URL,
@@ -12,39 +13,21 @@
   import { langCodesStore, langNamesStore, langCountStore } from '$lib/stores/LanguagesStore'
   import { bookCountStore } from '$lib/stores/BooksStore'
   import {
-    limitTwStore,
     resourceTypesStore,
     resourceTypesCountStore,
     twResourceRequestedStore,
     usfmAvailableStore
   } from '$lib/stores/ResourceTypesStore'
   import ProgressIndicator from '$lib/ProgressIndicator.svelte'
-  import {
-    getCode,
-    getName,
-    getResourceTypeLangCode,
-    getResourceTypeCode,
-    getResourceTypeName
-  } from '$lib/utils'
+  import { getCode, getName, getResourceTypeLangCode, getResourceTypeCode } from '$lib/utils'
+  import { enforceNotesExclusivity, resourceTypeDisplayName } from '$lib/resourceTypes'
   import CheckIcon from '$lib/CheckIcon.svelte'
-
-  async function getResourceTypesAndNames(
-    langCode: string,
-    bookCodeAndNames: Array<[string, string]>,
-    apiRootUrl = <string>env.PUBLIC_BACKEND_API_URL,
-    sharedResourceTypesUrl = <string>PUBLIC_SHARED_RESOURCE_TYPES_URL
-  ): Promise<Array<[string, string, string]>> {
-    let book_codes = bookCodeAndNames.map(([code]) => code).join(',')
-    const url = new URL(`${apiRootUrl}${sharedResourceTypesUrl}${langCode}/${book_codes}`)
-    console.log(`About to send request ${url} to backend`)
-    const response = await fetch(url)
-    if (!response.ok) {
-      console.log(`Error: ${response.statusText}`)
-      throw new Error(response.statusText)
-    }
-    const resourceTypesAndNames: Array<[string, string]> = await response.json()
-    return resourceTypesAndNames.map(([code, name]) => [langCode, code, name])
-  }
+  import {
+    loadLanguageOffers,
+    offersView,
+    resourceTypesUrl,
+    type LanguageOffers
+  } from '$lib/resourceTypeOffers'
 
   let otBookCodes: Array<[string, string]> = $otBookStore.map((item) => [
     getCode(item),
@@ -56,35 +39,33 @@
     getName(item)
   ])
 
-  let lang0ResourceTypesAndNames: Array<string>
-  let lang1ResourceTypesAndNames: Array<string>
-  onMount(async () => {
-    if ($langCodesStore[0]) {
-      try {
-        const resourceTypesAndNames = await getResourceTypesAndNames($langCodesStore[0], [
-          ...otBookCodes,
-          ...ntBookCodes
-        ])
-        lang0ResourceTypesAndNames = resourceTypesAndNames.map(([lang, code, name]) =>
-          [lang, code, name].join(', ')
-        )
-      } catch (err) {
-        console.error(err)
-      }
+  // Each language is asked on its own and ends on its own: with offers, with none (it has no text for these books), or not answered. The page waits only for a language still to answer.
+  let lang0State: LanguageOffers = { status: 'loading' }
+  let lang1State: LanguageOffers = { status: 'loading' }
+  let lang0ResourceTypesAndNames: Array<string> = []
+  let lang1ResourceTypesAndNames: Array<string> = []
+  const asLines = (state: LanguageOffers): Array<string> =>
+    state.status === 'ready' ? state.offers.map((offer) => offer.join(', ')) : []
+  $: lang0ResourceTypesAndNames = asLines(lang0State)
+  $: lang1ResourceTypesAndNames = asLines(lang1State)
+  $: view = offersView(
+    [$langCodesStore[0] ? lang0State : undefined, $langCodesStore[1] ? lang1State : undefined].filter(
+      (state): state is LanguageOffers => state !== undefined
+    )
+  )
+  // the languages that have something to show share the width; a language with nothing has no column
+  $: columns = (lang0ResourceTypesAndNames.length > 0 ? 1 : 0) + (lang1ResourceTypesAndNames.length > 0 ? 1 : 0)
+
+  onMount(() => {
+    const bookCodes = [...otBookCodes, ...ntBookCodes].map(([code]) => code)
+    const apiRootUrl = <string>env.PUBLIC_BACKEND_API_URL
+    const ask = (langCode: string) => {
+      const url = resourceTypesUrl(apiRootUrl, PUBLIC_SHARED_RESOURCE_TYPES_URL, langCode, bookCodes)
+      console.log(`About to send request ${url} to backend`)
+      return loadLanguageOffers(fetch, url, langCode)
     }
-    if ($langCodesStore[1]) {
-      try {
-        const resourceTypesAndNames_ = await getResourceTypesAndNames($langCodesStore[1], [
-          ...otBookCodes,
-          ...ntBookCodes
-        ])
-        lang1ResourceTypesAndNames = resourceTypesAndNames_.map(([lang, code, name]) =>
-          [lang, code, name].join(', ')
-        )
-      } catch (err) {
-        console.error(err)
-      }
-    }
+    if ($langCodesStore[0]) ask($langCodesStore[0]).then((state) => (lang0State = state))
+    if ($langCodesStore[1]) ask($langCodesStore[1]).then((state) => (lang1State = state))
   })
 
   $: $resourceTypesCountStore = $resourceTypesStore.every((item) => item.length > 0)
@@ -100,60 +81,11 @@
   $: {
     // Only run mutual exclusivity checks if the store actually changed
     if (JSON.stringify($resourceTypesStore) !== JSON.stringify(previousResourceTypes)) {
-      let updatedStore = [...$resourceTypesStore]
-      let storeChanged = false
+      // Compared by the resource type code (tn, tn-condensed), not by the name: the name is in the page's language
+      const { items, changed } = enforceNotesExclusivity($resourceTypesStore, previousResourceTypes)
 
-      // Group resources by language code to handle cross-contamination safely
-      const languagesInStore = [
-        ...new Set(updatedStore.map((item) => getResourceTypeLangCode(item)))
-      ]
-
-      for (const lang of languagesInStore) {
-        // Find items in the current selection for this language
-        const langItems = updatedStore.filter((item) => getResourceTypeLangCode(item) === lang)
-        const hasTN = langItems.some((item) => getResourceTypeName(item) === 'Translation Notes')
-        const hasCTN = langItems.some(
-          (item) => getResourceTypeName(item) === 'Condensed Translation Notes'
-        )
-
-        // If both are present, determine which one was added last
-        if (hasTN && hasCTN) {
-          const prevLangItems = previousResourceTypes.filter(
-            (item) => getResourceTypeLangCode(item) === lang
-          )
-          const prevHadTN = prevLangItems.some(
-            (item) => getResourceTypeName(item) === 'Translation Notes'
-          )
-          const prevHadCTN = prevLangItems.some(
-            (item) => getResourceTypeName(item) === 'Condensed Translation Notes'
-          )
-
-          if (prevHadTN && !prevHadCTN) {
-            // "Condensed" was just checked, remove standard "Translation Notes"
-            updatedStore = updatedStore.filter(
-              (item) =>
-                !(
-                  getResourceTypeLangCode(item) === lang &&
-                  getResourceTypeName(item) === 'Translation Notes'
-                )
-            )
-            storeChanged = true
-          } else {
-            // "Translation Notes" was just checked (or it's an ambiguous state), remove "Condensed"
-            updatedStore = updatedStore.filter(
-              (item) =>
-                !(
-                  getResourceTypeLangCode(item) === lang &&
-                  getResourceTypeName(item) === 'Condensed Translation Notes'
-                )
-            )
-            storeChanged = true
-          }
-        }
-      }
-
-      if (storeChanged) {
-        $resourceTypesStore = updatedStore
+      if (changed) {
+        $resourceTypesStore = items
       }
       previousResourceTypes = [...$resourceTypesStore]
     }
@@ -163,7 +95,6 @@
   $: console.log(`lang0ResourceTypesAndNames: ${lang0ResourceTypesAndNames}`)
   $: console.log(`lang1ResourceTypesAndNames: ${lang1ResourceTypesAndNames}`)
   $: console.log(`$twResourceRequestedStore: ${$twResourceRequestedStore}`)
-  $: console.log(`$limitTwStore: ${$limitTwStore}`)
   $: console.log(`$resourceTypesStore: ${$resourceTypesStore}`)
   $: console.log(`$usfmAvailableStore: ${$usfmAvailableStore}`)
 
@@ -211,16 +142,16 @@
 
 <div class="flex flex-grow flex-row overflow-y-auto overflow-x-hidden">
   <div class="mx-4 mb-6 flex flex-1 flex-col bg-white sm:w-2/3">
-    <h3 class="mb-4 text-4xl font-normal leading-[48px] text-[#33445C]">Pick your resources</h3>
+    <h3 class="mb-4 text-4xl font-normal leading-[48px] text-[#33445C]">{$t('doc_pick_resources')}</h3>
     <!-- mobile basket modal launcher -->
-    <div class="mr-4 text-right sm:hidden">
+    <div class="me-4 text-end sm:hidden">
       <button on:click={() => (showWizardBasketModal = true)}>
         <div class="relative">
           <CheckIcon />
           {#if $langCountStore > 0 || $bookCountStore > 0 || $resourceTypesCountStore > 0}
             <!-- badge -->
             <div
-              class="bg-neutral-focus absolute -right-0.5 -top-0.5
+              class="bg-neutral-focus absolute -end-0.5 -top-0.5
                         h-7 w-7
                         rounded-full text-center text-xl text-[#33445C]"
               style="background: linear-gradient(180deg, #1876FD 0%, #015AD9 100%);"
@@ -235,12 +166,14 @@
         </div>
       </button>
     </div>
-    {#if ($langCountStore > 0 && (!lang0ResourceTypesAndNames || (lang0ResourceTypesAndNames && lang0ResourceTypesAndNames.length == 0))) || ($langCountStore > 1 && (!lang1ResourceTypesAndNames || (lang1ResourceTypesAndNames && lang1ResourceTypesAndNames.length == 0)))}
+    {#if view === 'loading'}
       <ProgressIndicator
-        labelString="Acquiring and analyzing resources available for languages and books chosen, please be patient"
+        labelString={$t('doc_resources_loading')}
       />
+    {:else if view === 'none'}
+      <p id="resource-types-none" class="py-4 text-xl text-[#33445C]">{$t('doc_resources_none')}</p>
     {:else if windowWidth < TAILWIND_SM_MIN_WIDTH}
-      {#if $langCountStore > 0}
+      {#if lang0ResourceTypesAndNames.length > 0}
         <div>
           <h3 class="text-2xl text-[#33445C]">{$langNamesStore[0]}</h3>
         </div>
@@ -248,15 +181,15 @@
       <div>
         {#if lang0ResourceTypesAndNames && lang0ResourceTypesAndNames.length > 0}
           <div>
-            <div class="flex items-center py-2 pl-4">
+            <div class="flex items-center py-2 ps-4">
               <input
                 id="select-all-lang0-resource-types"
                 type="checkbox"
                 class="checkbox-target checkbox-style"
                 on:change={(event) => selectAllLang0ResourceTypes(event)}
               />
-              <label for="select-all-lang0-resource-types" class="pl-1 text-xl text-[#33445C]"
-                >Select all</label
+              <label for="select-all-lang0-resource-types" class="ps-1 text-xl text-[#33445C]"
+                >{$t('doc_select_all')}</label
               >
             </div>
             {#each lang0ResourceTypesAndNames as lang0ResourceTypeAndName, index}
@@ -270,8 +203,8 @@
                       value={lang0ResourceTypeAndName}
                       class="checkbox-target checkbox-style"
                     />
-                    <span class="pl-1 text-xl text-[#33445C]"
-                      >{getResourceTypeName(lang0ResourceTypeAndName)}</span
+                    <span class="ps-1 text-xl text-[#33445C]"
+                      >{resourceTypeDisplayName(lang0ResourceTypeAndName, $t)}</span
                     >
                   </div>
                   <span class="text-xl text-[#33445C]"
@@ -282,22 +215,22 @@
             {/each}
           </div>
         {/if}
-        {#if $langCountStore > 1}
+        {#if lang1ResourceTypesAndNames.length > 0}
           <div>
             <h3 class="text-2xl text-[#33445C]">{$langNamesStore[1]}</h3>
           </div>
         {/if}
         {#if lang1ResourceTypesAndNames && lang1ResourceTypesAndNames.length > 0}
           <div>
-            <div class="flex items-center py-2 pl-4">
+            <div class="flex items-center py-2 ps-4">
               <input
                 id="select-all-lang1-resource-types"
                 type="checkbox"
                 class="checkbox-target checkbox-style"
                 on:change={(event) => selectAllLang1ResourceTypes(event)}
               />
-              <label for="select-all-lang1-resource-types" class="pl-1 text-xl text-[#33445C]"
-                >Select all</label
+              <label for="select-all-lang1-resource-types" class="ps-1 text-xl text-[#33445C]"
+                >{$t('doc_select_all')}</label
               >
             </div>
             {#each lang1ResourceTypesAndNames as lang1ResourceTypeAndName, index}
@@ -311,8 +244,8 @@
                       value={lang1ResourceTypeAndName}
                       class="checkbox-target checkbox-style"
                     />
-                    <span class="pl-1 text-xl text-[#33445C]"
-                      >{getResourceTypeName(lang1ResourceTypeAndName)}</span
+                    <span class="ps-1 text-xl text-[#33445C]"
+                      >{resourceTypeDisplayName(lang1ResourceTypeAndName, $t)}</span
                     >
                   </div>
                   <span class="text-xl text-[#33445C]"
@@ -326,29 +259,29 @@
       </div>
     {:else}
       <div class="mb-2 flex flex-shrink-0 flex-grow-0 flex-row">
-        {#if $langCountStore > 0}
-          <div class={$langCountStore > 1 ? 'w-1/2' : 'w-full'}>
+        {#if lang0ResourceTypesAndNames.length > 0}
+          <div class={columns > 1 ? 'w-1/2' : 'w-full'}>
             <h3 class="text-2xl text-[#33445C]">{$langNamesStore[0]}</h3>
           </div>
         {/if}
-        {#if $langCountStore > 1 && lang1ResourceTypesAndNames}
-          <div class={$langCountStore > 1 ? 'w-1/2' : 'w-full'}>
+        {#if lang1ResourceTypesAndNames.length > 0}
+          <div class={columns > 1 ? 'w-1/2' : 'w-full'}>
             <h3 class="text-2xl text-[#33445C]">{$langNamesStore[1]}</h3>
           </div>
         {/if}
       </div>
       <div class="flex flex-shrink-0 flex-grow-0 flex-row">
         {#if lang0ResourceTypesAndNames && lang0ResourceTypesAndNames.length > 0}
-          <div class={$langCountStore > 1 ? 'w-1/2' : 'w-full'}>
-            <div class="flex items-center py-2 pl-4">
+          <div class={columns > 1 ? 'w-1/2' : 'w-full'}>
+            <div class="flex items-center py-2 ps-4">
               <input
                 id="select-all-lang0-resource-types"
                 type="checkbox"
                 class="checkbox-target checkbox-style"
                 on:change={(event) => selectAllLang0ResourceTypes(event)}
               />
-              <label for="select-all-lang0-resource-types" class="pl-1 text-xl text-[#33445C]"
-                >Select all</label
+              <label for="select-all-lang0-resource-types" class="ps-1 text-xl text-[#33445C]"
+                >{$t('doc_select_all')}</label
               >
             </div>
             {#each lang0ResourceTypesAndNames as lang0ResourceTypeAndName, index}
@@ -362,8 +295,8 @@
                       value={lang0ResourceTypeAndName}
                       class="checkbox-target checkbox-style"
                     />
-                    <span class="pl-1 text-xl text-[#33445C]"
-                      >{getResourceTypeName(lang0ResourceTypeAndName)}</span
+                    <span class="ps-1 text-xl text-[#33445C]"
+                      >{resourceTypeDisplayName(lang0ResourceTypeAndName, $t)}</span
                     >
                   </div>
                   <span class="text-xl text-[#33445C]"
@@ -375,16 +308,16 @@
           </div>
         {/if}
         {#if lang1ResourceTypesAndNames && lang1ResourceTypesAndNames.length > 0}
-          <div class={$langCountStore > 1 ? 'ml-4 w-1/2' : 'ml-4 w-full'}>
-            <div class="flex items-center py-2 pl-4">
+          <div class={columns > 1 ? 'ms-4 w-1/2' : 'w-full'}>
+            <div class="flex items-center py-2 ps-4">
               <input
                 id="select-all-lang1-resource-types"
                 type="checkbox"
                 class="checkbox-target checkbox-style"
                 on:change={(event) => selectAllLang1ResourceTypes(event)}
               />
-              <label for="select-all-lang1-resource-types" class="pl-1 text-xl text-[#33445C]"
-                >Select all</label
+              <label for="select-all-lang1-resource-types" class="ps-1 text-xl text-[#33445C]"
+                >{$t('doc_select_all')}</label
               >
             </div>
             {#each lang1ResourceTypesAndNames as lang1ResourceTypeAndName, index}
@@ -398,8 +331,8 @@
                       value={lang1ResourceTypeAndName}
                       class="checkbox-target checkbox-style"
                     />
-                    <span class="pl-1 text-xl text-[#33445C]"
-                      >{getResourceTypeName(lang1ResourceTypeAndName)}</span
+                    <span class="ps-1 text-xl text-[#33445C]"
+                      >{resourceTypeDisplayName(lang1ResourceTypeAndName, $t)}</span
                     >
                   </div>
                   <span class="text-xl text-[#33445C]"
@@ -416,7 +349,7 @@
 
   <!-- if isMobile -->
   {#if showWizardBasketModal}
-    <WizardBasketModal title="Your selections" bind:showWizardBasketModal>
+    <WizardBasketModal title={$t('common_your_selections')} bind:showWizardBasketModal>
       <svelte:fragment slot="body">
         <WizardBasket />
       </svelte:fragment>

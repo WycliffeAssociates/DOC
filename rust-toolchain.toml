@@ -1,0 +1,15 @@
+# The oldest Rust that builds the WHOLE workspace: 1.95.0. rustup installs it the first time you run cargo in this repository
+# (the workspace.package rust-version in Cargo.toml says the same: "1.95").
+#   - Why 1.95, not lower: scripture-kitchen (the _exp/kitchen path dependency, pinned at v0.1.29) does not compile before it.
+#     CI job `workspace-minimum` proves it on every run: `cargo check --workspace` passes on 1.95.0 and fails on 1.94.0.
+#     It was first found at v0.1.24, where onion/src/wire/emit.rs:273 is a type error on 1.88 to 1.94 and compiles on 1.95 to 1.97.1
+#     (run 46546844963); the declared rust-versions of the dependencies cannot show it, because kitchen declares none.
+#   - doc-e2e alone (crates/doc-e2e, its own workspace) needs only 1.88: the highest rust-version in its locked tree is 1.88.0
+#     (icu_* 2.4, zopfli 0.8); its manifest says rust-version = "1.88", and CI builds it on 1.88.0 too (job e2e-fresh).
+#   - Not 1.83 (the product owner's earlier install): edition-2024 crates in the tree need cargo 1.85, others declare 1.88.
+# The Docker images and the older CI jobs build with 1.100.0 (RUST_VERSION in .github/workflows/ci.yml; the images do not
+# copy this file, and the jobs set RUSTUP_TOOLCHAIN, which beats it).
+[toolchain]
+channel = "1.95.0"
+profile = "minimal"
+components = ["clippy"]
